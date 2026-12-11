@@ -1,0 +1,16 @@
+[project]
+name = "rlgym-sandbox-runner"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["rlgym-core", "rlgym-envruntime", "fastapi>=0.115", "uvicorn[standard]>=0.30"]
+
+[tool.uv.sources]
+rlgym-core = { workspace = true }
+rlgym-envruntime = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["rlgym_sandbox_runner"]

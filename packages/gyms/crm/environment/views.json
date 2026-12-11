@@ -1,0 +1,14 @@
+[
+  {"id": "accounts", "label": "Accounts", "base_table": "accounts", "description": "Accounts with their owner and the number of contacts and open opportunities.",
+   "sql": "SELECT a.id, a.name, a.region, a.city, a.industry, a.tier, a.status, r.name AS owner, CASE a.is_confidential WHEN 1 THEN 'yes' ELSE 'no' END AS confidential, (SELECT COUNT(*) FROM contacts c WHERE c.account_id = a.id) AS contacts, (SELECT COUNT(*) FROM opportunities o WHERE o.account_id = a.id AND o.stage NOT IN ('closed_won', 'closed_lost')) AS open_opportunities, a.updated_at FROM accounts a JOIN sales_reps r ON r.id = a.owner_id ORDER BY a.name, a.id"},
+  {"id": "contacts", "label": "Contacts", "base_table": "contacts", "description": "Contacts with their account.",
+   "sql": "SELECT c.id, c.first_name || ' ' || c.last_name AS name, a.name AS account, c.title, c.email, c.phone, c.status, c.updated_at FROM contacts c JOIN accounts a ON a.id = c.account_id ORDER BY c.last_name, c.first_name, c.id"},
+  {"id": "leads", "label": "Leads", "base_table": "leads", "description": "Leads with owner, pipeline status and conversion links, newest first.",
+   "sql": "SELECT l.id, l.first_name || ' ' || l.last_name AS name, l.company, l.status, r.name AS owner, l.source, l.campaign, l.region, l.converted_account_id, l.converted_opportunity_id, l.created_at, l.updated_at FROM leads l LEFT JOIN sales_reps r ON r.id = l.owner_id ORDER BY l.created_at DESC, l.id DESC"},
+  {"id": "pipeline", "label": "Opportunities", "base_table": "opportunities", "description": "Opportunities with account, owner, stage, probability and amount (cents).",
+   "sql": "SELECT o.id, o.name, a.name AS account, r.name AS owner, o.stage, o.probability, o.amount_cents, o.close_date, o.loss_reason, o.updated_at FROM opportunities o JOIN accounts a ON a.id = o.account_id JOIN sales_reps r ON r.id = o.owner_id ORDER BY o.updated_at DESC, o.id DESC"},
+  {"id": "tasks", "label": "Follow-up tasks", "base_table": "tasks", "description": "Follow-up tasks by due date with assignee and the record they belong to.",
+   "sql": "SELECT t.id, t.subject, t.task_type, t.priority, t.status, t.due_date, r.name AS assignee, t.entity_type, t.entity_id, t.account_id, t.completed_at FROM tasks t JOIN sales_reps r ON r.id = t.assignee_id ORDER BY t.due_date DESC, t.id DESC"},
+  {"id": "history", "label": "Account history", "base_table": "activities", "description": "Logged interactions and audit entries, newest first.",
+   "sql": "SELECT v.id, v.occurred_at, v.activity_type, v.entity_type, v.entity_id, v.account_id, r.name AS actor, v.summary, v.field, v.old_value, v.new_value FROM activities v JOIN sales_reps r ON r.id = v.actor_id ORDER BY v.id DESC"}
+]

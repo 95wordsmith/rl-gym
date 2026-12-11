@@ -1,0 +1,14 @@
+[
+  {"id": "tickets", "label": "Tickets", "base_table": "tickets", "description": "All tickets with customer, group and assignee names.",
+   "sql": "SELECT t.id, t.subject, t.status, t.priority, c.name AS customer, g.name AS grp, a.name AS assignee, t.created_at, t.updated_at, t.sla_due_at FROM tickets t JOIN customers c ON c.id = t.customer_id LEFT JOIN groups g ON g.id = t.group_id LEFT JOIN support_agents a ON a.id = t.assignee_id ORDER BY t.updated_at DESC, t.id"},
+  {"id": "comments", "label": "Comments", "base_table": "ticket_comments", "description": "Public replies and internal notes, newest first.",
+   "sql": "SELECT tc.id, tc.ticket_id, tc.author_type, tc.author_id, CASE tc.is_public WHEN 1 THEN 'public' ELSE 'internal' END AS visibility, tc.body, tc.created_at FROM ticket_comments tc ORDER BY tc.created_at DESC, tc.id DESC"},
+  {"id": "events", "label": "Audit trail", "base_table": "ticket_events", "description": "Ticket audit events, newest first.",
+   "sql": "SELECT e.id, e.ticket_id, e.actor_id, e.event_type, e.field, e.old_value, e.new_value, e.created_at FROM ticket_events e ORDER BY e.id DESC"},
+  {"id": "customers", "label": "Customers", "base_table": "customers", "description": "Customers with their organization.",
+   "sql": "SELECT cu.id, cu.name, cu.email, o.name AS organization, o.plan, cu.is_vip FROM customers cu LEFT JOIN organizations o ON o.id = cu.organization_id ORDER BY cu.name, cu.id"},
+  {"id": "agents", "label": "Agents", "base_table": "support_agents", "description": "Support agents and their groups.",
+   "sql": "SELECT a.id, a.name, a.role, a.is_active, (SELECT GROUP_CONCAT(ag.group_id, ', ') FROM agent_groups ag WHERE ag.agent_id = a.id) AS groups FROM support_agents a ORDER BY a.id"},
+  {"id": "kb", "label": "Knowledge base", "base_table": "kb_articles", "description": "Knowledge-base articles.",
+   "sql": "SELECT k.id, k.title, kc.name AS category, k.status, k.author_id, k.updated_at FROM kb_articles k JOIN kb_categories kc ON kc.id = k.category_id ORDER BY k.updated_at DESC, k.id"}
+]

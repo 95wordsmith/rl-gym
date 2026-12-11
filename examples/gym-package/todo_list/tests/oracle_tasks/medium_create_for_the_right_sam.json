@@ -1,0 +1,60 @@
+{
+  "name": "Create a task for the right person",
+  "description": "Create a task in a named list and assign it to one of two people with nearly identical names.",
+  "category": "task_creation",
+  "difficulty": "medium",
+  "tags": ["create", "look-alike"],
+  "benchmark": "todo-list-example",
+  "gym": { "id": "todo_list" },
+  "system_message": "You manage a team's shared to-do lists. Complete the request using the available tools. Look up identifiers instead of guessing them, change only what was asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Please add a high-priority task \"Book the meeting room for the all-hands\" to the Office Operations list. It is due on 6 March 2026 and it is for Sam Rivera (careful, we also have a Sam Riviera).",
+  "initial_state": { "type": "gym_default" },
+  "episode": { "seed": 13 },
+  "limits": { "max_steps": 12, "max_tool_calls": 14, "max_seconds": 300, "max_tokens": 100000 },
+  "tool_policy": { "allow_writes": true },
+  "stop_on_completion": true,
+  "reward": { "shaping": { "enabled": false } },
+  "verifiers": [
+    {
+      "id": "task_created_as_requested",
+      "type": "sql",
+      "description": "Exactly one matching task was created in Office Operations for Sam Rivera.",
+      "required": true,
+      "weight": 2.0,
+      "query": "SELECT COUNT(*) AS n FROM tasks WHERE list_id = 'list_ops' AND lower(title) LIKE '%book the meeting room%' AND priority = 'high' AND due_date = '2026-03-06' AND assignee_id = 'user_sam_rivera' AND status = 'open' AND created_at >= :episode_start",
+      "expect": { "values": { "n": 1 } },
+      "failure_message": "The requested task does not exist with the right list, priority, due date and assignee."
+    },
+    {
+      "id": "only_one_task_created",
+      "type": "sql",
+      "description": "No duplicate or stray task was created.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tasks WHERE created_at >= :episode_start",
+      "expect": { "values": { "n": 1 } },
+      "failure_message": "More than one task was created."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Only the new task and its creation event were added.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        { "table": "tasks", "ops": ["insert"], "where": { "list_id": { "in": ["list_ops"] } } },
+        { "table": "task_events", "ops": ["insert"], "where": { "event_type": { "in": ["created"] } } }
+      ],
+      "failure_message": "Existing records were changed (collateral damage)."
+    }
+  ],
+  "success_criteria": { "mode": "all_required" },
+  "oracle_solution": [
+    { "tool_name": "list_lists", "arguments": {} },
+    { "tool_name": "search_users", "arguments": { "query": "sam" } },
+    {
+      "tool_name": "create_task",
+      "arguments": { "list_id": "list_ops", "title": "Book the meeting room for the all-hands", "priority": "high", "assignee_id": "user_sam_rivera", "due_date": "2026-03-06" }
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+.env
+.env.local
+/data/
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+playwright-report/
+test-results/
+*.sqlite-journal
+.DS_Store
+Thumbs.db
+
+# local tooling
+.claude/

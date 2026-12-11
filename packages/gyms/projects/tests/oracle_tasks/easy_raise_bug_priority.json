@@ -1,0 +1,156 @@
+{
+  "name": "Raise the priority of the double-charge bug",
+  "description": "Find a bug by what it is about and change a single field with the right tool.",
+  "category": "issue_updates",
+  "difficulty": "easy",
+  "tags": [
+    "priority",
+    "search"
+  ],
+  "gym": {
+    "id": "projects"
+  },
+  "system_message": "You are an engineering manager working in the company's project management system. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Finance had to refund more double charges yesterday. The bug where customers are charged twice when 3-D Secure times out is getting worse, so raise its priority to critical.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "priority_is_critical",
+      "type": "sql",
+      "description": "The double-charge bug PAY-67 now has priority critical.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT priority FROM issues WHERE key = 'PAY-67'",
+      "expect": {
+        "values": {
+          "priority": "critical"
+        }
+      },
+      "failure_message": "PAY-67 does not have priority critical."
+    },
+    {
+      "id": "priority_change_audited",
+      "type": "sql",
+      "description": "The activity log records the priority change by the acting user.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM activity_log WHERE issue_key = 'PAY-67' AND action = 'updated' AND field = 'priority' AND new_value = 'critical' AND actor_id = :principal_id AND created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": {
+            "gte": 1
+          }
+        }
+      },
+      "failure_message": "No activity-log row records the priority change on PAY-67."
+    },
+    {
+      "id": "status_and_assignee_unchanged",
+      "type": "sql",
+      "description": "Only the priority changed: the bug is still in progress with Aisha Bello.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT status, assignee_id FROM issues WHERE key = 'PAY-67'",
+      "expect": {
+        "values": {
+          "status": "in_progress",
+          "assignee_id": "user_026"
+        }
+      },
+      "failure_message": "The status or the assignee of PAY-67 was changed although only the priority was requested."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "issues",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "PAY-67"
+          ],
+          "columns": [
+            "priority",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "activity_log",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "issue_key": {
+              "in": [
+                "PAY-67"
+              ]
+            },
+            "action": {
+              "in": [
+                "updated",
+                "comment_added"
+              ]
+            }
+          }
+        },
+        {
+          "table": "comments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "issue_key": {
+              "in": [
+                "PAY-67"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_issues",
+      "arguments": {
+        "query": "3-D Secure"
+      }
+    },
+    {
+      "tool_name": "update_issue",
+      "arguments": {
+        "issue_key": "PAY-67",
+        "priority": "critical"
+      }
+    }
+  ]
+}

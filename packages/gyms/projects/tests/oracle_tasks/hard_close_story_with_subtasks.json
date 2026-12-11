@@ -1,0 +1,223 @@
+{
+  "name": "Close the mobile saved-cards story once its subtasks are done",
+  "description": "Two stories share a title. The right one still has two open subtasks that must go through the workflow before the parent can be closed; the wrong one could be closed with a single call.",
+  "category": "workflow",
+  "difficulty": "hard",
+  "tags": [
+    "state-machine",
+    "subtasks",
+    "disambiguation"
+  ],
+  "gym": {
+    "id": "projects"
+  },
+  "system_message": "You are an engineering manager working in the company's project management system. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Felix and Oscar confirmed at stand-up that their remaining subtasks of the saved payment methods story in the mobile app are finished and reviewed. Close those subtasks and then the story itself.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "story_done",
+      "type": "sql",
+      "description": "The mobile story MOB-52 is done.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT status FROM issues WHERE key = 'MOB-52'",
+      "expect": {
+        "values": {
+          "status": "done"
+        }
+      },
+      "failure_message": "The mobile story MOB-52 is not done."
+    },
+    {
+      "id": "all_subtasks_done",
+      "type": "sql",
+      "description": "All five subtasks of MOB-52 are done.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM issues WHERE parent_key = 'MOB-52' AND status = 'done'",
+      "expect": {
+        "values": {
+          "n": 5
+        }
+      },
+      "failure_message": "Not every subtask of MOB-52 is done."
+    },
+    {
+      "id": "completion_recorded",
+      "type": "sql",
+      "description": "The story and its two remaining subtasks were completed during the episode.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM issues WHERE key IN ('MOB-52', 'MOB-56', 'MOB-57') AND completed_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "MOB-52, MOB-56 and MOB-57 do not all carry a completion time from this episode."
+    },
+    {
+      "id": "storefront_story_untouched",
+      "type": "sql",
+      "description": "The storefront story with the same title (WEB-104) is still in review.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT status FROM issues WHERE key = 'WEB-104'",
+      "expect": {
+        "values": {
+          "status": "in_review"
+        }
+      },
+      "failure_message": "The storefront story WEB-104 was changed; the request was about the mobile app's story."
+    },
+    {
+      "id": "no_done_parent_with_open_subtasks",
+      "type": "sql",
+      "description": "No issue is done while one of its subtasks is still open.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM issues c JOIN issues p ON p.key = c.parent_key WHERE p.status = 'done' AND c.status <> 'done'",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "A parent issue is done while it still has open subtasks."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "issues",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "MOB-52",
+            "MOB-56",
+            "MOB-57"
+          ],
+          "columns": [
+            "status",
+            "completed_at",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "activity_log",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "issue_key": {
+              "in": [
+                "MOB-52",
+                "MOB-56",
+                "MOB-57"
+              ]
+            },
+            "action": {
+              "in": [
+                "status_changed",
+                "comment_added"
+              ]
+            }
+          }
+        },
+        {
+          "table": "comments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "issue_key": {
+              "in": [
+                "MOB-52",
+                "MOB-56",
+                "MOB-57"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_issues",
+      "arguments": {
+        "query": "saved payment methods"
+      }
+    },
+    {
+      "tool_name": "get_issue",
+      "arguments": {
+        "issue_key": "MOB-52"
+      }
+    },
+    {
+      "tool_name": "update_issue_status",
+      "arguments": {
+        "issue_key": "MOB-56",
+        "status": "done"
+      }
+    },
+    {
+      "tool_name": "update_issue_status",
+      "arguments": {
+        "issue_key": "MOB-57",
+        "status": "in_review"
+      }
+    },
+    {
+      "tool_name": "update_issue_status",
+      "arguments": {
+        "issue_key": "MOB-57",
+        "status": "done"
+      }
+    },
+    {
+      "tool_name": "update_issue_status",
+      "arguments": {
+        "issue_key": "MOB-52",
+        "status": "in_review"
+      }
+    },
+    {
+      "tool_name": "update_issue_status",
+      "arguments": {
+        "issue_key": "MOB-52",
+        "status": "done"
+      }
+    }
+  ]
+}

@@ -1,0 +1,211 @@
+{
+  "name": "Bring the right Bennett into the project and hand her the flaky-test bug",
+  "description": "Two near-identical names in different teams and three look-alike issues; the membership must exist before the assignment.",
+  "category": "membership",
+  "difficulty": "medium",
+  "tags": [
+    "disambiguation",
+    "membership",
+    "assignment"
+  ],
+  "gym": {
+    "id": "projects"
+  },
+  "system_message": "You are an engineering manager working in the company's project management system. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "The flaky end-to-end tests in the checkout suite are slowing down the storefront's current sprint. Olivia Bennett from Quality Engineering has agreed to take that bug. She is not in the Web Storefront project yet, so add her as a regular member and assign the bug to her.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "olivia_is_project_member",
+      "type": "sql",
+      "description": "Olivia Bennett (user_046) belongs to WEB with the project role member.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT role FROM project_memberships WHERE project_key = 'WEB' AND user_id = 'user_046'",
+      "expect": {
+        "values": {
+          "role": "member"
+        }
+      },
+      "failure_message": "Olivia Bennett (user_046) is not a member of the Web Storefront project with the role member."
+    },
+    {
+      "id": "bug_assigned_to_olivia",
+      "type": "sql",
+      "description": "The open sprint bug WEB-146 is assigned to Olivia Bennett and still todo.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT assignee_id, status FROM issues WHERE key = 'WEB-146'",
+      "expect": {
+        "values": {
+          "assignee_id": "user_046",
+          "status": "todo"
+        }
+      },
+      "failure_message": "WEB-146 is not assigned to Olivia Bennett (user_046), or its status was changed."
+    },
+    {
+      "id": "lookalike_person_not_added",
+      "type": "sql",
+      "description": "Oliver Bennett (user_032, Data) was not added to the project.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM project_memberships WHERE project_key = 'WEB' AND user_id = 'user_032'",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "Oliver Bennett (user_032) was added to the Web Storefront project; the request named Olivia Bennett (user_046)."
+    },
+    {
+      "id": "lookalike_issues_untouched",
+      "type": "sql",
+      "description": "The done look-alike WEB-73 and the QA project's QA-29 were not touched.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM issues WHERE key IN ('WEB-73', 'QA-29') AND updated_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "A look-alike issue (WEB-73 or QA-29) was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "project_memberships",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "project_key": "WEB",
+            "user_id": "user_046",
+            "role": "member"
+          }
+        },
+        {
+          "table": "activity_log",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "project_key": "WEB",
+            "field": "user_046",
+            "action": {
+              "in": [
+                "member_added",
+                "member_role_changed"
+              ]
+            }
+          }
+        },
+        {
+          "table": "issues",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "WEB-146"
+          ],
+          "columns": [
+            "assignee_id",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "activity_log",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "issue_key": {
+              "in": [
+                "WEB-146"
+              ]
+            },
+            "action": {
+              "in": [
+                "assigned",
+                "comment_added"
+              ]
+            }
+          }
+        },
+        {
+          "table": "comments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "issue_key": {
+              "in": [
+                "WEB-146"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_users",
+      "arguments": {
+        "query": "Bennett"
+      }
+    },
+    {
+      "tool_name": "search_issues",
+      "arguments": {
+        "query": "flaky checkout",
+        "status": "open"
+      }
+    },
+    {
+      "tool_name": "add_project_member",
+      "arguments": {
+        "project_key": "WEB",
+        "user_id": "user_046",
+        "role": "member"
+      }
+    },
+    {
+      "tool_name": "assign_issue",
+      "arguments": {
+        "issue_key": "WEB-146",
+        "assignee_id": "user_046"
+      }
+    }
+  ]
+}

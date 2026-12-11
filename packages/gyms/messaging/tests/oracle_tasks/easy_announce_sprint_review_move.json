@@ -1,0 +1,127 @@
+{
+  "name": "Announce a moved meeting in the platform channel",
+  "description": "Find a channel by name and post one top-level message; a private channel with a similar name exists.",
+  "category": "posting",
+  "difficulty": "easy",
+  "tags": [
+    "send-message"
+  ],
+  "gym": {
+    "id": "messaging"
+  },
+  "system_message": "You are an assistant working in the company's team messaging system on behalf of the signed-in user. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Post a message in #platform-eng to let the team know that Thursday's sprint review moves from 14:00 to 15:00 UTC.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "announcement_posted",
+      "type": "sql",
+      "description": "One new top-level message by the acting user in #platform-eng mentions the sprint review and the new time.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM messages WHERE channel_id = 'C-005' AND user_id = :principal_id AND created_at >= :episode_start AND thread_root_id IS NULL AND LOWER(text) LIKE '%sprint review%' AND (text LIKE '%15:00%' OR LOWER(text) LIKE '%3 pm%' OR LOWER(text) LIKE '%3pm%' OR LOWER(text) LIKE '%3:00 pm%')",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "No single top-level message in #platform-eng announces the sprint review moving to 15:00 UTC."
+    },
+    {
+      "id": "look_alike_channel_untouched",
+      "type": "sql",
+      "description": "Nothing was posted in the private #platform-leads channel.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM messages WHERE channel_id = 'C-030' AND created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "The message went to #platform-leads instead of #platform-eng."
+    },
+    {
+      "id": "no_direct_message_sent",
+      "type": "sql",
+      "description": "No direct message was sent.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM direct_messages WHERE created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "A direct message was sent although a channel post was requested."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "messages",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "channel_id": "C-005",
+            "user_id": "U-014",
+            "thread_root_id": {
+              "is_null": true
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage).",
+      "expected_changes": [
+        {
+          "table": "messages",
+          "op": "insert",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_channels",
+      "arguments": {
+        "query": "platform-eng"
+      }
+    },
+    {
+      "tool_name": "send_message",
+      "arguments": {
+        "channel_id": "C-005",
+        "text": "Heads-up: Thursday's sprint review moves from 14:00 to 15:00 UTC."
+      }
+    }
+  ]
+}

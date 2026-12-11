@@ -1,0 +1,2434 @@
+{
+  "state_machine_tools": [
+    "archive_channel",
+    "unarchive_channel"
+  ],
+  "cases": [
+    {
+      "id": "list_workspaces_principal",
+      "tool": "list_workspaces",
+      "description": "Only workspaces the acting user belongs to; hidden private channels are not counted.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "workspaces.#": 2,
+          "workspaces.0.id": "ws_fjord",
+          "workspaces.0.member_count": 30,
+          "workspaces.0.visible_channel_count": 7,
+          "workspaces.1.id": "ws_larkspur",
+          "workspaces.1.member_count": 62,
+          "workspaces.1.visible_channel_count": 29,
+          "workspaces.1.your_channel_count": 20
+        },
+        "meta": {
+          "total": 2,
+          "has_more": false
+        }
+      }
+    },
+    {
+      "id": "list_workspaces_page_size_over_limit",
+      "tool": "list_workspaces",
+      "arguments": {
+        "page_size": 500
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_channels_default_page",
+      "tool": "list_channels",
+      "description": "36 of the 39 channels are visible: the three private channels the acting user is not in are left out.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "channels.#": 20,
+          "channels.0.id": "C-033",
+          "channels.0.workspace_id": "ws_fjord"
+        },
+        "meta": {
+          "total": 36,
+          "page": 1,
+          "page_size": 20,
+          "has_more": true
+        }
+      }
+    },
+    {
+      "id": "list_channels_page_two",
+      "tool": "list_channels",
+      "arguments": {
+        "page": 2
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "channels.#": 16
+        },
+        "meta": {
+          "page": 2,
+          "total": 36,
+          "has_more": false
+        }
+      }
+    },
+    {
+      "id": "list_channels_look_alike_deploy_channels",
+      "tool": "list_channels",
+      "arguments": {
+        "query": "deploy"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "channels.#": 2,
+          "channels.0.name": "deploy-alerts",
+          "channels.0.you_are_member": true,
+          "channels.1.id": "C-012",
+          "channels.1.name": "deploys",
+          "channels.1.you_are_member": false
+        }
+      }
+    },
+    {
+      "id": "list_channels_look_alike_atlas_channels",
+      "tool": "list_channels",
+      "arguments": {
+        "query": "proj-atlas"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "channels.#": 4,
+          "channels.0.id": "C-016",
+          "channels.0.you_are_admin": true,
+          "channels.1.id": "C-020",
+          "channels.1.is_archived": true,
+          "channels.2.id": "C-017",
+          "channels.2.is_private": true,
+          "channels.3.id": "C-018",
+          "channels.3.you_are_admin": false
+        }
+      }
+    },
+    {
+      "id": "list_channels_same_name_in_two_workspaces",
+      "tool": "list_channels",
+      "arguments": {
+        "query": "general"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "channels.#": 2,
+          "channels.0.id": "C-032",
+          "channels.0.workspace_id": "ws_fjord",
+          "channels.1.id": "C-001",
+          "channels.1.workspace_id": "ws_larkspur"
+        }
+      }
+    },
+    {
+      "id": "list_channels_private_only_shows_own",
+      "tool": "list_channels",
+      "description": "#leadership, #security-incidents and #fjord-exec-sync exist but are invisible to non-members.",
+      "arguments": {
+        "visibility": "private"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "channels.#": 3,
+          "channels.0.id": "C-038",
+          "channels.1.id": "C-030",
+          "channels.2.id": "C-017"
+        }
+      }
+    },
+    {
+      "id": "list_channels_hidden_private_channel_not_found_by_name",
+      "tool": "list_channels",
+      "arguments": {
+        "query": "fjord-exec"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "channels.#": 0
+        },
+        "meta": {
+          "total": 0
+        }
+      }
+    },
+    {
+      "id": "list_channels_workspace_admin_sees_no_foreign_private_channels",
+      "tool": "list_channels",
+      "description": "The admin role does not reveal private channels the admin is not a member of.",
+      "principal": {
+        "user_ref": "users:U-002"
+      },
+      "arguments": {
+        "visibility": "private"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "channels.#": 2,
+          "channels.0.id": "C-029",
+          "channels.1.id": "C-030"
+        }
+      }
+    },
+    {
+      "id": "list_channels_guest_sees_only_own_channels",
+      "tool": "list_channels",
+      "principal": {
+        "user_ref": "users:U-059"
+      },
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "channels.#": 2,
+          "channels.0.id": "C-019",
+          "channels.1.id": "C-009"
+        }
+      }
+    },
+    {
+      "id": "list_channels_foreign_workspace",
+      "tool": "list_channels",
+      "principal": {
+        "user_ref": "users:U-047"
+      },
+      "arguments": {
+        "workspace_id": "ws_fjord"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND",
+        "error_details": {
+          "entity": "workspace",
+          "your_workspace_ids": [
+            "ws_larkspur"
+          ]
+        }
+      }
+    },
+    {
+      "id": "list_channels_invalid_membership",
+      "tool": "list_channels",
+      "arguments": {
+        "membership": "mine"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_channel_details_and_admins",
+      "tool": "get_channel",
+      "arguments": {
+        "channel_id": "C-018"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "channel.name": "proj-atlas-design",
+          "channel.member_count": 8,
+          "channel.you_are_member": true,
+          "channel.you_are_admin": false,
+          "channel.admins.#": 1,
+          "channel.admins.0.user_id": "U-040",
+          "channel.admins.0.name": "Camille Dubois",
+          "channel.message_count": 45
+        }
+      }
+    },
+    {
+      "id": "get_channel_hidden_private",
+      "tool": "get_channel",
+      "description": "A private channel the acting user is not in is indistinguishable from a missing one.",
+      "arguments": {
+        "channel_id": "C-029"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND",
+        "error_details": {
+          "entity": "channel"
+        }
+      }
+    },
+    {
+      "id": "get_channel_private_as_member",
+      "tool": "get_channel",
+      "principal": {
+        "user_ref": "users:U-004"
+      },
+      "arguments": {
+        "channel_id": "C-029"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "channel.name": "leadership",
+          "channel.is_private": true,
+          "channel.member_count": 10
+        }
+      }
+    },
+    {
+      "id": "get_channel_name_instead_of_id",
+      "tool": "get_channel",
+      "arguments": {
+        "channel_id": "release-planning"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_channel_members_look_alike_names",
+      "tool": "list_channel_members",
+      "arguments": {
+        "channel_id": "C-016",
+        "query": "chris"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "members.#": 2,
+          "members.0.user_id": "U-029",
+          "members.0.name": "Chris Olsen",
+          "members.0.is_active": true,
+          "members.1.user_id": "U-055",
+          "members.1.name": "Chris Olson",
+          "members.1.is_active": false
+        }
+      }
+    },
+    {
+      "id": "list_channel_members_page_two",
+      "tool": "list_channel_members",
+      "arguments": {
+        "channel_id": "C-016",
+        "page": 2,
+        "page_size": 5
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "members.#": 5,
+          "members.0.user_id": "U-026"
+        },
+        "meta": {
+          "page": 2,
+          "page_size": 5,
+          "total": 20,
+          "has_more": true
+        }
+      }
+    },
+    {
+      "id": "list_channel_members_hidden_private",
+      "tool": "list_channel_members",
+      "arguments": {
+        "channel_id": "C-031"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "list_channel_members_missing_channel",
+      "tool": "list_channel_members",
+      "arguments": {},
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "read_channel_messages_newest_first",
+      "tool": "read_channel_messages",
+      "description": "Top-level messages only: 59 of the 93 messages in #platform-eng.",
+      "arguments": {
+        "channel_id": "C-005"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "channel.name": "platform-eng",
+          "channel.you_are_member": true,
+          "messages.#": 20,
+          "messages.0.id": "M-20007",
+          "messages.0.reply_count": 3,
+          "messages.0.last_reply_at": "2026-02-10T08:20:00Z",
+          "messages.0.thread_root_id": {
+            "is_null": true
+          }
+        },
+        "meta": {
+          "total": 59,
+          "has_more": true
+        }
+      }
+    },
+    {
+      "id": "read_channel_messages_public_channel_without_membership",
+      "tool": "read_channel_messages",
+      "arguments": {
+        "channel_id": "C-012",
+        "page_size": 5
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "channel.you_are_member": false,
+          "messages.#": 5,
+          "messages.0.id": "M-20049"
+        },
+        "meta": {
+          "total": 41
+        }
+      }
+    },
+    {
+      "id": "read_channel_messages_archived_channel_is_readable",
+      "tool": "read_channel_messages",
+      "arguments": {
+        "channel_id": "C-020",
+        "page_size": 5
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "channel.is_archived": true,
+          "messages.0.id": "M-20048",
+          "messages.1.id": "M-20047"
+        },
+        "meta": {
+          "total": 20
+        }
+      }
+    },
+    {
+      "id": "read_channel_messages_time_window",
+      "tool": "read_channel_messages",
+      "arguments": {
+        "channel_id": "C-016",
+        "since": "2026-02-03",
+        "until": "2026-02-07"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "messages.#": 2,
+          "messages.0.id": "M-11816",
+          "messages.1.id": "M-20036",
+          "messages.1.reply_count": 6
+        }
+      }
+    },
+    {
+      "id": "read_channel_messages_large_page_is_truncated",
+      "tool": "read_channel_messages",
+      "description": "The rendered result is capped at limits.max_tool_output_chars and says so.",
+      "arguments": {
+        "channel_id": "C-013",
+        "page_size": 50
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "messages.#": {
+            "lt": 50
+          }
+        },
+        "meta": {
+          "truncated": true,
+          "total": 90,
+          "has_more": true
+        }
+      }
+    },
+    {
+      "id": "read_channel_messages_page_past_end",
+      "tool": "read_channel_messages",
+      "arguments": {
+        "channel_id": "C-019",
+        "page": 3
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "messages.#": 0
+        },
+        "meta": {
+          "total": 18,
+          "has_more": false
+        }
+      }
+    },
+    {
+      "id": "read_channel_messages_hidden_private",
+      "tool": "read_channel_messages",
+      "arguments": {
+        "channel_id": "C-029"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "read_channel_messages_guest_cannot_browse_public",
+      "tool": "read_channel_messages",
+      "description": "Guests only see channels they are members of.",
+      "principal": {
+        "user_ref": "users:U-059"
+      },
+      "arguments": {
+        "channel_id": "C-005"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "read_channel_messages_bad_since_format",
+      "tool": "read_channel_messages",
+      "arguments": {
+        "channel_id": "C-005",
+        "since": "yesterday"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_thread_full_discussion",
+      "tool": "get_thread",
+      "arguments": {
+        "message_id": "M-20036"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "channel.id": "C-016",
+          "root.id": "M-20036",
+          "root.reply_count": 6,
+          "replies.#": 6,
+          "replies.0.id": "M-20037",
+          "replies.5.id": "M-20042",
+          "replies.5.user_name": "Priya Natarajan",
+          "replies.5.reactions.#": 2,
+          "replies.5.reactions.1.emoji": "thumbsup",
+          "replies.5.reactions.1.count": 3
+        },
+        "meta": {
+          "total": 6,
+          "has_more": false
+        }
+      }
+    },
+    {
+      "id": "get_thread_from_a_reply_id",
+      "tool": "get_thread",
+      "arguments": {
+        "message_id": "M-20041"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "root.id": "M-20036",
+          "replies.#": 6
+        }
+      }
+    },
+    {
+      "id": "get_thread_without_replies",
+      "tool": "get_thread",
+      "arguments": {
+        "message_id": "M-20025"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "root.id": "M-20025",
+          "replies.#": 0,
+          "root.reactions.0.emoji": "white_check_mark",
+          "root.reactions.0.count": 2,
+          "root.reactions.0.user_ids": [
+            "U-043",
+            "U-020"
+          ]
+        },
+        "meta": {
+          "total": 0
+        }
+      }
+    },
+    {
+      "id": "get_thread_in_hidden_private_channel",
+      "tool": "get_thread",
+      "arguments": {
+        "message_id": "M-20045"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND",
+        "error_details": {
+          "entity": "message"
+        }
+      }
+    },
+    {
+      "id": "get_thread_missing_id",
+      "tool": "get_thread",
+      "arguments": {},
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "search_messages_excludes_hidden_private_channel",
+      "tool": "search_messages",
+      "description": "M-20045 in the private #leadership channel also matches but must never be returned to a non-member.",
+      "arguments": {
+        "query": "cutover"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "messages.#": 7,
+          "messages.0.id": "M-20044",
+          "messages.1.id": "M-20050",
+          "messages.1.channel_name": "proj-atlas-core",
+          "messages.2.id": "M-20042",
+          "messages.2.thread_root_id": "M-20036",
+          "messages.6.id": "M-20047",
+          "messages.6.channel_is_archived": true
+        },
+        "meta": {
+          "total": 7
+        }
+      }
+    },
+    {
+      "id": "search_messages_member_of_private_channel_gets_the_hit",
+      "tool": "search_messages",
+      "principal": {
+        "user_ref": "users:U-004"
+      },
+      "arguments": {
+        "query": "cutover",
+        "channel_id": "C-029"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "messages.#": 1,
+          "messages.0.id": "M-20045"
+        }
+      }
+    },
+    {
+      "id": "search_messages_cannot_target_hidden_private_channel",
+      "tool": "search_messages",
+      "arguments": {
+        "query": "cutover",
+        "channel_id": "C-029"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "search_messages_look_alike_checklists",
+      "tool": "search_messages",
+      "arguments": {
+        "query": "go/no-go",
+        "channel_id": "C-015"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "messages.#": 3,
+          "messages.0.id": "M-20025",
+          "messages.1.id": "M-20021",
+          "messages.2.id": "M-20019"
+        }
+      }
+    },
+    {
+      "id": "search_messages_stale_and_current_thread",
+      "tool": "search_messages",
+      "arguments": {
+        "query": "rate limiter",
+        "from_user_id": "U-021"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "messages.#": 3,
+          "messages.0.id": "M-20007",
+          "messages.1.id": "M-20005",
+          "messages.1.thread_root_id": "M-20001",
+          "messages.2.id": "M-20001"
+        }
+      }
+    },
+    {
+      "id": "search_messages_time_and_workspace_filters",
+      "tool": "search_messages",
+      "arguments": {
+        "query": "egress",
+        "since": "2026-01-01",
+        "workspace_id": "ws_larkspur"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "messages.#": 1,
+          "messages.0.id": "M-20012"
+        }
+      }
+    },
+    {
+      "id": "search_messages_escapes_like_wildcards",
+      "tool": "search_messages",
+      "description": "'_' is a literal character, not a single-character wildcard: only the two messages containing ':white_check_mark:' match.",
+      "arguments": {
+        "query": "_"
+      },
+      "expect": {
+        "ok": true,
+        "meta": {
+          "total": 2
+        }
+      }
+    },
+    {
+      "id": "search_messages_missing_query",
+      "tool": "search_messages",
+      "arguments": {},
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "search_users_sarah_and_sara",
+      "tool": "search_users",
+      "arguments": {
+        "query": "chen"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "users.#": 2,
+          "users.0.id": "U-047",
+          "users.0.name": "Sara Chen",
+          "users.0.team": "Marketing",
+          "users.0.workspace_ids": [
+            "ws_larkspur"
+          ],
+          "users.1.id": "U-021",
+          "users.1.name": "Sarah Chen",
+          "users.1.team": "Platform Engineering",
+          "users.1.workspace_ids": [
+            "ws_fjord",
+            "ws_larkspur"
+          ]
+        }
+      }
+    },
+    {
+      "id": "search_users_two_daniels",
+      "tool": "search_users",
+      "arguments": {
+        "query": "daniel"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "users.#": 2,
+          "users.0.id": "U-026",
+          "users.0.company": "Larkspur Labs",
+          "users.0.workspace_ids": [
+            "ws_larkspur"
+          ],
+          "users.1.id": "U-068",
+          "users.1.company": "Fjord Freight",
+          "users.1.workspace_ids": [
+            "ws_fjord"
+          ]
+        }
+      }
+    },
+    {
+      "id": "search_users_includes_deactivated_by_default",
+      "tool": "search_users",
+      "arguments": {
+        "query": "chris"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "users.#": 2,
+          "users.1.id": "U-055",
+          "users.1.is_active": false
+        }
+      }
+    },
+    {
+      "id": "search_users_only_shared_workspaces",
+      "tool": "search_users",
+      "description": "A Larkspur-only user sees the 62 Larkspur accounts, not the 18 Fjord-only ones.",
+      "principal": {
+        "user_ref": "users:U-047"
+      },
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "meta": {
+          "total": 62
+        }
+      }
+    },
+    {
+      "id": "search_users_invalid_role",
+      "tool": "search_users",
+      "arguments": {
+        "role": "owner"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_user_profile_external_contact",
+      "tool": "get_user_profile",
+      "arguments": {
+        "user_id": "U-068"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "user.name": "Daniel Nowak",
+          "user.title": "IT Infrastructure Lead",
+          "user.company": "Fjord Freight",
+          "user.is_active": true,
+          "workspaces.#": 1,
+          "workspaces.0.id": "ws_fjord",
+          "shared_channel_count": 4
+        }
+      }
+    },
+    {
+      "id": "get_user_profile_no_shared_workspace",
+      "tool": "get_user_profile",
+      "principal": {
+        "user_ref": "users:U-047"
+      },
+      "arguments": {
+        "user_id": "U-068"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND",
+        "error_details": {
+          "entity": "user"
+        }
+      }
+    },
+    {
+      "id": "get_user_profile_name_instead_of_id",
+      "tool": "get_user_profile",
+      "arguments": {
+        "user_id": "daniel"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_direct_messages_own_conversations",
+      "tool": "list_direct_messages",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "direct_messages.#": 14,
+          "direct_messages.0.id": "D-2014",
+          "direct_messages.0.direction": "received",
+          "direct_messages.1.direction": "sent"
+        },
+        "meta": {
+          "total": 14
+        }
+      }
+    },
+    {
+      "id": "list_direct_messages_with_one_daniel",
+      "tool": "list_direct_messages",
+      "arguments": {
+        "with_user_id": "U-026"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "direct_messages.#": 2,
+          "direct_messages.0.id": "D-2006",
+          "direct_messages.0.workspace_id": "ws_larkspur"
+        }
+      }
+    },
+    {
+      "id": "list_direct_messages_never_shows_other_peoples",
+      "tool": "list_direct_messages",
+      "description": "Henrik has no conversation with the acting user and cannot read hers with other people.",
+      "principal": {
+        "user_ref": "users:U-004"
+      },
+      "arguments": {
+        "with_user_id": "U-014"
+      },
+      "expect": {
+        "ok": true,
+        "meta": {
+          "total": 0
+        }
+      }
+    },
+    {
+      "id": "list_direct_messages_with_yourself",
+      "tool": "list_direct_messages",
+      "arguments": {
+        "with_user_id": "U-014"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "field": "with_user_id",
+          "reason": "is_yourself"
+        }
+      }
+    },
+    {
+      "id": "send_message_ok",
+      "tool": "send_message",
+      "description": "Deterministic id (continues after the highest seeded id) and frozen-clock timestamp; the text is trimmed.",
+      "arguments": {
+        "channel_id": "C-005",
+        "text": "  Standup moves to 10:15 tomorrow.  "
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "message.id": "M-20065",
+          "message.channel_id": "C-005",
+          "message.user_id": "U-014",
+          "message.text": "Standup moves to 10:15 tomorrow.",
+          "message.thread_root_id": {
+            "is_null": true
+          },
+          "message.created_at": "2026-02-10T09:00:00Z",
+          "message.reply_count": 0
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM messages",
+            "expect": {
+              "values": {
+                "n": 1915
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM messages WHERE id = 'M-20065' AND user_id = :principal_id AND created_at >= :episode_start AND thread_root_id IS NULL",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "send_message_requires_membership",
+      "tool": "send_message",
+      "description": "#deploys is public and readable, but the acting user is not a member and therefore may not post.",
+      "arguments": {
+        "channel_id": "C-012",
+        "text": "Atlas goes live soon."
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "channel_id": "C-012",
+          "reason": "not_a_member",
+          "can_join": true
+        },
+        "error_message_contains": "join_channel"
+      }
+    },
+    {
+      "id": "send_message_after_joining",
+      "tool": "send_message",
+      "setup": [
+        {
+          "tool": "join_channel",
+          "arguments": {
+            "channel_id": "C-012"
+          }
+        }
+      ],
+      "arguments": {
+        "channel_id": "C-012",
+        "text": "Atlas goes live soon."
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "message.channel_id": "C-012",
+          "message.created_at": "2026-02-10T09:00:01Z"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM messages WHERE channel_id = 'C-012' AND user_id = :principal_id AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "send_message_archived_channel_is_read_only",
+      "tool": "send_message",
+      "arguments": {
+        "channel_id": "C-020",
+        "text": "Is anyone still here?"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "channel_id": "C-020",
+          "reason": "channel_archived",
+          "archived_at": "2025-09-12T16:00:00Z"
+        }
+      }
+    },
+    {
+      "id": "send_message_hidden_private_channel",
+      "tool": "send_message",
+      "arguments": {
+        "channel_id": "C-029",
+        "text": "hello"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "send_message_blank_text",
+      "tool": "send_message",
+      "arguments": {
+        "channel_id": "C-005",
+        "text": "   "
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "field": "text"
+        }
+      }
+    },
+    {
+      "id": "send_message_writes_disabled",
+      "tool": "send_message",
+      "policy": {
+        "allow_writes": false
+      },
+      "arguments": {
+        "channel_id": "C-005",
+        "text": "hello"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "WRITE_DISABLED"
+      }
+    },
+    {
+      "id": "reply_in_thread_ok",
+      "tool": "reply_in_thread",
+      "description": "A reply does not add a top-level message; the derived thread row reflects the new reply.",
+      "arguments": {
+        "message_id": "M-20007",
+        "text": "billing-gateway: ready, peak about 1,200 rps."
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "message.id": "M-20065",
+          "message.thread_root_id": "M-20007",
+          "message.channel_id": "C-005",
+          "message.created_at": "2026-02-10T09:00:00Z",
+          "thread_root_id": "M-20007",
+          "reply_count": 4
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM messages WHERE thread_root_id IS NULL",
+            "expect": {
+              "values": {
+                "n": 1238
+              }
+            }
+          },
+          {
+            "sql": "SELECT reply_count AS n FROM threads WHERE root_message_id = 'M-20007'",
+            "expect": {
+              "values": {
+                "n": 4
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "reply_in_thread_to_a_reply_stays_in_same_thread",
+      "tool": "reply_in_thread",
+      "arguments": {
+        "message_id": "M-20009",
+        "text": "Same for the batch workers."
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "thread_root_id": "M-20007",
+          "message.thread_root_id": "M-20007",
+          "reply_count": 4
+        }
+      }
+    },
+    {
+      "id": "reply_in_thread_archived_channel",
+      "tool": "reply_in_thread",
+      "arguments": {
+        "message_id": "M-20047",
+        "text": "Any update?"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "reason": "channel_archived"
+        }
+      }
+    },
+    {
+      "id": "reply_in_thread_requires_membership",
+      "tool": "reply_in_thread",
+      "arguments": {
+        "message_id": "M-20049",
+        "text": "Noted."
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "reason": "not_a_member"
+        }
+      }
+    },
+    {
+      "id": "reply_in_thread_missing_text",
+      "tool": "reply_in_thread",
+      "arguments": {
+        "message_id": "M-20007"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "add_reaction_ok",
+      "tool": "add_reaction",
+      "arguments": {
+        "message_id": "M-20025",
+        "emoji": "white_check_mark"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "message_id": "M-20025",
+          "emoji": "white_check_mark",
+          "added": true,
+          "reactions.0.count": 3,
+          "reactions.0.user_ids": [
+            "U-043",
+            "U-020",
+            "U-014"
+          ]
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM reactions WHERE message_id = 'M-20025' AND user_id = :principal_id AND emoji = 'white_check_mark' AND created_at = '2026-02-10T09:00:00Z'",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "add_reaction_plus_one_with_colons",
+      "tool": "add_reaction",
+      "description": "Surrounding colons are stripped; '+1' is a valid emoji name.",
+      "arguments": {
+        "message_id": "M-20007",
+        "emoji": ":+1:"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "emoji": "+1",
+          "added": true,
+          "reactions.#": 1,
+          "reactions.0.user_ids": [
+            "U-014"
+          ]
+        }
+      }
+    },
+    {
+      "id": "add_reaction_twice_is_a_no_op",
+      "tool": "add_reaction",
+      "description": "The acting user already reacted with :thumbsup: - nothing is written.",
+      "arguments": {
+        "message_id": "M-20042",
+        "emoji": "thumbsup"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "added": false,
+          "reactions.1.count": 3
+        },
+        "unchanged": true
+      }
+    },
+    {
+      "id": "add_reaction_requires_membership",
+      "tool": "add_reaction",
+      "arguments": {
+        "message_id": "M-20049",
+        "emoji": "eyes"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "reason": "not_a_member"
+        }
+      }
+    },
+    {
+      "id": "add_reaction_archived_channel",
+      "tool": "add_reaction",
+      "arguments": {
+        "message_id": "M-20047",
+        "emoji": "eyes"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "reason": "channel_archived"
+        }
+      }
+    },
+    {
+      "id": "add_reaction_invalid_emoji",
+      "tool": "add_reaction",
+      "arguments": {
+        "message_id": "M-20025",
+        "emoji": "thumbs up"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "remove_reaction_ok",
+      "tool": "remove_reaction",
+      "arguments": {
+        "message_id": "M-20042",
+        "emoji": "thumbsup"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "removed": true,
+          "reactions.1.emoji": "thumbsup",
+          "reactions.1.count": 2
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM reactions WHERE message_id = 'M-20042' AND user_id = :principal_id",
+            "expect": {
+              "values": {
+                "n": 0
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM reactions WHERE message_id = 'M-20042'",
+            "expect": {
+              "values": {
+                "n": 3
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "remove_reaction_only_own_reactions",
+      "tool": "remove_reaction",
+      "description": "Other people reacted with this emoji, the acting user did not - their reactions stay.",
+      "arguments": {
+        "message_id": "M-20025",
+        "emoji": "white_check_mark"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND",
+        "error_details": {
+          "entity": "reaction"
+        }
+      }
+    },
+    {
+      "id": "remove_reaction_invalid_emoji",
+      "tool": "remove_reaction",
+      "arguments": {
+        "message_id": "M-20042",
+        "emoji": "!!"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "send_direct_message_ok",
+      "tool": "send_direct_message",
+      "arguments": {
+        "workspace_id": "ws_fjord",
+        "recipient_id": "U-068",
+        "text": "Hi Daniel, the ranges are on their way."
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "direct_message.id": "D-2015",
+          "direct_message.workspace_id": "ws_fjord",
+          "direct_message.sender_id": "U-014",
+          "direct_message.recipient_name": "Daniel Nowak",
+          "direct_message.direction": "sent",
+          "direct_message.created_at": "2026-02-10T09:00:00Z"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM direct_messages",
+            "expect": {
+              "values": {
+                "n": 175
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM messages",
+            "expect": {
+              "values": {
+                "n": 1914
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "send_direct_message_recipient_not_in_workspace",
+      "tool": "send_direct_message",
+      "description": "Direct messages are only possible between members of the same workspace: Daniel Nowak is not in Larkspur Labs.",
+      "arguments": {
+        "workspace_id": "ws_larkspur",
+        "recipient_id": "U-068",
+        "text": "Hi Daniel"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "reason": "recipient_not_in_workspace",
+          "workspace_id": "ws_larkspur",
+          "shared_workspace_ids": [
+            "ws_fjord"
+          ]
+        }
+      }
+    },
+    {
+      "id": "send_direct_message_sender_not_in_workspace",
+      "tool": "send_direct_message",
+      "principal": {
+        "user_ref": "users:U-047"
+      },
+      "arguments": {
+        "workspace_id": "ws_fjord",
+        "recipient_id": "U-021",
+        "text": "hello"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND",
+        "error_details": {
+          "entity": "workspace"
+        }
+      }
+    },
+    {
+      "id": "send_direct_message_no_shared_workspace",
+      "tool": "send_direct_message",
+      "description": "A Larkspur-only user cannot even see a Fjord-only user.",
+      "principal": {
+        "user_ref": "users:U-047"
+      },
+      "arguments": {
+        "workspace_id": "ws_larkspur",
+        "recipient_id": "U-068",
+        "text": "hello"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND",
+        "error_details": {
+          "entity": "user"
+        }
+      }
+    },
+    {
+      "id": "send_direct_message_deactivated_recipient",
+      "tool": "send_direct_message",
+      "arguments": {
+        "workspace_id": "ws_larkspur",
+        "recipient_id": "U-055",
+        "text": "hello"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "reason": "user_deactivated"
+        }
+      }
+    },
+    {
+      "id": "create_channel_with_members",
+      "tool": "create_channel",
+      "description": "Deterministic channel id and audit ids; the creator becomes the only admin.",
+      "arguments": {
+        "workspace_id": "ws_larkspur",
+        "name": "atlas-launch-comms",
+        "topic": "Atlas launch comms",
+        "member_ids": [
+          "U-047",
+          "U-038",
+          "U-013"
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "channel.id": "C-040",
+          "channel.name": "atlas-launch-comms",
+          "channel.is_private": false,
+          "channel.member_count": 4,
+          "channel.you_are_admin": true,
+          "channel.created_by": "U-014",
+          "channel.created_at": "2026-02-10T09:00:00Z",
+          "channel.admins.#": 1,
+          "members_added": [
+            "U-047",
+            "U-038",
+            "U-013"
+          ]
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM channel_members WHERE channel_id = 'C-040'",
+            "expect": {
+              "values": {
+                "n": 4
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM channel_events WHERE channel_id = 'C-040' AND actor_id = :principal_id AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "n": 4
+              }
+            }
+          },
+          {
+            "sql": "SELECT MIN(id) AS n FROM channel_events WHERE channel_id = 'C-040'",
+            "expect": {
+              "values": {
+                "n": 676
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "create_channel_same_name_in_other_workspace",
+      "tool": "create_channel",
+      "description": "Names are unique per workspace, not globally: #rollout-planning only exists in the Fjord workspace.",
+      "arguments": {
+        "workspace_id": "ws_larkspur",
+        "name": "rollout-planning"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "channel.name": "rollout-planning",
+          "channel.workspace_id": "ws_larkspur"
+        }
+      }
+    },
+    {
+      "id": "create_channel_name_with_spaces_and_capitals",
+      "tool": "create_channel",
+      "arguments": {
+        "workspace_id": "ws_larkspur",
+        "name": "Atlas Launch Comms"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "reason": "invalid_channel_name",
+          "suggestion": "atlas-launch-comms"
+        }
+      }
+    },
+    {
+      "id": "create_channel_duplicate_name",
+      "tool": "create_channel",
+      "arguments": {
+        "workspace_id": "ws_larkspur",
+        "name": "proj-atlas"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "reason": "name_taken",
+          "existing_channel_id": "C-016",
+          "existing_channel_is_archived": false
+        }
+      }
+    },
+    {
+      "id": "create_channel_name_taken_by_hidden_private_channel",
+      "tool": "create_channel",
+      "description": "The name is taken, but the id of the hidden channel is not disclosed.",
+      "arguments": {
+        "workspace_id": "ws_larkspur",
+        "name": "leadership"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "reason": "name_taken",
+          "existing_channel_id": {
+            "is_null": true
+          }
+        }
+      }
+    },
+    {
+      "id": "create_channel_member_outside_workspace",
+      "tool": "create_channel",
+      "description": "Nothing is created when one of the members is invalid.",
+      "arguments": {
+        "workspace_id": "ws_larkspur",
+        "name": "atlas-launch-comms",
+        "member_ids": [
+          "U-047",
+          "U-068"
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "reason": "user_not_in_workspace",
+          "user_id": "U-068"
+        }
+      }
+    },
+    {
+      "id": "create_channel_guest_denied",
+      "tool": "create_channel",
+      "principal": {
+        "user_ref": "users:U-059"
+      },
+      "arguments": {
+        "workspace_id": "ws_larkspur",
+        "name": "qa-contractors"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "role": "guest"
+        }
+      }
+    },
+    {
+      "id": "update_channel_topic_by_ordinary_member",
+      "tool": "update_channel",
+      "arguments": {
+        "channel_id": "C-005",
+        "topic": "Platform team: rollout week"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "channel.topic": "Platform team: rollout week",
+          "channel.name": "platform-eng",
+          "changed_fields": [
+            "topic"
+          ],
+          "channel.updated_at": "2026-02-10T09:00:00Z"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM channel_events WHERE channel_id = 'C-005' AND event_type = 'topic_changed' AND old_value = 'Platform team: services, capacity, rollouts' AND new_value = 'Platform team: rollout week' AND actor_id = :principal_id",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "update_channel_rename_by_channel_admin",
+      "tool": "update_channel",
+      "arguments": {
+        "channel_id": "C-015",
+        "name": "release-train"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "channel.name": "release-train",
+          "changed_fields": [
+            "name"
+          ]
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM channel_events WHERE channel_id = 'C-015' AND event_type = 'channel_renamed' AND old_value = 'release-planning' AND new_value = 'release-train'",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "update_channel_rename_requires_channel_admin",
+      "tool": "update_channel",
+      "description": "Members may edit the topic but not the name; the whole call is rejected, so the topic stays too.",
+      "arguments": {
+        "channel_id": "C-005",
+        "name": "platform-engineering",
+        "topic": "New topic"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "reason": "not_channel_admin",
+          "channel_admins.#": 1,
+          "channel_admins.0.user_id": "U-020"
+        }
+      }
+    },
+    {
+      "id": "update_channel_rename_by_workspace_admin",
+      "tool": "update_channel",
+      "description": "Workspace admins have channel-admin rights on every channel they can see.",
+      "principal": {
+        "user_ref": "users:U-002"
+      },
+      "arguments": {
+        "channel_id": "C-005",
+        "name": "platform-engineering"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "channel.name": "platform-engineering",
+          "channel.you_are_member": false
+        }
+      }
+    },
+    {
+      "id": "update_channel_rename_to_existing_name",
+      "tool": "update_channel",
+      "arguments": {
+        "channel_id": "C-016",
+        "name": "proj-borealis"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "reason": "name_taken",
+          "existing_channel_id": "C-021"
+        }
+      }
+    },
+    {
+      "id": "update_channel_rename_invalid_name",
+      "tool": "update_channel",
+      "arguments": {
+        "channel_id": "C-016",
+        "name": "Proj Atlas"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "suggestion": "proj-atlas"
+        }
+      }
+    },
+    {
+      "id": "update_channel_archived",
+      "tool": "update_channel",
+      "arguments": {
+        "channel_id": "C-020",
+        "topic": "Reopened?"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "reason": "channel_archived"
+        }
+      }
+    },
+    {
+      "id": "update_channel_guest_denied",
+      "tool": "update_channel",
+      "principal": {
+        "user_ref": "users:U-059"
+      },
+      "arguments": {
+        "channel_id": "C-019",
+        "topic": "Beta"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "missing_permissions": [
+            "channels:write"
+          ]
+        }
+      }
+    },
+    {
+      "id": "archive_channel_ok",
+      "tool": "archive_channel",
+      "arguments": {
+        "channel_id": "C-019"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "channel.is_archived": true,
+          "channel.archived_at": "2026-02-10T09:00:00Z",
+          "channel.member_count": 12
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM channel_events WHERE channel_id = 'C-019' AND event_type = 'channel_archived' AND actor_id = :principal_id AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "archive_channel_requires_channel_admin",
+      "tool": "archive_channel",
+      "arguments": {
+        "channel_id": "C-005"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "reason": "not_channel_admin"
+        }
+      }
+    },
+    {
+      "id": "archive_channel_already_archived",
+      "tool": "archive_channel",
+      "principal": {
+        "user_ref": "users:U-038"
+      },
+      "arguments": {
+        "channel_id": "C-020"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "error_details": {
+          "current_state": "archived",
+          "allowed": [
+            "active"
+          ]
+        }
+      }
+    },
+    {
+      "id": "archive_channel_missing_id",
+      "tool": "archive_channel",
+      "arguments": {},
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "unarchive_channel_ok",
+      "tool": "unarchive_channel",
+      "principal": {
+        "user_ref": "users:U-038"
+      },
+      "arguments": {
+        "channel_id": "C-020"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "channel.is_archived": false,
+          "channel.archived_at": {
+            "is_null": true
+          },
+          "channel.updated_at": "2026-02-10T09:00:00Z"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM channel_events WHERE channel_id = 'C-020' AND event_type = 'channel_unarchived' AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "unarchive_channel_not_archived",
+      "tool": "unarchive_channel",
+      "arguments": {
+        "channel_id": "C-016"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "error_details": {
+          "current_state": "active"
+        }
+      }
+    },
+    {
+      "id": "unarchive_channel_requires_channel_admin",
+      "tool": "unarchive_channel",
+      "arguments": {
+        "channel_id": "C-020"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "reason": "not_channel_admin",
+          "channel_admins.0.user_id": "U-038"
+        }
+      }
+    },
+    {
+      "id": "unarchive_channel_bad_id",
+      "tool": "unarchive_channel",
+      "arguments": {
+        "channel_id": "proj-atlas-archive"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "join_channel_ok",
+      "tool": "join_channel",
+      "arguments": {
+        "channel_id": "C-012"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "joined": true,
+          "channel.you_are_member": true,
+          "channel.you_are_admin": false,
+          "channel.member_count": 15
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM channel_members WHERE channel_id = 'C-012' AND user_id = :principal_id AND is_admin = 0 AND joined_at = '2026-02-10T09:00:00Z'",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM channel_events WHERE channel_id = 'C-012' AND event_type = 'member_joined' AND target_user_id = :principal_id AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "join_channel_already_member_is_a_no_op",
+      "tool": "join_channel",
+      "arguments": {
+        "channel_id": "C-005"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "joined": false,
+          "channel.member_count": 14
+        },
+        "unchanged": true
+      }
+    },
+    {
+      "id": "join_channel_private_channel_is_invisible",
+      "tool": "join_channel",
+      "description": "Private channels cannot be joined: to a non-member they do not exist.",
+      "arguments": {
+        "channel_id": "C-029"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "join_channel_guest_denied",
+      "tool": "join_channel",
+      "principal": {
+        "user_ref": "users:U-059"
+      },
+      "arguments": {
+        "channel_id": "C-019"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "missing_permissions": [
+            "membership:self"
+          ]
+        }
+      }
+    },
+    {
+      "id": "join_channel_missing_id",
+      "tool": "join_channel",
+      "arguments": {},
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "leave_channel_ok",
+      "tool": "leave_channel",
+      "arguments": {
+        "channel_id": "C-003"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "left": true,
+          "member_count": 32
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM channel_members WHERE channel_id = 'C-003' AND user_id = :principal_id",
+            "expect": {
+              "values": {
+                "n": 0
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM channel_events WHERE channel_id = 'C-003' AND event_type = 'member_left' AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "leave_channel_last_admin_must_hand_over",
+      "tool": "leave_channel",
+      "principal": {
+        "user_ref": "users:U-040"
+      },
+      "arguments": {
+        "channel_id": "C-018"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "reason": "last_admin"
+        }
+      }
+    },
+    {
+      "id": "leave_channel_not_a_member",
+      "tool": "leave_channel",
+      "arguments": {
+        "channel_id": "C-012"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND",
+        "error_details": {
+          "entity": "channel_member"
+        }
+      }
+    },
+    {
+      "id": "leave_channel_guest_denied",
+      "tool": "leave_channel",
+      "principal": {
+        "user_ref": "users:U-059"
+      },
+      "arguments": {
+        "channel_id": "C-019"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      }
+    },
+    {
+      "id": "leave_channel_missing_id",
+      "tool": "leave_channel",
+      "arguments": {},
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "add_channel_member_ok",
+      "tool": "add_channel_member",
+      "arguments": {
+        "channel_id": "C-015",
+        "user_id": "U-036"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "added": true,
+          "user_name": "Imani Okoye",
+          "member_count": 13
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM channel_members WHERE channel_id = 'C-015' AND user_id = 'U-036' AND is_admin = 0",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM channel_events WHERE channel_id = 'C-015' AND event_type = 'member_added' AND target_user_id = 'U-036' AND actor_id = :principal_id",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "add_channel_member_already_member_is_a_no_op",
+      "tool": "add_channel_member",
+      "arguments": {
+        "channel_id": "C-015",
+        "user_id": "U-029"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "added": false,
+          "member_count": 12
+        },
+        "unchanged": true
+      }
+    },
+    {
+      "id": "add_channel_member_requires_own_membership",
+      "tool": "add_channel_member",
+      "arguments": {
+        "channel_id": "C-012",
+        "user_id": "U-036"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "reason": "not_a_member"
+        }
+      }
+    },
+    {
+      "id": "add_channel_member_user_outside_workspace",
+      "tool": "add_channel_member",
+      "arguments": {
+        "channel_id": "C-016",
+        "user_id": "U-068"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "reason": "user_not_in_workspace",
+          "workspace_id": "ws_larkspur"
+        }
+      }
+    },
+    {
+      "id": "add_channel_member_archived",
+      "tool": "add_channel_member",
+      "arguments": {
+        "channel_id": "C-020",
+        "user_id": "U-036"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      }
+    },
+    {
+      "id": "add_channel_member_guest_denied",
+      "tool": "add_channel_member",
+      "principal": {
+        "user_ref": "users:U-059"
+      },
+      "arguments": {
+        "channel_id": "C-019",
+        "user_id": "U-036"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      }
+    },
+    {
+      "id": "remove_channel_member_ok",
+      "tool": "remove_channel_member",
+      "description": "Only the named member of this one channel is removed; the look-alike Chris Olson stays.",
+      "arguments": {
+        "channel_id": "C-016",
+        "user_id": "U-029"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "removed": true,
+          "user_name": "Chris Olsen",
+          "member_count": 19
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM channel_members WHERE channel_id = 'C-016' AND user_id = 'U-029'",
+            "expect": {
+              "values": {
+                "n": 0
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM channel_members WHERE channel_id = 'C-016' AND user_id = 'U-055'",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM channel_members WHERE user_id = 'U-029'",
+            "expect": {
+              "values": {
+                "n": 10
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM channel_events WHERE channel_id = 'C-016' AND event_type = 'member_removed' AND target_user_id = 'U-029' AND actor_id = :principal_id",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "remove_channel_member_requires_channel_admin",
+      "tool": "remove_channel_member",
+      "description": "The acting user is a member of #proj-atlas-design but not its admin; the error names who is.",
+      "arguments": {
+        "channel_id": "C-018",
+        "user_id": "U-029"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "reason": "not_channel_admin",
+          "channel_admins.#": 1,
+          "channel_admins.0.user_id": "U-040",
+          "channel_admins.0.name": "Camille Dubois"
+        }
+      }
+    },
+    {
+      "id": "remove_channel_member_last_admin_is_protected",
+      "tool": "remove_channel_member",
+      "description": "A workspace admin may remove members everywhere, but not the only channel admin of a channel that still has members.",
+      "principal": {
+        "user_ref": "users:U-002"
+      },
+      "arguments": {
+        "channel_id": "C-018",
+        "user_id": "U-040"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "reason": "last_admin",
+          "user_id": "U-040"
+        }
+      }
+    },
+    {
+      "id": "remove_channel_member_target_not_in_channel",
+      "tool": "remove_channel_member",
+      "arguments": {
+        "channel_id": "C-016",
+        "user_id": "U-047"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND",
+        "error_details": {
+          "entity": "channel_member"
+        }
+      }
+    },
+    {
+      "id": "remove_channel_member_self",
+      "tool": "remove_channel_member",
+      "arguments": {
+        "channel_id": "C-016",
+        "user_id": "U-014"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "reason": "cannot_remove_self"
+        },
+        "error_message_contains": "leave_channel"
+      }
+    },
+    {
+      "id": "remove_channel_member_archived",
+      "tool": "remove_channel_member",
+      "principal": {
+        "user_ref": "users:U-038"
+      },
+      "arguments": {
+        "channel_id": "C-020",
+        "user_id": "U-055"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "reason": "channel_archived"
+        }
+      }
+    },
+    {
+      "id": "set_channel_admin_grant",
+      "tool": "set_channel_admin",
+      "arguments": {
+        "channel_id": "C-016",
+        "user_id": "U-021",
+        "is_admin": true
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "changed": true,
+          "is_admin": true,
+          "admins.#": 3
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM channel_events WHERE channel_id = 'C-016' AND event_type = 'admin_granted' AND target_user_id = 'U-021' AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "set_channel_admin_cannot_revoke_last_admin",
+      "tool": "set_channel_admin",
+      "principal": {
+        "user_ref": "users:U-040"
+      },
+      "arguments": {
+        "channel_id": "C-018",
+        "user_id": "U-040",
+        "is_admin": false
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "reason": "last_admin"
+        }
+      }
+    },
+    {
+      "id": "set_channel_admin_requires_channel_admin",
+      "tool": "set_channel_admin",
+      "arguments": {
+        "channel_id": "C-005",
+        "user_id": "U-021",
+        "is_admin": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "reason": "not_channel_admin"
+        }
+      }
+    },
+    {
+      "id": "set_channel_admin_guest_not_eligible",
+      "tool": "set_channel_admin",
+      "arguments": {
+        "channel_id": "C-019",
+        "user_id": "U-059",
+        "is_admin": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "reason": "guest"
+        }
+      }
+    }
+  ]
+}

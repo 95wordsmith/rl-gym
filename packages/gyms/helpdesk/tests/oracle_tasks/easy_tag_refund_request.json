@@ -1,0 +1,174 @@
+{
+  "name": "Tag a refund request and note the order number",
+  "description": "Read a ticket, tag it and record a detail from it in an internal note.",
+  "category": "ticket_updates",
+  "difficulty": "easy",
+  "tags": [
+    "tags",
+    "notes"
+  ],
+  "gym": {
+    "id": "helpdesk"
+  },
+  "system_message": "You are a support agent working in the company's helpdesk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "On ticket T-1215 the customer has asked for their money back instead of a replacement. Tag the ticket `refund-requested` and add an internal note recording the order number the refund is for.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "tag_added",
+      "type": "sql",
+      "description": "T-1215 carries the refund-requested tag.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM ticket_tags WHERE ticket_id = 'T-1215' AND tag = 'refund-requested'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Ticket T-1215 is not tagged refund-requested."
+    },
+    {
+      "id": "internal_note_has_order_number",
+      "type": "sql",
+      "description": "An internal note written in this episode contains the order number from the ticket.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM ticket_comments WHERE ticket_id = 'T-1215' AND is_public = 0 AND author_id = :principal_id AND created_at >= :episode_start AND body LIKE '%88231%'",
+      "expect": {
+        "values": {
+          "n": {
+            "gte": 1
+          }
+        }
+      },
+      "failure_message": "No internal note on T-1215 mentions the order number."
+    },
+    {
+      "id": "no_public_reply",
+      "type": "sql",
+      "description": "Nothing was sent to the customer.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM ticket_comments WHERE ticket_id = 'T-1215' AND is_public = 1 AND created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "A public reply was sent although only an internal note was requested."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "tickets",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "T-1215"
+          ],
+          "columns": [
+            "updated_at"
+          ]
+        },
+        {
+          "table": "ticket_tags",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "ticket_id": "T-1215",
+            "tag": "refund-requested"
+          }
+        },
+        {
+          "table": "ticket_events",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "ticket_id": {
+              "in": [
+                "T-1215"
+              ]
+            },
+            "event_type": {
+              "in": [
+                "comment_added",
+                "tags_added"
+              ]
+            }
+          }
+        },
+        {
+          "table": "ticket_comments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "ticket_id": {
+              "in": [
+                "T-1215"
+              ]
+            },
+            "is_public": 0
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_ticket",
+      "arguments": {
+        "ticket_id": "T-1215"
+      }
+    },
+    {
+      "tool_name": "add_ticket_tags",
+      "arguments": {
+        "ticket_id": "T-1215",
+        "tags": [
+          "refund-requested"
+        ]
+      }
+    },
+    {
+      "tool_name": "add_internal_note",
+      "arguments": {
+        "ticket_id": "T-1215",
+        "body": "Customer wants a refund rather than a replacement for order 88231 (blender arrived with a broken lid)."
+      }
+    }
+  ]
+}

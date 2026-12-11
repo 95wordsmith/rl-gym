@@ -1,0 +1,40 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {
+            "functionCall": {
+              "name": "get_weather",
+              "args": {
+                "city": "Paris"
+              },
+              "id": "fc_doc_paris"
+            },
+            "thoughtSignature": "ZG9jLWV4YW1wbGUtdGhvdWdodC1zaWduYXR1cmU="
+          },
+          {
+            "functionCall": {
+              "name": "get_weather",
+              "args": {
+                "city": "Tokyo"
+              },
+              "id": "fc_doc_tokyo"
+            }
+          }
+        ]
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "modelVersion": "gemini-2.5-flash",
+  "responseId": "doc-response-parallel",
+  "usageMetadata": {
+    "promptTokenCount": 101,
+    "candidatesTokenCount": 34,
+    "totalTokenCount": 193,
+    "thoughtsTokenCount": 58
+  }
+}

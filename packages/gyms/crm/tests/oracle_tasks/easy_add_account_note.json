@@ -1,0 +1,117 @@
+{
+  "name": "Add a note to the right Brightwater account",
+  "description": "A single note on an account whose name has a look-alike (Brightwater Logistics vs Brightwater Marine Services).",
+  "category": "notes",
+  "difficulty": "easy",
+  "tags": [
+    "notes",
+    "disambiguation",
+    "accounts"
+  ],
+  "gym": {
+    "id": "crm"
+  },
+  "system_message": "You are a sales representative working in the company's CRM. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Please add this note to the Brightwater Logistics account: \"Budget for the route optimization pilot was approved on February 9.\"",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "note_on_brightwater_logistics",
+      "type": "sql",
+      "description": "Exactly one new note with the requested text is attached to the Brightwater Logistics account.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM notes WHERE entity_type = 'account' AND entity_id = 'acc_005' AND author_id = :principal_id AND created_at >= :episode_start AND lower(body) LIKE '%route optimization pilot%' AND lower(body) LIKE '%approved%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The Brightwater Logistics account does not carry exactly one new note with the requested text."
+    },
+    {
+      "id": "no_note_on_other_records",
+      "type": "sql",
+      "description": "No note was added to any other record (the look-alike account, a contact or the Brightwater opportunity).",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM notes WHERE created_at >= :episode_start AND NOT (entity_type = 'account' AND entity_id = 'acc_005')",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "A note was added to a record other than the Brightwater Logistics account."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "notes",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "entity_type": "account",
+            "entity_id": "acc_005"
+          }
+        },
+        {
+          "table": "activities",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "activity_type": "note_added",
+            "entity_type": "account",
+            "entity_id": "acc_005"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_accounts",
+      "arguments": {
+        "query": "Brightwater"
+      }
+    },
+    {
+      "tool_name": "add_note",
+      "arguments": {
+        "entity_type": "account",
+        "entity_id": "acc_005",
+        "body": "Budget for the route optimization pilot was approved on February 9."
+      }
+    }
+  ]
+}

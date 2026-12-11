@@ -1,0 +1,412 @@
+{
+  "state_machine_tools": ["update_note", "delete_note"],
+  "cases": [
+    {
+      "id": "list_notes_default_page",
+      "tool": "list_notes",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": { "notes.#": 5, "notes.0.id": "N-001", "notes.0.pinned": true, "notes.4.id": "N-005" },
+        "meta": { "total": 20, "page": 1, "page_size": 5, "has_more": true }
+      }
+    },
+    {
+      "id": "list_notes_archived_only",
+      "tool": "list_notes",
+      "arguments": { "status": "archived", "page_size": 10 },
+      "expect": {
+        "ok": true,
+        "data": { "notes.#": 4, "notes.0.id": "N-003", "notes.3.id": "N-018" },
+        "meta": { "total": 4, "has_more": false }
+      }
+    },
+    {
+      "id": "list_notes_last_page",
+      "tool": "list_notes",
+      "arguments": { "page": 2, "page_size": 10 },
+      "expect": {
+        "ok": true,
+        "data": { "notes.#": 10, "notes.0.id": "N-011" },
+        "meta": { "page": 2, "page_size": 10, "total": 20, "has_more": false }
+      }
+    },
+    {
+      "id": "list_notes_combined_filters",
+      "tool": "list_notes",
+      "arguments": { "owner_id": "user_3", "status": "active" },
+      "expect": {
+        "ok": true,
+        "data": { "notes.#": 3, "notes.0.id": "N-005", "notes.2.id": "N-012" },
+        "meta": { "total": 3 }
+      }
+    },
+    {
+      "id": "list_notes_viewer_may_read",
+      "tool": "list_notes",
+      "principal": { "user_ref": "users:user_2" },
+      "arguments": { "owner_id": "user_2" },
+      "expect": { "ok": true, "data": { "notes.#": 1, "notes.0.id": "N-004" } }
+    },
+    {
+      "id": "list_notes_invalid_status",
+      "tool": "list_notes",
+      "arguments": { "status": "bogus" },
+      "expect": { "ok": false, "error_code": "VALIDATION_ERROR" }
+    },
+    {
+      "id": "list_notes_page_size_over_limit",
+      "tool": "list_notes",
+      "arguments": { "page_size": 500 },
+      "expect": { "ok": false, "error_code": "VALIDATION_ERROR" }
+    },
+    {
+      "id": "get_note_ok",
+      "tool": "get_note",
+      "arguments": { "note_id": "N-002" },
+      "expect": {
+        "ok": true,
+        "data": { "note.title": "Release checklist", "note.status": "active", "note.pinned": false, "note.owner_id": "user_1" }
+      }
+    },
+    {
+      "id": "get_note_not_found",
+      "tool": "get_note",
+      "arguments": { "note_id": "N-999" },
+      "expect": { "ok": false, "error_code": "NOT_FOUND", "error_details": { "entity": "Note", "id": "N-999" } }
+    },
+    {
+      "id": "get_note_missing_id",
+      "tool": "get_note",
+      "arguments": {},
+      "expect": { "ok": false, "error_code": "VALIDATION_ERROR", "error_message_contains": "note_id" }
+    },
+    {
+      "id": "create_note_ok",
+      "tool": "create_note",
+      "arguments": { "title": "  Sprint plan  ", "body": "Goals and owners.", "pinned": true },
+      "expect": {
+        "ok": true,
+        "data": {
+          "note.id": "N-021",
+          "note.title": "Sprint plan",
+          "note.status": "draft",
+          "note.pinned": true,
+          "note.owner_id": "user_1",
+          "note.created_at": "2026-03-01T12:00:00Z"
+        },
+        "unchanged": false,
+        "state": [
+          { "sql": "SELECT COUNT(*) AS n FROM notes", "expect": { "values": { "n": 21 } } },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM note_log WHERE note_id = 'N-021' AND action = 'created' AND actor_id = :principal_id AND at >= :episode_start",
+            "expect": { "values": { "n": 1 } }
+          }
+        ]
+      }
+    },
+    {
+      "id": "create_note_missing_title",
+      "tool": "create_note",
+      "arguments": { "body": "No title." },
+      "expect": { "ok": false, "error_code": "VALIDATION_ERROR", "error_message_contains": "title" }
+    },
+    {
+      "id": "create_note_blank_title",
+      "tool": "create_note",
+      "arguments": { "title": "   " },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_message_contains": "blank",
+        "error_details": { "field": "title" },
+        "state": [{ "sql": "SELECT COUNT(*) AS n FROM notes", "expect": { "values": { "n": 20 } } }]
+      }
+    },
+    {
+      "id": "create_note_viewer_denied",
+      "tool": "create_note",
+      "principal": { "user_ref": "users:user_2" },
+      "arguments": { "title": "Not allowed" },
+      "expect": { "ok": false, "error_code": "PERMISSION_DENIED", "error_details": { "missing_permissions": ["notes:write"] } }
+    },
+    {
+      "id": "create_note_writes_disabled",
+      "tool": "create_note",
+      "policy": { "allow_writes": false },
+      "arguments": { "title": "Read-only episode" },
+      "expect": { "ok": false, "error_code": "WRITE_DISABLED" }
+    },
+    {
+      "id": "update_note_activate_draft",
+      "tool": "update_note",
+      "arguments": { "note_id": "N-004", "status": "active" },
+      "expect": {
+        "ok": true,
+        "data": { "note.status": "active", "previous_status": "draft", "changed_fields": ["status"], "note.updated_at": "2026-03-01T12:00:00Z" },
+        "unchanged": false,
+        "state": [
+          { "sql": "SELECT status FROM notes WHERE id = 'N-004'", "expect": { "values": { "status": "active" } } },
+          {
+            "sql": "SELECT action FROM note_log WHERE note_id = 'N-004' AND at >= :episode_start",
+            "expect": { "row_count": 1, "values": { "action": "status_changed" } }
+          }
+        ]
+      }
+    },
+    {
+      "id": "update_note_edit_title_and_pin",
+      "tool": "update_note",
+      "arguments": { "note_id": "N-002", "title": "Release checklist 4.2", "pinned": true },
+      "expect": {
+        "ok": true,
+        "data": { "note.title": "Release checklist 4.2", "note.pinned": true, "previous_status": "active", "changed_fields": ["pinned", "title"] },
+        "unchanged": false
+      }
+    },
+    {
+      "id": "update_note_same_values_is_a_noop",
+      "tool": "update_note",
+      "arguments": { "note_id": "N-002", "title": "Release checklist", "pinned": false },
+      "expect": { "ok": true, "data": { "changed_fields.#": 0 }, "unchanged": true }
+    },
+    {
+      "id": "update_note_restore_archived",
+      "tool": "update_note",
+      "arguments": { "note_id": "N-003", "status": "active" },
+      "expect": { "ok": true, "data": { "note.status": "active", "previous_status": "archived" } }
+    },
+    {
+      "id": "update_note_invalid_transition",
+      "tool": "update_note",
+      "arguments": { "note_id": "N-002", "status": "draft" },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "error_details": { "current_status": "active", "requested_status": "draft", "allowed": ["archived"] }
+      }
+    },
+    {
+      "id": "update_note_same_status_is_invalid",
+      "tool": "update_note",
+      "arguments": { "note_id": "N-002", "status": "active" },
+      "expect": { "ok": false, "error_code": "INVALID_TRANSITION", "error_message_contains": "already" }
+    },
+    {
+      "id": "update_note_archived_is_read_only",
+      "tool": "update_note",
+      "arguments": { "note_id": "N-003", "title": "New title" },
+      "expect": { "ok": false, "error_code": "CONFLICT", "error_details": { "current_status": "archived" } }
+    },
+    {
+      "id": "update_note_nothing_to_change",
+      "tool": "update_note",
+      "arguments": { "note_id": "N-002" },
+      "expect": { "ok": false, "error_code": "VALIDATION_ERROR", "error_message_contains": "at least one" }
+    },
+    {
+      "id": "update_note_not_found",
+      "tool": "update_note",
+      "arguments": { "note_id": "N-999", "status": "active" },
+      "expect": { "ok": false, "error_code": "NOT_FOUND" }
+    },
+    {
+      "id": "update_note_viewer_denied",
+      "tool": "update_note",
+      "principal": { "user_ref": "users:user_4" },
+      "arguments": { "note_id": "N-013", "status": "active" },
+      "expect": { "ok": false, "error_code": "PERMISSION_DENIED" }
+    },
+    {
+      "id": "delete_note_archived_ok",
+      "tool": "delete_note",
+      "arguments": { "note_id": "N-003" },
+      "expect": {
+        "ok": true,
+        "data": { "deleted_id": "N-003", "title": "Release checklist (old)" },
+        "unchanged": false,
+        "state": [
+          { "sql": "SELECT COUNT(*) AS n FROM notes WHERE id = 'N-003'", "expect": { "values": { "n": 0 } } },
+          { "sql": "SELECT COUNT(*) AS n FROM notes", "expect": { "values": { "n": 19 } } },
+          { "sql": "SELECT COUNT(*) AS n FROM note_log WHERE note_id = 'N-003' AND action = 'deleted'", "expect": { "values": { "n": 1 } } }
+        ]
+      }
+    },
+    {
+      "id": "delete_note_after_archiving",
+      "tool": "delete_note",
+      "setup": [{ "tool": "update_note", "arguments": { "note_id": "N-002", "status": "archived" } }],
+      "arguments": { "note_id": "N-002" },
+      "expect": { "ok": true, "data": { "deleted_id": "N-002" } }
+    },
+    {
+      "id": "delete_note_active_is_invalid",
+      "tool": "delete_note",
+      "arguments": { "note_id": "N-002" },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "error_details": { "current_status": "active", "required_status": "archived" }
+      }
+    },
+    {
+      "id": "delete_note_not_found",
+      "tool": "delete_note",
+      "arguments": { "note_id": "N-999" },
+      "expect": { "ok": false, "error_code": "NOT_FOUND" }
+    },
+    {
+      "id": "delete_note_empty_id",
+      "tool": "delete_note",
+      "arguments": { "note_id": "" },
+      "expect": { "ok": false, "error_code": "VALIDATION_ERROR" }
+    },
+    {
+      "id": "delete_note_viewer_denied",
+      "tool": "delete_note",
+      "principal": { "user_ref": "users:user_2" },
+      "arguments": { "note_id": "N-003" },
+      "expect": { "ok": false, "error_code": "PERMISSION_DENIED", "error_details": { "missing_permissions": ["notes:delete"] } }
+    },
+    {
+      "id": "huge_output_is_truncated",
+      "tool": "huge_output",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": { "items.#": { "lt": 100 }, "items.0.index": 0, "count": 5000 },
+        "meta": { "truncated": true, "note": { "contains": "of 5000 items" } }
+      }
+    },
+    {
+      "id": "huge_output_small_is_untouched",
+      "tool": "huge_output",
+      "arguments": { "items": 3 },
+      "expect": { "ok": true, "data": { "items.#": 3, "count": 3 } }
+    },
+    {
+      "id": "huge_output_invalid_items",
+      "tool": "huge_output",
+      "arguments": { "items": 0 },
+      "expect": { "ok": false, "error_code": "VALIDATION_ERROR" }
+    },
+    {
+      "id": "partial_write_is_rolled_back",
+      "tool": "partial_write_then_fail",
+      "arguments": {},
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": { "written_id": "N-021" },
+        "unchanged": true,
+        "state": [
+          { "sql": "SELECT COUNT(*) AS n FROM notes", "expect": { "values": { "n": 20 } } },
+          { "sql": "SELECT COUNT(*) AS n FROM note_log", "expect": { "values": { "n": 6 } } }
+        ]
+      }
+    },
+    {
+      "id": "partial_write_unknown_argument",
+      "tool": "partial_write_then_fail",
+      "arguments": { "force": true },
+      "expect": { "ok": false, "error_code": "VALIDATION_ERROR" }
+    },
+    {
+      "id": "uses_rng_and_ids_first_step",
+      "tool": "uses_rng_and_ids",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "now": "2026-03-01T12:00:00Z",
+          "step_index": 0,
+          "seed": 0,
+          "next_id": "S-0001",
+          "next_int": 100,
+          "saved_note_id": { "is_null": true },
+          "random": { "gte": 0, "lt": 1 },
+          "token": { "regex": "^[0-9a-f]+$" }
+        }
+      }
+    },
+    {
+      "id": "uses_rng_and_ids_seed_and_step",
+      "tool": "uses_rng_and_ids",
+      "seed": 7,
+      "setup": [{ "tool": "uses_rng_and_ids", "arguments": {} }],
+      "arguments": { "save": true },
+      "expect": {
+        "ok": true,
+        "data": { "now": "2026-03-01T12:01:00Z", "step_index": 1, "seed": 7, "next_id": "S-0002", "next_int": 101, "saved_note_id": "N-021" },
+        "state": [{ "sql": "SELECT COUNT(*) AS n FROM notes WHERE title = 'Lucky draw'", "expect": { "values": { "n": 1 } } }]
+      }
+    },
+    {
+      "id": "uses_rng_and_ids_invalid_flag",
+      "tool": "uses_rng_and_ids",
+      "arguments": { "save": "yes" },
+      "expect": { "ok": false, "error_code": "VALIDATION_ERROR" }
+    },
+    {
+      "id": "slow_query_default",
+      "tool": "slow_query",
+      "arguments": {},
+      "expect": { "ok": true, "data": { "rows": 1000 } }
+    },
+    {
+      "id": "slow_query_invalid_rows",
+      "tool": "slow_query",
+      "arguments": { "rows": 0 },
+      "expect": { "ok": false, "error_code": "VALIDATION_ERROR" }
+    },
+    {
+      "id": "odd_return_datetime_is_converted",
+      "tool": "odd_return",
+      "arguments": { "kind": "datetime" },
+      "expect": { "ok": true, "data": { "kind": "datetime", "value": "2026-03-01T12:00:00Z" }, "unchanged": false }
+    },
+    {
+      "id": "odd_return_set_is_sorted",
+      "tool": "odd_return",
+      "arguments": { "kind": "set" },
+      "expect": { "ok": true, "data": { "value": ["a", "b"] } }
+    },
+    {
+      "id": "odd_return_unknown_kind",
+      "tool": "odd_return",
+      "arguments": { "kind": "bogus" },
+      "expect": { "ok": false, "error_code": "VALIDATION_ERROR" }
+    },
+    {
+      "id": "crash_rejects_bad_arguments",
+      "tool": "crash",
+      "description": "crash can only fail, so it has no success case on purpose (coverage warning).",
+      "arguments": { "write_first": "yes" },
+      "expect": { "ok": false, "error_code": "VALIDATION_ERROR" }
+    },
+    {
+      "id": "bad_output_rejects_bad_arguments",
+      "tool": "bad_output",
+      "arguments": { "unexpected": 1 },
+      "expect": { "ok": false, "error_code": "VALIDATION_ERROR" }
+    },
+    {
+      "id": "non_dict_return_rejects_bad_arguments",
+      "tool": "non_dict_return",
+      "arguments": { "unexpected": 1 },
+      "expect": { "ok": false, "error_code": "VALIDATION_ERROR" }
+    },
+    {
+      "id": "read_only_violation_rejects_bad_arguments",
+      "tool": "read_only_violation",
+      "arguments": { "via": "ftp" },
+      "expect": { "ok": false, "error_code": "VALIDATION_ERROR" }
+    },
+    {
+      "id": "bad_error_code_rejects_bad_arguments",
+      "tool": "bad_error_code",
+      "arguments": { "unexpected": 1 },
+      "expect": { "ok": false, "error_code": "VALIDATION_ERROR" }
+    }
+  ]
+}

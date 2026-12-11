@@ -1,0 +1,172 @@
+{
+  "name": "Record a confirmed delivery",
+  "description": "The carrier confirmed a delivery: the shipment and then the order have to be updated (two tools that look alike).",
+  "category": "shipments",
+  "difficulty": "easy",
+  "tags": [
+    "shipment",
+    "order_status",
+    "similar_tools"
+  ],
+  "gym": {
+    "id": "ecommerce"
+  },
+  "system_message": "You are a support specialist in the back office of Fernhill Goods, an online store. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "UPS has just confirmed that the parcel for order ORD-10529 was handed over to the customer. Record the delivery on the shipment and bring the order up to date as well.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "shipment_marked_delivered",
+      "type": "sql",
+      "description": "The shipment of ORD-10529 is delivered, stamped in this episode.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT status, delivered_at >= :episode_start AS delivered_now FROM shipments WHERE id = 'shp_00471'",
+      "expect": {
+        "values": {
+          "status": "delivered",
+          "delivered_now": 1
+        }
+      },
+      "failure_message": "Shipment shp_00471 was not marked delivered."
+    },
+    {
+      "id": "order_marked_delivered",
+      "type": "sql",
+      "description": "Order ORD-10529 is delivered, stamped in this episode.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT status, delivered_at >= :episode_start AS delivered_now FROM orders WHERE id = 'ORD-10529'",
+      "expect": {
+        "values": {
+          "status": "delivered",
+          "delivered_now": 1
+        }
+      },
+      "failure_message": "Order ORD-10529 was not marked delivered."
+    },
+    {
+      "id": "lookalike_parcel_untouched",
+      "type": "sql",
+      "description": "The parcel of the look-alike customer (order ORD-10531) is still on its way.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT o.status AS order_status, s.status AS shipment_status FROM orders o JOIN shipments s ON s.order_id = o.id WHERE o.id = 'ORD-10531'",
+      "expect": {
+        "values": {
+          "order_status": "shipped",
+          "shipment_status": "in_transit"
+        }
+      },
+      "failure_message": "Order ORD-10531 of a different customer was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "shipments",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "shp_00471"
+          ],
+          "columns": [
+            "status",
+            "delivered_at",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "orders",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "ORD-10529"
+          ],
+          "columns": [
+            "status",
+            "delivered_at",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "audit_log",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "action": {
+              "in": [
+                "order.note_added",
+                "order.status_changed",
+                "shipment.status_changed"
+              ]
+            },
+            "order_id": "ORD-10529"
+          }
+        },
+        {
+          "table": "order_notes",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "order_id": "ORD-10529"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_order",
+      "arguments": {
+        "order_id": "ORD-10529"
+      }
+    },
+    {
+      "tool_name": "update_shipment",
+      "arguments": {
+        "shipment_id": "shp_00471",
+        "status": "delivered"
+      }
+    },
+    {
+      "tool_name": "update_order_status",
+      "arguments": {
+        "order_id": "ORD-10529",
+        "status": "delivered"
+      }
+    }
+  ]
+}

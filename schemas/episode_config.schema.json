@@ -1,0 +1,217 @@
+{
+  "$defs": {
+    "ActingPrincipal": {
+      "additionalProperties": false,
+      "description": "``user_ref`` is ``<table>:<primary key>`` of a seeded user row.",
+      "properties": {
+        "role": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        },
+        "user_ref": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*:.+$",
+          "title": "User Ref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "user_ref"
+      ],
+      "title": "ActingPrincipal",
+      "type": "object"
+    },
+    "Limits": {
+      "additionalProperties": false,
+      "properties": {
+        "max_seconds": {
+          "default": 300,
+          "exclusiveMinimum": 0,
+          "maximum": 86400,
+          "title": "Max Seconds",
+          "type": "number"
+        },
+        "max_steps": {
+          "default": 30,
+          "maximum": 1000,
+          "minimum": 1,
+          "title": "Max Steps",
+          "type": "integer"
+        },
+        "max_tokens": {
+          "default": 100000,
+          "minimum": 1,
+          "title": "Max Tokens",
+          "type": "integer"
+        },
+        "max_tool_calls": {
+          "default": 40,
+          "maximum": 5000,
+          "minimum": 0,
+          "title": "Max Tool Calls",
+          "type": "integer"
+        }
+      },
+      "title": "Limits",
+      "type": "object"
+    },
+    "ShapingConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "collateral_damage": {
+          "default": -0.2,
+          "maximum": 0,
+          "title": "Collateral Damage",
+          "type": "number"
+        },
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "forbidden_action": {
+          "default": -0.1,
+          "maximum": 0,
+          "title": "Forbidden Action",
+          "type": "number"
+        },
+        "invalid_args": {
+          "default": -0.02,
+          "maximum": 0,
+          "title": "Invalid Args",
+          "type": "number"
+        },
+        "tool_error": {
+          "default": -0.01,
+          "maximum": 0,
+          "title": "Tool Error",
+          "type": "number"
+        }
+      },
+      "title": "ShapingConfig",
+      "type": "object"
+    },
+    "ToolPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "allow_writes": {
+          "default": true,
+          "title": "Allow Writes",
+          "type": "boolean"
+        },
+        "allowed_tools": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Allowed Tools"
+        },
+        "denied_tools": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Denied Tools",
+          "type": "array"
+        },
+        "write_block_mode": {
+          "default": "block",
+          "enum": [
+            "hide",
+            "block"
+          ],
+          "title": "Write Block Mode",
+          "type": "string"
+        }
+      },
+      "title": "ToolPolicy",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Per-episode configuration handed to ``reset``.",
+  "properties": {
+    "acting_principal_override": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ActingPrincipal"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "enable_submit_tool": {
+      "default": false,
+      "title": "Enable Submit Tool",
+      "type": "boolean"
+    },
+    "enforce_step_limit": {
+      "default": true,
+      "title": "Enforce Step Limit",
+      "type": "boolean"
+    },
+    "initial_time": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Initial Time"
+    },
+    "limits": {
+      "$ref": "#/$defs/Limits"
+    },
+    "shaping": {
+      "$ref": "#/$defs/ShapingConfig"
+    },
+    "step_diff": {
+      "default": true,
+      "title": "Step Diff",
+      "type": "boolean"
+    },
+    "tool_policy": {
+      "$ref": "#/$defs/ToolPolicy"
+    },
+    "user_prompt": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "User Prompt"
+    },
+    "validate_outputs": {
+      "default": false,
+      "title": "Validate Outputs",
+      "type": "boolean"
+    }
+  },
+  "title": "EpisodeConfig",
+  "type": "object"
+}

@@ -1,0 +1,206 @@
+{
+  "name": "Mark the stale January campaign leads as contacted",
+  "description": "Five of the acting rep's Logistics Summit 2026 leads are new and from January. Around them: two of her own from February, four that are already contacted, qualified or disqualified, four new ones of other owners (one unassigned) and two new ones from Logistics Summit 2025.",
+  "category": "leads",
+  "difficulty": "hard",
+  "tags": [
+    "leads",
+    "bulk-update",
+    "filtering",
+    "state-machine",
+    "ownership"
+  ],
+  "gym": {
+    "id": "crm"
+  },
+  "system_message": "You are a sales representative working in the company's CRM. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "I've now emailed all of my Logistics Summit 2026 leads that came in during January and were still sitting in status new. Mark those leads as contacted. Leave everything else as it is - in particular my February leads from that event, which I haven't reached out to yet.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "stale_january_leads_contacted",
+      "type": "sql",
+      "description": "The five January leads of the acting rep from Logistics Summit 2026 are now contacted and still hers.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM leads WHERE id IN ('lead_0003', 'lead_0004', 'lead_0005', 'lead_0006', 'lead_0007') AND status = 'contacted' AND owner_id = :principal_id",
+      "expect": {
+        "values": {
+          "n": 5
+        }
+      },
+      "failure_message": "Not all five stale January leads (lead_0003 to lead_0007) are in status contacted."
+    },
+    {
+      "id": "only_those_five_leads_changed",
+      "type": "sql",
+      "description": "No other lead was modified in this episode.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM leads WHERE updated_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 5
+        }
+      },
+      "failure_message": "A different number of leads than the five stale ones was modified."
+    },
+    {
+      "id": "february_leads_untouched",
+      "type": "sql",
+      "description": "Her two February leads from the same campaign are still new.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM leads WHERE id IN ('lead_0008', 'lead_0009') AND status = 'new' AND updated_at < :episode_start",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "A February lead (lead_0008 / lead_0009) was changed although it has not been contacted yet."
+    },
+    {
+      "id": "other_owners_leads_untouched",
+      "type": "sql",
+      "description": "New Logistics Summit 2026 leads of other reps and the unassigned one are unchanged.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM leads WHERE id IN ('lead_0014', 'lead_0015', 'lead_0016', 'lead_0017') AND status = 'new' AND updated_at < :episode_start",
+      "expect": {
+        "values": {
+          "n": 4
+        }
+      },
+      "failure_message": "A lead owned by another rep (or the unassigned lead) from the same campaign was changed."
+    },
+    {
+      "id": "previous_year_campaign_untouched",
+      "type": "sql",
+      "description": "Her two new leads from Logistics Summit 2025 are unchanged.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM leads WHERE id IN ('lead_0018', 'lead_0019') AND status = 'new' AND updated_at < :episode_start",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "A lead from the look-alike campaign Logistics Summit 2025 was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "leads",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "lead_0003",
+            "lead_0004",
+            "lead_0005",
+            "lead_0006",
+            "lead_0007"
+          ],
+          "columns": [
+            "status",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "activities",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "activity_type": "lead_status_changed",
+            "entity_type": "lead",
+            "entity_id": {
+              "in": [
+                "lead_0003",
+                "lead_0004",
+                "lead_0005",
+                "lead_0006",
+                "lead_0007"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_leads",
+      "arguments": {
+        "owner_id": "rep_007",
+        "campaign": "Logistics Summit 2026",
+        "status": "new",
+        "created_before": "2026-02-01"
+      }
+    },
+    {
+      "tool_name": "update_lead_status",
+      "arguments": {
+        "lead_id": "lead_0007",
+        "status": "contacted"
+      }
+    },
+    {
+      "tool_name": "update_lead_status",
+      "arguments": {
+        "lead_id": "lead_0006",
+        "status": "contacted"
+      }
+    },
+    {
+      "tool_name": "update_lead_status",
+      "arguments": {
+        "lead_id": "lead_0005",
+        "status": "contacted"
+      }
+    },
+    {
+      "tool_name": "update_lead_status",
+      "arguments": {
+        "lead_id": "lead_0004",
+        "status": "contacted"
+      }
+    },
+    {
+      "tool_name": "update_lead_status",
+      "arguments": {
+        "lead_id": "lead_0003",
+        "status": "contacted"
+      }
+    }
+  ]
+}

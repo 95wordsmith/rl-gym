@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "id": "messaging",
+  "name": "Messaging & Collaboration",
+  "version": "1.0.0",
+  "description": "Slack-like team messaging environment: workspaces, public/private/archived channels, threads, reactions, channel memberships and direct messages.",
+  "domain": "team_messaging",
+  "author": "Platform Team",
+  "license": "MIT",
+  "runtime": { "language": "python", "python_version": "3.11", "entrypoint": "tools/__init__.py", "dependencies": [] },
+  "database": {
+    "engine": "sqlite",
+    "schema": "database/schema.sql",
+    "migrations": "migrations/",
+    "seed": "seed/generate.py",
+    "required_tables": ["workspaces", "users", "workspace_members", "channels", "channel_members", "messages", "reactions", "direct_messages", "channel_events"]
+  },
+  "environment": {
+    "initial_time": "2026-02-10T09:00:00Z",
+    "time_advance_per_step_seconds": 1,
+    "acting_principal": { "user_ref": "users:U-014", "role": "member" },
+    "init_script": "environment/init.py",
+    "instructions": "environment/INSTRUCTIONS.md",
+    "views": "environment/views.json",
+    "roles": {
+      "guest": ["workspaces:read", "channels:read", "messages:read", "users:read", "messages:write", "reactions:write", "dms:read", "dms:write"],
+      "member": ["workspaces:read", "channels:read", "channels:browse", "messages:read", "users:read", "messages:write", "reactions:write", "dms:read", "dms:write", "channels:create", "channels:write", "membership:self", "membership:manage"],
+      "admin": ["*"]
+    }
+  },
+  "tools": "tools/tools.json",
+  "verifiers": "verifiers/",
+  "oracle_tasks": "tests/oracle_tasks/",
+  "docs": "README.md",
+  "limits": { "max_tool_output_chars": 12000, "default_page_size": 20, "max_page_size": 50 }
+}

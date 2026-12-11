@@ -1,0 +1,148 @@
+{
+  "name": "Add a colleague to a channel",
+  "description": "Look up one person and one channel, then add the person as an ordinary member.",
+  "category": "membership",
+  "difficulty": "easy",
+  "tags": [
+    "membership"
+  ],
+  "gym": {
+    "id": "messaging"
+  },
+  "system_message": "You are an assistant working in the company's team messaging system on behalf of the signed-in user. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Imani Okoye from Data Engineering is joining the release work. Add her to the #release-planning channel.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "member_added",
+      "type": "sql",
+      "description": "Imani Okoye (U-036) is an ordinary member of #release-planning.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channel_members WHERE channel_id = 'C-015' AND user_id = 'U-036' AND is_admin = 0",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Imani Okoye is not an ordinary member of #release-planning."
+    },
+    {
+      "id": "added_by_acting_user",
+      "type": "sql",
+      "description": "The membership was created by the acting user in this episode.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channel_events WHERE channel_id = 'C-015' AND event_type = 'member_added' AND target_user_id = 'U-036' AND actor_id = :principal_id AND created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      }
+    },
+    {
+      "id": "no_other_membership_changes",
+      "type": "sql",
+      "description": "No other channel or person was touched.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channel_events WHERE created_at >= :episode_start AND NOT (channel_id = 'C-015' AND event_type = 'member_added' AND target_user_id = 'U-036')",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "A membership or channel other than Imani Okoye in #release-planning was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "channel_members",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "channel_id": "C-015",
+            "user_id": "U-036"
+          }
+        },
+        {
+          "table": "channel_events",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "channel_id": {
+              "in": [
+                "C-015"
+              ]
+            },
+            "event_type": {
+              "in": [
+                "member_added"
+              ]
+            },
+            "target_user_id": "U-036"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage).",
+      "expected_changes": [
+        {
+          "table": "channel_members",
+          "op": "insert",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_users",
+      "arguments": {
+        "query": "Imani Okoye"
+      }
+    },
+    {
+      "tool_name": "list_channels",
+      "arguments": {
+        "query": "release-planning"
+      }
+    },
+    {
+      "tool_name": "add_channel_member",
+      "arguments": {
+        "channel_id": "C-015",
+        "user_id": "U-036"
+      }
+    }
+  ]
+}

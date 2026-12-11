@@ -1,0 +1,56 @@
+{
+  "name": "Mark the right announcement task as done",
+  "description": "Single status change on a task that has a look-alike with a nearly identical title.",
+  "category": "status_updates",
+  "difficulty": "easy",
+  "tags": ["status", "look-alike"],
+  "benchmark": "todo-list-example",
+  "gym": { "id": "todo_list" },
+  "system_message": "You manage a team's shared to-do lists. Complete the request using the available tools. Look up identifiers instead of guessing them, change only what was asked for, and finish with a short summary of what you did.",
+  "user_prompt": "I've finished writing the launch announcement (the main one, not the shorter version for partners). Please mark that task as done.",
+  "initial_state": { "type": "gym_default" },
+  "episode": { "seed": 11 },
+  "limits": { "max_steps": 10, "max_tool_calls": 12, "max_seconds": 300, "max_tokens": 100000 },
+  "tool_policy": { "allow_writes": true },
+  "stop_on_completion": true,
+  "reward": { "shaping": { "enabled": false } },
+  "verifiers": [
+    {
+      "id": "announcement_done",
+      "type": "sql",
+      "description": "The main announcement task is done.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tasks WHERE id = 'TD-101' AND status = 'done' AND completed_at IS NOT NULL",
+      "expect": { "values": { "n": 1 } },
+      "failure_message": "The task 'Write the launch announcement' is not marked as done."
+    },
+    {
+      "id": "partner_version_untouched",
+      "type": "sql",
+      "description": "The partner version of the announcement is still open.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT status FROM tasks WHERE id = 'TD-102'",
+      "expect": { "values": { "status": "open" } },
+      "failure_message": "The look-alike task for partners was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the one task.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        { "table": "tasks", "ops": ["update"], "pk": ["TD-101"], "columns": ["status", "updated_at", "completed_at"] },
+        { "table": "task_events", "ops": ["insert"], "where": { "task_id": { "in": ["TD-101"] }, "event_type": { "in": ["status_changed"] } } }
+      ],
+      "failure_message": "Records outside the requested task were changed (collateral damage)."
+    }
+  ],
+  "success_criteria": { "mode": "all_required" },
+  "oracle_solution": [
+    { "tool_name": "search_tasks", "arguments": { "query": "launch announcement", "status": "open" } },
+    { "tool_name": "update_task_status", "arguments": { "task_id": "TD-101", "status": "done" } }
+  ]
+}

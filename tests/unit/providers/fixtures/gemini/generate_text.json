@@ -1,0 +1,23 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {
+            "text": "Pong."
+          }
+        ]
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "modelVersion": "gemini-2.5-flash",
+  "responseId": "doc-response-text",
+  "usageMetadata": {
+    "promptTokenCount": 12,
+    "candidatesTokenCount": 3,
+    "totalTokenCount": 15
+  }
+}

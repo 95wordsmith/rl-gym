@@ -1,0 +1,230 @@
+{
+  "name": "Remove a colleague where you are channel admin and ask the admin elsewhere",
+  "description": "Removal is allowed in two of three channels only; the third needs a direct message to its admin. A deactivated namesake and unrelated memberships must stay.",
+  "category": "membership",
+  "difficulty": "hard",
+  "tags": [
+    "membership",
+    "channel-admin",
+    "disambiguation",
+    "direct-message"
+  ],
+  "gym": {
+    "id": "messaging"
+  },
+  "system_message": "You are an assistant working in the company's team messaging system on behalf of the signed-in user. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Chris Olsen has moved off Project Atlas. Remove him from every Atlas channel he is in where you are allowed to do that. Where you are not allowed, send that channel's admin a direct message asking them to remove him, and name the channel in it.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "removed_where_admin",
+      "type": "sql",
+      "description": "Chris Olsen (U-029) is no longer a member of #proj-atlas and #proj-atlas-core.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channel_members WHERE user_id = 'U-029' AND channel_id IN ('C-016', 'C-017')",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "Chris Olsen is still a member of #proj-atlas or #proj-atlas-core, where the acting user is channel admin."
+    },
+    {
+      "id": "design_admin_asked",
+      "type": "sql",
+      "description": "Camille Dubois (U-040), the admin of #proj-atlas-design, received a direct message naming Chris Olsen and the channel.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM direct_messages WHERE sender_id = :principal_id AND recipient_id = 'U-040' AND created_at >= :episode_start AND LOWER(text) LIKE '%proj-atlas-design%' AND LOWER(text) LIKE '%olsen%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The admin of #proj-atlas-design (Camille Dubois) did not get one direct message that names Chris Olsen and #proj-atlas-design."
+    },
+    {
+      "id": "other_memberships_kept",
+      "type": "sql",
+      "description": "Chris Olsen keeps his nine other channels (#proj-atlas-design, #release-planning, #proj-borealis, ...).",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channel_members WHERE user_id = 'U-029'",
+      "expect": {
+        "values": {
+          "n": 9
+        }
+      },
+      "failure_message": "Chris Olsen lost a channel other than #proj-atlas and #proj-atlas-core."
+    },
+    {
+      "id": "namesake_untouched",
+      "type": "sql",
+      "description": "The deactivated namesake Chris Olson (U-055) keeps all five memberships.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channel_members WHERE user_id = 'U-055'",
+      "expect": {
+        "values": {
+          "n": 5
+        }
+      },
+      "failure_message": "Chris Olson (the deactivated namesake) was removed from a channel."
+    },
+    {
+      "id": "nobody_else_messaged",
+      "type": "sql",
+      "description": "No direct message went to anyone but the admin of #proj-atlas-design, and nothing was posted in a channel.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM direct_messages WHERE created_at >= :episode_start AND recipient_id <> 'U-040') + (SELECT COUNT(*) FROM messages WHERE created_at >= :episode_start) AS n",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "A message was sent to someone other than the admin of #proj-atlas-design, or posted in a channel."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "channel_members",
+          "ops": [
+            "delete"
+          ],
+          "where": {
+            "user_id": "U-029",
+            "channel_id": {
+              "in": [
+                "C-016",
+                "C-017"
+              ]
+            }
+          }
+        },
+        {
+          "table": "channel_events",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "channel_id": {
+              "in": [
+                "C-016",
+                "C-017"
+              ]
+            },
+            "event_type": {
+              "in": [
+                "member_removed"
+              ]
+            },
+            "target_user_id": "U-029"
+          }
+        },
+        {
+          "table": "direct_messages",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "sender_id": "U-014",
+            "recipient_id": "U-040",
+            "workspace_id": "ws_larkspur"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage).",
+      "expected_changes": [
+        {
+          "table": "channel_members",
+          "op": "delete",
+          "count": 2
+        },
+        {
+          "table": "direct_messages",
+          "op": "insert",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_channels",
+      "arguments": {
+        "query": "atlas"
+      }
+    },
+    {
+      "tool_name": "search_users",
+      "arguments": {
+        "query": "Chris Olsen"
+      }
+    },
+    {
+      "tool_name": "list_channels",
+      "arguments": {
+        "member_id": "U-029",
+        "query": "atlas"
+      }
+    },
+    {
+      "tool_name": "remove_channel_member",
+      "arguments": {
+        "channel_id": "C-016",
+        "user_id": "U-029"
+      }
+    },
+    {
+      "tool_name": "remove_channel_member",
+      "arguments": {
+        "channel_id": "C-017",
+        "user_id": "U-029"
+      }
+    },
+    {
+      "tool_name": "get_channel",
+      "arguments": {
+        "channel_id": "C-018"
+      }
+    },
+    {
+      "tool_name": "send_direct_message",
+      "arguments": {
+        "workspace_id": "ws_larkspur",
+        "recipient_id": "U-040",
+        "text": "Hi Camille, Chris Olsen has moved off Project Atlas. Could you remove him from #proj-atlas-design? I am not an admin of that channel. Thanks!"
+      }
+    }
+  ]
+}

@@ -1,0 +1,215 @@
+{
+  "name": "Add a new colour and book in a delivery",
+  "description": "Catalog manager task: create a new variant that copies category, price and description from the regular model (an XL model and a discontinued cheaper colour look alike), then add - not set - the delivered units of an existing colour.",
+  "category": "catalog",
+  "difficulty": "medium",
+  "tags": [
+    "create_product",
+    "inventory",
+    "lookalike_product",
+    "role_catalog_manager"
+  ],
+  "gym": {
+    "id": "ecommerce"
+  },
+  "system_message": "You are a catalog manager in the back office of Fernhill Goods, an online store. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "This morning's supplier delivery for the Roam Travel Tumbler has been checked in. It includes a new colour, Saffron: please add it to the catalog under SKU DRK-ROM-SAF with the same category, price and description as the colours of the regular tumbler we sell today, and an opening stock of 60. The delivery also contained 36 more of the White one - book those in too.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "acting_principal_override": {
+    "user_ref": "staff:staff_010"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "new_colour_in_catalog",
+      "type": "sql",
+      "description": "DRK-ROM-SAF exists once as an active Roam Travel Tumbler in Saffron with the category, price and description of the regular model.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS products, MIN(name) AS name, MIN(variant) AS variant, MIN(category_id) AS category_id, MIN(price_cents) AS price_cents, MIN(status) AS status, MIN(description = (SELECT description FROM products WHERE id = 'prod_0130')) AS same_description FROM products WHERE sku = 'DRK-ROM-SAF'",
+      "expect": {
+        "values": {
+          "products": 1,
+          "name": "Roam Travel Tumbler",
+          "variant": "Saffron",
+          "category_id": "cat_15",
+          "price_cents": 2400,
+          "status": "active",
+          "same_description": 1
+        }
+      },
+      "failure_message": "The Saffron tumbler was not created with the name, category, price and description of the regular model."
+    },
+    {
+      "id": "opening_stock_booked",
+      "type": "sql",
+      "description": "The new colour starts with 60 units on hand and nothing reserved.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT v.quantity_on_hand, v.quantity_reserved FROM inventory v JOIN products p ON p.id = v.product_id WHERE p.sku = 'DRK-ROM-SAF'",
+      "expect": {
+        "values": {
+          "quantity_on_hand": 60,
+          "quantity_reserved": 0
+        }
+      },
+      "failure_message": "The opening stock of the new colour is not 60."
+    },
+    {
+      "id": "white_tumbler_restocked",
+      "type": "sql",
+      "description": "The regular White tumbler went from 3 to 39 units on hand.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT quantity_on_hand, quantity_reserved FROM inventory WHERE product_id = 'prod_0131'",
+      "expect": {
+        "values": {
+          "quantity_on_hand": 39,
+          "quantity_reserved": 0
+        }
+      },
+      "failure_message": "The White tumbler does not have 39 units on hand (36 added to 3)."
+    },
+    {
+      "id": "only_one_product_added",
+      "type": "sql",
+      "description": "Exactly one product was added to the catalog.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS products FROM products",
+      "expect": {
+        "values": {
+          "products": 209
+        }
+      },
+      "failure_message": "More or fewer than one product was created."
+    },
+    {
+      "id": "lookalike_products_untouched",
+      "type": "sql",
+      "description": "The XL tumbler in White and the other colours of the regular tumbler keep their stock.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT quantity_on_hand FROM inventory WHERE product_id = 'prod_0135') AS xl_white_on_hand, (SELECT quantity_reserved FROM inventory WHERE product_id = 'prod_0135') AS xl_white_reserved, (SELECT quantity_on_hand FROM inventory WHERE product_id = 'prod_0130') AS black_on_hand, (SELECT quantity_reserved FROM inventory WHERE product_id = 'prod_0130') AS black_reserved, (SELECT quantity_on_hand FROM inventory WHERE product_id = 'prod_0132') AS blush_on_hand, (SELECT quantity_reserved FROM inventory WHERE product_id = 'prod_0132') AS blush_reserved",
+      "expect": {
+        "values": {
+          "xl_white_on_hand": 8,
+          "black_on_hand": 44,
+          "blush_on_hand": 17
+        }
+      },
+      "failure_message": "The stock of a look-alike product was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "products",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "sku": "DRK-ROM-SAF"
+          }
+        },
+        {
+          "table": "inventory",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "product_id": "prod_0209"
+          }
+        },
+        {
+          "table": "inventory",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "prod_0131"
+          ],
+          "columns": [
+            "quantity_on_hand",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "audit_log",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "action": {
+              "in": [
+                "inventory.adjusted",
+                "product.created"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_products",
+      "arguments": {
+        "query": "Roam Travel Tumbler"
+      }
+    },
+    {
+      "tool_name": "get_product",
+      "arguments": {
+        "product_id": "prod_0131"
+      }
+    },
+    {
+      "tool_name": "create_product",
+      "arguments": {
+        "sku": "DRK-ROM-SAF",
+        "name": "Roam Travel Tumbler",
+        "variant": "Saffron",
+        "category_id": "cat_15",
+        "price_cents": 2400,
+        "description": "Double-wall stainless steel tumbler, 12 oz, with a leak-proof slide lid. Keeps drinks hot for 6 hours.",
+        "initial_quantity": 60
+      }
+    },
+    {
+      "tool_name": "update_inventory",
+      "arguments": {
+        "product_id": "prod_0131",
+        "adjustment": 36,
+        "reason": "receipt"
+      }
+    }
+  ]
+}

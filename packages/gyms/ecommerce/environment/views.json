@@ -1,0 +1,14 @@
+[
+  {"id": "orders", "label": "Orders", "base_table": "orders", "description": "All orders with customer, totals in cents and destination, newest first.",
+   "sql": "SELECT o.id, cu.name AS customer, cu.segment, o.status, o.total_cents, o.shipping_method, o.ship_city || ', ' || o.ship_state AS ship_to, (SELECT COUNT(*) FROM order_items i WHERE i.order_id = o.id) AS lines, o.created_at, o.updated_at FROM orders o JOIN customers cu ON cu.id = o.customer_id ORDER BY o.created_at DESC, o.id DESC"},
+  {"id": "products", "label": "Catalog & stock", "base_table": "products", "description": "Products with category, price in cents and stock levels.",
+   "sql": "SELECT p.id, p.sku, p.name, p.variant, c.name AS category, p.price_cents, p.status, v.quantity_on_hand, v.quantity_reserved, v.quantity_on_hand - v.quantity_reserved AS available FROM products p JOIN categories c ON c.id = p.category_id JOIN inventory v ON v.product_id = p.id ORDER BY p.name, p.variant, p.id"},
+  {"id": "customers", "label": "Customers", "base_table": "customers", "description": "Customers with their default address and number of orders.",
+   "sql": "SELECT cu.id, cu.name, cu.email, cu.segment, (SELECT a.city || ', ' || a.state FROM addresses a WHERE a.customer_id = cu.id AND a.is_default = 1) AS default_address, (SELECT COUNT(*) FROM orders o WHERE o.customer_id = cu.id) AS orders FROM customers cu ORDER BY cu.name, cu.id"},
+  {"id": "payments", "label": "Payments", "base_table": "payments", "description": "Payment records with captured and refunded amounts in cents, newest first.",
+   "sql": "SELECT p.id, p.order_id, p.method, p.status, p.amount_cents, p.refunded_cents, p.reference, p.created_at, p.captured_at FROM payments p ORDER BY p.created_at DESC, p.id DESC"},
+  {"id": "refunds", "label": "Refunds", "base_table": "refunds", "description": "Refunds with their approval state, newest first.",
+   "sql": "SELECT r.id, r.order_id, r.payment_id, r.amount_cents, r.reason, r.status, rq.name AS requested_by, rv.name AS reviewed_by, r.created_at, r.processed_at FROM refunds r JOIN staff rq ON rq.id = r.requested_by LEFT JOIN staff rv ON rv.id = r.reviewed_by ORDER BY r.created_at DESC, r.id DESC"},
+  {"id": "shipments", "label": "Shipments", "base_table": "shipments", "description": "Shipments with carrier, tracking number and status, newest first.",
+   "sql": "SELECT s.id, s.order_id, s.carrier, s.service, s.tracking_number, s.status, s.shipped_at, s.delivered_at, s.updated_at FROM shipments s ORDER BY s.created_at DESC, s.id DESC"}
+]

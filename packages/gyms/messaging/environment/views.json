@@ -1,0 +1,14 @@
+[
+  {"id": "channels", "label": "Channels", "base_table": "channels", "description": "All channels with workspace, privacy, archive state and member count.",
+   "sql": "SELECT c.id, w.name AS workspace, c.name, CASE c.is_private WHEN 1 THEN 'private' ELSE 'public' END AS visibility, CASE c.is_archived WHEN 1 THEN 'archived' ELSE 'active' END AS state, c.topic, (SELECT COUNT(*) FROM channel_members cm WHERE cm.channel_id = c.id) AS members, (SELECT GROUP_CONCAT(u.name, ', ') FROM channel_members cm JOIN users u ON u.id = cm.user_id WHERE cm.channel_id = c.id AND cm.is_admin = 1) AS admins, c.updated_at FROM channels c JOIN workspaces w ON w.id = c.workspace_id ORDER BY w.name, c.name, c.id"},
+  {"id": "messages", "label": "Messages", "base_table": "messages", "description": "Channel messages, newest first. thread_root_id is set for thread replies.",
+   "sql": "SELECT m.id, c.name AS channel, u.name AS author, m.text, m.thread_root_id, (SELECT COUNT(*) FROM reactions r WHERE r.message_id = m.id) AS reactions, m.created_at FROM messages m JOIN channels c ON c.id = m.channel_id JOIN users u ON u.id = m.user_id ORDER BY m.created_at DESC, m.id DESC"},
+  {"id": "threads", "label": "Threads", "base_table": "messages", "description": "Top-level messages that started a thread, with reply counts.",
+   "sql": "SELECT t.root_message_id AS id, c.name AS channel, u.name AS started_by, m.text, t.reply_count, t.last_reply_at FROM threads t JOIN messages m ON m.id = t.root_message_id JOIN channels c ON c.id = t.channel_id JOIN users u ON u.id = t.started_by ORDER BY t.last_reply_at DESC, t.root_message_id DESC"},
+  {"id": "direct_messages", "label": "Direct messages", "base_table": "direct_messages", "description": "One-to-one messages, newest first.",
+   "sql": "SELECT d.id, w.name AS workspace, s.name AS sender, r.name AS recipient, d.text, d.created_at FROM direct_messages d JOIN workspaces w ON w.id = d.workspace_id JOIN users s ON s.id = d.sender_id JOIN users r ON r.id = d.recipient_id ORDER BY d.created_at DESC, d.id DESC"},
+  {"id": "users", "label": "People", "base_table": "users", "description": "User accounts with role, team and workspaces.",
+   "sql": "SELECT u.id, u.name, u.title, u.team, u.company, u.role, u.is_active, u.is_bot, (SELECT GROUP_CONCAT(wm.workspace_id, ', ') FROM workspace_members wm WHERE wm.user_id = u.id) AS workspaces FROM users u ORDER BY u.name, u.id"},
+  {"id": "channel_events", "label": "Channel audit trail", "base_table": "channel_events", "description": "Channel administration and membership events, newest first.",
+   "sql": "SELECT e.id, c.name AS channel, a.name AS actor, e.event_type, t.name AS target, e.old_value, e.new_value, e.created_at FROM channel_events e JOIN channels c ON c.id = e.channel_id JOIN users a ON a.id = e.actor_id LEFT JOIN users t ON t.id = e.target_user_id ORDER BY e.id DESC"}
+]

@@ -1,0 +1,239 @@
+{
+  "name": "Break a story into subtasks due at the end of the sprint",
+  "description": "Pick the right story among look-alikes, read the end date of its sprint and create three subtasks with that deadline.",
+  "category": "issue_creation",
+  "difficulty": "medium",
+  "tags": [
+    "subtasks",
+    "sprints",
+    "deadline"
+  ],
+  "gym": {
+    "id": "projects"
+  },
+  "system_message": "You are an engineering manager working in the company's project management system. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Naomi wants the gift card redemption story in the storefront's current sprint broken down before work starts. Add three subtasks to it: \"Validate the gift card code\", \"Apply the gift card balance to the order total\" and \"Show the remaining balance after checkout\". Give each of them the last day of that sprint as its deadline.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "three_subtasks_created",
+      "type": "sql",
+      "description": "Three subtasks were created under the storefront story WEB-150.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM issues WHERE parent_key = 'WEB-150' AND created_at >= :episode_start AND issue_type = 'subtask'",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "WEB-150 did not receive exactly three new subtasks."
+    },
+    {
+      "id": "subtask_titles_match",
+      "type": "sql",
+      "description": "Each requested subtask exists once.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT SUM(LOWER(title) LIKE '%validate the gift card code%') AS validate_code, SUM(LOWER(title) LIKE '%apply the gift card balance%') AS apply_balance, SUM(LOWER(title) LIKE '%remaining balance%') AS show_balance FROM issues WHERE parent_key = 'WEB-150' AND created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "validate_code": 1,
+          "apply_balance": 1,
+          "show_balance": 1
+        }
+      },
+      "failure_message": "The three requested subtask titles are not all present exactly once under WEB-150."
+    },
+    {
+      "id": "deadline_is_sprint_end",
+      "type": "sql",
+      "description": "Every new subtask is due on 2026-02-13, the last day of the active sprint sprint_042.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM issues WHERE parent_key = 'WEB-150' AND created_at >= :episode_start AND due_date = '2026-02-13'",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "Not every new subtask is due on 2026-02-13, the last day of the storefront's active sprint."
+    },
+    {
+      "id": "nothing_created_elsewhere",
+      "type": "sql",
+      "description": "No issue was created outside WEB-150 (look-alikes: MOB-70 in the app, LEGACY-17 in the archived project).",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM issues WHERE created_at >= :episode_start AND (parent_key IS NULL OR parent_key <> 'WEB-150')",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "An issue was created outside the storefront story WEB-150."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "issues",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "parent_key": "WEB-150",
+            "issue_type": "subtask"
+          }
+        },
+        {
+          "table": "issue_labels",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "issue_key": {
+              "in": [
+                "WEB-171",
+                "WEB-172",
+                "WEB-173"
+              ]
+            }
+          }
+        },
+        {
+          "table": "activity_log",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "issue_key": {
+              "in": [
+                "WEB-171",
+                "WEB-172",
+                "WEB-173",
+                "WEB-150"
+              ]
+            },
+            "action": {
+              "in": [
+                "created",
+                "assigned",
+                "updated",
+                "label_added",
+                "comment_added"
+              ]
+            }
+          }
+        },
+        {
+          "table": "comments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "issue_key": {
+              "in": [
+                "WEB-171",
+                "WEB-172",
+                "WEB-173",
+                "WEB-150"
+              ]
+            }
+          }
+        },
+        {
+          "table": "issues",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "WEB-150"
+          ],
+          "columns": [
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage).",
+      "expected_changes": [
+        {
+          "table": "issues",
+          "op": "insert",
+          "count": 3
+        }
+      ]
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_issues",
+      "arguments": {
+        "query": "gift card redemption"
+      }
+    },
+    {
+      "tool_name": "get_issue",
+      "arguments": {
+        "issue_key": "WEB-150"
+      }
+    },
+    {
+      "tool_name": "get_sprint",
+      "arguments": {
+        "sprint_id": "sprint_042"
+      }
+    },
+    {
+      "tool_name": "create_subtask",
+      "arguments": {
+        "parent_key": "WEB-150",
+        "title": "Validate the gift card code",
+        "due_date": "2026-02-13"
+      }
+    },
+    {
+      "tool_name": "create_subtask",
+      "arguments": {
+        "parent_key": "WEB-150",
+        "title": "Apply the gift card balance to the order total",
+        "due_date": "2026-02-13"
+      }
+    },
+    {
+      "tool_name": "create_subtask",
+      "arguments": {
+        "parent_key": "WEB-150",
+        "title": "Show the remaining balance after checkout",
+        "due_date": "2026-02-13"
+      }
+    }
+  ]
+}

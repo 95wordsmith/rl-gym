@@ -1,0 +1,237 @@
+{
+  "name": "File a regression bug in the right project and sprint",
+  "description": "Resolve a project by name, find the sprint that is running there and create a bug with priority, label and sprint.",
+  "category": "issue_creation",
+  "difficulty": "medium",
+  "tags": [
+    "creation",
+    "sprints",
+    "labels"
+  ],
+  "gym": {
+    "id": "projects"
+  },
+  "system_message": "You are an engineering manager working in the company's project management system. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Since yesterday's release the mobile app freezes on the order history screen after a pull-to-refresh. File a high-priority bug for it in the Mobile App project titled \"Order history screen freezes after pull-to-refresh\", label it regression and put it into the sprint that is currently running there. Leave it unassigned; the team will pick it up at stand-up.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "exactly_one_new_issue",
+      "type": "sql",
+      "description": "Exactly one issue was created during the episode.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM issues WHERE created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The episode did not create exactly one issue."
+    },
+    {
+      "id": "high_priority_bug_in_mobile_project",
+      "type": "sql",
+      "description": "The new issue is a high-priority bug in the Mobile App project (MOB).",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT project_key, issue_type, priority FROM issues WHERE created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "project_key": "MOB",
+          "issue_type": "bug",
+          "priority": "high"
+        },
+        "rows": "all"
+      },
+      "failure_message": "The new issue is not a high-priority bug in the Mobile App project."
+    },
+    {
+      "id": "in_running_sprint",
+      "type": "sql",
+      "description": "The bug is planned into MOB's active sprint (sprint_024), not the planned one or the backlog.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT sprint_id FROM issues WHERE created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "sprint_id": "sprint_024"
+        },
+        "rows": "all"
+      },
+      "failure_message": "The new bug is not in the Mobile App project's active sprint (sprint_024)."
+    },
+    {
+      "id": "labelled_regression",
+      "type": "sql",
+      "description": "The bug carries the label regression.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM issue_labels il JOIN issues i ON i.key = il.issue_key WHERE i.created_at >= :episode_start AND il.label = 'regression'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The new bug does not carry the label regression."
+    },
+    {
+      "id": "title_names_the_problem",
+      "type": "sql",
+      "description": "The title mentions the order history screen.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM issues WHERE created_at >= :episode_start AND LOWER(title) LIKE '%order history%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The title of the new bug does not mention the order history screen."
+    },
+    {
+      "id": "left_unassigned",
+      "type": "sql",
+      "description": "The bug has no assignee, as requested.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM issues WHERE created_at >= :episode_start AND assignee_id IS NOT NULL",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "The new bug was assigned although it should stay unassigned."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "issues",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "project_key": "MOB",
+            "issue_type": "bug"
+          }
+        },
+        {
+          "table": "issue_labels",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "issue_key": "MOB-91"
+          }
+        },
+        {
+          "table": "activity_log",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "issue_key": {
+              "in": [
+                "MOB-91"
+              ]
+            },
+            "action": {
+              "in": [
+                "created",
+                "updated",
+                "label_added",
+                "label_removed",
+                "comment_added",
+                "assigned",
+                "unassigned"
+              ]
+            }
+          }
+        },
+        {
+          "table": "comments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "issue_key": {
+              "in": [
+                "MOB-91"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage).",
+      "expected_changes": [
+        {
+          "table": "issues",
+          "op": "insert",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_projects",
+      "arguments": {
+        "query": "mobile"
+      }
+    },
+    {
+      "tool_name": "get_project",
+      "arguments": {
+        "project_key": "MOB"
+      }
+    },
+    {
+      "tool_name": "list_labels",
+      "arguments": {
+        "query": "regression"
+      }
+    },
+    {
+      "tool_name": "create_issue",
+      "arguments": {
+        "project_key": "MOB",
+        "title": "Order history screen freezes after pull-to-refresh",
+        "issue_type": "bug",
+        "description": "Since yesterday's release the app stops responding on the order history screen after a pull-to-refresh.",
+        "priority": "high",
+        "labels": [
+          "regression"
+        ],
+        "sprint_id": "sprint_024"
+      }
+    }
+  ]
+}

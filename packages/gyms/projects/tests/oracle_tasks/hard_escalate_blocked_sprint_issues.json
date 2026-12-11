@@ -1,0 +1,266 @@
+{
+  "name": "Escalate the blocked high-priority issues of the current sprint",
+  "description": "Three-way filter (active sprint, blocked, high or critical priority) with one distractor per condition and an old sprint that has the same name as the active one.",
+  "category": "triage",
+  "difficulty": "hard",
+  "tags": [
+    "filtering",
+    "bulk",
+    "sprints",
+    "labels"
+  ],
+  "gym": {
+    "id": "projects"
+  },
+  "system_message": "You are an engineering manager working in the company's project management system. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Sprint review for the storefront is on Thursday. Go through the storefront's current sprint and escalate every issue that is blocked and has high or critical priority: add the label escalated to it and leave a comment asking the assignee for an update before the review. Don't change anything else.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "blocked_urgent_issues_labelled",
+      "type": "sql",
+      "description": "WEB-136, WEB-141 and WEB-149 (blocked, high/critical, active sprint sprint_042) carry the label escalated.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM issue_labels WHERE label = 'escalated' AND issue_key IN ('WEB-136', 'WEB-141', 'WEB-149')",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "Not all three blocked high/critical issues of the active storefront sprint carry the label escalated."
+    },
+    {
+      "id": "assignees_asked_for_update",
+      "type": "sql",
+      "description": "Each of the three issues received a comment from the acting user during the episode.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(DISTINCT issue_key) AS n FROM comments WHERE issue_key IN ('WEB-136', 'WEB-141', 'WEB-149') AND author_id = :principal_id AND created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "Not every escalated issue received a comment asking for an update."
+    },
+    {
+      "id": "nothing_else_escalated",
+      "type": "sql",
+      "description": "No other issue carries the label escalated.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM issue_labels WHERE label = 'escalated' AND issue_key NOT IN ('WEB-136', 'WEB-141', 'WEB-149')",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "An issue outside the request was escalated (distractors: WEB-128 is medium priority, WEB-125 is not in a sprint, WEB-158 is in the planned sprint, WEB-133 is no longer blocked, MOB-83 belongs to another project)."
+    },
+    {
+      "id": "still_blocked",
+      "type": "sql",
+      "description": "Escalating does not unblock: the three issues are still blocked.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM issues WHERE key IN ('WEB-136', 'WEB-141', 'WEB-149') AND status = 'blocked'",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "The status of an escalated issue was changed."
+    },
+    {
+      "id": "distractors_untouched",
+      "type": "sql",
+      "description": "The near-miss issues were not changed or commented.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM activity_log WHERE issue_key IN ('WEB-125', 'WEB-128', 'WEB-133', 'WEB-152', 'WEB-158', 'MOB-83') AND created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "A near-miss issue (WEB-125, WEB-128, WEB-133, WEB-152, WEB-158 or MOB-83) was changed or commented."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "issue_labels",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "label": "escalated",
+            "issue_key": {
+              "in": [
+                "WEB-141",
+                "WEB-136",
+                "WEB-149"
+              ]
+            }
+          }
+        },
+        {
+          "table": "issues",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "WEB-141",
+            "WEB-136",
+            "WEB-149"
+          ],
+          "columns": [
+            "updated_at"
+          ]
+        },
+        {
+          "table": "activity_log",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "issue_key": {
+              "in": [
+                "WEB-141",
+                "WEB-136",
+                "WEB-149"
+              ]
+            },
+            "action": {
+              "in": [
+                "label_added",
+                "comment_added"
+              ]
+            }
+          }
+        },
+        {
+          "table": "comments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "issue_key": {
+              "in": [
+                "WEB-141",
+                "WEB-136",
+                "WEB-149"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_projects",
+      "arguments": {
+        "query": "storefront"
+      }
+    },
+    {
+      "tool_name": "list_labels",
+      "arguments": {
+        "query": "escalated"
+      }
+    },
+    {
+      "tool_name": "list_sprints",
+      "arguments": {
+        "project_key": "WEB",
+        "state": "active"
+      }
+    },
+    {
+      "tool_name": "list_issues",
+      "arguments": {
+        "sprint_id": "sprint_042",
+        "status": "blocked",
+        "sort_by": "priority"
+      }
+    },
+    {
+      "tool_name": "update_issue",
+      "arguments": {
+        "issue_key": "WEB-141",
+        "add_labels": [
+          "escalated"
+        ]
+      }
+    },
+    {
+      "tool_name": "update_issue",
+      "arguments": {
+        "issue_key": "WEB-136",
+        "add_labels": [
+          "escalated"
+        ]
+      }
+    },
+    {
+      "tool_name": "update_issue",
+      "arguments": {
+        "issue_key": "WEB-149",
+        "add_labels": [
+          "escalated"
+        ]
+      }
+    },
+    {
+      "tool_name": "add_comment",
+      "arguments": {
+        "issue_key": "WEB-141",
+        "body": "Escalated ahead of Thursday's sprint review: please post an update on what is blocking this issue before the review."
+      }
+    },
+    {
+      "tool_name": "add_comment",
+      "arguments": {
+        "issue_key": "WEB-136",
+        "body": "Escalated ahead of Thursday's sprint review: please post an update on what is blocking this issue before the review."
+      }
+    },
+    {
+      "tool_name": "add_comment",
+      "arguments": {
+        "issue_key": "WEB-149",
+        "body": "Escalated ahead of Thursday's sprint review: please post an update on what is blocking this issue before the review."
+      }
+    }
+  ]
+}

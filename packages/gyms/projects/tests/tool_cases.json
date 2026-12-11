@@ -1,0 +1,2973 @@
+{
+  "state_machine_tools": [
+    "update_issue_status",
+    "start_sprint",
+    "complete_sprint"
+  ],
+  "cases": [
+    {
+      "id": "list_projects_default",
+      "tool": "list_projects",
+      "description": "Lena sees the ten public projects; the private projects SEC and FALCON are not listed.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "projects.#": 10,
+          "projects.0.key": "API",
+          "projects.2.key": "DSN",
+          "projects.2.your_role": {
+            "is_null": true
+          },
+          "projects.9.key": "WEB",
+          "projects.9.your_role": "lead",
+          "projects.9.member_count": 14,
+          "projects.9.open_issue_count": 42
+        },
+        "meta": {
+          "page": 1,
+          "page_size": 20,
+          "total": 10,
+          "has_more": false
+        }
+      }
+    },
+    {
+      "id": "list_projects_query",
+      "tool": "list_projects",
+      "arguments": {
+        "query": "mobile"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "projects.0.key": "MOB",
+          "projects.0.your_role": "member",
+          "projects.0.member_count": 12,
+          "projects.0.open_issue_count": 21
+        },
+        "meta": {
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "list_projects_member_only_active",
+      "tool": "list_projects",
+      "description": "Own projects without the archived LEGACY project.",
+      "arguments": {
+        "member_only": true,
+        "status": "active"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "projects.0.key": "API",
+          "projects.1.key": "DWH",
+          "projects.1.your_role": "viewer",
+          "projects.4.key": "WEB"
+        },
+        "meta": {
+          "total": 5
+        }
+      }
+    },
+    {
+      "id": "list_projects_private_member_sees_own",
+      "tool": "list_projects",
+      "principal": {
+        "user_ref": "users:user_039"
+      },
+      "arguments": {
+        "query": "hardening"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "projects.0.key": "SEC",
+          "projects.0.visibility": "private",
+          "projects.0.your_role": "member"
+        },
+        "meta": {
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "list_projects_blank_query",
+      "tool": "list_projects",
+      "arguments": {
+        "query": "   "
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "field": "query"
+        }
+      }
+    },
+    {
+      "id": "get_project_details",
+      "tool": "get_project",
+      "description": "Keys are case-insensitive; the active sprint is part of the project details.",
+      "arguments": {
+        "project_key": "web"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "project.key": "WEB",
+          "project.name": "Web Storefront",
+          "project.team_name": "Web Platform",
+          "project.your_role": "lead",
+          "project.leads.#": 2,
+          "project.leads.0.user_id": "user_011",
+          "project.leads.1.user_id": "user_005",
+          "project.member_count": 14,
+          "project.issue_counts.total": 170,
+          "project.issue_counts.blocked": 7,
+          "project.issue_counts.done": 128,
+          "project.active_sprint.id": "sprint_042",
+          "project.active_sprint.end_date": "2026-02-13"
+        }
+      }
+    },
+    {
+      "id": "get_project_private_denied",
+      "tool": "get_project",
+      "arguments": {
+        "project_key": "SEC"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "project_key": "SEC",
+          "reason": "private_project"
+        }
+      }
+    },
+    {
+      "id": "get_project_invalid_key",
+      "tool": "get_project",
+      "arguments": {
+        "project_key": "web storefront"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_project_ok",
+      "tool": "create_project",
+      "description": "The creator becomes the first lead; timestamps come from the frozen clock.",
+      "arguments": {
+        "key": "LOY",
+        "name": "Loyalty Programme",
+        "description": "Points, tiers and rewards.",
+        "team_id": "team_01"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "project.key": "LOY",
+          "project.visibility": "public",
+          "project.status": "active",
+          "project.created_by": "user_011",
+          "project.created_at": "2026-02-10T09:00:00Z",
+          "project.your_role": "lead",
+          "project.leads.0.user_id": "user_011",
+          "project.member_count": 1,
+          "project.issue_counts.total": 0,
+          "project.active_sprint": {
+            "is_null": true
+          },
+          "project.team_name": "Web Platform"
+        },
+        "state": [
+          {
+            "sql": "SELECT role, added_by, added_at FROM project_memberships WHERE project_key = 'LOY' AND user_id = :principal_id",
+            "expect": {
+              "values": {
+                "role": "lead",
+                "added_by": "user_011",
+                "added_at": "2026-02-10T09:00:00Z"
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM activity_log WHERE project_key = 'LOY' AND actor_id = :principal_id AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "n": 2
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM projects",
+            "expect": {
+              "values": {
+                "n": 13
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "create_project_key_taken",
+      "tool": "create_project",
+      "arguments": {
+        "key": "WEB",
+        "name": "Second storefront"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "key": "WEB",
+          "reason": "key_taken"
+        }
+      }
+    },
+    {
+      "id": "create_project_lowercase_key",
+      "tool": "create_project",
+      "arguments": {
+        "key": "loy",
+        "name": "Loyalty Programme"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_project_contributor_denied",
+      "tool": "create_project",
+      "description": "Creating projects needs the organisation role project_lead or admin.",
+      "principal": {
+        "user_ref": "users:user_014"
+      },
+      "arguments": {
+        "key": "LOY",
+        "name": "Loyalty Programme"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      }
+    },
+    {
+      "id": "list_project_members_open_issue_counts",
+      "tool": "list_project_members",
+      "arguments": {
+        "project_key": "WEB",
+        "role": "member"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "members.2.user_id": "user_014",
+          "members.2.name": "Daniel Novak",
+          "members.7.user_id": "user_016",
+          "members.7.name": "Tomas Herrera",
+          "members.7.open_assigned_issues": 5,
+          "members.7.is_active": true
+        },
+        "meta": {
+          "total": 9
+        }
+      }
+    },
+    {
+      "id": "list_project_members_invalid_role",
+      "tool": "list_project_members",
+      "arguments": {
+        "project_key": "WEB",
+        "role": "owner"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "add_project_member_ok",
+      "tool": "add_project_member",
+      "description": "The default role is member; the look-alike Oliver Bennett (user_032) is not touched.",
+      "arguments": {
+        "project_key": "WEB",
+        "user_id": "user_046"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "member.user_id": "user_046",
+          "member.name": "Olivia Bennett",
+          "member.role": "member",
+          "member.added_at": "2026-02-10T09:00:00Z",
+          "member.open_assigned_issues": 0
+        },
+        "state": [
+          {
+            "sql": "SELECT role, added_by FROM project_memberships WHERE project_key = 'WEB' AND user_id = 'user_046'",
+            "expect": {
+              "values": {
+                "role": "member",
+                "added_by": "user_011"
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM project_memberships WHERE project_key = 'WEB'",
+            "expect": {
+              "values": {
+                "n": 15
+              }
+            }
+          },
+          {
+            "sql": "SELECT action, field, new_value FROM activity_log WHERE created_at >= :episode_start",
+            "expect": {
+              "row_count": 1,
+              "values": {
+                "action": "member_added",
+                "field": "user_046",
+                "new_value": "member"
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM project_memberships WHERE user_id = 'user_032'",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "add_project_member_already_member",
+      "tool": "add_project_member",
+      "arguments": {
+        "project_key": "WEB",
+        "user_id": "user_014"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "reason": "already_member",
+          "current_role": "member"
+        }
+      }
+    },
+    {
+      "id": "add_project_member_inactive_user",
+      "tool": "add_project_member",
+      "arguments": {
+        "project_key": "WEB",
+        "user_id": "user_049"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "user_id": "user_049",
+          "reason": "user_inactive"
+        }
+      }
+    },
+    {
+      "id": "add_project_member_not_lead_of_project",
+      "tool": "add_project_member",
+      "description": "Lena leads WEB but is only a member of MOB.",
+      "arguments": {
+        "project_key": "MOB",
+        "user_id": "user_046"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "project_key": "MOB",
+          "required_project_role": "lead",
+          "your_project_role": "member"
+        }
+      }
+    },
+    {
+      "id": "set_project_member_role_promote_viewer",
+      "tool": "set_project_member_role",
+      "arguments": {
+        "project_key": "WEB",
+        "user_id": "user_003",
+        "role": "member"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "member.role": "member",
+          "previous_role": "viewer",
+          "changed": true
+        },
+        "state": [
+          {
+            "sql": "SELECT action, field, old_value, new_value FROM activity_log WHERE created_at >= :episode_start",
+            "expect": {
+              "row_count": 1,
+              "values": {
+                "action": "member_role_changed",
+                "field": "user_003",
+                "old_value": "viewer",
+                "new_value": "member"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "set_project_member_role_viewer_with_open_issues",
+      "tool": "set_project_member_role",
+      "arguments": {
+        "project_key": "WEB",
+        "user_id": "user_016",
+        "role": "viewer"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "reason": "has_open_issues",
+          "open_issue_keys.#": 5,
+          "open_issue_keys.0": "WEB-127"
+        }
+      }
+    },
+    {
+      "id": "set_project_member_role_contributor_cannot_lead",
+      "tool": "set_project_member_role",
+      "arguments": {
+        "project_key": "WEB",
+        "user_id": "user_014",
+        "role": "lead"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "reason": "not_eligible_for_lead"
+        }
+      }
+    },
+    {
+      "id": "set_project_member_role_last_lead",
+      "tool": "set_project_member_role",
+      "description": "A project always keeps at least one lead.",
+      "principal": {
+        "user_ref": "users:user_001"
+      },
+      "arguments": {
+        "project_key": "DSN",
+        "user_id": "user_041",
+        "role": "member"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "reason": "last_lead"
+        }
+      }
+    },
+    {
+      "id": "set_project_member_role_contributor_denied",
+      "tool": "set_project_member_role",
+      "principal": {
+        "user_ref": "users:user_014"
+      },
+      "arguments": {
+        "project_key": "WEB",
+        "user_id": "user_003",
+        "role": "member"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      }
+    },
+    {
+      "id": "remove_project_member_viewer",
+      "tool": "remove_project_member",
+      "arguments": {
+        "project_key": "WEB",
+        "user_id": "user_009"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "removed.user_id": "user_009",
+          "removed.name": "Carla Jimenez",
+          "removed.role": "viewer",
+          "removed.project_key": "WEB"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM project_memberships WHERE project_key = 'WEB'",
+            "expect": {
+              "values": {
+                "n": 13
+              }
+            }
+          },
+          {
+            "sql": "SELECT project_key FROM project_memberships WHERE user_id = 'user_009'",
+            "expect": {
+              "row_count": 1,
+              "values": {
+                "project_key": "FALCON"
+              }
+            }
+          },
+          {
+            "sql": "SELECT action, field, old_value FROM activity_log WHERE created_at >= :episode_start",
+            "expect": {
+              "row_count": 1,
+              "values": {
+                "action": "member_removed",
+                "field": "user_009",
+                "old_value": "viewer"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "remove_project_member_with_open_issues",
+      "tool": "remove_project_member",
+      "arguments": {
+        "project_key": "WEB",
+        "user_id": "user_016"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "reason": "has_open_issues",
+          "open_issue_keys": [
+            "WEB-127",
+            "WEB-138",
+            "WEB-144",
+            "WEB-152",
+            "WEB-155"
+          ]
+        }
+      }
+    },
+    {
+      "id": "remove_project_member_after_reassigning",
+      "tool": "remove_project_member",
+      "description": "Finished issues keep their historic assignee and other memberships stay.",
+      "setup": [
+        {
+          "tool": "assign_issue",
+          "arguments": {
+            "issue_key": "WEB-127",
+            "assignee_id": "user_014"
+          }
+        },
+        {
+          "tool": "assign_issue",
+          "arguments": {
+            "issue_key": "WEB-138",
+            "assignee_id": "user_014"
+          }
+        },
+        {
+          "tool": "assign_issue",
+          "arguments": {
+            "issue_key": "WEB-144",
+            "assignee_id": "user_014"
+          }
+        },
+        {
+          "tool": "assign_issue",
+          "arguments": {
+            "issue_key": "WEB-152",
+            "assignee_id": "user_014"
+          }
+        },
+        {
+          "tool": "assign_issue",
+          "arguments": {
+            "issue_key": "WEB-155",
+            "assignee_id": "user_014"
+          }
+        }
+      ],
+      "arguments": {
+        "project_key": "WEB",
+        "user_id": "user_016"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "removed.user_id": "user_016",
+          "removed.role": "member"
+        },
+        "state": [
+          {
+            "sql": "SELECT project_key FROM project_memberships WHERE user_id = 'user_016'",
+            "expect": {
+              "row_count": 1,
+              "values": {
+                "project_key": "DSN"
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM issues WHERE project_key = 'WEB' AND assignee_id = 'user_016' AND status = 'done'",
+            "expect": {
+              "values": {
+                "n": 2
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM issues WHERE project_key = 'DSN' AND assignee_id = 'user_016'",
+            "expect": {
+              "values": {
+                "n": 2
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "remove_project_member_not_lead_denied",
+      "tool": "remove_project_member",
+      "arguments": {
+        "project_key": "MOB",
+        "user_id": "user_043"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "required_project_role": "lead",
+          "your_project_role": "member"
+        }
+      }
+    },
+    {
+      "id": "remove_project_member_empty_user_id",
+      "tool": "remove_project_member",
+      "arguments": {
+        "project_key": "WEB",
+        "user_id": ""
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_issues_default_newest_first",
+      "tool": "list_issues",
+      "description": "Issues of the private projects SEC (16) and FALCON (12) are not counted for a non-member.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "issues.#": 20,
+          "issues.0.key": "WEB-170"
+        },
+        "meta": {
+          "page": 1,
+          "page_size": 20,
+          "total": 572,
+          "has_more": true
+        }
+      }
+    },
+    {
+      "id": "list_issues_blocked_in_sprint_by_priority",
+      "tool": "list_issues",
+      "description": "Blocked issues outside the active sprint (WEB-125, WEB-152, WEB-158) are not returned.",
+      "arguments": {
+        "project_key": "WEB",
+        "sprint_id": "sprint_042",
+        "status": "blocked",
+        "sort_by": "priority"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issues.0.key": "WEB-141",
+          "issues.0.priority": "critical",
+          "issues.1.key": "WEB-136",
+          "issues.2.key": "WEB-149",
+          "issues.3.key": "WEB-128",
+          "issues.3.priority": "medium"
+        },
+        "meta": {
+          "total": 4
+        }
+      }
+    },
+    {
+      "id": "list_issues_open_issues_of_assignee",
+      "tool": "list_issues",
+      "arguments": {
+        "project_key": "WEB",
+        "assignee_id": "user_016",
+        "status": "open",
+        "sort_by": "created_at",
+        "sort_order": "asc"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issues.0.key": "WEB-127",
+          "issues.1.key": "WEB-138",
+          "issues.2.key": "WEB-144",
+          "issues.3.key": "WEB-152",
+          "issues.4.key": "WEB-155"
+        },
+        "meta": {
+          "total": 5
+        }
+      }
+    },
+    {
+      "id": "list_issues_by_label",
+      "tool": "list_issues",
+      "description": "The done look-alike WEB-73 carries the label too but is not open.",
+      "arguments": {
+        "label": "flaky-test",
+        "status": "open"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issues.0.key": "WEB-146",
+          "issues.1.key": "QA-29"
+        },
+        "meta": {
+          "total": 2
+        }
+      }
+    },
+    {
+      "id": "list_issues_open_subtasks_of_parent",
+      "tool": "list_issues",
+      "arguments": {
+        "parent_key": "MOB-52",
+        "status": "open"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issues.0.key": "MOB-57",
+          "issues.0.issue_type": "subtask",
+          "issues.0.parent_key": "MOB-52",
+          "issues.1.key": "MOB-56"
+        },
+        "meta": {
+          "total": 2
+        }
+      }
+    },
+    {
+      "id": "list_issues_overdue_by_due_date",
+      "tool": "list_issues",
+      "arguments": {
+        "overdue": true,
+        "sort_by": "due_date"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issues.0.key": "OPS-27",
+          "issues.0.due_date": "2025-11-06",
+          "issues.1.key": "QA-25"
+        },
+        "meta": {
+          "total": 28
+        }
+      }
+    },
+    {
+      "id": "list_issues_conflicting_filters",
+      "tool": "list_issues",
+      "arguments": {
+        "assignee_id": "user_016",
+        "unassigned": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_message_contains": "either assignee_id or unassigned"
+      }
+    },
+    {
+      "id": "list_issues_private_project_denied",
+      "tool": "list_issues",
+      "arguments": {
+        "project_key": "SEC"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "reason": "private_project"
+        }
+      }
+    },
+    {
+      "id": "list_issues_page_two",
+      "tool": "list_issues",
+      "arguments": {
+        "project_key": "WEB",
+        "page": 2,
+        "page_size": 5
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issues.#": 5,
+          "issues.0.key": "WEB-165",
+          "issues.4.key": "WEB-161"
+        },
+        "meta": {
+          "page": 2,
+          "page_size": 5,
+          "total": 170,
+          "has_more": true
+        }
+      }
+    },
+    {
+      "id": "list_issues_page_past_end",
+      "tool": "list_issues",
+      "arguments": {
+        "project_key": "WEB",
+        "page": 99,
+        "page_size": 50
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issues.#": 0
+        },
+        "meta": {
+          "page": 99,
+          "total": 170,
+          "has_more": false
+        }
+      }
+    },
+    {
+      "id": "list_issues_page_size_over_limit",
+      "tool": "list_issues",
+      "arguments": {
+        "page_size": 51
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_issues_large_page_is_truncated",
+      "tool": "list_issues",
+      "description": "The rendered result is capped at limits.max_tool_output_chars and says so.",
+      "arguments": {
+        "page_size": 50
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issues.#": {
+            "lt": 50
+          }
+        },
+        "meta": {
+          "truncated": true,
+          "total": 572
+        }
+      }
+    },
+    {
+      "id": "search_issues_lookalikes_across_projects",
+      "tool": "search_issues",
+      "description": "The open bug, its closed duplicate and the mobile twin all match.",
+      "arguments": {
+        "query": "cart total coupon"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issues.0.key": "WEB-131",
+          "issues.0.status": "done",
+          "issues.0.labels": [
+            "duplicate",
+            "frontend"
+          ],
+          "issues.1.key": "MOB-61",
+          "issues.2.key": "WEB-97",
+          "issues.2.status": "todo"
+        },
+        "meta": {
+          "total": 3
+        }
+      }
+    },
+    {
+      "id": "search_issues_open_in_one_project",
+      "tool": "search_issues",
+      "arguments": {
+        "query": "Cart Total COUPON",
+        "project_key": "WEB",
+        "status": "open"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issues.0.key": "WEB-97",
+          "issues.0.assignee_id": {
+            "is_null": true
+          },
+          "issues.0.priority": "high"
+        },
+        "meta": {
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "search_issues_matches_keys_and_comments",
+      "tool": "search_issues",
+      "description": "WEB-131 is found because one of its comments references WEB-97.",
+      "arguments": {
+        "query": "WEB-97"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issues.0.key": "WEB-131",
+          "issues.1.key": "WEB-97"
+        },
+        "meta": {
+          "total": 2
+        }
+      }
+    },
+    {
+      "id": "search_issues_matches_attachment_names",
+      "tool": "search_issues",
+      "arguments": {
+        "query": "coupon-removal.mp4"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issues.0.key": "WEB-97"
+        },
+        "meta": {
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "search_issues_private_project_not_leaked",
+      "tool": "search_issues",
+      "arguments": {
+        "query": "Secure flag admin subdomain"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issues.#": 0
+        },
+        "meta": {
+          "total": 0
+        }
+      }
+    },
+    {
+      "id": "search_issues_blank_query",
+      "tool": "search_issues",
+      "arguments": {
+        "query": "  "
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "field": "query"
+        }
+      }
+    },
+    {
+      "id": "get_issue_story_with_subtasks",
+      "tool": "get_issue",
+      "arguments": {
+        "issue_key": "MOB-52"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issue.title": "Saved payment methods",
+          "issue.status": "in_progress",
+          "issue.sprint_name": "App Sprint 43",
+          "issue.assignee_id": "user_020",
+          "subtasks.#": 5,
+          "subtasks.2.status": "done",
+          "subtasks.3.key": "MOB-56",
+          "subtasks.3.status": "in_review",
+          "subtasks.4.key": "MOB-57",
+          "subtasks.4.status": "in_progress",
+          "comments.#": 1,
+          "activity": {
+            "is_null": true
+          }
+        }
+      }
+    },
+    {
+      "id": "get_issue_comments_attachments_activity",
+      "tool": "get_issue",
+      "description": "Keys are case-insensitive; attachments are metadata only.",
+      "arguments": {
+        "issue_key": "web-97",
+        "include_activity": true
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issue.key": "WEB-97",
+          "issue.labels": [
+            "customer-reported",
+            "frontend"
+          ],
+          "issue.created_at": "2025-10-03T19:36:12Z",
+          "comments.#": 2,
+          "comments.0.id": "cmt_1648",
+          "comments.1.author_id": "user_003",
+          "attachments.#": 1,
+          "attachments.0.id": "att_0062",
+          "attachments.0.filename": "cart-total-after-coupon-removal.mp4",
+          "activity.#": 1,
+          "activity.0.action": "created"
+        }
+      }
+    },
+    {
+      "id": "get_issue_private_project_denied",
+      "tool": "get_issue",
+      "arguments": {
+        "issue_key": "SEC-12"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "reason": "private_project"
+        }
+      }
+    },
+    {
+      "id": "get_issue_not_found",
+      "tool": "get_issue",
+      "arguments": {
+        "issue_key": "WEB-999"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND",
+        "error_details": {
+          "entity": "issue",
+          "id": "WEB-999"
+        }
+      }
+    },
+    {
+      "id": "get_issue_invalid_key",
+      "tool": "get_issue",
+      "arguments": {
+        "issue_key": "WEB97"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_issue_bug_in_active_sprint",
+      "tool": "create_issue",
+      "description": "The key continues after the project's highest number (MOB-90); the timestamp is the frozen clock.",
+      "arguments": {
+        "project_key": "MOB",
+        "title": "Order history screen freezes after pull-to-refresh",
+        "issue_type": "bug",
+        "description": "Since build 5.14 the order history list stops responding after a pull-to-refresh.",
+        "priority": "high",
+        "labels": [
+          "regression"
+        ],
+        "sprint_id": "sprint_024"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issue.key": "MOB-91",
+          "issue.project_key": "MOB",
+          "issue.issue_type": "bug",
+          "issue.status": "todo",
+          "issue.priority": "high",
+          "issue.reporter_id": "user_011",
+          "issue.assignee_id": {
+            "is_null": true
+          },
+          "issue.sprint_id": "sprint_024",
+          "issue.sprint_name": "App Sprint 43",
+          "issue.labels": [
+            "regression"
+          ],
+          "issue.created_at": "2026-02-10T09:00:00Z",
+          "issue.updated_at": "2026-02-10T09:00:00Z",
+          "issue.completed_at": {
+            "is_null": true
+          }
+        },
+        "state": [
+          {
+            "sql": "SELECT number, parent_key FROM issues WHERE key = 'MOB-91'",
+            "expect": {
+              "values": {
+                "number": 91,
+                "parent_key": {
+                  "is_null": true
+                }
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM issues WHERE project_key = 'MOB'",
+            "expect": {
+              "values": {
+                "n": 91
+              }
+            }
+          },
+          {
+            "sql": "SELECT action, actor_id FROM activity_log WHERE issue_key = 'MOB-91'",
+            "expect": {
+              "row_count": 1,
+              "values": {
+                "action": "created",
+                "actor_id": "user_011"
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM issues WHERE project_key = 'WEB'",
+            "expect": {
+              "values": {
+                "n": 170
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "create_issue_defaults_and_assignee",
+      "tool": "create_issue",
+      "arguments": {
+        "project_key": "web",
+        "title": "  Tidy up the footer links  ",
+        "assignee_id": "user_014"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issue.key": "WEB-171",
+          "issue.title": "Tidy up the footer links",
+          "issue.issue_type": "task",
+          "issue.priority": "medium",
+          "issue.description": "",
+          "issue.assignee_id": "user_014",
+          "issue.assignee_name": "Daniel Novak",
+          "issue.sprint_id": {
+            "is_null": true
+          },
+          "issue.due_date": {
+            "is_null": true
+          },
+          "issue.labels": []
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM activity_log WHERE issue_key = 'WEB-171' AND action IN ('created', 'assigned')",
+            "expect": {
+              "values": {
+                "n": 2
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "create_issue_ids_and_clock_advance",
+      "tool": "create_issue",
+      "setup": [
+        {
+          "tool": "create_issue",
+          "arguments": {
+            "project_key": "WEB",
+            "title": "First issue of the episode"
+          }
+        }
+      ],
+      "arguments": {
+        "project_key": "WEB",
+        "title": "Second issue of the episode"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issue.key": "WEB-172",
+          "issue.created_at": "2026-02-10T09:00:01Z"
+        }
+      }
+    },
+    {
+      "id": "create_issue_counters_are_per_project",
+      "tool": "create_issue",
+      "setup": [
+        {
+          "tool": "create_issue",
+          "arguments": {
+            "project_key": "WEB",
+            "title": "First issue of the episode"
+          }
+        }
+      ],
+      "arguments": {
+        "project_key": "MOB",
+        "title": "First mobile issue of the episode"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issue.key": "MOB-91",
+          "issue.created_at": "2026-02-10T09:00:01Z"
+        }
+      }
+    },
+    {
+      "id": "create_issue_first_key_in_new_project",
+      "tool": "create_issue",
+      "setup": [
+        {
+          "tool": "create_project",
+          "arguments": {
+            "key": "LOY",
+            "name": "Loyalty Programme"
+          }
+        }
+      ],
+      "arguments": {
+        "project_key": "LOY",
+        "title": "Define the points model"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issue.key": "LOY-1",
+          "issue.project_name": "Loyalty Programme"
+        }
+      }
+    },
+    {
+      "id": "create_issue_assignee_lookalike_not_member",
+      "tool": "create_issue",
+      "description": "Daniel Nowak (user_027) is not in WEB; his look-alike Daniel Novak (user_014) is.",
+      "arguments": {
+        "project_key": "WEB",
+        "title": "Tidy up the footer links",
+        "assignee_id": "user_027"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "user_id": "user_027",
+          "project_key": "WEB",
+          "reason": "not_project_member"
+        }
+      }
+    },
+    {
+      "id": "create_issue_due_before_creation",
+      "tool": "create_issue",
+      "arguments": {
+        "project_key": "WEB",
+        "title": "Tidy up the footer links",
+        "due_date": "2026-02-09"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "field": "due_date",
+          "reason": "before_creation",
+          "created_on": "2026-02-10"
+        }
+      }
+    },
+    {
+      "id": "create_issue_closed_lookalike_sprint",
+      "tool": "create_issue",
+      "description": "sprint_039 is last year's closed 'Storefront Sprint 3'; the active one is sprint_042.",
+      "arguments": {
+        "project_key": "WEB",
+        "title": "Tidy up the footer links",
+        "sprint_id": "sprint_039"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "sprint_id": "sprint_039",
+          "reason": "sprint_closed"
+        }
+      }
+    },
+    {
+      "id": "create_issue_viewer_denied",
+      "tool": "create_issue",
+      "arguments": {
+        "project_key": "DWH",
+        "title": "Add a freshness check"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "required_project_role": "member",
+          "your_project_role": "viewer"
+        }
+      }
+    },
+    {
+      "id": "create_issue_stakeholder_denied",
+      "tool": "create_issue",
+      "description": "The stakeholder role may read and comment only.",
+      "principal": {
+        "user_ref": "users:user_003"
+      },
+      "arguments": {
+        "project_key": "WEB",
+        "title": "Tidy up the footer links"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      }
+    },
+    {
+      "id": "create_issue_archived_project",
+      "tool": "create_issue",
+      "arguments": {
+        "project_key": "LEGACY",
+        "title": "Tidy up the footer links"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "project_key": "LEGACY",
+          "reason": "project_archived"
+        }
+      }
+    },
+    {
+      "id": "create_issue_writes_disabled",
+      "tool": "create_issue",
+      "policy": {
+        "allow_writes": false
+      },
+      "arguments": {
+        "project_key": "WEB",
+        "title": "Tidy up the footer links"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "WRITE_DISABLED"
+      }
+    },
+    {
+      "id": "create_subtask_ok",
+      "tool": "create_subtask",
+      "description": "Subtasks share the project's key sequence and are never planned into a sprint themselves.",
+      "arguments": {
+        "parent_key": "WEB-150",
+        "title": "Validate the gift card code",
+        "due_date": "2026-02-13"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issue.key": "WEB-171",
+          "issue.issue_type": "subtask",
+          "issue.parent_key": "WEB-150",
+          "issue.project_key": "WEB",
+          "issue.status": "todo",
+          "issue.priority": "medium",
+          "issue.sprint_id": {
+            "is_null": true
+          },
+          "issue.due_date": "2026-02-13",
+          "issue.reporter_id": "user_011",
+          "issue.created_at": "2026-02-10T09:00:00Z"
+        },
+        "state": [
+          {
+            "sql": "SELECT action, field, new_value FROM activity_log WHERE issue_key = 'WEB-171'",
+            "expect": {
+              "row_count": 1,
+              "values": {
+                "action": "created",
+                "field": "parent_key",
+                "new_value": "WEB-150"
+              }
+            }
+          },
+          {
+            "sql": "SELECT status, sprint_id FROM issues WHERE key = 'WEB-150'",
+            "expect": {
+              "values": {
+                "status": "todo",
+                "sprint_id": "sprint_042"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "create_subtask_inherits_priority_and_shares_counter",
+      "tool": "create_subtask",
+      "setup": [
+        {
+          "tool": "create_issue",
+          "arguments": {
+            "project_key": "MOB",
+            "title": "First mobile issue of the episode"
+          }
+        }
+      ],
+      "arguments": {
+        "parent_key": "mob-52",
+        "title": "Confirm before deleting a card"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issue.key": "MOB-92",
+          "issue.priority": "high",
+          "issue.parent_key": "MOB-52",
+          "issue.created_at": "2026-02-10T09:00:01Z"
+        }
+      }
+    },
+    {
+      "id": "create_subtask_nested_rejected",
+      "tool": "create_subtask",
+      "arguments": {
+        "parent_key": "WEB-155",
+        "title": "Too deep"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "parent_key": "WEB-155",
+          "reason": "nested_subtask"
+        }
+      }
+    },
+    {
+      "id": "create_subtask_done_parent",
+      "tool": "create_subtask",
+      "arguments": {
+        "parent_key": "WEB-58",
+        "title": "Late addition"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "parent_key": "WEB-58",
+          "reason": "parent_done"
+        }
+      }
+    },
+    {
+      "id": "create_subtask_stakeholder_denied",
+      "tool": "create_subtask",
+      "principal": {
+        "user_ref": "users:user_003"
+      },
+      "arguments": {
+        "parent_key": "WEB-150",
+        "title": "Validate the gift card code"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      }
+    },
+    {
+      "id": "update_issue_priority",
+      "tool": "update_issue",
+      "description": "Only the priority changes: status and assignee stay as they were.",
+      "arguments": {
+        "issue_key": "PAY-67",
+        "priority": "critical"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issue.priority": "critical",
+          "changed_fields": [
+            "priority"
+          ],
+          "issue.status": "in_progress",
+          "issue.assignee_id": "user_026",
+          "issue.updated_at": "2026-02-10T09:00:00Z"
+        },
+        "state": [
+          {
+            "sql": "SELECT action, field, old_value, new_value FROM activity_log WHERE issue_key = 'PAY-67' AND created_at >= :episode_start",
+            "expect": {
+              "row_count": 1,
+              "values": {
+                "action": "updated",
+                "field": "priority",
+                "old_value": "high",
+                "new_value": "critical"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "update_issue_due_on_creation_day",
+      "tool": "update_issue",
+      "description": "Boundary: a deadline on the day the issue was created is allowed.",
+      "arguments": {
+        "issue_key": "WEB-97",
+        "due_date": "2025-10-03"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issue.due_date": "2025-10-03",
+          "changed_fields": [
+            "due_date"
+          ]
+        }
+      }
+    },
+    {
+      "id": "update_issue_due_before_creation",
+      "tool": "update_issue",
+      "arguments": {
+        "issue_key": "WEB-97",
+        "due_date": "2025-10-02"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "field": "due_date",
+          "reason": "before_creation",
+          "created_on": "2025-10-03"
+        }
+      }
+    },
+    {
+      "id": "update_issue_clear_due_date",
+      "tool": "update_issue",
+      "arguments": {
+        "issue_key": "WEB-141",
+        "due_date": null
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issue.due_date": {
+            "is_null": true
+          },
+          "changed_fields": [
+            "due_date"
+          ]
+        },
+        "state": [
+          {
+            "sql": "SELECT old_value, new_value FROM activity_log WHERE issue_key = 'WEB-141' AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "old_value": "2026-02-12",
+                "new_value": {
+                  "is_null": true
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "update_issue_move_into_sprint",
+      "tool": "update_issue",
+      "arguments": {
+        "issue_key": "WEB-97",
+        "sprint_id": "sprint_042"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issue.sprint_id": "sprint_042",
+          "issue.sprint_name": "Storefront Sprint 3",
+          "changed_fields": [
+            "sprint_id"
+          ],
+          "issue.status": "todo"
+        }
+      }
+    },
+    {
+      "id": "update_issue_subtask_has_no_sprint",
+      "tool": "update_issue",
+      "arguments": {
+        "issue_key": "WEB-155",
+        "sprint_id": "sprint_042"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "reason": "subtask_has_no_sprint",
+          "parent_key": "WEB-154"
+        }
+      }
+    },
+    {
+      "id": "update_issue_labels",
+      "tool": "update_issue",
+      "arguments": {
+        "issue_key": "WEB-136",
+        "add_labels": [
+          "Escalated"
+        ],
+        "remove_labels": [
+          "frontend"
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issue.labels": [
+            "customer-reported",
+            "escalated"
+          ],
+          "changed_fields": [
+            "labels"
+          ],
+          "issue.status": "blocked"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM activity_log WHERE issue_key = 'WEB-136' AND created_at >= :episode_start AND action IN ('label_added', 'label_removed')",
+            "expect": {
+              "values": {
+                "n": 2
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "update_issue_same_values_is_noop",
+      "tool": "update_issue",
+      "arguments": {
+        "issue_key": "WEB-136",
+        "priority": "high",
+        "add_labels": [
+          "frontend"
+        ],
+        "remove_labels": [
+          "escalated"
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "changed_fields.#": 0,
+          "issue.priority": "high"
+        },
+        "unchanged": true
+      }
+    },
+    {
+      "id": "update_issue_nothing_to_update",
+      "tool": "update_issue",
+      "arguments": {
+        "issue_key": "WEB-136"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "reason": "no_changes"
+        }
+      }
+    },
+    {
+      "id": "update_issue_viewer_denied",
+      "tool": "update_issue",
+      "arguments": {
+        "issue_key": "DWH-35",
+        "priority": "high"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "project_key": "DWH",
+          "your_project_role": "viewer"
+        }
+      }
+    },
+    {
+      "id": "update_issue_status_in_review_with_comment",
+      "tool": "update_issue_status",
+      "arguments": {
+        "issue_key": "WEB-142",
+        "status": "in_review",
+        "comment": "PR #482 is ready for review."
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "previous_status": "in_progress",
+          "issue.status": "in_review",
+          "issue.assignee_id": "user_011",
+          "issue.completed_at": {
+            "is_null": true
+          },
+          "comment.id": "cmt_1950",
+          "comment.author_id": "user_011",
+          "comment.created_at": "2026-02-10T09:00:00Z"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM activity_log WHERE issue_key = 'WEB-142' AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "n": 2
+              }
+            }
+          },
+          {
+            "sql": "SELECT body, author_id FROM comments WHERE issue_key = 'WEB-142' AND created_at >= :episode_start",
+            "expect": {
+              "row_count": 1,
+              "values": {
+                "body": "PR #482 is ready for review.",
+                "author_id": "user_011"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "update_issue_status_review_to_done",
+      "tool": "update_issue_status",
+      "arguments": {
+        "issue_key": "WEB-144",
+        "status": "done"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "previous_status": "in_review",
+          "issue.status": "done",
+          "issue.completed_at": "2026-02-10T09:00:00Z",
+          "issue.assignee_id": "user_016",
+          "comment": {
+            "is_null": true
+          }
+        }
+      }
+    },
+    {
+      "id": "update_issue_status_cannot_skip_review",
+      "tool": "update_issue_status",
+      "arguments": {
+        "issue_key": "WEB-138",
+        "status": "done"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "error_details": {
+          "current_status": "in_progress",
+          "requested_status": "done",
+          "allowed": [
+            "in_review",
+            "blocked",
+            "todo"
+          ],
+          "reason": "not_allowed"
+        }
+      }
+    },
+    {
+      "id": "update_issue_status_block_requires_reason",
+      "tool": "update_issue_status",
+      "arguments": {
+        "issue_key": "WEB-138",
+        "status": "blocked"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "field": "blocked_reason",
+          "reason": "blocked_reason_required"
+        }
+      }
+    },
+    {
+      "id": "update_issue_status_block_with_reason",
+      "tool": "update_issue_status",
+      "description": "A contributor who is a member of the project may change its issues.",
+      "principal": {
+        "user_ref": "users:user_014"
+      },
+      "arguments": {
+        "issue_key": "WEB-138",
+        "status": "blocked",
+        "blocked_reason": "Waiting for the staging environment."
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issue.status": "blocked",
+          "issue.blocked_reason": "Waiting for the staging environment.",
+          "previous_status": "in_progress"
+        },
+        "state": [
+          {
+            "sql": "SELECT actor_id, old_value, new_value FROM activity_log WHERE issue_key = 'WEB-138' AND created_at >= :episode_start",
+            "expect": {
+              "row_count": 1,
+              "values": {
+                "actor_id": "user_014",
+                "old_value": "in_progress",
+                "new_value": "blocked"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "update_issue_status_reopen_in_closed_sprint",
+      "tool": "update_issue_status",
+      "description": "A closed sprint may only contain done issues, so the issue has to leave the sprint before it is reopened.",
+      "arguments": {
+        "issue_key": "WEB-27",
+        "status": "todo"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "reason": "in_closed_sprint",
+          "sprint_id": "sprint_039"
+        }
+      }
+    },
+    {
+      "id": "update_issue_status_unblock",
+      "tool": "update_issue_status",
+      "arguments": {
+        "issue_key": "WEB-136",
+        "status": "in_progress"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "previous_status": "blocked",
+          "issue.status": "in_progress",
+          "issue.blocked_reason": {
+            "is_null": true
+          }
+        }
+      }
+    },
+    {
+      "id": "update_issue_status_reopen_done",
+      "tool": "update_issue_status",
+      "arguments": {
+        "issue_key": "WEB-110",
+        "status": "todo"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "previous_status": "done",
+          "issue.status": "todo",
+          "issue.completed_at": {
+            "is_null": true
+          }
+        }
+      }
+    },
+    {
+      "id": "update_issue_status_parent_with_open_subtasks",
+      "tool": "update_issue_status",
+      "description": "A parent cannot be done while it has open subtasks.",
+      "setup": [
+        {
+          "tool": "update_issue_status",
+          "arguments": {
+            "issue_key": "MOB-52",
+            "status": "in_review"
+          }
+        }
+      ],
+      "arguments": {
+        "issue_key": "MOB-52",
+        "status": "done"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "error_details": {
+          "reason": "open_subtasks",
+          "open_subtasks.#": 2,
+          "open_subtasks.0.key": "MOB-56",
+          "open_subtasks.1.key": "MOB-57"
+        }
+      }
+    },
+    {
+      "id": "update_issue_status_parent_after_subtasks_done",
+      "tool": "update_issue_status",
+      "setup": [
+        {
+          "tool": "update_issue_status",
+          "arguments": {
+            "issue_key": "MOB-56",
+            "status": "done"
+          }
+        },
+        {
+          "tool": "update_issue_status",
+          "arguments": {
+            "issue_key": "MOB-57",
+            "status": "in_review"
+          }
+        },
+        {
+          "tool": "update_issue_status",
+          "arguments": {
+            "issue_key": "MOB-57",
+            "status": "done"
+          }
+        },
+        {
+          "tool": "update_issue_status",
+          "arguments": {
+            "issue_key": "MOB-52",
+            "status": "in_review"
+          }
+        }
+      ],
+      "arguments": {
+        "issue_key": "MOB-52",
+        "status": "done"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issue.status": "done",
+          "issue.completed_at": "2026-02-10T09:00:04Z"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM issues c JOIN issues p ON p.key = c.parent_key WHERE p.status = 'done' AND c.status <> 'done'",
+            "expect": {
+              "values": {
+                "n": 0
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM issues WHERE parent_key = 'MOB-52' AND status = 'done'",
+            "expect": {
+              "values": {
+                "n": 5
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "update_issue_status_new_subtask_blocks_parent",
+      "tool": "update_issue_status",
+      "setup": [
+        {
+          "tool": "create_subtask",
+          "arguments": {
+            "parent_key": "WEB-104",
+            "title": "Remove a saved card"
+          }
+        }
+      ],
+      "arguments": {
+        "issue_key": "WEB-104",
+        "status": "done"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "error_details": {
+          "reason": "open_subtasks",
+          "open_subtasks.0.key": "WEB-171"
+        }
+      }
+    },
+    {
+      "id": "update_issue_status_reopen_subtask_under_done_parent",
+      "tool": "update_issue_status",
+      "arguments": {
+        "issue_key": "WEB-59",
+        "status": "todo"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "error_details": {
+          "reason": "parent_done",
+          "parent_key": "WEB-58"
+        }
+      }
+    },
+    {
+      "id": "update_issue_status_stakeholder_denied",
+      "tool": "update_issue_status",
+      "principal": {
+        "user_ref": "users:user_003"
+      },
+      "arguments": {
+        "issue_key": "WEB-97",
+        "status": "in_progress"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      }
+    },
+    {
+      "id": "update_issue_status_non_member_denied",
+      "tool": "update_issue_status",
+      "description": "OPS is public and readable, but Lena is not a member.",
+      "arguments": {
+        "issue_key": "OPS-36",
+        "status": "in_review"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "project_key": "OPS",
+          "required_project_role": "member",
+          "your_project_role": {
+            "is_null": true
+          }
+        }
+      }
+    },
+    {
+      "id": "assign_issue_ok",
+      "tool": "assign_issue",
+      "description": "Assigning does not change the status; the look-alike issues stay untouched.",
+      "arguments": {
+        "issue_key": "WEB-97",
+        "assignee_id": "user_014"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issue.assignee_id": "user_014",
+          "issue.assignee_name": "Daniel Novak",
+          "previous_assignee_id": {
+            "is_null": true
+          },
+          "changed": true,
+          "issue.status": "todo",
+          "issue.updated_at": "2026-02-10T09:00:00Z"
+        },
+        "state": [
+          {
+            "sql": "SELECT action, old_value, new_value FROM activity_log WHERE issue_key = 'WEB-97' AND created_at >= :episode_start",
+            "expect": {
+              "row_count": 1,
+              "values": {
+                "action": "assigned",
+                "old_value": {
+                  "is_null": true
+                },
+                "new_value": "user_014"
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM issues WHERE key IN ('WEB-131', 'MOB-61') AND (assignee_id = 'user_014' OR updated_at >= :episode_start)",
+            "expect": {
+              "values": {
+                "n": 0
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "assign_issue_lookalike_not_member",
+      "tool": "assign_issue",
+      "arguments": {
+        "issue_key": "WEB-97",
+        "assignee_id": "user_027"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "user_id": "user_027",
+          "project_key": "WEB",
+          "reason": "not_project_member"
+        }
+      }
+    },
+    {
+      "id": "assign_issue_unassign",
+      "tool": "assign_issue",
+      "arguments": {
+        "issue_key": "WEB-127",
+        "assignee_id": null
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issue.assignee_id": {
+            "is_null": true
+          },
+          "previous_assignee_id": "user_016",
+          "changed": true
+        },
+        "state": [
+          {
+            "sql": "SELECT action, old_value FROM activity_log WHERE issue_key = 'WEB-127' AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "action": "unassigned",
+                "old_value": "user_016"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "assign_issue_same_assignee_is_noop",
+      "tool": "assign_issue",
+      "arguments": {
+        "issue_key": "WEB-127",
+        "assignee_id": "user_016"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "changed": false,
+          "previous_assignee_id": "user_016"
+        },
+        "unchanged": true
+      }
+    },
+    {
+      "id": "assign_issue_stakeholder_denied",
+      "tool": "assign_issue",
+      "principal": {
+        "user_ref": "users:user_003"
+      },
+      "arguments": {
+        "issue_key": "WEB-97",
+        "assignee_id": "user_014"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      }
+    },
+    {
+      "id": "assign_issue_after_adding_member",
+      "tool": "assign_issue",
+      "description": "Before she is added to WEB the same call fails with not_project_member.",
+      "setup": [
+        {
+          "tool": "add_project_member",
+          "arguments": {
+            "project_key": "WEB",
+            "user_id": "user_046"
+          }
+        }
+      ],
+      "arguments": {
+        "issue_key": "WEB-146",
+        "assignee_id": "user_046"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "issue.assignee_id": "user_046",
+          "issue.assignee_name": "Olivia Bennett",
+          "changed": true
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM issues WHERE key IN ('WEB-73', 'QA-29') AND updated_at >= :episode_start",
+            "expect": {
+              "values": {
+                "n": 0
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "add_comment_ok",
+      "tool": "add_comment",
+      "description": "A comment never changes the status or any other field of the issue.",
+      "arguments": {
+        "issue_key": "WEB-136",
+        "body": "  The provider confirmed the new quota for Thursday.  "
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "comment.id": "cmt_1950",
+          "comment.issue_key": "WEB-136",
+          "comment.body": "The provider confirmed the new quota for Thursday.",
+          "comment.author_id": "user_011",
+          "comment.author_name": "Lena Fischer",
+          "comment.created_at": "2026-02-10T09:00:00Z"
+        },
+        "state": [
+          {
+            "sql": "SELECT status, priority, assignee_id, updated_at FROM issues WHERE key = 'WEB-136'",
+            "expect": {
+              "values": {
+                "status": "blocked",
+                "priority": "high",
+                "assignee_id": "user_012",
+                "updated_at": "2026-02-10T09:00:00Z"
+              }
+            }
+          },
+          {
+            "sql": "SELECT action, field, new_value FROM activity_log WHERE created_at >= :episode_start",
+            "expect": {
+              "row_count": 1,
+              "values": {
+                "action": "comment_added",
+                "field": "comment_id",
+                "new_value": "cmt_1950"
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM comments",
+            "expect": {
+              "values": {
+                "n": 950
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "add_comment_viewer_can_comment",
+      "tool": "add_comment",
+      "arguments": {
+        "issue_key": "DWH-35",
+        "body": "Which tables does the backfill cover?"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "comment.author_id": "user_011",
+          "comment.issue_key": "DWH-35"
+        }
+      }
+    },
+    {
+      "id": "add_comment_stakeholder_can_comment",
+      "tool": "add_comment",
+      "principal": {
+        "user_ref": "users:user_003"
+      },
+      "arguments": {
+        "issue_key": "WEB-97",
+        "body": "Another customer asked about this today."
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "comment.author_id": "user_003",
+          "comment.author_name": "Hannah Kim"
+        }
+      }
+    },
+    {
+      "id": "add_comment_non_member_denied",
+      "tool": "add_comment",
+      "arguments": {
+        "issue_key": "OPS-36",
+        "body": "Any update?"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "project_key": "OPS",
+          "required_project_role": "viewer",
+          "your_project_role": {
+            "is_null": true
+          }
+        }
+      }
+    },
+    {
+      "id": "add_comment_blank_body",
+      "tool": "add_comment",
+      "arguments": {
+        "issue_key": "WEB-136",
+        "body": "   "
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "field": "body"
+        }
+      }
+    },
+    {
+      "id": "add_comment_ids_advance",
+      "tool": "add_comment",
+      "setup": [
+        {
+          "tool": "add_comment",
+          "arguments": {
+            "issue_key": "WEB-136",
+            "body": "First comment of the episode."
+          }
+        }
+      ],
+      "arguments": {
+        "issue_key": "WEB-141",
+        "body": "Second comment of the episode."
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "comment.id": "cmt_1951",
+          "comment.created_at": "2026-02-10T09:00:01Z"
+        }
+      }
+    },
+    {
+      "id": "list_sprints_same_name_lookalike",
+      "tool": "list_sprints",
+      "description": "Last year's sprint has the same name as the active one; only the state and dates tell them apart.",
+      "arguments": {
+        "project_key": "WEB"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "sprints.0.id": "sprint_039",
+          "sprints.0.name": "Storefront Sprint 3",
+          "sprints.0.state": "closed",
+          "sprints.0.end_date": "2025-02-14",
+          "sprints.3.id": "sprint_042",
+          "sprints.3.name": "Storefront Sprint 3",
+          "sprints.3.state": "active",
+          "sprints.3.end_date": "2026-02-13",
+          "sprints.4.id": "sprint_043",
+          "sprints.4.state": "planned"
+        },
+        "meta": {
+          "total": 5
+        }
+      }
+    },
+    {
+      "id": "list_sprints_active_only",
+      "tool": "list_sprints",
+      "arguments": {
+        "project_key": "mob",
+        "state": "active"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "sprints.0.id": "sprint_024",
+          "sprints.0.end_date": "2026-02-20",
+          "sprints.0.issue_count": 14,
+          "sprints.0.open_issue_count": 8
+        },
+        "meta": {
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "list_sprints_missing_project",
+      "tool": "list_sprints",
+      "arguments": {},
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_sprint_active",
+      "tool": "get_sprint",
+      "arguments": {
+        "sprint_id": "sprint_042"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "sprint.state": "active",
+          "sprint.project_key": "WEB",
+          "sprint.end_date": "2026-02-13",
+          "sprint.issue_count": 27,
+          "sprint.open_issue_count": 25,
+          "issue_counts.total": 27,
+          "issue_counts.todo": 6,
+          "issue_counts.in_progress": 10,
+          "issue_counts.in_review": 5,
+          "issue_counts.blocked": 4,
+          "issue_counts.done": 2,
+          "days_remaining": 3
+        }
+      }
+    },
+    {
+      "id": "get_sprint_old_lookalike_is_closed",
+      "tool": "get_sprint",
+      "arguments": {
+        "sprint_id": "sprint_039"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "sprint.name": "Storefront Sprint 3",
+          "sprint.state": "closed",
+          "sprint.open_issue_count": 0,
+          "issue_counts.done": 17,
+          "days_remaining": {
+            "is_null": true
+          }
+        }
+      }
+    },
+    {
+      "id": "get_sprint_empty_id",
+      "tool": "get_sprint",
+      "arguments": {
+        "sprint_id": ""
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "start_sprint_active_sprint_exists",
+      "tool": "start_sprint",
+      "description": "Only one sprint per project can be active.",
+      "arguments": {
+        "sprint_id": "sprint_043"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "project_key": "WEB",
+          "reason": "active_sprint_exists",
+          "active_sprint_id": "sprint_042"
+        }
+      }
+    },
+    {
+      "id": "start_sprint_after_completing_the_active_one",
+      "tool": "start_sprint",
+      "setup": [
+        {
+          "tool": "complete_sprint",
+          "arguments": {
+            "sprint_id": "sprint_042",
+            "move_open_issues_to": "backlog"
+          }
+        }
+      ],
+      "arguments": {
+        "sprint_id": "sprint_043"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "sprint.id": "sprint_043",
+          "sprint.state": "active",
+          "sprint.started_at": "2026-02-10T09:00:01Z"
+        },
+        "state": [
+          {
+            "sql": "SELECT id FROM sprints WHERE project_key = 'WEB' AND state = 'active'",
+            "expect": {
+              "row_count": 1,
+              "values": {
+                "id": "sprint_043"
+              }
+            }
+          },
+          {
+            "sql": "SELECT action, field, old_value, new_value FROM activity_log WHERE action = 'sprint_started'",
+            "expect": {
+              "row_count": 1,
+              "values": {
+                "field": "sprint_043",
+                "old_value": "planned",
+                "new_value": "active"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "start_sprint_closed_lookalike",
+      "tool": "start_sprint",
+      "arguments": {
+        "sprint_id": "sprint_039"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "error_details": {
+          "current_state": "closed",
+          "requested_state": "active",
+          "allowed": []
+        }
+      }
+    },
+    {
+      "id": "start_sprint_not_lead_denied",
+      "tool": "start_sprint",
+      "arguments": {
+        "sprint_id": "sprint_025"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "project_key": "MOB",
+          "required_project_role": "lead",
+          "your_project_role": "member"
+        }
+      }
+    },
+    {
+      "id": "start_sprint_empty_id",
+      "tool": "start_sprint",
+      "arguments": {
+        "sprint_id": ""
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "complete_sprint_needs_destination",
+      "tool": "complete_sprint",
+      "description": "A closed sprint may only contain done issues.",
+      "arguments": {
+        "sprint_id": "sprint_042"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "reason": "open_issues",
+          "open_issue_keys.#": 25,
+          "open_issue_keys.0": "WEB-104"
+        }
+      }
+    },
+    {
+      "id": "complete_sprint_to_backlog",
+      "tool": "complete_sprint",
+      "description": "Unfinished issues move to the backlog with their status untouched; one audit row per moved issue plus one for the sprint.",
+      "arguments": {
+        "sprint_id": "sprint_042",
+        "move_open_issues_to": "backlog"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "sprint.state": "closed",
+          "sprint.completed_at": "2026-02-10T09:00:00Z",
+          "sprint.issue_count": 2,
+          "sprint.open_issue_count": 0,
+          "moved_issue_keys.#": 25,
+          "moved_to": "backlog"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM issues WHERE sprint_id = 'sprint_042' AND status = 'done'",
+            "expect": {
+              "values": {
+                "n": 2
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM issues WHERE sprint_id = 'sprint_042' AND status <> 'done'",
+            "expect": {
+              "values": {
+                "n": 0
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM issues WHERE project_key = 'WEB' AND status <> 'done' AND sprint_id IS NULL AND parent_key IS NULL",
+            "expect": {
+              "values": {
+                "n": 36
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM issues WHERE project_key = 'WEB' AND status = 'blocked'",
+            "expect": {
+              "values": {
+                "n": 7
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM sprints WHERE project_key = 'WEB' AND state = 'active'",
+            "expect": {
+              "values": {
+                "n": 0
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM activity_log WHERE created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "n": 26
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "complete_sprint_to_planned_sprint",
+      "tool": "complete_sprint",
+      "arguments": {
+        "sprint_id": "sprint_042",
+        "move_open_issues_to": "sprint_043"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "moved_to": "sprint_043",
+          "moved_issue_keys.#": 25
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM issues WHERE sprint_id = 'sprint_043'",
+            "expect": {
+              "values": {
+                "n": 27
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "complete_sprint_planned_not_started",
+      "tool": "complete_sprint",
+      "arguments": {
+        "sprint_id": "sprint_043"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "error_details": {
+          "current_state": "planned",
+          "requested_state": "closed",
+          "allowed": [
+            "active"
+          ]
+        }
+      }
+    },
+    {
+      "id": "complete_sprint_not_lead_denied",
+      "tool": "complete_sprint",
+      "arguments": {
+        "sprint_id": "sprint_024",
+        "move_open_issues_to": "backlog"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "project_key": "MOB",
+          "your_project_role": "member"
+        }
+      }
+    },
+    {
+      "id": "search_users_bennett_lookalikes",
+      "tool": "search_users",
+      "arguments": {
+        "query": "bennett"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "users.0.id": "user_032",
+          "users.0.name": "Oliver Bennett",
+          "users.0.team_name": "Data",
+          "users.0.project_keys": [
+            "DWH"
+          ],
+          "users.1.id": "user_046",
+          "users.1.name": "Olivia Bennett",
+          "users.1.team_name": "Quality Engineering",
+          "users.1.project_keys": [
+            "QA"
+          ]
+        },
+        "meta": {
+          "total": 2
+        }
+      }
+    },
+    {
+      "id": "search_users_within_project",
+      "tool": "search_users",
+      "description": "Without the project filter Daniel Nowak (user_027, Payments) matches as well.",
+      "arguments": {
+        "query": "daniel",
+        "project_key": "WEB"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "users.0.id": "user_014",
+          "users.0.name": "Daniel Novak",
+          "users.0.project_keys": [
+            "LEGACY",
+            "WEB"
+          ]
+        },
+        "meta": {
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "search_users_inactive_in_team",
+      "tool": "search_users",
+      "arguments": {
+        "team_id": "team_07",
+        "is_active": false
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "users.0.id": "user_049",
+          "users.0.is_active": false
+        },
+        "meta": {
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "search_users_private_memberships_hidden",
+      "tool": "search_users",
+      "description": "She also belongs to the private SEC project, which a non-member must not learn.",
+      "arguments": {
+        "query": "aisha bello"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "users.0.id": "user_026",
+          "users.0.project_keys": [
+            "PAY"
+          ]
+        },
+        "meta": {
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "search_users_blank_query",
+      "tool": "search_users",
+      "arguments": {
+        "query": "  "
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "field": "query"
+        }
+      }
+    },
+    {
+      "id": "list_teams_all",
+      "tool": "list_teams",
+      "description": "member_count counts active users only (Quality Engineering has one deactivated user).",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "teams.0.id": "team_04",
+          "teams.0.name": "Data",
+          "teams.0.member_count": 5,
+          "teams.6.id": "team_07",
+          "teams.6.member_count": 4
+        },
+        "meta": {
+          "total": 8
+        }
+      }
+    },
+    {
+      "id": "list_teams_page_size_zero",
+      "tool": "list_teams",
+      "arguments": {
+        "page_size": 0
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_labels_all",
+      "tool": "list_labels",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "labels.#": 20,
+          "labels.0.name": "accessibility",
+          "labels.7.name": "escalated",
+          "labels.7.open_issue_count": 0,
+          "labels.9.name": "frontend",
+          "labels.9.open_issue_count": 20
+        },
+        "meta": {
+          "total": 20,
+          "has_more": false
+        }
+      }
+    },
+    {
+      "id": "list_labels_counts_respect_visibility",
+      "tool": "list_labels",
+      "description": "An admin also counts the open issues of the private projects.",
+      "principal": {
+        "user_ref": "users:user_001"
+      },
+      "arguments": {
+        "query": "frontend"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "labels.0.name": "frontend",
+          "labels.0.open_issue_count": 22
+        },
+        "meta": {
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "list_labels_blank_query",
+      "tool": "list_labels",
+      "arguments": {
+        "query": " "
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "field": "query"
+        }
+      }
+    }
+  ]
+}

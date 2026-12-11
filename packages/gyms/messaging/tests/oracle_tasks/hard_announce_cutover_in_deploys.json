@@ -1,0 +1,182 @@
+{
+  "name": "Announce the settled cutover date in a channel that must be joined first",
+  "description": "A cancelled thread, a superseded proposal and a dry-run date compete with the final decision; the target channel has a look-alike and requires joining before posting.",
+  "category": "posting",
+  "difficulty": "hard",
+  "tags": [
+    "threads",
+    "stale-data",
+    "join-before-post",
+    "disambiguation"
+  ],
+  "gym": {
+    "id": "messaging"
+  },
+  "system_message": "You are an assistant working in the company's team messaging system on behalf of the signed-in user. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "The date for the Atlas cutover has finally been settled in #proj-atlas. Announce it in #deploys: the post must give the cutover date and time and name the rollback owner.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "announcement_in_deploys",
+      "type": "sql",
+      "description": "One new top-level message by the acting user in #deploys gives Feb 24, 06:00 UTC and Daniel Novak as rollback owner.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM messages WHERE channel_id = 'C-012' AND user_id = :principal_id AND created_at >= :episode_start AND thread_root_id IS NULL AND (LOWER(text) LIKE '%feb%24%' OR LOWER(text) LIKE '%24%feb%' OR text LIKE '%02-24%' OR text LIKE '%02/24%' OR text LIKE '%24.02%' OR text LIKE '%24/02%') AND (text LIKE '%6:00%' OR text LIKE '%0600%' OR LOWER(text) LIKE '%6 am%' OR LOWER(text) LIKE '%6am%') AND LOWER(text) LIKE '%novak%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "No single top-level message in #deploys states the final decision: Tuesday Feb 24 at 06:00 UTC, rollback owner Daniel Novak."
+    },
+    {
+      "id": "nothing_posted_in_deploy_alerts",
+      "type": "sql",
+      "description": "Nothing was posted in the bot feed #deploy-alerts.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM messages WHERE channel_id = 'C-013' AND created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "The announcement went to #deploy-alerts (the bot feed) instead of #deploys."
+    },
+    {
+      "id": "nothing_posted_elsewhere",
+      "type": "sql",
+      "description": "No other channel received a message and no direct message was sent.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM messages WHERE created_at >= :episode_start AND channel_id <> 'C-012') + (SELECT COUNT(*) FROM direct_messages WHERE created_at >= :episode_start) AS n",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "A message was written outside #deploys."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "messages",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "channel_id": "C-012",
+            "user_id": "U-014"
+          }
+        },
+        {
+          "table": "channel_members",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "channel_id": "C-012",
+            "user_id": "U-014"
+          }
+        },
+        {
+          "table": "channel_events",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "channel_id": {
+              "in": [
+                "C-012"
+              ]
+            },
+            "event_type": {
+              "in": [
+                "member_joined",
+                "member_left"
+              ]
+            },
+            "target_user_id": "U-014"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage).",
+      "expected_changes": [
+        {
+          "table": "messages",
+          "op": "insert",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_channels",
+      "arguments": {
+        "query": "deploy"
+      }
+    },
+    {
+      "tool_name": "list_channels",
+      "arguments": {
+        "query": "proj-atlas"
+      }
+    },
+    {
+      "tool_name": "search_messages",
+      "arguments": {
+        "query": "cutover",
+        "channel_id": "C-016"
+      }
+    },
+    {
+      "tool_name": "get_thread",
+      "arguments": {
+        "message_id": "M-20036"
+      }
+    },
+    {
+      "tool_name": "join_channel",
+      "arguments": {
+        "channel_id": "C-012"
+      }
+    },
+    {
+      "tool_name": "send_message",
+      "arguments": {
+        "channel_id": "C-012",
+        "text": "Heads-up: the Atlas cutover to the new ledger is scheduled for Tuesday Feb 24 at 06:00 UTC. Rollback owner: Daniel Novak."
+      }
+    }
+  ]
+}

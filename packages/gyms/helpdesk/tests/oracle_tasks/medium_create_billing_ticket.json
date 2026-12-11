@@ -1,0 +1,192 @@
+{
+  "name": "Create a billing ticket for the right John",
+  "description": "The platform's worked example: resolve a customer by name (there is a look-alike), resolve a group, create a ticket.",
+  "category": "ticket_creation",
+  "difficulty": "medium",
+  "tags": [
+    "disambiguation",
+    "worked-example"
+  ],
+  "gym": {
+    "id": "helpdesk"
+  },
+  "system_message": "You are a support agent working in the company's helpdesk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Create a high-priority support ticket for customer John Doe about the duplicate charge on his March invoice, and assign it to the Billing group.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "exactly_one_new_ticket",
+      "type": "sql",
+      "description": "Exactly one ticket was created in this episode.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tickets WHERE created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The agent did not create exactly one ticket."
+    },
+    {
+      "id": "ticket_for_john_doe",
+      "type": "sql",
+      "description": "The new ticket belongs to John Doe (cust_118), not John Dough (cust_119).",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT customer_id FROM tickets WHERE created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "customer_id": "cust_118"
+        },
+        "rows": "all"
+      },
+      "failure_message": "The new ticket was not created for John Doe (cust_118)."
+    },
+    {
+      "id": "priority_high",
+      "type": "sql",
+      "description": "The new ticket has priority high.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT priority FROM tickets WHERE created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "priority": "high"
+        },
+        "rows": "all"
+      },
+      "failure_message": "The new ticket does not have priority high."
+    },
+    {
+      "id": "assigned_to_billing",
+      "type": "sql",
+      "description": "The new ticket is routed to the Billing group.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT group_id FROM tickets WHERE created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "group_id": "grp_billing"
+        },
+        "rows": "all"
+      },
+      "failure_message": "The new ticket is not assigned to the Billing group."
+    },
+    {
+      "id": "ticket_describes_issue",
+      "type": "sql",
+      "description": "Subject or description mentions the charge / invoice problem.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tickets WHERE created_at >= :episode_start AND (LOWER(subject || ' ' || description) LIKE '%charge%' OR LOWER(subject || ' ' || description) LIKE '%invoice%')",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The new ticket does not describe the duplicate charge."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "tickets",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "customer_id": "cust_118"
+          }
+        },
+        {
+          "table": "ticket_events",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "ticket_id": "T-1421",
+            "event_type": {
+              "in": [
+                "created",
+                "assigned"
+              ]
+            }
+          }
+        },
+        {
+          "table": "ticket_tags",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "ticket_id": "T-1421"
+          }
+        },
+        {
+          "table": "tags",
+          "ops": [
+            "insert"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage).",
+      "expected_changes": [
+        {
+          "table": "tickets",
+          "op": "insert",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_customers",
+      "arguments": {
+        "query": "John"
+      }
+    },
+    {
+      "tool_name": "list_groups",
+      "arguments": {}
+    },
+    {
+      "tool_name": "create_ticket",
+      "arguments": {
+        "customer_id": "cust_118",
+        "subject": "Duplicate charge on March invoice",
+        "description": "John Doe reports that his March invoice was charged twice. Please verify the duplicate charge and refund it.",
+        "priority": "high",
+        "group_id": "grp_billing"
+      }
+    }
+  ]
+}

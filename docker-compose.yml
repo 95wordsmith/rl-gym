@@ -1,0 +1,173 @@
+# Agentic RL Environment Platform — the whole stack:  docker compose up --build
+#
+#   postgres        platform metadata (PostgreSQL 16)          host port 5433 (5432 is often taken locally)
+#   redis           job queue + live-event pub/sub
+#   migrate         one-shot: applies database migrations, then exits
+#   api             FastAPI                                     http://localhost:8000/api/docs
+#   worker          Arq worker: runs, batches, validations, clean-up
+#   sandbox-image   one-shot: builds the image untrusted gym code runs in
+#   sandbox-runner  starts one locked-down container per sandbox request (the only service with Docker access)
+#   web             Next.js UI                                  http://localhost:3000
+#
+# Copy .env.example to .env and set the secrets first (see README). Nothing here has a usable default secret.
+
+x-backend-env: &backend-env
+  RLGYM_ENV: ${RLGYM_ENV:-prod}
+  RLGYM_DATABASE_URL: postgresql://rlgym:${RLGYM_POSTGRES_PASSWORD:?set RLGYM_POSTGRES_PASSWORD in .env}@postgres:5432/rlgym
+  RLGYM_REDIS_URL: redis://redis:6379/0
+  RLGYM_SECRET_KEY: ${RLGYM_SECRET_KEY:?set RLGYM_SECRET_KEY in .env}
+  RLGYM_ENCRYPTION_KEY: ${RLGYM_ENCRYPTION_KEY:?set RLGYM_ENCRYPTION_KEY in .env}
+  RLGYM_SANDBOX_RUNNER_URL: http://sandbox-runner:8070
+  RLGYM_SANDBOX_TOKEN: ${RLGYM_SANDBOX_TOKEN:?set RLGYM_SANDBOX_TOKEN in .env}
+  RLGYM_SANDBOX_IMAGE: rlgym-sandbox:latest
+  RLGYM_OLLAMA_URL: ${RLGYM_OLLAMA_URL:-http://host.docker.internal:11434}
+  RLGYM_CORS_ORIGINS: ${RLGYM_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+  RLGYM_COOKIE_SECURE: ${RLGYM_COOKIE_SECURE:-false}
+  RLGYM_WORKER_CONCURRENCY: ${RLGYM_WORKER_CONCURRENCY:-4}
+  RLGYM_RETENTION_DAYS: ${RLGYM_RETENTION_DAYS:-7}
+  RLGYM_LOG_LEVEL: ${RLGYM_LOG_LEVEL:-INFO}
+
+x-backend: &backend
+  image: rlgym-backend:latest
+  build:
+    context: .
+    dockerfile: docker/backend.Dockerfile
+  restart: unless-stopped
+  volumes:
+    - platform-data:/data
+  extra_hosts:
+    - "host.docker.internal:host-gateway" # lets containers reach an Ollama running on the host
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: rlgym
+      POSTGRES_PASSWORD: ${RLGYM_POSTGRES_PASSWORD:?set RLGYM_POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: rlgym
+    ports:
+      - "127.0.0.1:${RLGYM_POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rlgym -d rlgym"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "60", "1", "--loglevel", "warning"]
+    ports:
+      - "127.0.0.1:${RLGYM_REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+
+  migrate:
+    <<: *backend
+    restart: "no"
+    command: ["python", "-m", "rlgym_platform.cli", "migrate"]
+    environment: *backend-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [backend]
+
+  api:
+    <<: *backend
+    command: ["python", "-m", "rlgym_api"]
+    environment:
+      <<: *backend-env
+      # First-start administrator (only used while no user exists). Change the password after signing in.
+      RLGYM_ADMIN_EMAIL: ${RLGYM_ADMIN_EMAIL:-}
+      RLGYM_ADMIN_PASSWORD: ${RLGYM_ADMIN_PASSWORD:-}
+    ports:
+      - "127.0.0.1:${RLGYM_API_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks: [backend, sandbox]
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "rlgym_worker"]
+    environment: *backend-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    networks: [backend, sandbox]
+
+  sandbox-image:
+    image: rlgym-sandbox:latest
+    build:
+      context: .
+      dockerfile: sandbox/image/Dockerfile
+    restart: "no"
+    network_mode: none
+    entrypoint: ["python", "-I", "-c", "print('rlgym-sandbox image is built')"]
+
+  sandbox-runner:
+    image: rlgym-sandbox-runner:latest
+    build:
+      context: .
+      dockerfile: sandbox/runner/Dockerfile
+    restart: unless-stopped
+    environment:
+      RLGYM_SANDBOX_TOKEN: ${RLGYM_SANDBOX_TOKEN:?set RLGYM_SANDBOX_TOKEN in .env}
+      RLGYM_SANDBOX_IMAGE: rlgym-sandbox:latest
+      RLGYM_SANDBOX_MAX_CONTAINERS: ${RLGYM_SANDBOX_MAX_CONTAINERS:-8}
+    volumes:
+      # Residual risk, documented in docs/SECURITY.md: access to this socket is root-equivalent on the host.
+      # It is mounted into this one small service only; the API and the workers never see it.
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      sandbox-image:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8070/health', timeout=3).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [sandbox] # not published to the host; reachable by api and worker only
+
+  web:
+    image: rlgym-web:latest
+    build:
+      context: apps/web
+      args:
+        NEXT_PUBLIC_API_URL: ${RLGYM_PUBLIC_API_URL:-http://localhost:8000}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${RLGYM_WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [backend]
+
+volumes:
+  postgres-data:
+  redis-data:
+  platform-data:
+
+networks:
+  backend:
+  sandbox:

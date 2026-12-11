@@ -1,0 +1,17 @@
+{
+  "id": "chatcmpl-93",
+  "object": "chat.completion",
+  "created": 1796911892,
+  "model": "llama3.2:latest",
+  "system_fingerprint": "fp_ollama",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "Pong"
+      },
+      "finish_reason": "stop"
+    }
+  ]
+}

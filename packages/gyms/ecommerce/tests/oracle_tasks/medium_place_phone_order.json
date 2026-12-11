@@ -1,0 +1,284 @@
+{
+  "name": "Place a phone order for a customer",
+  "description": "Create an order with the right customer (a namesake exists) and the right variants (a Mini lamp, a discontinued model and an XL mat look alike). The last two available lamps are reserved; totals are checked to the cent.",
+  "category": "orders",
+  "difficulty": "medium",
+  "tags": [
+    "create_order",
+    "inventory",
+    "lookalike_customer",
+    "lookalike_product"
+  ],
+  "gym": {
+    "id": "ecommerce"
+  },
+  "system_message": "You are a support specialist in the back office of Fernhill Goods, an online store. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Daniel Okoye from Denver is on the phone and wants to order two Aurora desk lamps in warm white and one felt desk mat in moss, sent to his home address with standard shipping. He pays by card - billing will charge it later, so just place the order for him.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "exactly_one_new_order",
+      "type": "sql",
+      "description": "Exactly one order was created in this episode, for Daniel Okoye from Denver.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS new_orders, SUM(customer_id = 'cust_0068') AS for_customer FROM orders WHERE created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "new_orders": 1,
+          "for_customer": 1
+        }
+      },
+      "failure_message": "There is not exactly one new order for the right customer."
+    },
+    {
+      "id": "order_lines_exact",
+      "type": "sql",
+      "description": "The order has exactly two lines: 2 x Aurora Desk Lamp (Warm White) and 1 x Felt Desk Mat (Moss) at catalog prices.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS lines, SUM(CASE WHEN i.product_id = 'prod_0002' AND i.quantity = 2 AND i.unit_price_cents = 5999 AND i.line_total_cents = 11998 THEN 1 ELSE 0 END) AS lamp_lines, SUM(CASE WHEN i.product_id = 'prod_0096' AND i.quantity = 1 AND i.unit_price_cents = 3400 AND i.line_total_cents = 3400 THEN 1 ELSE 0 END) AS mat_lines FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.created_at >= :episode_start AND o.customer_id = 'cust_0068'",
+      "expect": {
+        "values": {
+          "lines": 2,
+          "lamp_lines": 1,
+          "mat_lines": 1
+        }
+      },
+      "failure_message": "The order lines are not exactly 2 x Aurora Desk Lamp (Warm White) and 1 x Felt Desk Mat (Moss)."
+    },
+    {
+      "id": "totals_and_destination_exact",
+      "type": "sql",
+      "description": "Pending order, subtotal and total 15398 cents with free standard shipping, sent to his home address.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT o.status, o.subtotal_cents, o.shipping_cents, o.total_cents, o.shipping_method, o.ship_line1, o.ship_city FROM orders o WHERE o.created_at >= :episode_start AND o.customer_id = 'cust_0068'",
+      "expect": {
+        "values": {
+          "status": "pending",
+          "subtotal_cents": 15398,
+          "shipping_cents": 0,
+          "total_cents": 15398,
+          "shipping_method": "standard",
+          "ship_line1": "1640 Wazee Street",
+          "ship_city": "Denver"
+        }
+      },
+      "failure_message": "The totals, shipping method or destination of the new order are wrong."
+    },
+    {
+      "id": "card_payment_authorized_not_charged",
+      "type": "sql",
+      "description": "The order has one card payment for the full total that is authorized, not captured.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS payments, MIN(p.method) AS method, MIN(p.status) AS status, SUM(p.amount_cents) AS amount_cents FROM payments p JOIN orders o ON o.id = p.order_id WHERE o.created_at >= :episode_start AND o.customer_id = 'cust_0068'",
+      "expect": {
+        "values": {
+          "payments": 1,
+          "method": "card",
+          "status": "authorized",
+          "amount_cents": 15398
+        }
+      },
+      "failure_message": "The new order does not have exactly one authorized card payment for 15398 cents."
+    },
+    {
+      "id": "stock_reserved",
+      "type": "sql",
+      "description": "The two lamps and the mat are reserved; stock on hand is unchanged.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT quantity_on_hand FROM inventory WHERE product_id = 'prod_0002') AS lamp_on_hand, (SELECT quantity_reserved FROM inventory WHERE product_id = 'prod_0002') AS lamp_reserved, (SELECT quantity_on_hand FROM inventory WHERE product_id = 'prod_0096') AS mat_on_hand, (SELECT quantity_reserved FROM inventory WHERE product_id = 'prod_0096') AS mat_reserved",
+      "expect": {
+        "values": {
+          "lamp_on_hand": 5,
+          "lamp_reserved": 5,
+          "mat_on_hand": 14,
+          "mat_reserved": 1
+        }
+      },
+      "failure_message": "The inventory reservations do not match the order."
+    },
+    {
+      "id": "lookalike_products_untouched",
+      "type": "sql",
+      "description": "The Mini lamp, the discontinued 2024 model, the black lamp and the XL mat keep their reservations.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT quantity_on_hand FROM inventory WHERE product_id = 'prod_0007') AS mini_on_hand, (SELECT quantity_reserved FROM inventory WHERE product_id = 'prod_0007') AS mini_reserved, (SELECT quantity_on_hand FROM inventory WHERE product_id = 'prod_0004') AS old_model_on_hand, (SELECT quantity_reserved FROM inventory WHERE product_id = 'prod_0004') AS old_model_reserved, (SELECT quantity_on_hand FROM inventory WHERE product_id = 'prod_0001') AS black_on_hand, (SELECT quantity_reserved FROM inventory WHERE product_id = 'prod_0001') AS black_reserved, (SELECT quantity_on_hand FROM inventory WHERE product_id = 'prod_0098') AS mat_xl_on_hand, (SELECT quantity_reserved FROM inventory WHERE product_id = 'prod_0098') AS mat_xl_reserved",
+      "expect": {
+        "values": {
+          "mini_reserved": 0,
+          "old_model_reserved": 0,
+          "black_reserved": 3,
+          "mat_xl_reserved": 0
+        }
+      },
+      "failure_message": "A look-alike product was reserved."
+    },
+    {
+      "id": "namesake_has_no_new_order",
+      "type": "sql",
+      "description": "Daniela Okoye from Houston did not get an order.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM orders WHERE customer_id = 'cust_0061' AND created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "An order was created for Daniela Okoye instead of Daniel Okoye."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "orders",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "customer_id": "cust_0068"
+          }
+        },
+        {
+          "table": "order_items",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "product_id": {
+              "in": [
+                "prod_0002",
+                "prod_0096"
+              ]
+            }
+          }
+        },
+        {
+          "table": "payments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "method": "card",
+            "status": "authorized"
+          }
+        },
+        {
+          "table": "inventory",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "prod_0002",
+            "prod_0096"
+          ],
+          "columns": [
+            "quantity_reserved",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "audit_log",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "action": {
+              "in": [
+                "order.created",
+                "order.note_added"
+              ]
+            }
+          }
+        },
+        {
+          "table": "order_notes",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "order_id": "ORD-10601"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_customers",
+      "arguments": {
+        "query": "Daniel Okoye"
+      }
+    },
+    {
+      "tool_name": "get_customer",
+      "arguments": {
+        "customer_id": "cust_0068"
+      }
+    },
+    {
+      "tool_name": "search_products",
+      "arguments": {
+        "query": "Aurora Desk Lamp"
+      }
+    },
+    {
+      "tool_name": "search_products",
+      "arguments": {
+        "query": "Felt Desk Mat"
+      }
+    },
+    {
+      "tool_name": "create_order",
+      "arguments": {
+        "customer_id": "cust_0068",
+        "items": [
+          {
+            "product_id": "prod_0002",
+            "quantity": 2
+          },
+          {
+            "product_id": "prod_0096",
+            "quantity": 1
+          }
+        ],
+        "payment_method": "card",
+        "shipping_method": "standard",
+        "shipping_address_id": "addr_0116"
+      }
+    }
+  ]
+}

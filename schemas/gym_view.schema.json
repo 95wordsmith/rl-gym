@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A gym-aware read-only view for the environment state panel.",
+  "properties": {
+    "base_table": {
+      "title": "Base Table",
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "label": {
+      "title": "Label",
+      "type": "string"
+    },
+    "sql": {
+      "title": "Sql",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "label",
+    "base_table",
+    "sql"
+  ],
+  "title": "GymView",
+  "type": "object"
+}

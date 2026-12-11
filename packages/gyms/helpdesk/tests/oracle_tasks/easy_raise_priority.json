@@ -1,0 +1,133 @@
+{
+  "name": "Raise the priority of an outage ticket",
+  "description": "Single-field update on a ticket whose number is given.",
+  "category": "ticket_updates",
+  "difficulty": "easy",
+  "tags": [
+    "priority"
+  ],
+  "gym": {
+    "id": "helpdesk"
+  },
+  "system_message": "You are a support agent working in the company's helpdesk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Ticket T-1107 is about a checkout outage that is hitting all of the customer's users. Raise its priority to urgent.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "priority_is_urgent",
+      "type": "sql",
+      "description": "T-1107 has priority urgent.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tickets WHERE id = 'T-1107' AND priority = 'urgent'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Ticket T-1107 does not have priority urgent."
+    },
+    {
+      "id": "priority_change_audited",
+      "type": "sql",
+      "description": "The change left an audit event during this episode.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM ticket_events WHERE ticket_id = 'T-1107' AND event_type = 'priority_changed' AND new_value = 'urgent' AND created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      }
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "tickets",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "T-1107"
+          ],
+          "columns": [
+            "priority",
+            "sla_due_at",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "ticket_events",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "ticket_id": {
+              "in": [
+                "T-1107"
+              ]
+            },
+            "event_type": {
+              "in": [
+                "comment_added",
+                "priority_changed"
+              ]
+            }
+          }
+        },
+        {
+          "table": "ticket_comments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "ticket_id": {
+              "in": [
+                "T-1107"
+              ]
+            },
+            "is_public": 0
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "set_ticket_priority",
+      "arguments": {
+        "ticket_id": "T-1107",
+        "priority": "urgent"
+      }
+    }
+  ]
+}

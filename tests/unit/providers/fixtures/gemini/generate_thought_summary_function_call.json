@@ -1,0 +1,34 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {
+            "text": "**Checking the weather**\n\nI need current conditions for Paris, so I will call the get_weather function.",
+            "thought": true
+          },
+          {
+            "functionCall": {
+              "name": "get_weather",
+              "args": {
+                "city": "Paris"
+              }
+            },
+            "thoughtSignature": "ZG9jLWV4YW1wbGUtc3VtbWFyeS1zaWduYXR1cmU="
+          }
+        ]
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "modelVersion": "gemini-2.5-flash",
+  "responseId": "doc-response-thoughts",
+  "usageMetadata": {
+    "promptTokenCount": 96,
+    "candidatesTokenCount": 15,
+    "totalTokenCount": 175,
+    "thoughtsTokenCount": 64
+  }
+}

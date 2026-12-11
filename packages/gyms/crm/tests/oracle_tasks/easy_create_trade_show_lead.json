@@ -1,0 +1,133 @@
+{
+  "name": "Create a lead from a trade show conversation",
+  "description": "One call with the right tool (a lead, not a contact) and the right source, campaign and title.",
+  "category": "leads",
+  "difficulty": "easy",
+  "tags": [
+    "leads",
+    "create",
+    "similar-tools"
+  ],
+  "gym": {
+    "id": "crm"
+  },
+  "system_message": "You are a sales representative working in the company's CRM. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "I met Rosa Delgado, Operations Director at Pinecrest Outfitters, at the Retail Tech Expo 2026 trade show. Add her as a new lead; her email is rosa.delgado@pinecrest-outfitters.example.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "lead_created",
+      "type": "sql",
+      "description": "Exactly one new lead for Rosa Delgado of Pinecrest Outfitters exists, in status new and owned by the acting rep.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM leads WHERE email = 'rosa.delgado@pinecrest-outfitters.example' AND first_name = 'Rosa' AND last_name = 'Delgado' AND lower(company) = 'pinecrest outfitters' AND status = 'new' AND owner_id = :principal_id AND created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is not exactly one new lead for Rosa Delgado of Pinecrest Outfitters owned by the acting rep."
+    },
+    {
+      "id": "lead_source_campaign_and_title",
+      "type": "sql",
+      "description": "The lead records the trade show as its source, the Retail Tech Expo campaign and her job title.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT source, campaign, title FROM leads WHERE email = 'rosa.delgado@pinecrest-outfitters.example' AND created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "source": "trade_show",
+          "campaign": {
+            "icontains": "Retail Tech Expo"
+          },
+          "title": {
+            "icontains": "Operations Director"
+          }
+        }
+      },
+      "failure_message": "The lead does not record source trade_show, the Retail Tech Expo 2026 campaign and the title Operations Director."
+    },
+    {
+      "id": "no_account_or_contact_created",
+      "type": "sql",
+      "description": "She was added as a lead, not as an account or a contact.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM accounts WHERE created_at >= :episode_start) + (SELECT COUNT(*) FROM contacts WHERE created_at >= :episode_start) AS n",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "An account or a contact was created although only a lead was asked for."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "leads",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "email": "rosa.delgado@pinecrest-outfitters.example"
+          }
+        },
+        {
+          "table": "activities",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "activity_type": "lead_created",
+            "entity_type": "lead"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "create_lead",
+      "arguments": {
+        "first_name": "Rosa",
+        "last_name": "Delgado",
+        "company": "Pinecrest Outfitters",
+        "title": "Operations Director",
+        "email": "rosa.delgado@pinecrest-outfitters.example",
+        "source": "trade_show",
+        "campaign": "Retail Tech Expo 2026"
+      }
+    }
+  ]
+}

@@ -1,0 +1,323 @@
+{
+  "$defs": {
+    "StateDiffSummary": {
+      "properties": {
+        "tables": {
+          "additionalProperties": {
+            "$ref": "#/$defs/TableChangeCounts"
+          },
+          "title": "Tables",
+          "type": "object"
+        },
+        "total_changes": {
+          "default": 0,
+          "title": "Total Changes",
+          "type": "integer"
+        }
+      },
+      "title": "StateDiffSummary",
+      "type": "object"
+    },
+    "TableChangeCounts": {
+      "properties": {
+        "deleted": {
+          "default": 0,
+          "title": "Deleted",
+          "type": "integer"
+        },
+        "inserted": {
+          "default": 0,
+          "title": "Inserted",
+          "type": "integer"
+        },
+        "updated": {
+          "default": 0,
+          "title": "Updated",
+          "type": "integer"
+        }
+      },
+      "title": "TableChangeCounts",
+      "type": "object"
+    },
+    "TerminationReason": {
+      "enum": [
+        "final_answer",
+        "max_steps",
+        "max_tool_calls",
+        "timeout",
+        "token_limit",
+        "cancelled",
+        "error",
+        "stopped"
+      ],
+      "title": "TerminationReason",
+      "type": "string"
+    },
+    "VerifierResult": {
+      "description": "Outcome of one verifier. ``error`` means the verifier itself crashed \u2014 distinct from a fail.",
+      "properties": {
+        "actual": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Actual"
+        },
+        "children": {
+          "items": {
+            "$ref": "#/$defs/VerifierResult"
+          },
+          "title": "Children",
+          "type": "array"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "deterministic": {
+          "default": true,
+          "title": "Deterministic",
+          "type": "boolean"
+        },
+        "duration_ms": {
+          "default": 0.0,
+          "title": "Duration Ms",
+          "type": "number"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "expected": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected"
+        },
+        "explanation": {
+          "default": "",
+          "title": "Explanation",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "score": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Score",
+          "type": "number"
+        },
+        "type": {
+          "default": "",
+          "title": "Type",
+          "type": "string"
+        },
+        "weight": {
+          "default": 1.0,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "passed",
+        "score"
+      ],
+      "title": "VerifierResult",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "duration_ms": {
+      "default": 0.0,
+      "title": "Duration Ms",
+      "type": "number"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error"
+    },
+    "estimated_cost": {
+      "default": 0.0,
+      "title": "Estimated Cost",
+      "type": "number"
+    },
+    "evaluated": {
+      "default": false,
+      "title": "Evaluated",
+      "type": "boolean"
+    },
+    "final_answer": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Final Answer"
+    },
+    "final_state_hash": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Final State Hash"
+    },
+    "initial_state_hash": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Initial State Hash"
+    },
+    "model_retries": {
+      "default": 0,
+      "title": "Model Retries",
+      "type": "integer"
+    },
+    "parse_errors": {
+      "default": 0,
+      "title": "Parse Errors",
+      "type": "integer"
+    },
+    "per_step_shaping": {
+      "items": {
+        "type": "number"
+      },
+      "title": "Per Step Shaping",
+      "type": "array"
+    },
+    "shaped_reward": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Shaped Reward"
+    },
+    "state_diff_summary": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StateDiffSummary"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "steps": {
+      "default": 0,
+      "title": "Steps",
+      "type": "integer"
+    },
+    "success": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Success"
+    },
+    "terminal_reward": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Terminal Reward"
+    },
+    "termination_reason": {
+      "$ref": "#/$defs/TerminationReason"
+    },
+    "tokens_in": {
+      "default": 0,
+      "title": "Tokens In",
+      "type": "integer"
+    },
+    "tokens_out": {
+      "default": 0,
+      "title": "Tokens Out",
+      "type": "integer"
+    },
+    "tool_calls": {
+      "default": 0,
+      "title": "Tool Calls",
+      "type": "integer"
+    },
+    "verifier_results": {
+      "items": {
+        "$ref": "#/$defs/VerifierResult"
+      },
+      "title": "Verifier Results",
+      "type": "array"
+    }
+  },
+  "required": [
+    "termination_reason"
+  ],
+  "title": "RunOutcome",
+  "type": "object"
+}

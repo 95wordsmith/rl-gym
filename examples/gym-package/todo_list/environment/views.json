@@ -1,0 +1,16 @@
+[
+  {
+    "id": "tasks",
+    "label": "Tasks",
+    "base_table": "tasks",
+    "description": "All tasks with their list and assignee.",
+    "sql": "SELECT t.id, t.title, t.status, t.priority, l.name AS list, u.name AS assignee, t.due_date, t.updated_at FROM tasks t JOIN lists l ON l.id = t.list_id LEFT JOIN users u ON u.id = t.assignee_id ORDER BY t.id"
+  },
+  {
+    "id": "activity",
+    "label": "Activity",
+    "base_table": "task_events",
+    "description": "Audit trail of task changes, newest first.",
+    "sql": "SELECT e.id, e.task_id, t.title, e.event_type, e.old_value, e.new_value, u.name AS actor, e.created_at FROM task_events e JOIN tasks t ON t.id = e.task_id JOIN users u ON u.id = e.actor_id ORDER BY e.id DESC"
+  }
+]

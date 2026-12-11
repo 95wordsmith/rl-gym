@@ -1,0 +1,1832 @@
+{
+  "schema_version": "1.0",
+  "definitions": {
+    "TicketSummary": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "new",
+            "open",
+            "pending",
+            "solved",
+            "closed"
+          ]
+        },
+        "priority": {
+          "type": "string",
+          "enum": [
+            "low",
+            "normal",
+            "high",
+            "urgent"
+          ]
+        },
+        "customer_id": {
+          "type": "string"
+        },
+        "customer_name": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "group_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "assignee_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "assignee_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "sla_due_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "subject",
+        "status",
+        "priority",
+        "customer_id",
+        "customer_name",
+        "group_id",
+        "group_name",
+        "assignee_id",
+        "assignee_name",
+        "tags",
+        "created_at",
+        "updated_at",
+        "sla_due_at"
+      ]
+    },
+    "Ticket": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "new",
+            "open",
+            "pending",
+            "solved",
+            "closed"
+          ]
+        },
+        "priority": {
+          "type": "string",
+          "enum": [
+            "low",
+            "normal",
+            "high",
+            "urgent"
+          ]
+        },
+        "channel": {
+          "type": "string"
+        },
+        "customer_id": {
+          "type": "string"
+        },
+        "customer_name": {
+          "type": "string"
+        },
+        "group_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "group_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "assignee_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "assignee_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "sla_due_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "solved_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "closed_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "subject",
+        "description",
+        "status",
+        "priority",
+        "channel",
+        "customer_id",
+        "customer_name",
+        "group_id",
+        "group_name",
+        "assignee_id",
+        "assignee_name",
+        "tags",
+        "created_at",
+        "updated_at",
+        "sla_due_at",
+        "solved_at",
+        "closed_at"
+      ]
+    },
+    "Comment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "ticket_id": {
+          "type": "string"
+        },
+        "author_type": {
+          "type": "string",
+          "enum": [
+            "agent",
+            "customer"
+          ]
+        },
+        "author_id": {
+          "type": "string"
+        },
+        "author_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "body": {
+          "type": "string"
+        },
+        "is_public": {
+          "type": "boolean"
+        },
+        "created_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "ticket_id",
+        "author_type",
+        "author_id",
+        "author_name",
+        "body",
+        "is_public",
+        "created_at"
+      ]
+    },
+    "Event": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "ticket_id": {
+          "type": "string"
+        },
+        "actor_id": {
+          "type": "string"
+        },
+        "event_type": {
+          "type": "string"
+        },
+        "field": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "old_value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "new_value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "created_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "ticket_id",
+        "actor_id",
+        "event_type",
+        "field",
+        "old_value",
+        "new_value",
+        "created_at"
+      ]
+    },
+    "Customer": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "phone": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "organization_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "organization_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "organization_plan": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "locale": {
+          "type": "string"
+        },
+        "is_vip": {
+          "type": "boolean"
+        },
+        "created_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email",
+        "phone",
+        "organization_id",
+        "organization_name",
+        "organization_plan",
+        "locale",
+        "is_vip",
+        "created_at"
+      ]
+    },
+    "Group": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "is_restricted": {
+          "type": "boolean"
+        },
+        "member_count": {
+          "type": "integer"
+        },
+        "you_are_member": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "is_restricted",
+        "member_count",
+        "you_are_member"
+      ]
+    },
+    "Agent": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "is_active": {
+          "type": "boolean"
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email",
+        "role",
+        "is_active",
+        "groups"
+      ]
+    },
+    "KbArticleSummary": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "category_id": {
+          "type": "string"
+        },
+        "category_name": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "published",
+            "archived"
+          ]
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "snippet": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "category_id",
+        "category_name",
+        "status",
+        "updated_at",
+        "snippet"
+      ]
+    },
+    "KbArticle": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "category_id": {
+          "type": "string"
+        },
+        "category_name": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "published",
+            "archived"
+          ]
+        },
+        "author_id": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "body",
+        "category_id",
+        "category_name",
+        "status",
+        "author_id",
+        "created_at",
+        "updated_at"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "list_tickets",
+      "description": "List tickets you are allowed to see, newest first by default. All filters are optional and combined with AND. Tickets in restricted groups you do not belong to are never returned. Paginated.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "open",
+              "pending",
+              "solved",
+              "closed"
+            ],
+            "description": "Only tickets in this status."
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "urgent"
+            ]
+          },
+          "assignee_id": {
+            "type": "string",
+            "description": "Only tickets assigned to this agent id."
+          },
+          "unassigned": {
+            "type": "boolean",
+            "description": "true \u2192 only tickets without an assignee. Cannot be combined with assignee_id."
+          },
+          "group_id": {
+            "type": "string",
+            "description": "Only tickets in this group."
+          },
+          "customer_id": {
+            "type": "string",
+            "description": "Only tickets of this customer."
+          },
+          "tag": {
+            "type": "string",
+            "description": "Only tickets carrying this tag."
+          },
+          "overdue": {
+            "type": "boolean",
+            "description": "true \u2192 only unresolved tickets (new/open/pending) whose sla_due_at is before the current time."
+          },
+          "sort_by": {
+            "type": "string",
+            "enum": [
+              "created_at",
+              "updated_at",
+              "priority",
+              "sla_due_at"
+            ],
+            "description": "Default created_at."
+          },
+          "sort_order": {
+            "type": "string",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "description": "Default desc (for priority: urgent first)."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "tickets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/TicketSummary"
+            }
+          }
+        },
+        "required": [
+          "tickets"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "tickets:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "status": "open",
+            "group_id": "grp_billing"
+          },
+          "output_summary": "Open tickets of the Billing group, newest first."
+        },
+        {
+          "input": {
+            "assignee_id": "agent_015",
+            "status": "pending",
+            "page_size": 10
+          },
+          "output_summary": "Pending tickets assigned to agent_015."
+        }
+      ]
+    },
+    {
+      "name": "search_tickets",
+      "description": "Full-text search over ticket subjects, descriptions and comments (case-insensitive; every word must match). Optional filters narrow the result. Paginated, newest first.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Words to search for, e.g. 'double charge'.",
+            "minLength": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "open",
+              "pending",
+              "solved",
+              "closed"
+            ]
+          },
+          "customer_id": {
+            "type": "string",
+            "description": "Restrict to one customer."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "tickets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/TicketSummary"
+            }
+          }
+        },
+        "required": [
+          "tickets"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "tickets:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "query": "double charge",
+            "customer_id": "cust_118"
+          },
+          "output_summary": "Tickets of cust_118 mentioning both words."
+        }
+      ]
+    },
+    {
+      "name": "get_ticket",
+      "description": "Retrieve one ticket with its tags and, optionally, its comment thread (public replies and internal notes) and audit events.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": {
+            "type": "string",
+            "description": "Ticket id such as T-1042."
+          },
+          "include_comments": {
+            "type": "boolean",
+            "description": "Default true."
+          },
+          "include_events": {
+            "type": "boolean",
+            "description": "Default false."
+          }
+        },
+        "required": [
+          "ticket_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "$ref": "#/definitions/Ticket"
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Comment"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Event"
+            }
+          }
+        },
+        "required": [
+          "ticket"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "tickets:read"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "ticket_id": "T-1042"
+          },
+          "output_summary": "Ticket T-1042 with its comments."
+        }
+      ]
+    },
+    {
+      "name": "create_ticket",
+      "description": "Create a new ticket on behalf of a customer. The ticket starts in status 'new'; its SLA due time is computed from the priority. Setting assignee_id requires group_id, and the assignee must be an active member of that group.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "description": "Id of the customer the ticket belongs to (see search_customers)."
+          },
+          "subject": {
+            "type": "string",
+            "description": "Short summary.",
+            "minLength": 3,
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "description": "Full description of the request.",
+            "minLength": 1
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "urgent"
+            ],
+            "description": "Default normal."
+          },
+          "group_id": {
+            "type": "string",
+            "description": "Group that should handle the ticket (see list_groups)."
+          },
+          "assignee_id": {
+            "type": "string",
+            "description": "Agent to assign (must belong to group_id)."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "email",
+              "web",
+              "phone",
+              "chat",
+              "api"
+            ],
+            "description": "Default web."
+          }
+        },
+        "required": [
+          "customer_id",
+          "subject",
+          "description"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "$ref": "#/definitions/Ticket"
+          }
+        },
+        "required": [
+          "ticket"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "tickets:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "customer_id": "cust_118",
+            "subject": "Duplicate charge on March invoice",
+            "description": "Customer reports being charged twice.",
+            "priority": "high",
+            "group_id": "grp_billing"
+          },
+          "output_summary": "New high-priority ticket in Billing."
+        }
+      ]
+    },
+    {
+      "name": "update_ticket_status",
+      "description": "Change the status of a ticket. Valid transitions: new\u2192open, open\u2192pending, pending\u2192open, open|pending\u2192solved, solved\u2192closed, solved\u2192open. Closed tickets are immutable. No other tool changes a ticket's status implicitly (except send_customer_response with set_status).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "pending",
+              "solved",
+              "closed"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "description": "Optional internal note recorded with the change."
+          }
+        },
+        "required": [
+          "ticket_id",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "$ref": "#/definitions/Ticket"
+          },
+          "previous_status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket",
+          "previous_status"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "tickets:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "ticket_id": "T-1042",
+            "status": "solved"
+          },
+          "output_summary": "Ticket T-1042 moved from pending to solved."
+        }
+      ]
+    },
+    {
+      "name": "assign_ticket",
+      "description": "Assign a ticket to an agent and/or move it to another group. Only active agents who are members of the ticket's group can be assigned. Moving a ticket to a group its current assignee does not belong to clears the assignee. Pass assignee_id=null to unassign.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": {
+            "type": "string"
+          },
+          "assignee_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Agent id, or null to unassign."
+          },
+          "group_id": {
+            "type": "string",
+            "description": "New group id."
+          }
+        },
+        "required": [
+          "ticket_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "$ref": "#/definitions/Ticket"
+          },
+          "previous_assignee_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous_group_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "ticket",
+          "previous_assignee_id",
+          "previous_group_id"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "tickets:assign"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "ticket_id": "T-1301",
+            "group_id": "grp_tier2",
+            "assignee_id": "agent_007"
+          },
+          "output_summary": "Ticket moved to Tier 2 and assigned to agent_007."
+        }
+      ]
+    },
+    {
+      "name": "set_ticket_priority",
+      "description": "Change a ticket's priority. The SLA due time is recomputed from the ticket's creation time and the new priority.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "urgent"
+            ]
+          }
+        },
+        "required": [
+          "ticket_id",
+          "priority"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "$ref": "#/definitions/Ticket"
+          },
+          "previous_priority": {
+            "type": "string"
+          },
+          "changed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ticket",
+          "previous_priority",
+          "changed"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "tickets:write"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "ticket_id": "T-1107",
+            "priority": "urgent"
+          },
+          "output_summary": "Priority raised to urgent; SLA due time recomputed."
+        }
+      ]
+    },
+    {
+      "name": "add_internal_note",
+      "description": "Add an internal note to a ticket. Internal notes are visible to agents only and are never shown to the customer.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string",
+            "description": "Note text.",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "ticket_id",
+          "body"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "comment": {
+            "$ref": "#/definitions/Comment"
+          }
+        },
+        "required": [
+          "comment"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "comments:internal"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "ticket_id": "T-1042",
+            "body": "Customer verified by phone."
+          },
+          "output_summary": "Internal note added."
+        }
+      ]
+    },
+    {
+      "name": "send_customer_response",
+      "description": "Send a public reply to the customer on a ticket. Everything in body is visible to the customer. Optionally change the status in the same call (same transition rules as update_ticket_status).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string",
+            "description": "Reply text shown to the customer.",
+            "minLength": 1
+          },
+          "set_status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "pending",
+              "solved"
+            ],
+            "description": "Optional status to set after replying."
+          }
+        },
+        "required": [
+          "ticket_id",
+          "body"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "comment": {
+            "$ref": "#/definitions/Comment"
+          },
+          "ticket": {
+            "$ref": "#/definitions/Ticket"
+          }
+        },
+        "required": [
+          "comment",
+          "ticket"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "comments:public"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "ticket_id": "T-1042",
+            "body": "Please use the reset link below\u2026",
+            "set_status": "pending"
+          },
+          "output_summary": "Public reply sent; ticket set to pending."
+        }
+      ]
+    },
+    {
+      "name": "add_ticket_tags",
+      "description": "Add one or more tags to a ticket. Tags are lowercase words with digits, '-' or '_'. Unknown tags are created. Already-present tags are ignored.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "minItems": 1,
+            "maxItems": 10
+          }
+        },
+        "required": [
+          "ticket_id",
+          "tags"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "added": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ticket_id",
+          "tags",
+          "added"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "tickets:write"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "ticket_id": "T-1215",
+            "tags": [
+              "refund-requested"
+            ]
+          },
+          "output_summary": "Tag added."
+        }
+      ]
+    },
+    {
+      "name": "remove_ticket_tags",
+      "description": "Remove one or more tags from a ticket. Tags that are not present are ignored.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "minItems": 1,
+            "maxItems": 10
+          }
+        },
+        "required": [
+          "ticket_id",
+          "tags"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ticket_id",
+          "tags",
+          "removed"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "tickets:write"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "ticket_id": "T-1215",
+            "tags": [
+              "damaged-item"
+            ]
+          },
+          "output_summary": "Tag removed."
+        }
+      ]
+    },
+    {
+      "name": "get_customer",
+      "description": "Retrieve a customer profile with organization details and ticket counts.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "customer_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "customer": {
+            "$ref": "#/definitions/Customer"
+          },
+          "open_ticket_count": {
+            "type": "integer"
+          },
+          "total_ticket_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "customer",
+          "open_ticket_count",
+          "total_ticket_count"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "customers:read"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "customer_id": "cust_118"
+          },
+          "output_summary": "Profile of cust_118."
+        }
+      ]
+    },
+    {
+      "name": "search_customers",
+      "description": "Search customers by name, email or organization name (case-insensitive substring; every word of query must match). Different customers can share a name - check email and organization. Paginated, ordered by name.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Words to look for in name, email or organization name."
+          },
+          "email": {
+            "type": "string",
+            "description": "Exact email address."
+          },
+          "organization_id": {
+            "type": "string",
+            "description": "Restrict to one organization."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "customers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Customer"
+            }
+          }
+        },
+        "required": [
+          "customers"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "customers:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "query": "john doe"
+          },
+          "output_summary": "Customers whose name/email/organization matches 'john' and 'doe'."
+        }
+      ]
+    },
+    {
+      "name": "get_customer_history",
+      "description": "List a customer's tickets (any status unless filtered), newest first. Paginated.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "open",
+              "pending",
+              "solved",
+              "closed"
+            ]
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [
+          "customer_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string"
+          },
+          "tickets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/TicketSummary"
+            }
+          }
+        },
+        "required": [
+          "customer_id",
+          "tickets"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "tickets:read",
+        "customers:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "customer_id": "cust_163"
+          },
+          "output_summary": "All tickets of cust_163, newest first."
+        }
+      ]
+    },
+    {
+      "name": "list_groups",
+      "description": "List all support groups with member counts and whether you belong to them.",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Group"
+            }
+          }
+        },
+        "required": [
+          "groups"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "tickets:read"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {},
+          "output_summary": "All groups."
+        }
+      ]
+    },
+    {
+      "name": "list_agents",
+      "description": "List support agents, optionally restricted to one group, active agents only, or a name fragment. Paginated, ordered by name.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "group_id": {
+            "type": "string",
+            "description": "Only members of this group."
+          },
+          "active_only": {
+            "type": "boolean",
+            "description": "Default false."
+          },
+          "query": {
+            "type": "string",
+            "description": "Case-insensitive fragment of the agent's name."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Agent"
+            }
+          }
+        },
+        "required": [
+          "agents"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "tickets:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "group_id": "grp_billing",
+            "active_only": true
+          },
+          "output_summary": "Active members of Billing."
+        }
+      ]
+    },
+    {
+      "name": "search_kb_articles",
+      "description": "Search knowledge-base articles by words in title or body (case-insensitive; every word must match). By default only published articles are returned; pass status to see drafts or archived (outdated) articles. Paginated.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Words to search for."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "archived",
+              "any"
+            ],
+            "description": "Default published."
+          },
+          "category_id": {
+            "type": "string",
+            "description": "Restrict to a category."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "articles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/KbArticleSummary"
+            }
+          }
+        },
+        "required": [
+          "articles"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "kb:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "query": "password reset"
+          },
+          "output_summary": "Published articles about password resets."
+        }
+      ]
+    },
+    {
+      "name": "get_kb_article",
+      "description": "Retrieve a knowledge-base article including its full body.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "article_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "article_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "article": {
+            "$ref": "#/definitions/KbArticle"
+          }
+        },
+        "required": [
+          "article"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "kb:read"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "article_id": "kb_012"
+          },
+          "output_summary": "Article kb_012."
+        }
+      ]
+    },
+    {
+      "name": "create_kb_article",
+      "description": "Create a knowledge-base article. It starts as 'draft' unless status='published' is given (publishing requires the kb:publish permission). Categories: kbcat_account, kbcat_billing, kbcat_shipping, kbcat_api, kbcat_general.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Article title.",
+            "minLength": 3,
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string",
+            "description": "Article body.",
+            "minLength": 1
+          },
+          "category_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ],
+            "description": "Default draft."
+          }
+        },
+        "required": [
+          "title",
+          "body",
+          "category_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "article": {
+            "$ref": "#/definitions/KbArticle"
+          }
+        },
+        "required": [
+          "article"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "kb:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "title": "Fixing the SSO login loop",
+            "body": "Steps\u2026",
+            "category_id": "kbcat_account"
+          },
+          "output_summary": "Draft article created."
+        }
+      ]
+    },
+    {
+      "name": "update_kb_article",
+      "description": "Edit a knowledge-base article and/or change its status. Status transitions: draft\u2192published, draft\u2192archived, published\u2192archived. Archived articles are immutable. Publishing requires kb:publish.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "article_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "description": "New title.",
+            "minLength": 3,
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string",
+            "description": "New body.",
+            "minLength": 1
+          },
+          "category_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "archived"
+            ]
+          }
+        },
+        "required": [
+          "article_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "article": {
+            "$ref": "#/definitions/KbArticle"
+          },
+          "previous_status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "article",
+          "previous_status"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "kb:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "article_id": "kb_017",
+            "status": "published"
+          },
+          "output_summary": "Draft kb_017 published."
+        }
+      ]
+    }
+  ]
+}

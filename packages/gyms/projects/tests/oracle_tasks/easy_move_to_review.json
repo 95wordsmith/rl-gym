@@ -1,0 +1,136 @@
+{
+  "name": "Move a finished task to review with a note",
+  "description": "Status change with a comment on an issue whose key is given.",
+  "category": "issue_updates",
+  "difficulty": "easy",
+  "tags": [
+    "status",
+    "comments"
+  ],
+  "gym": {
+    "id": "projects"
+  },
+  "system_message": "You are an engineering manager working in the company's project management system. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "WEB-142, the Apple Pay button for the express checkout, is ready: my pull request #482 is up. Move the issue to in review and add a comment saying that PR #482 is ready for review.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "issue_in_review",
+      "type": "sql",
+      "description": "WEB-142 moved from in_progress to in_review.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT status FROM issues WHERE key = 'WEB-142'",
+      "expect": {
+        "values": {
+          "status": "in_review"
+        }
+      },
+      "failure_message": "WEB-142 is not in status in_review."
+    },
+    {
+      "id": "comment_mentions_pull_request",
+      "type": "sql",
+      "description": "A comment written in this episode on WEB-142 mentions pull request #482.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM comments WHERE issue_key = 'WEB-142' AND author_id = :principal_id AND created_at >= :episode_start AND body LIKE '%482%'",
+      "expect": {
+        "values": {
+          "n": {
+            "gte": 1
+          }
+        }
+      },
+      "failure_message": "No new comment on WEB-142 mentions PR #482."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "issues",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "WEB-142"
+          ],
+          "columns": [
+            "status",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "activity_log",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "issue_key": {
+              "in": [
+                "WEB-142"
+              ]
+            },
+            "action": {
+              "in": [
+                "status_changed",
+                "comment_added"
+              ]
+            }
+          }
+        },
+        {
+          "table": "comments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "issue_key": {
+              "in": [
+                "WEB-142"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "update_issue_status",
+      "arguments": {
+        "issue_key": "WEB-142",
+        "status": "in_review",
+        "comment": "PR #482 is ready for review."
+      }
+    }
+  ]
+}

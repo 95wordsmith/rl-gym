@@ -1,0 +1,215 @@
+{
+  "$defs": {
+    "ExportMetadata": {
+      "additionalProperties": true,
+      "properties": {
+        "benchmark": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Benchmark"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Category"
+        },
+        "difficulty": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Difficulty"
+        },
+        "format": {
+          "default": "native",
+          "enum": [
+            "native",
+            "openai",
+            "anthropic"
+          ],
+          "title": "Format",
+          "type": "string"
+        },
+        "is_scripted": {
+          "default": false,
+          "title": "Is Scripted",
+          "type": "boolean"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Seed"
+        },
+        "termination": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Termination"
+        }
+      },
+      "title": "ExportMetadata",
+      "type": "object"
+    },
+    "ExportRewards": {
+      "properties": {
+        "per_step": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Per Step",
+          "type": "array"
+        },
+        "shaped": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shaped"
+        },
+        "success": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Success"
+        },
+        "terminal": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Terminal"
+        }
+      },
+      "title": "ExportRewards",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "``messages`` follow the chosen ``metadata.format`` (native \u2259 OpenAI-style chat messages).",
+  "properties": {
+    "gym": {
+      "title": "Gym",
+      "type": "string"
+    },
+    "messages": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Messages",
+      "type": "array"
+    },
+    "metadata": {
+      "$ref": "#/$defs/ExportMetadata"
+    },
+    "model": {
+      "title": "Model",
+      "type": "string"
+    },
+    "rewards": {
+      "$ref": "#/$defs/ExportRewards"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "system": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "System"
+    },
+    "task_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Task Id"
+    },
+    "tools": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Tools",
+      "type": "array"
+    },
+    "verifier_results": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Verifier Results",
+      "type": "array"
+    }
+  },
+  "required": [
+    "run_id",
+    "gym",
+    "model",
+    "messages",
+    "rewards"
+  ],
+  "title": "TrainingExportRecord",
+  "type": "object"
+}

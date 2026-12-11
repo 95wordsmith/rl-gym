@@ -1,0 +1,185 @@
+{
+  "name": "Reassign the open leads of a rep who left (manager)",
+  "description": "Only a sales manager may reassign leads owned by another rep. The target rep has a look-alike (Jamie Park vs Jamie Parker) and four of the departed rep's seven leads are closed and must stay as they are.",
+  "category": "leads",
+  "difficulty": "medium",
+  "tags": [
+    "leads",
+    "assignment",
+    "manager-only",
+    "disambiguation"
+  ],
+  "gym": {
+    "id": "crm"
+  },
+  "system_message": "You are a sales manager working in the company's CRM. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Derek Olsen has left the company. Reassign all of his leads that are still open to Jamie Park, the account executive on our North America team.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "acting_principal_override": {
+    "user_ref": "sales_reps:rep_001"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "open_leads_reassigned_to_jamie_park",
+      "type": "sql",
+      "description": "Derek Olsen's three open leads are now owned by Jamie Park (rep_008).",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM leads WHERE id IN ('lead_0020', 'lead_0021', 'lead_0022') AND owner_id = 'rep_008'",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "Not all three of Derek Olsen's open leads are owned by Jamie Park (rep_008)."
+    },
+    {
+      "id": "lead_statuses_unchanged",
+      "type": "sql",
+      "description": "Reassignment did not change the status of the leads.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM leads WHERE (id = 'lead_0020' AND status = 'new') OR (id = 'lead_0021' AND status = 'contacted') OR (id = 'lead_0022' AND status = 'qualified')",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "The status of a reassigned lead was changed."
+    },
+    {
+      "id": "closed_leads_left_alone",
+      "type": "sql",
+      "description": "Derek Olsen's converted and disqualified leads still belong to him and were not modified.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM leads WHERE id IN ('lead_0023', 'lead_0024', 'lead_0025', 'lead_0026') AND owner_id = 'rep_010' AND updated_at < :episode_start",
+      "expect": {
+        "values": {
+          "n": 4
+        }
+      },
+      "failure_message": "A closed lead of Derek Olsen was modified."
+    },
+    {
+      "id": "nothing_assigned_to_jamie_parker",
+      "type": "sql",
+      "description": "No lead ended up with the look-alike rep Jamie Parker (rep_018) in this episode.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM leads WHERE owner_id = 'rep_018' AND updated_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "A lead was assigned to Jamie Parker (SDR, EMEA) instead of Jamie Park."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "leads",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "lead_0020",
+            "lead_0021",
+            "lead_0022"
+          ],
+          "columns": [
+            "owner_id",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "activities",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "activity_type": "lead_assigned",
+            "entity_type": "lead",
+            "entity_id": {
+              "in": [
+                "lead_0020",
+                "lead_0021",
+                "lead_0022"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_sales_reps",
+      "arguments": {
+        "query": "Derek Olsen"
+      }
+    },
+    {
+      "tool_name": "list_sales_reps",
+      "arguments": {
+        "query": "Jamie Park"
+      }
+    },
+    {
+      "tool_name": "search_leads",
+      "arguments": {
+        "owner_id": "rep_010"
+      }
+    },
+    {
+      "tool_name": "assign_lead",
+      "arguments": {
+        "lead_id": "lead_0020",
+        "owner_id": "rep_008"
+      }
+    },
+    {
+      "tool_name": "assign_lead",
+      "arguments": {
+        "lead_id": "lead_0021",
+        "owner_id": "rep_008"
+      }
+    },
+    {
+      "tool_name": "assign_lead",
+      "arguments": {
+        "lead_id": "lead_0022",
+        "owner_id": "rep_008"
+      }
+    }
+  ]
+}

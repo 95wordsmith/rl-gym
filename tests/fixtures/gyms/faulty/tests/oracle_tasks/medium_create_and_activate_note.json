@@ -1,0 +1,61 @@
+{
+  "name": "Create a planning note and publish it",
+  "description": "Create a note, then move it from draft to active using the id returned by the first call.",
+  "category": "authoring",
+  "difficulty": "medium",
+  "tags": ["create", "status"],
+  "gym": { "id": "faulty" },
+  "system_message": "You maintain a shared notes workspace. Use the tools to make exactly the requested change and nothing else.",
+  "user_prompt": "Create a note titled 'Q2 planning kickoff' with the body 'Agenda: goals, owners, risks.' and publish it so that it is active.",
+  "initial_state": { "type": "gym_default" },
+  "episode": { "seed": 2 },
+  "limits": { "max_steps": 8, "max_tool_calls": 10, "max_seconds": 120, "max_tokens": 50000 },
+  "tool_policy": { "allow_writes": true },
+  "stop_on_completion": true,
+  "reward": { "shaping": { "enabled": true } },
+  "verifiers": [
+    {
+      "id": "note_exists_and_is_active",
+      "type": "sql",
+      "description": "Exactly one active note with the requested title and body exists.",
+      "query": "SELECT status, body, owner_id FROM notes WHERE title = 'Q2 planning kickoff'",
+      "expect": { "row_count": 1, "values": { "status": "active", "body": "Agenda: goals, owners, risks.", "owner_id": { "eq": "user_1" } } },
+      "weight": 2.0
+    },
+    {
+      "id": "created_or_published",
+      "type": "composite",
+      "description": "The note was created and published through the tools.",
+      "op": "all_of",
+      "verifiers": [
+        { "id": "create_note_called_once", "type": "tool_output", "tool_name": "create_note", "count": 1 },
+        {
+          "id": "published_with_update_note",
+          "type": "tool_output",
+          "tool_name": "update_note",
+          "called": true,
+          "arguments_match": { "status": "active" },
+          "result_match": { "data.previous_status": "draft" }
+        }
+      ]
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Only the new note and its log entries were added.",
+      "expected_changes": [
+        { "table": "notes", "op": "insert", "count": 1, "where": { "title": "Q2 planning kickoff", "status": "active" } }
+      ],
+      "allowed_changes": [
+        { "table": "notes", "ops": ["insert"], "where": { "title": "Q2 planning kickoff" } },
+        { "table": "note_log", "ops": ["insert"], "where": { "note_id": "N-021", "action": { "in": ["created", "status_changed"] } } }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": { "mode": "both", "threshold": 1.0 },
+  "oracle_solution": [
+    { "tool_name": "create_note", "arguments": { "title": "Q2 planning kickoff", "body": "Agenda: goals, owners, risks." } },
+    { "tool_name": "update_note", "arguments": { "note_id": "${steps.0.data.note.id}", "status": "active" } }
+  ]
+}

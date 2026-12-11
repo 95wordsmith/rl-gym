@@ -1,0 +1,2188 @@
+{
+  "schema_version": "1.0",
+  "definitions": {
+    "Workspace": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "you_joined_at": {
+          "type": "string"
+        },
+        "member_count": {
+          "type": "integer"
+        },
+        "visible_channel_count": {
+          "type": "integer"
+        },
+        "your_channel_count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "created_at",
+        "you_joined_at",
+        "member_count",
+        "visible_channel_count",
+        "your_channel_count"
+      ]
+    },
+    "User": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "handle": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "team": {
+          "type": "string"
+        },
+        "company": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "admin",
+            "member",
+            "guest"
+          ]
+        },
+        "timezone": {
+          "type": "string"
+        },
+        "status_text": {
+          "type": "string"
+        },
+        "is_bot": {
+          "type": "boolean"
+        },
+        "is_active": {
+          "type": "boolean"
+        },
+        "workspace_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "handle",
+        "email",
+        "title",
+        "team",
+        "company",
+        "role",
+        "timezone",
+        "status_text",
+        "is_bot",
+        "is_active",
+        "workspace_ids"
+      ]
+    },
+    "UserProfile": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "handle": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "team": {
+          "type": "string"
+        },
+        "company": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "admin",
+            "member",
+            "guest"
+          ]
+        },
+        "timezone": {
+          "type": "string"
+        },
+        "status_text": {
+          "type": "string"
+        },
+        "is_bot": {
+          "type": "boolean"
+        },
+        "is_active": {
+          "type": "boolean"
+        },
+        "workspace_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "deactivated_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "created_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "handle",
+        "email",
+        "title",
+        "team",
+        "company",
+        "role",
+        "timezone",
+        "status_text",
+        "is_bot",
+        "is_active",
+        "workspace_ids",
+        "deactivated_at",
+        "created_at"
+      ]
+    },
+    "UserRef": {
+      "type": "object",
+      "properties": {
+        "user_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "user_id",
+        "name"
+      ]
+    },
+    "ChannelSummary": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "workspace_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "topic": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "is_private": {
+          "type": "boolean"
+        },
+        "is_archived": {
+          "type": "boolean"
+        },
+        "member_count": {
+          "type": "integer"
+        },
+        "you_are_member": {
+          "type": "boolean"
+        },
+        "you_are_admin": {
+          "type": "boolean"
+        },
+        "created_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "workspace_id",
+        "name",
+        "topic",
+        "purpose",
+        "is_private",
+        "is_archived",
+        "member_count",
+        "you_are_member",
+        "you_are_admin",
+        "created_at"
+      ]
+    },
+    "Channel": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "workspace_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "topic": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "is_private": {
+          "type": "boolean"
+        },
+        "is_archived": {
+          "type": "boolean"
+        },
+        "member_count": {
+          "type": "integer"
+        },
+        "you_are_member": {
+          "type": "boolean"
+        },
+        "you_are_admin": {
+          "type": "boolean"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "archived_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "created_by": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "admins": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/UserRef"
+          }
+        },
+        "message_count": {
+          "type": "integer"
+        },
+        "last_message_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "workspace_id",
+        "name",
+        "topic",
+        "purpose",
+        "is_private",
+        "is_archived",
+        "member_count",
+        "you_are_member",
+        "you_are_admin",
+        "created_at",
+        "archived_at",
+        "created_by",
+        "updated_at",
+        "admins",
+        "message_count",
+        "last_message_at"
+      ]
+    },
+    "ChannelRef": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "workspace_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "is_private": {
+          "type": "boolean"
+        },
+        "is_archived": {
+          "type": "boolean"
+        },
+        "you_are_member": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "workspace_id",
+        "name",
+        "is_private",
+        "is_archived",
+        "you_are_member"
+      ]
+    },
+    "ChannelMember": {
+      "type": "object",
+      "properties": {
+        "user_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "handle": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "team": {
+          "type": "string"
+        },
+        "company": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "is_active": {
+          "type": "boolean"
+        },
+        "is_bot": {
+          "type": "boolean"
+        },
+        "is_admin": {
+          "type": "boolean"
+        },
+        "joined_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "user_id",
+        "name",
+        "handle",
+        "title",
+        "team",
+        "company",
+        "role",
+        "is_active",
+        "is_bot",
+        "is_admin",
+        "joined_at"
+      ]
+    },
+    "Reaction": {
+      "type": "object",
+      "properties": {
+        "emoji": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "user_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "emoji",
+        "count",
+        "user_ids"
+      ]
+    },
+    "Message": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "channel_id": {
+          "type": "string"
+        },
+        "user_id": {
+          "type": "string"
+        },
+        "user_name": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "thread_root_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reply_count": {
+          "type": "integer"
+        },
+        "last_reply_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reactions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Reaction"
+          }
+        },
+        "created_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "channel_id",
+        "user_id",
+        "user_name",
+        "text",
+        "thread_root_id",
+        "reply_count",
+        "last_reply_at",
+        "reactions",
+        "created_at"
+      ]
+    },
+    "MessageHit": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "channel_id": {
+          "type": "string"
+        },
+        "user_id": {
+          "type": "string"
+        },
+        "user_name": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "thread_root_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reply_count": {
+          "type": "integer"
+        },
+        "last_reply_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reactions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Reaction"
+          }
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "channel_name": {
+          "type": "string"
+        },
+        "workspace_id": {
+          "type": "string"
+        },
+        "channel_is_archived": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "channel_id",
+        "user_id",
+        "user_name",
+        "text",
+        "thread_root_id",
+        "reply_count",
+        "last_reply_at",
+        "reactions",
+        "created_at",
+        "channel_name",
+        "workspace_id",
+        "channel_is_archived"
+      ]
+    },
+    "DirectMessage": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "workspace_id": {
+          "type": "string"
+        },
+        "sender_id": {
+          "type": "string"
+        },
+        "sender_name": {
+          "type": "string"
+        },
+        "recipient_id": {
+          "type": "string"
+        },
+        "recipient_name": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "sent",
+            "received"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "workspace_id",
+        "sender_id",
+        "sender_name",
+        "recipient_id",
+        "recipient_name",
+        "text",
+        "created_at",
+        "direction"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "list_workspaces",
+      "description": "List the workspaces you belong to, with member and channel counts. Channels, users and direct messages are always scoped to a workspace; you cannot see workspaces you are not a member of. Paginated, ordered by name.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Workspace"
+            }
+          }
+        },
+        "required": [
+          "workspaces"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "workspaces:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {},
+          "output_summary": "Your workspaces."
+        }
+      ]
+    },
+    {
+      "name": "search_users",
+      "description": "Find people by name, handle, email, job title, team or company (case-insensitive substring; every word of query must match). Only users who share a workspace with you are returned; workspace_ids lists the workspaces you share with each user. Several people have near-identical names - compare title, team and company before acting. Deactivated users and bots are included unless filtered out. Paginated, ordered by name.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Words to look for, e.g. 'chen' or 'release manager'.",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "workspace_id": {
+            "type": "string",
+            "description": "Only members of this workspace.",
+            "pattern": "^ws_[a-z0-9_]+$"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "member",
+              "guest"
+            ],
+            "description": "Only users with this account role."
+          },
+          "active_only": {
+            "type": "boolean",
+            "description": "true: skip deactivated users (default false)."
+          },
+          "include_bots": {
+            "type": "boolean",
+            "description": "false: skip bot accounts (default true)."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "users": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/User"
+            }
+          }
+        },
+        "required": [
+          "users"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "users:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "query": "chen"
+          },
+          "output_summary": "Everyone whose name, title or team contains 'chen'."
+        },
+        {
+          "input": {
+            "workspace_id": "ws_fjord",
+            "query": "dispatch",
+            "active_only": true
+          },
+          "output_summary": "Active Fjord workspace members in dispatch roles."
+        }
+      ]
+    },
+    {
+      "name": "get_user_profile",
+      "description": "Retrieve one user's profile: title, team, company, role, time zone, status, whether the account is active, and the workspaces you share with them. Use search_users first when you only know a name.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "User id such as U-021 (see search_users).",
+            "pattern": "^U-\\d{3,}$"
+          }
+        },
+        "required": [
+          "user_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/definitions/UserProfile"
+          },
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "joined_at": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "joined_at"
+              ]
+            }
+          },
+          "shared_channel_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user",
+          "workspaces",
+          "shared_channel_count"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "users:read"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "user_id": "U-021"
+          },
+          "output_summary": "Profile of U-021."
+        }
+      ]
+    },
+    {
+      "name": "list_channels",
+      "description": "List channels you can see: every channel you are a member of plus the public channels of your workspaces. Private channels you are not in are never listed. Archived (read-only) channels are included unless status='active'. Each entry says whether you are a member (you_are_member) and whether you are a channel admin (you_are_admin). Different channels can have very similar names, and the same name can exist in two workspaces. Paginated, ordered by workspace and name.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "workspace_id": {
+            "type": "string",
+            "description": "Only channels of this workspace.",
+            "pattern": "^ws_[a-z0-9_]+$"
+          },
+          "query": {
+            "type": "string",
+            "description": "Words to look for in the channel name, topic or purpose (every word must match).",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "membership": {
+            "type": "string",
+            "enum": [
+              "any",
+              "member",
+              "not_member"
+            ],
+            "description": "Filter by your own membership (default any)."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "all",
+              "active",
+              "archived"
+            ],
+            "description": "Default all."
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "any",
+              "public",
+              "private"
+            ],
+            "description": "Default any."
+          },
+          "member_id": {
+            "type": "string",
+            "description": "Only channels this user is a member of (among the channels you can see).",
+            "pattern": "^U-\\d{3,}$"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/ChannelSummary"
+            }
+          }
+        },
+        "required": [
+          "channels"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "channels:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "query": "deploy"
+          },
+          "output_summary": "Channels whose name, topic or purpose mentions 'deploy'."
+        },
+        {
+          "input": {
+            "workspace_id": "ws_larkspur",
+            "membership": "member",
+            "status": "active"
+          },
+          "output_summary": "Active Larkspur channels you belong to."
+        }
+      ]
+    },
+    {
+      "name": "get_channel",
+      "description": "Retrieve one channel with topic, purpose, privacy, archive state, its admins, member count and message statistics. Use it to check who may rename the channel or remove members (the admins).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "description": "Channel id such as C-015. This is not the channel name - look ids up with list_channels.",
+            "pattern": "^C-\\d{3,}$"
+          }
+        },
+        "required": [
+          "channel_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "$ref": "#/definitions/Channel"
+          }
+        },
+        "required": [
+          "channel"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "channels:read"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "channel_id": "C-016"
+          },
+          "output_summary": "Details and admins of C-016."
+        }
+      ]
+    },
+    {
+      "name": "create_channel",
+      "description": "Create a channel in one of your workspaces. You become its first member and channel admin. Names must be lowercase letters and digits with single hyphens between words (e.g. 'proj-atlas') and unique within the workspace - archived channels keep their name. Optionally set topic, purpose and privacy, and add members in the same call (each must be an active member of that workspace). Guests cannot create channels.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "workspace_id": {
+            "type": "string",
+            "description": "Workspace id such as ws_larkspur (see list_workspaces).",
+            "pattern": "^ws_[a-z0-9_]+$"
+          },
+          "name": {
+            "type": "string",
+            "description": "Channel name, lowercase-hyphenated, at most 80 characters, without the leading #.",
+            "minLength": 1,
+            "maxLength": 81
+          },
+          "is_private": {
+            "type": "boolean",
+            "description": "true: only members can see the channel (default false = public)."
+          },
+          "topic": {
+            "type": "string",
+            "description": "Short topic line.",
+            "maxLength": 250
+          },
+          "purpose": {
+            "type": "string",
+            "description": "What the channel is for.",
+            "maxLength": 500
+          },
+          "member_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "User id such as U-021 (see search_users).",
+              "pattern": "^U-\\d{3,}$"
+            },
+            "maxItems": 50,
+            "description": "Users to add right away, besides yourself."
+          }
+        },
+        "required": [
+          "workspace_id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "$ref": "#/definitions/Channel"
+          },
+          "members_added": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "channel",
+          "members_added"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "channels:create"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "workspace_id": "ws_larkspur",
+            "name": "proj-atlas-rollback",
+            "topic": "Rollback drills",
+            "member_ids": [
+              "U-021",
+              "U-026"
+            ]
+          },
+          "output_summary": "New public channel with two members added."
+        }
+      ]
+    },
+    {
+      "name": "update_channel",
+      "description": "Change a channel's name, topic and/or purpose. Any member may change topic and purpose; renaming is reserved for channel admins. The new name must be lowercase-hyphenated and unique within the workspace. Archived channels cannot be changed. Does not change membership or the archive state.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "description": "Channel id such as C-015. This is not the channel name - look ids up with list_channels.",
+            "pattern": "^C-\\d{3,}$"
+          },
+          "name": {
+            "type": "string",
+            "description": "New channel name (channel admins only).",
+            "minLength": 1,
+            "maxLength": 81
+          },
+          "topic": {
+            "type": "string",
+            "description": "New topic line.",
+            "maxLength": 250
+          },
+          "purpose": {
+            "type": "string",
+            "description": "New purpose.",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "channel_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "$ref": "#/definitions/Channel"
+          },
+          "changed_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "channel",
+          "changed_fields"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "channels:write"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "channel_id": "C-015",
+            "topic": "Release 4.3 planning"
+          },
+          "output_summary": "Topic of C-015 changed."
+        }
+      ]
+    },
+    {
+      "name": "archive_channel",
+      "description": "Archive a channel (channel admins only). An archived channel stays readable and searchable but becomes read-only: no posts, replies, reactions, membership or detail changes. Post any closing message BEFORE archiving. Fails if the channel is already archived.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "description": "Channel id such as C-015. This is not the channel name - look ids up with list_channels.",
+            "pattern": "^C-\\d{3,}$"
+          }
+        },
+        "required": [
+          "channel_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "$ref": "#/definitions/Channel"
+          }
+        },
+        "required": [
+          "channel"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "channels:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "channel_id": "C-019"
+          },
+          "output_summary": "C-019 archived."
+        }
+      ]
+    },
+    {
+      "name": "unarchive_channel",
+      "description": "Restore an archived channel to active (channel admins only). Fails if the channel is not archived.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "description": "Channel id such as C-015. This is not the channel name - look ids up with list_channels.",
+            "pattern": "^C-\\d{3,}$"
+          }
+        },
+        "required": [
+          "channel_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "$ref": "#/definitions/Channel"
+          }
+        },
+        "required": [
+          "channel"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "channels:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "channel_id": "C-020"
+          },
+          "output_summary": "C-020 is active again."
+        }
+      ]
+    },
+    {
+      "name": "list_channel_members",
+      "description": "List the members of a channel you can see, with their title, team, account role and whether they are a channel admin. Paginated, ordered by name.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "description": "Channel id such as C-015. This is not the channel name - look ids up with list_channels.",
+            "pattern": "^C-\\d{3,}$"
+          },
+          "query": {
+            "type": "string",
+            "description": "Words to look for in name, handle, title or team.",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "admins_only": {
+            "type": "boolean",
+            "description": "true: only channel admins (default false)."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [
+          "channel_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "channel_id": {
+            "type": "string"
+          },
+          "channel_name": {
+            "type": "string"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/ChannelMember"
+            }
+          }
+        },
+        "required": [
+          "channel_id",
+          "channel_name",
+          "members"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "channels:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "channel_id": "C-018",
+            "admins_only": true
+          },
+          "output_summary": "Admins of C-018."
+        }
+      ]
+    },
+    {
+      "name": "join_channel",
+      "description": "Join a public channel yourself. You must be a member of a channel before you can post or react in it. Use add_channel_member to add SOMEONE ELSE. Private channels cannot be joined - a member has to add you. Joining a channel you are already in changes nothing.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "description": "Channel id such as C-015. This is not the channel name - look ids up with list_channels.",
+            "pattern": "^C-\\d{3,}$"
+          }
+        },
+        "required": [
+          "channel_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "$ref": "#/definitions/Channel"
+          },
+          "joined": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "channel",
+          "joined"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "membership:self"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "channel_id": "C-012"
+          },
+          "output_summary": "You are now a member of C-012."
+        }
+      ]
+    },
+    {
+      "name": "leave_channel",
+      "description": "Leave a channel you are a member of. The only admin of a channel that still has other members must make someone else an admin first. Use remove_channel_member to remove SOMEONE ELSE.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "description": "Channel id such as C-015. This is not the channel name - look ids up with list_channels.",
+            "pattern": "^C-\\d{3,}$"
+          }
+        },
+        "required": [
+          "channel_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "channel_id": {
+            "type": "string"
+          },
+          "left": {
+            "type": "boolean"
+          },
+          "member_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "channel_id",
+          "left",
+          "member_count"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "membership:self"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "channel_id": "C-003"
+          },
+          "output_summary": "You left C-003."
+        }
+      ]
+    },
+    {
+      "name": "add_channel_member",
+      "description": "Add another user to a channel you are a member of (public or private). The user must be an active member of the channel's workspace. Adding someone who is already a member changes nothing. To join a channel yourself use join_channel.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "description": "Channel id such as C-015. This is not the channel name - look ids up with list_channels.",
+            "pattern": "^C-\\d{3,}$"
+          },
+          "user_id": {
+            "type": "string",
+            "description": "User id such as U-021 (see search_users).",
+            "pattern": "^U-\\d{3,}$"
+          }
+        },
+        "required": [
+          "channel_id",
+          "user_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "channel_id": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "user_name": {
+            "type": "string"
+          },
+          "added": {
+            "type": "boolean"
+          },
+          "member_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "channel_id",
+          "user_id",
+          "user_name",
+          "added",
+          "member_count"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "membership:manage"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "channel_id": "C-015",
+            "user_id": "U-036"
+          },
+          "output_summary": "U-036 added to C-015."
+        }
+      ]
+    },
+    {
+      "name": "remove_channel_member",
+      "description": "Remove another user from a channel. Only channel admins may do this (see you_are_admin in list_channels / the admins in get_channel); if you are not an admin, ask one of the channel's admins instead. To leave a channel yourself use leave_channel.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "description": "Channel id such as C-015. This is not the channel name - look ids up with list_channels.",
+            "pattern": "^C-\\d{3,}$"
+          },
+          "user_id": {
+            "type": "string",
+            "description": "User id such as U-021 (see search_users).",
+            "pattern": "^U-\\d{3,}$"
+          }
+        },
+        "required": [
+          "channel_id",
+          "user_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "channel_id": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "user_name": {
+            "type": "string"
+          },
+          "removed": {
+            "type": "boolean"
+          },
+          "member_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "channel_id",
+          "user_id",
+          "user_name",
+          "removed",
+          "member_count"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "membership:manage"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "channel_id": "C-016",
+            "user_id": "U-029"
+          },
+          "output_summary": "U-029 removed from C-016."
+        }
+      ]
+    },
+    {
+      "name": "set_channel_admin",
+      "description": "Grant or revoke the channel-admin flag of a channel member (channel admins only). Guests, bots and deactivated users cannot be admins, and a channel must keep at least one admin.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "description": "Channel id such as C-015. This is not the channel name - look ids up with list_channels.",
+            "pattern": "^C-\\d{3,}$"
+          },
+          "user_id": {
+            "type": "string",
+            "description": "User id such as U-021 (see search_users).",
+            "pattern": "^U-\\d{3,}$"
+          },
+          "is_admin": {
+            "type": "boolean",
+            "description": "true to grant, false to revoke."
+          }
+        },
+        "required": [
+          "channel_id",
+          "user_id",
+          "is_admin"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "channel_id": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "is_admin": {
+            "type": "boolean"
+          },
+          "changed": {
+            "type": "boolean"
+          },
+          "admins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/UserRef"
+            }
+          }
+        },
+        "required": [
+          "channel_id",
+          "user_id",
+          "is_admin",
+          "changed",
+          "admins"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "membership:manage"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "channel_id": "C-016",
+            "user_id": "U-021",
+            "is_admin": true
+          },
+          "output_summary": "U-021 is now an admin of C-016."
+        }
+      ]
+    },
+    {
+      "name": "read_channel_messages",
+      "description": "Read the top-level messages of one channel, newest first, with reply counts and reactions. Replies are NOT included - open a thread with get_thread. Use this to browse a channel chronologically; use search_messages to find messages by content across channels. Works for public channels you have not joined and for archived channels. Paginated.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "description": "Channel id such as C-015. This is not the channel name - look ids up with list_channels.",
+            "pattern": "^C-\\d{3,}$"
+          },
+          "since": {
+            "type": "string",
+            "description": "Only messages at or after this UTC date/time (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ).",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}Z)?$"
+          },
+          "until": {
+            "type": "string",
+            "description": "Only messages before this UTC date/time (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ).",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}Z)?$"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [
+          "channel_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "$ref": "#/definitions/ChannelRef"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Message"
+            }
+          }
+        },
+        "required": [
+          "channel",
+          "messages"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "messages:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "channel_id": "C-005",
+            "page_size": 10
+          },
+          "output_summary": "The 10 newest top-level messages in C-005."
+        },
+        {
+          "input": {
+            "channel_id": "C-016",
+            "since": "2026-02-01"
+          },
+          "output_summary": "Top-level messages in C-016 since Feb 1."
+        }
+      ]
+    },
+    {
+      "name": "get_thread",
+      "description": "Retrieve a whole thread: the top-level message that started it and its replies in chronological order (oldest first). Accepts the id of the top-level message or of any reply in the thread. Decisions are often made in the last replies, so read to the end (check meta.has_more). Paginated over the replies.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "description": "Message id such as M-20007.",
+            "pattern": "^M-\\d+$"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [
+          "message_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "$ref": "#/definitions/ChannelRef"
+          },
+          "root": {
+            "$ref": "#/definitions/Message"
+          },
+          "replies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Message"
+            }
+          }
+        },
+        "required": [
+          "channel",
+          "root",
+          "replies"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "messages:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "message_id": "M-20036"
+          },
+          "output_summary": "The thread started by M-20036 with all replies."
+        }
+      ]
+    },
+    {
+      "name": "search_messages",
+      "description": "Full-text search over channel messages, top-level messages and thread replies alike (case-insensitive; every word of query must occur in the text). Searches every channel you can see, including archived channels (channel_is_archived tells you) and public channels you have not joined; private channels you are not in are never searched. Direct messages are not searched (see list_direct_messages). A hit with thread_root_id set is a reply - open the thread with get_thread for context. Paginated, newest first.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Words to search for, e.g. 'maintenance window'.",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "workspace_id": {
+            "type": "string",
+            "description": "Restrict to one workspace.",
+            "pattern": "^ws_[a-z0-9_]+$"
+          },
+          "channel_id": {
+            "type": "string",
+            "description": "Restrict to one channel (id, not name).",
+            "pattern": "^C-\\d{3,}$"
+          },
+          "from_user_id": {
+            "type": "string",
+            "description": "Only messages written by this user.",
+            "pattern": "^U-\\d{3,}$"
+          },
+          "since": {
+            "type": "string",
+            "description": "Only messages at or after this UTC date/time (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ).",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}Z)?$"
+          },
+          "until": {
+            "type": "string",
+            "description": "Only messages before this UTC date/time (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ).",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}Z)?$"
+          },
+          "include_archived": {
+            "type": "boolean",
+            "description": "false: skip archived channels (default true)."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/MessageHit"
+            }
+          }
+        },
+        "required": [
+          "messages"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "messages:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "query": "maintenance window"
+          },
+          "output_summary": "Messages mentioning both words, newest first."
+        },
+        {
+          "input": {
+            "query": "postmortem",
+            "channel_id": "C-014",
+            "since": "2026-01-01"
+          },
+          "output_summary": "Hits in C-014 since January."
+        }
+      ]
+    },
+    {
+      "name": "send_message",
+      "description": "Post a new top-level message in a channel. You must be a member of the channel (join public channels with join_channel first) and the channel must not be archived. To answer inside an existing thread use reply_in_thread; to write to one person privately use send_direct_message.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "channel_id": {
+            "type": "string",
+            "description": "Channel id such as C-015. This is not the channel name - look ids up with list_channels.",
+            "pattern": "^C-\\d{3,}$"
+          },
+          "text": {
+            "type": "string",
+            "description": "Message text (plain text, 1-4000 characters).",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "channel_id",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "$ref": "#/definitions/Message"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "messages:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "channel_id": "C-005",
+            "text": "Standup moves to 10:15 tomorrow."
+          },
+          "output_summary": "Message posted in C-005."
+        }
+      ]
+    },
+    {
+      "name": "reply_in_thread",
+      "description": "Reply inside a thread. Pass the id of the thread's top-level message (or of any reply in it - the reply is attached to the same thread). The reply is not shown as a new top-level message in the channel. Same rules as send_message: you must be a member of the channel and it must not be archived.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "description": "Id of the message whose thread you reply in, e.g. M-20007.",
+            "pattern": "^M-\\d+$"
+          },
+          "text": {
+            "type": "string",
+            "description": "Message text (plain text, 1-4000 characters).",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "message_id",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "$ref": "#/definitions/Message"
+          },
+          "thread_root_id": {
+            "type": "string"
+          },
+          "reply_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "message",
+          "thread_root_id",
+          "reply_count"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "messages:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "message_id": "M-20007",
+            "text": "auth-service: ready."
+          },
+          "output_summary": "Reply added to the thread of M-20007."
+        }
+      ]
+    },
+    {
+      "name": "add_reaction",
+      "description": "Add an emoji reaction from you to a channel message (top-level or reply). You must be a member of the channel and it must not be archived. Reacting twice with the same emoji changes nothing.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "description": "Message id such as M-20007.",
+            "pattern": "^M-\\d+$"
+          },
+          "emoji": {
+            "type": "string",
+            "description": "Emoji short name such as thumbsup or white_check_mark (surrounding colons are optional).",
+            "pattern": "^:?[A-Za-z0-9_+-]{1,32}:?$"
+          }
+        },
+        "required": [
+          "message_id",
+          "emoji"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "message_id": {
+            "type": "string"
+          },
+          "emoji": {
+            "type": "string"
+          },
+          "added": {
+            "type": "boolean"
+          },
+          "reactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Reaction"
+            }
+          }
+        },
+        "required": [
+          "message_id",
+          "emoji",
+          "added",
+          "reactions"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "reactions:write"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "message_id": "M-20042",
+            "emoji": "tada"
+          },
+          "output_summary": "Your :tada: reaction was added."
+        }
+      ]
+    },
+    {
+      "name": "remove_reaction",
+      "description": "Remove one of your own emoji reactions from a channel message. Fails if you have not reacted with that emoji. You cannot remove other people's reactions.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "description": "Message id such as M-20007.",
+            "pattern": "^M-\\d+$"
+          },
+          "emoji": {
+            "type": "string",
+            "description": "Emoji short name such as thumbsup or white_check_mark (surrounding colons are optional).",
+            "pattern": "^:?[A-Za-z0-9_+-]{1,32}:?$"
+          }
+        },
+        "required": [
+          "message_id",
+          "emoji"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "message_id": {
+            "type": "string"
+          },
+          "emoji": {
+            "type": "string"
+          },
+          "removed": {
+            "type": "boolean"
+          },
+          "reactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Reaction"
+            }
+          }
+        },
+        "required": [
+          "message_id",
+          "emoji",
+          "removed",
+          "reactions"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "reactions:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "message_id": "M-20042",
+            "emoji": "thumbsup"
+          },
+          "output_summary": "Your :thumbsup: reaction was removed."
+        }
+      ]
+    },
+    {
+      "name": "list_direct_messages",
+      "description": "List your own direct messages (sent and received), newest first. Filter by the other person, by workspace or by words in the text. You can never see other people's direct messages. Paginated.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "with_user_id": {
+            "type": "string",
+            "description": "Only the conversation with this user.",
+            "pattern": "^U-\\d{3,}$"
+          },
+          "workspace_id": {
+            "type": "string",
+            "description": "Only direct messages in this workspace.",
+            "pattern": "^ws_[a-z0-9_]+$"
+          },
+          "query": {
+            "type": "string",
+            "description": "Words that must occur in the text.",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "direct_messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/DirectMessage"
+            }
+          }
+        },
+        "required": [
+          "direct_messages"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "dms:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "with_user_id": "U-020"
+          },
+          "output_summary": "Your conversation with U-020."
+        }
+      ]
+    },
+    {
+      "name": "send_direct_message",
+      "description": "Send a private one-to-one message to another person. Direct messages live inside one workspace: you and the recipient must both be members of workspace_id (search_users shows the workspaces you share with someone). Deactivated users and bots cannot receive direct messages. Use send_message to post in a channel instead.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "workspace_id": {
+            "type": "string",
+            "description": "Workspace in which to send the message; both of you must belong to it.",
+            "pattern": "^ws_[a-z0-9_]+$"
+          },
+          "recipient_id": {
+            "type": "string",
+            "description": "User id of the recipient.",
+            "pattern": "^U-\\d{3,}$"
+          },
+          "text": {
+            "type": "string",
+            "description": "Message text (plain text, 1-4000 characters).",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "workspace_id",
+          "recipient_id",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "direct_message": {
+            "$ref": "#/definitions/DirectMessage"
+          }
+        },
+        "required": [
+          "direct_message"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "dms:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "workspace_id": "ws_larkspur",
+            "recipient_id": "U-020",
+            "text": "Do you have five minutes after standup?"
+          },
+          "output_summary": "Direct message sent to U-020."
+        }
+      ]
+    }
+  ]
+}

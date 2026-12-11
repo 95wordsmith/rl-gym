@@ -1,0 +1,115 @@
+{
+  "schema_version": "1.0",
+  "id": "crm",
+  "name": "CRM",
+  "version": "1.0.0",
+  "description": "A Salesforce-like sales CRM: accounts, contacts, leads, opportunities, notes, logged activities and follow-up tasks, with a lead pipeline, stage-driven opportunity probabilities, manager-only lead reassignment and a full account history.",
+  "domain": "sales_crm",
+  "author": "Platform Team",
+  "license": "MIT",
+  "runtime": {
+    "language": "python",
+    "python_version": "3.11",
+    "entrypoint": "tools/__init__.py",
+    "dependencies": []
+  },
+  "database": {
+    "engine": "sqlite",
+    "schema": "database/schema.sql",
+    "migrations": "migrations/",
+    "seed": "seed/generate.py",
+    "required_tables": [
+      "sales_reps",
+      "accounts",
+      "contacts",
+      "leads",
+      "opportunities",
+      "notes",
+      "tasks",
+      "activities"
+    ]
+  },
+  "environment": {
+    "initial_time": "2026-02-10T09:00:00Z",
+    "time_advance_per_step_seconds": 1,
+    "acting_principal": {
+      "user_ref": "sales_reps:rep_007",
+      "role": "sales_rep"
+    },
+    "init_script": "environment/init.py",
+    "instructions": "environment/INSTRUCTIONS.md",
+    "views": "environment/views.json",
+    "roles": {
+      "sales_ops": [
+        "reps:read",
+        "accounts:read",
+        "accounts:read_confidential",
+        "contacts:read",
+        "leads:read",
+        "opportunities:read",
+        "activities:read",
+        "tasks:read"
+      ],
+      "sdr": [
+        "reps:read",
+        "accounts:read",
+        "contacts:read",
+        "leads:read",
+        "leads:write",
+        "opportunities:read",
+        "notes:write",
+        "activities:read",
+        "activities:write",
+        "tasks:read",
+        "tasks:write"
+      ],
+      "sales_rep": [
+        "reps:read",
+        "accounts:read",
+        "accounts:write",
+        "contacts:read",
+        "contacts:write",
+        "leads:read",
+        "leads:write",
+        "leads:convert",
+        "opportunities:read",
+        "opportunities:write",
+        "notes:write",
+        "activities:read",
+        "activities:write",
+        "tasks:read",
+        "tasks:write"
+      ],
+      "sales_manager": [
+        "reps:read",
+        "accounts:read",
+        "accounts:read_confidential",
+        "accounts:write",
+        "contacts:read",
+        "contacts:write",
+        "leads:read",
+        "leads:write",
+        "leads:convert",
+        "leads:reassign",
+        "opportunities:read",
+        "opportunities:write",
+        "notes:write",
+        "activities:read",
+        "activities:write",
+        "tasks:read",
+        "tasks:write",
+        "tasks:manage_all"
+      ],
+      "admin": ["*"]
+    }
+  },
+  "tools": "tools/tools.json",
+  "verifiers": "verifiers/",
+  "oracle_tasks": "tests/oracle_tasks/",
+  "docs": "README.md",
+  "limits": {
+    "max_tool_output_chars": 12000,
+    "default_page_size": 20,
+    "max_page_size": 50
+  }
+}

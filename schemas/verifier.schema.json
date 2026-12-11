@@ -1,0 +1,859 @@
+{
+  "$defs": {
+    "AllowedChange": {
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Columns"
+        },
+        "ops": {
+          "items": {
+            "enum": [
+              "insert",
+              "update",
+              "delete"
+            ],
+            "type": "string"
+          },
+          "title": "Ops",
+          "type": "array"
+        },
+        "pk": {
+          "anyOf": [
+            {
+              "items": {},
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pk"
+        },
+        "table": {
+          "title": "Table",
+          "type": "string"
+        },
+        "where": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Where"
+        }
+      },
+      "required": [
+        "table"
+      ],
+      "title": "AllowedChange",
+      "type": "object"
+    },
+    "CompositeVerifier": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "failure_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Failure Message"
+        },
+        "id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "n": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "N"
+        },
+        "op": {
+          "enum": [
+            "all_of",
+            "any_of",
+            "n_of",
+            "not"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "timeout_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 300,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Timeout Seconds"
+        },
+        "type": {
+          "const": "composite",
+          "title": "Type",
+          "type": "string"
+        },
+        "verifiers": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "composite": "#/$defs/CompositeVerifier",
+                "llm_judge": "#/$defs/LlmJudgeVerifier",
+                "python": "#/$defs/PythonVerifier",
+                "sql": "#/$defs/SqlVerifier",
+                "state_diff": "#/$defs/StateDiffVerifier",
+                "tool_output": "#/$defs/ToolOutputVerifier"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/SqlVerifier"
+              },
+              {
+                "$ref": "#/$defs/PythonVerifier"
+              },
+              {
+                "$ref": "#/$defs/ToolOutputVerifier"
+              },
+              {
+                "$ref": "#/$defs/StateDiffVerifier"
+              },
+              {
+                "$ref": "#/$defs/CompositeVerifier"
+              },
+              {
+                "$ref": "#/$defs/LlmJudgeVerifier"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Verifiers",
+          "type": "array"
+        },
+        "weight": {
+          "default": 1.0,
+          "minimum": 0,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "op",
+        "verifiers"
+      ],
+      "title": "CompositeVerifier",
+      "type": "object"
+    },
+    "ExpectedChange": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Count"
+        },
+        "fields": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fields"
+        },
+        "op": {
+          "enum": [
+            "insert",
+            "update",
+            "delete"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "pk": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pk"
+        },
+        "table": {
+          "title": "Table",
+          "type": "string"
+        },
+        "where": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Where"
+        }
+      },
+      "required": [
+        "table",
+        "op"
+      ],
+      "title": "ExpectedChange",
+      "type": "object"
+    },
+    "LlmJudgeVerifier": {
+      "additionalProperties": false,
+      "description": "Rubric-based judge. **Non-deterministic**: never counts toward success or terminal reward.",
+      "properties": {
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "failure_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Failure Message"
+        },
+        "id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "model_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Id"
+        },
+        "pass_threshold": {
+          "default": 0.7,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Pass Threshold",
+          "type": "number"
+        },
+        "required": {
+          "default": false,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "rubric": {
+          "minLength": 1,
+          "title": "Rubric",
+          "type": "string"
+        },
+        "timeout_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 300,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Timeout Seconds"
+        },
+        "type": {
+          "const": "llm_judge",
+          "title": "Type",
+          "type": "string"
+        },
+        "weight": {
+          "default": 1.0,
+          "minimum": 0,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "rubric"
+      ],
+      "title": "LlmJudgeVerifier",
+      "type": "object"
+    },
+    "PythonVerifier": {
+      "additionalProperties": false,
+      "description": "``def verify(initial_db, final_db, trajectory, task) -> VerifierResult`` \u2014 sandbox only.",
+      "properties": {
+        "code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Code"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "entrypoint": {
+          "default": "verify",
+          "title": "Entrypoint",
+          "type": "string"
+        },
+        "failure_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Failure Message"
+        },
+        "id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "timeout_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 300,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Timeout Seconds"
+        },
+        "type": {
+          "const": "python",
+          "title": "Type",
+          "type": "string"
+        },
+        "weight": {
+          "default": 1.0,
+          "minimum": 0,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "title": "PythonVerifier",
+      "type": "object"
+    },
+    "SqlExpect": {
+      "additionalProperties": false,
+      "properties": {
+        "row_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row Count"
+        },
+        "rows": {
+          "default": "first",
+          "enum": [
+            "first",
+            "all",
+            "any"
+          ],
+          "title": "Rows",
+          "type": "string"
+        },
+        "values": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Values"
+        }
+      },
+      "title": "SqlExpect",
+      "type": "object"
+    },
+    "SqlVerifier": {
+      "additionalProperties": false,
+      "description": "Read-only query. Bound parameters: ``:episode_start``, ``:episode_end``, ``:principal_id`` + ``params``.",
+      "properties": {
+        "database": {
+          "default": "final",
+          "enum": [
+            "final",
+            "initial"
+          ],
+          "title": "Database",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "expect": {
+          "$ref": "#/$defs/SqlExpect"
+        },
+        "failure_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Failure Message"
+        },
+        "id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": true,
+          "title": "Params",
+          "type": "object"
+        },
+        "query": {
+          "minLength": 1,
+          "title": "Query",
+          "type": "string"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "timeout_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 300,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Timeout Seconds"
+        },
+        "type": {
+          "const": "sql",
+          "title": "Type",
+          "type": "string"
+        },
+        "weight": {
+          "default": 1.0,
+          "minimum": 0,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "query",
+        "expect"
+      ],
+      "title": "SqlVerifier",
+      "type": "object"
+    },
+    "StateDiffVerifier": {
+      "additionalProperties": false,
+      "description": "Compares initial and final snapshots.\n\nAny change not covered by ``allowed_changes`` (when it is not ``null``) is collateral damage.",
+      "properties": {
+        "allowed_changes": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/AllowedChange"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Allowed Changes"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "expected_changes": {
+          "items": {
+            "$ref": "#/$defs/ExpectedChange"
+          },
+          "title": "Expected Changes",
+          "type": "array"
+        },
+        "failure_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Failure Message"
+        },
+        "id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "ignore_columns": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Ignore Columns",
+          "type": "object"
+        },
+        "ignore_tables": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Ignore Tables",
+          "type": "array"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "timeout_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 300,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Timeout Seconds"
+        },
+        "type": {
+          "const": "state_diff",
+          "title": "Type",
+          "type": "string"
+        },
+        "weight": {
+          "default": 1.0,
+          "minimum": 0,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "title": "StateDiffVerifier",
+      "type": "object"
+    },
+    "ToolOutputVerifier": {
+      "additionalProperties": false,
+      "description": "Asserts on the observable trajectory: was a tool called, how often, with what.",
+      "properties": {
+        "arguments_match": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Arguments Match"
+        },
+        "called": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Called"
+        },
+        "count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Count"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "failure_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Failure Message"
+        },
+        "id": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "only_successful": {
+          "default": true,
+          "title": "Only Successful",
+          "type": "boolean"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "result_match": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Result Match"
+        },
+        "timeout_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 300,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Timeout Seconds"
+        },
+        "tool_name": {
+          "title": "Tool Name",
+          "type": "string"
+        },
+        "type": {
+          "const": "tool_output",
+          "title": "Type",
+          "type": "string"
+        },
+        "weight": {
+          "default": 1.0,
+          "minimum": 0,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "tool_name"
+      ],
+      "title": "ToolOutputVerifier",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "discriminator": {
+    "mapping": {
+      "composite": "#/$defs/CompositeVerifier",
+      "llm_judge": "#/$defs/LlmJudgeVerifier",
+      "python": "#/$defs/PythonVerifier",
+      "sql": "#/$defs/SqlVerifier",
+      "state_diff": "#/$defs/StateDiffVerifier",
+      "tool_output": "#/$defs/ToolOutputVerifier"
+    },
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/SqlVerifier"
+    },
+    {
+      "$ref": "#/$defs/PythonVerifier"
+    },
+    {
+      "$ref": "#/$defs/ToolOutputVerifier"
+    },
+    {
+      "$ref": "#/$defs/StateDiffVerifier"
+    },
+    {
+      "$ref": "#/$defs/CompositeVerifier"
+    },
+    {
+      "$ref": "#/$defs/LlmJudgeVerifier"
+    }
+  ],
+  "title": "verifier"
+}

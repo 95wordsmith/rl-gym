@@ -1,0 +1,30 @@
+"""Episode runtime: gym packages, isolation, snapshots, diffs and the Environment (spec §3, §5)."""
+
+from .diff import compute_diff, describe_schema, diff_dumps, dump_database, hash_dump, is_internal, state_hash
+from .environment import (
+    SUBMIT_TOOL_SPEC,
+    Environment,
+    EpisodeConfigError,
+    EpisodeEvaluator,
+    EpisodeStateError,
+    EpisodeView,
+    principal_summary,
+    resolve_principal,
+)
+from .manager import EnvManager, InstanceInfo, InstanceNotFound
+from .package import GymPackage, GymPackageError, UntrustedPackageError, compute_package_hash
+from .registry import GymNotFound, GymRegistry, version_key
+from .snapshots import SnapshotNotFound, SnapshotStore
+from .sqlguard import SqlGuardError, assert_read_only_sql
+from .sqlite_backend import (
+    DbHandle,
+    backup_database,
+    build_template,
+    copy_database,
+    ensure_template,
+    integrity_problems,
+    open_sqlite,
+    sqlite_session,
+)
+
+__all__ = [name for name in dir() if not name.startswith("_")]

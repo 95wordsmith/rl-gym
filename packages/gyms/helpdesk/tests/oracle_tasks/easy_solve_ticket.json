@@ -1,0 +1,142 @@
+{
+  "name": "Solve a ticket after a phone confirmation",
+  "description": "Status change with an internal note on a ticket whose number is given.",
+  "category": "ticket_updates",
+  "difficulty": "easy",
+  "tags": [
+    "status",
+    "notes"
+  ],
+  "gym": {
+    "id": "helpdesk"
+  },
+  "system_message": "You are a support agent working in the company's helpdesk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "The customer on ticket T-1066 confirmed by phone that uploading the logo as a PNG worked. Mark the ticket as solved and leave an internal note saying that the PNG upload fixed it.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "ticket_solved",
+      "type": "sql",
+      "description": "T-1066 is solved and has a solved timestamp.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT status, solved_at FROM tickets WHERE id = 'T-1066'",
+      "expect": {
+        "row_count": 1,
+        "values": {
+          "status": "solved",
+          "solved_at": {
+            "not_null": true
+          }
+        }
+      },
+      "failure_message": "Ticket T-1066 is not solved."
+    },
+    {
+      "id": "internal_note_added",
+      "type": "sql",
+      "description": "An internal note written in this episode mentions the PNG upload.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM ticket_comments WHERE ticket_id = 'T-1066' AND is_public = 0 AND created_at >= :episode_start AND LOWER(body) LIKE '%png%'",
+      "expect": {
+        "values": {
+          "n": {
+            "gte": 1
+          }
+        }
+      },
+      "failure_message": "No internal note on T-1066 mentions the PNG upload."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "tickets",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "T-1066"
+          ],
+          "columns": [
+            "status",
+            "solved_at",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "ticket_events",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "ticket_id": {
+              "in": [
+                "T-1066"
+              ]
+            },
+            "event_type": {
+              "in": [
+                "comment_added",
+                "status_changed"
+              ]
+            }
+          }
+        },
+        {
+          "table": "ticket_comments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "ticket_id": {
+              "in": [
+                "T-1066"
+              ]
+            },
+            "is_public": 0
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "update_ticket_status",
+      "arguments": {
+        "ticket_id": "T-1066",
+        "status": "solved",
+        "note": "Customer confirmed by phone that uploading the logo as a PNG worked."
+      }
+    }
+  ]
+}

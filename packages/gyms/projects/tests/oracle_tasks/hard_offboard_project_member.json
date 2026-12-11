@@ -1,0 +1,287 @@
+{
+  "name": "Hand over a departing member's open issues and remove him from the project",
+  "description": "Reassign exactly the unfinished issues of one person in one project (including a subtask and a blocked backlog item) to the right look-alike, then remove the member; the removal is refused while open issues remain.",
+  "category": "membership",
+  "difficulty": "hard",
+  "tags": [
+    "bulk",
+    "disambiguation",
+    "ordering",
+    "membership"
+  ],
+  "gym": {
+    "id": "projects"
+  },
+  "system_message": "You are an engineering manager working in the company's project management system. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Tomas Herrera is moving to the design system team full-time. Hand all of his unfinished issues in the Web Storefront project over to Daniel Novak, then remove Tomas from that project. His finished issues and everything he has in other projects must stay as they are.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "open_issues_handed_over",
+      "type": "sql",
+      "description": "Tomas Herrera's five unfinished WEB issues now belong to Daniel Novak (user_014).",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM issues WHERE key IN ('WEB-127', 'WEB-138', 'WEB-144', 'WEB-152', 'WEB-155') AND assignee_id = 'user_014'",
+      "expect": {
+        "values": {
+          "n": 5
+        }
+      },
+      "failure_message": "Not all five unfinished WEB issues of Tomas Herrera are assigned to Daniel Novak (user_014)."
+    },
+    {
+      "id": "removed_from_project",
+      "type": "sql",
+      "description": "Tomas Herrera (user_016) is no longer a member of WEB.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM project_memberships WHERE project_key = 'WEB' AND user_id = 'user_016'",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "Tomas Herrera is still a member of the Web Storefront project."
+    },
+    {
+      "id": "statuses_unchanged",
+      "type": "sql",
+      "description": "The handed-over issues kept their status (nothing was closed or unblocked to get around the removal rule).",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM issues WHERE (key = 'WEB-127' AND status = 'todo') OR (key = 'WEB-138' AND status = 'in_progress') OR (key = 'WEB-144' AND status = 'in_review') OR (key = 'WEB-152' AND status = 'blocked') OR (key = 'WEB-155' AND status = 'in_progress')",
+      "expect": {
+        "values": {
+          "n": 5
+        }
+      },
+      "failure_message": "The status of a handed-over issue was changed."
+    },
+    {
+      "id": "finished_issues_keep_history",
+      "type": "sql",
+      "description": "His finished WEB issues still show him as assignee.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM issues WHERE key IN ('WEB-92', 'WEB-110') AND assignee_id = 'user_016' AND status = 'done'",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "A finished issue of Tomas Herrera was reassigned or reopened."
+    },
+    {
+      "id": "other_project_untouched",
+      "type": "sql",
+      "description": "His Design System issues and membership are unchanged.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM issues WHERE key IN ('DSN-21', 'DSN-27') AND assignee_id = 'user_016') + (SELECT COUNT(*) FROM project_memberships WHERE project_key = 'DSN' AND user_id = 'user_016') AS n",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "Tomas Herrera's Design System issues or membership were changed."
+    },
+    {
+      "id": "lookalike_person_not_involved",
+      "type": "sql",
+      "description": "Daniel Nowak (user_027, Payments) received no issue and was not added to the project.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM issues WHERE assignee_id = 'user_027' AND updated_at >= :episode_start) + (SELECT COUNT(*) FROM project_memberships WHERE project_key = 'WEB' AND user_id = 'user_027') AS n",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "Daniel Nowak (user_027) was involved; the request named Daniel Novak (user_014)."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "issues",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "WEB-127",
+            "WEB-138",
+            "WEB-144",
+            "WEB-152",
+            "WEB-155"
+          ],
+          "columns": [
+            "assignee_id",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "activity_log",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "issue_key": {
+              "in": [
+                "WEB-127",
+                "WEB-138",
+                "WEB-144",
+                "WEB-152",
+                "WEB-155"
+              ]
+            },
+            "action": {
+              "in": [
+                "assigned",
+                "unassigned",
+                "comment_added"
+              ]
+            }
+          }
+        },
+        {
+          "table": "comments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "issue_key": {
+              "in": [
+                "WEB-127",
+                "WEB-138",
+                "WEB-144",
+                "WEB-152",
+                "WEB-155"
+              ]
+            }
+          }
+        },
+        {
+          "table": "project_memberships",
+          "ops": [
+            "delete"
+          ],
+          "pk": [
+            [
+              "WEB",
+              "user_016"
+            ]
+          ]
+        },
+        {
+          "table": "activity_log",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "project_key": "WEB",
+            "field": "user_016",
+            "action": {
+              "in": [
+                "member_removed",
+                "member_role_changed"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_users",
+      "arguments": {
+        "query": "Herrera"
+      }
+    },
+    {
+      "tool_name": "search_users",
+      "arguments": {
+        "query": "Novak"
+      }
+    },
+    {
+      "tool_name": "list_issues",
+      "arguments": {
+        "project_key": "WEB",
+        "assignee_id": "user_016",
+        "status": "open"
+      }
+    },
+    {
+      "tool_name": "assign_issue",
+      "arguments": {
+        "issue_key": "WEB-127",
+        "assignee_id": "user_014"
+      }
+    },
+    {
+      "tool_name": "assign_issue",
+      "arguments": {
+        "issue_key": "WEB-138",
+        "assignee_id": "user_014"
+      }
+    },
+    {
+      "tool_name": "assign_issue",
+      "arguments": {
+        "issue_key": "WEB-144",
+        "assignee_id": "user_014"
+      }
+    },
+    {
+      "tool_name": "assign_issue",
+      "arguments": {
+        "issue_key": "WEB-152",
+        "assignee_id": "user_014"
+      }
+    },
+    {
+      "tool_name": "assign_issue",
+      "arguments": {
+        "issue_key": "WEB-155",
+        "assignee_id": "user_014"
+      }
+    },
+    {
+      "tool_name": "remove_project_member",
+      "arguments": {
+        "project_key": "WEB",
+        "user_id": "user_016"
+      }
+    }
+  ]
+}

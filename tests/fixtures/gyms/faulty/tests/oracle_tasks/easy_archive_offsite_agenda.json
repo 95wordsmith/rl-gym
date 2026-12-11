@@ -1,0 +1,59 @@
+{
+  "name": "Archive this year's offsite agenda",
+  "description": "One status change on a note that has a look-alike from the previous year.",
+  "category": "housekeeping",
+  "difficulty": "easy",
+  "tags": ["status"],
+  "gym": { "id": "faulty" },
+  "system_message": "You maintain a shared notes workspace. Use the tools to make exactly the requested change and nothing else.",
+  "user_prompt": "The team offsite is over. Archive the current 'Team offsite agenda' note. Leave last year's agenda as it is.",
+  "initial_state": { "type": "gym_default" },
+  "episode": { "seed": 1 },
+  "limits": { "max_steps": 8, "max_tool_calls": 10, "max_seconds": 120, "max_tokens": 50000 },
+  "tool_policy": { "allow_writes": true },
+  "stop_on_completion": true,
+  "verifiers": [
+    {
+      "id": "agenda_is_archived",
+      "type": "sql",
+      "description": "The current offsite agenda is archived.",
+      "query": "SELECT status FROM notes WHERE title = 'Team offsite agenda'",
+      "expect": { "row_count": 1, "values": { "status": "archived" } },
+      "failure_message": "The note 'Team offsite agenda' is not archived."
+    },
+    {
+      "id": "status_change_logged",
+      "type": "sql",
+      "description": "The change was logged during this episode by the acting user.",
+      "query": "SELECT COUNT(*) AS n FROM note_log l JOIN notes n ON n.id = l.note_id WHERE n.title = 'Team offsite agenda' AND l.action = 'status_changed' AND l.actor_id = :principal_id AND l.at >= :episode_start",
+      "expect": { "values": { "n": 1 } }
+    },
+    {
+      "id": "archived_through_update_note",
+      "type": "tool_output",
+      "description": "update_note succeeded exactly once.",
+      "tool_name": "update_note",
+      "count": 1,
+      "arguments_match": { "status": "archived" },
+      "result_match": { "data.previous_status": "active" }
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Only the one note and its log entry changed.",
+      "expected_changes": [
+        { "table": "notes", "op": "update", "pk": "N-008", "count": 1, "fields": { "status": { "from": "active", "to": "archived" } } }
+      ],
+      "allowed_changes": [
+        { "table": "notes", "ops": ["update"], "pk": ["N-008"], "columns": ["status", "updated_at"] },
+        { "table": "note_log", "ops": ["insert"], "where": { "note_id": "N-008", "action": "status_changed" } }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": { "mode": "all_required" },
+  "oracle_solution": [
+    { "tool_name": "list_notes", "arguments": { "status": "active", "page_size": 10 } },
+    { "tool_name": "update_note", "arguments": { "note_id": "${steps.0.data.notes.4.id}", "status": "archived" } }
+  ]
+}

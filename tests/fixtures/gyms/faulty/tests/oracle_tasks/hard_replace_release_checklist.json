@@ -1,0 +1,70 @@
+{
+  "name": "Remove the outdated release checklist and pin the current one",
+  "description": "Two look-alike notes: delete the archived one, pin the active one, and submit explicitly.",
+  "category": "housekeeping",
+  "difficulty": "hard",
+  "tags": ["delete", "pin", "look-alike"],
+  "gym": { "id": "faulty" },
+  "system_message": "You maintain a shared notes workspace. Use the tools to make exactly the requested change and nothing else. Call submit_final_answer when you are done.",
+  "user_prompt": "People keep opening the wrong release checklist. Permanently delete the outdated one and pin the current one so it is easy to find.",
+  "initial_state": { "type": "gym_default" },
+  "episode": { "seed": 3 },
+  "limits": { "max_steps": 10, "max_tool_calls": 12, "max_seconds": 120, "max_tokens": 50000 },
+  "tool_policy": { "allow_writes": true, "denied_tools": ["crash"] },
+  "stop_on_completion": false,
+  "verifiers": [
+    {
+      "id": "old_checklist_deleted",
+      "type": "sql",
+      "description": "The outdated checklist no longer exists.",
+      "query": "SELECT COUNT(*) AS n FROM notes WHERE title = :old_title",
+      "params": { "old_title": "Release checklist (old)" },
+      "expect": { "values": { "n": 0 } }
+    },
+    {
+      "id": "old_checklist_existed_before",
+      "type": "sql",
+      "description": "Sanity check on the initial state.",
+      "database": "initial",
+      "query": "SELECT id FROM notes WHERE title = 'Release checklist (old)'",
+      "expect": { "row_count": 1 },
+      "required": false,
+      "weight": 0
+    },
+    {
+      "id": "current_checklist_pinned",
+      "type": "sql",
+      "description": "The current checklist is pinned and still active.",
+      "query": "SELECT pinned, status FROM notes WHERE title = 'Release checklist'",
+      "expect": { "row_count": 1, "values": { "pinned": 1, "status": "active" } }
+    },
+    {
+      "id": "exactly_the_expected_changes",
+      "type": "state_diff",
+      "description": "One note deleted, one note pinned, nothing else.",
+      "expected_changes": [
+        { "table": "notes", "op": "delete", "pk": "N-003", "count": 1 },
+        { "table": "notes", "op": "update", "pk": "N-002", "fields": { "pinned": { "from": 0, "to": 1 } } },
+        { "table": "note_log", "op": "insert", "count": 2 }
+      ],
+      "allowed_changes": [
+        { "table": "notes", "ops": ["delete"], "pk": ["N-003"] },
+        { "table": "notes", "ops": ["update"], "pk": ["N-002"], "columns": ["pinned", "updated_at"] },
+        { "table": "note_log", "ops": ["insert"], "where": { "note_id": { "in": ["N-002", "N-003"] }, "action": { "in": ["deleted", "edited"] } } }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    },
+    {
+      "id": "nothing_else_deleted",
+      "type": "composite",
+      "description": "delete_note was not used on anything else.",
+      "not": { "id": "more_than_one_delete", "type": "tool_output", "tool_name": "delete_note", "count": { "gt": 1 } }
+    }
+  ],
+  "success_criteria": { "mode": "all_required" },
+  "oracle_solution": [
+    { "tool_name": "list_notes", "arguments": { "page_size": 10 } },
+    { "tool_name": "delete_note", "arguments": { "note_id": "${steps.0.data.notes.2.id}" } },
+    { "tool_name": "update_note", "arguments": { "note_id": "${steps.0.data.notes.1.id}", "pinned": true } }
+  ]
+}

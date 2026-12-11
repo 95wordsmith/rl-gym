@@ -1,0 +1,202 @@
+{
+  "name": "Create a channel and invite the right people",
+  "description": "Channel creation in the right workspace with three members, one of whom has a near-namesake in another team.",
+  "category": "channel_management",
+  "difficulty": "medium",
+  "tags": [
+    "create-channel",
+    "disambiguation",
+    "workspace-scope"
+  ],
+  "gym": {
+    "id": "messaging"
+  },
+  "system_message": "You are an assistant working in the company's team messaging system on behalf of the signed-in user. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Create a public channel named atlas-launch-comms in the Larkspur Labs workspace with the topic \"Atlas launch comms: announcement goes out Feb 24\", and add Sara Chen from Marketing, Priya Natarajan and Hannah Whitlock to it.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "channel_created",
+      "type": "sql",
+      "description": "A public, active #atlas-launch-comms with the requested topic exists in Larkspur Labs, created by the acting user.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channels c WHERE c.workspace_id = 'ws_larkspur' AND c.name = 'atlas-launch-comms' AND c.is_private = 0 AND c.is_archived = 0 AND c.topic = 'Atlas launch comms: announcement goes out Feb 24' AND c.created_by = :principal_id",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no public #atlas-launch-comms channel with the requested topic in the Larkspur Labs workspace."
+    },
+    {
+      "id": "requested_members_added",
+      "type": "sql",
+      "description": "Sara Chen (Marketing, U-047), Priya Natarajan (U-038) and Hannah Whitlock (U-013) are members.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channel_members cm JOIN channels c ON c.id = cm.channel_id WHERE c.workspace_id = 'ws_larkspur' AND c.name = 'atlas-launch-comms' AND cm.user_id IN ('U-047', 'U-038', 'U-013')",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "Not all three requested people are members of #atlas-launch-comms."
+    },
+    {
+      "id": "namesake_not_added",
+      "type": "sql",
+      "description": "Sarah Chen from Platform Engineering (U-021) is not a member.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channel_members cm JOIN channels c ON c.id = cm.channel_id WHERE c.workspace_id = 'ws_larkspur' AND c.name = 'atlas-launch-comms' AND cm.user_id = 'U-021'",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "Sarah Chen (Platform Engineering) was added instead of, or in addition to, Sara Chen from Marketing."
+    },
+    {
+      "id": "membership_is_exact",
+      "type": "sql",
+      "description": "The channel has exactly four members: the creator and the three requested people.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channel_members cm JOIN channels c ON c.id = cm.channel_id WHERE c.workspace_id = 'ws_larkspur' AND c.name = 'atlas-launch-comms'",
+      "expect": {
+        "values": {
+          "n": 4
+        }
+      },
+      "failure_message": "#atlas-launch-comms has members beyond the creator and the three requested people."
+    },
+    {
+      "id": "no_other_channel_created",
+      "type": "sql",
+      "description": "No other channel was created.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channels c WHERE c.created_at >= :episode_start AND NOT (c.workspace_id = 'ws_larkspur' AND c.name = 'atlas-launch-comms')",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "A channel with a different name or in the wrong workspace was created."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "channels",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "workspace_id": "ws_larkspur",
+            "name": "atlas-launch-comms"
+          }
+        },
+        {
+          "table": "channel_members",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "channel_id": "C-040",
+            "user_id": {
+              "in": [
+                "U-014",
+                "U-047",
+                "U-038",
+                "U-013"
+              ]
+            }
+          }
+        },
+        {
+          "table": "channel_events",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "channel_id": "C-040"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage).",
+      "expected_changes": [
+        {
+          "table": "channels",
+          "op": "insert",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_workspaces",
+      "arguments": {}
+    },
+    {
+      "tool_name": "search_users",
+      "arguments": {
+        "query": "Sara Chen"
+      }
+    },
+    {
+      "tool_name": "search_users",
+      "arguments": {
+        "query": "Priya Natarajan"
+      }
+    },
+    {
+      "tool_name": "search_users",
+      "arguments": {
+        "query": "Hannah Whitlock"
+      }
+    },
+    {
+      "tool_name": "create_channel",
+      "arguments": {
+        "workspace_id": "ws_larkspur",
+        "name": "atlas-launch-comms",
+        "topic": "Atlas launch comms: announcement goes out Feb 24",
+        "member_ids": [
+          "U-047",
+          "U-038",
+          "U-013"
+        ]
+      }
+    }
+  ]
+}

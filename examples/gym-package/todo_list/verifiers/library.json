@@ -1,0 +1,16 @@
+[
+  {
+    "id": "task_has_status",
+    "label": "A task has a given status",
+    "description": "Replace the task id and the status.",
+    "verifier": {
+      "id": "task_has_status",
+      "type": "sql",
+      "description": "The task has the expected status.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT status FROM tasks WHERE id = 'TD-101'",
+      "expect": { "values": { "status": "done" } }
+    }
+  }
+]

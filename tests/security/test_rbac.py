@@ -1,0 +1,282 @@
+"""Role-based access control is enforced by the API, not by the UI (spec §21).
+
+``PERMISSIONS`` is the permission matrix: the minimum role for every operation the API exposes. The first test
+fails when an operation is added without declaring it here, so nothing ships with an undecided permission.
+Every operation is then called with each role below its minimum (must be refused) and with the minimum role
+itself (must get past authorization).
+"""
+
+from __future__ import annotations
+
+import pytest
+from platform_fixtures import ACCOUNTS, EASY_TASK
+
+ROLES = ("anonymous", "viewer", "researcher", "admin")
+
+PERMISSIONS: dict[str, str] = {
+    # --- public -----------------------------------------------------------------------------------------
+    "GET /api/health": "anonymous",
+    "GET /api/health/ready": "anonymous",
+    "POST /api/auth/login": "anonymous",
+    "POST /api/auth/logout": "anonymous",
+    # --- any signed-in user (viewer and above): read everything, manage your own account ---------------
+    "GET /api/auth/me": "viewer",
+    "POST /api/auth/password": "viewer",
+    "GET /api/auth/api-keys": "viewer",
+    "POST /api/auth/api-keys": "viewer",
+    "DELETE /api/auth/api-keys/{key_id}": "viewer",
+    "GET /api/system/status": "viewer",
+    "GET /api/system/storage": "viewer",
+    "GET /api/settings": "viewer",
+    "GET /api/dashboard": "viewer",
+    "GET /api/analytics": "viewer",
+    "GET /api/analytics/export": "viewer",
+    "GET /api/exports/training": "viewer",
+    "GET /api/exports/training/count": "viewer",
+    "GET /api/gyms": "viewer",
+    "GET /api/gyms/example-package": "viewer",
+    "GET /api/gyms/{gym_id}": "viewer",
+    "GET /api/gyms/{gym_id}/tools": "viewer",
+    "GET /api/gyms/{gym_id}/database": "viewer",
+    "GET /api/gyms/{gym_id}/database/tables/{table}": "viewer",
+    "GET /api/gyms/{gym_id}/versions/{version}": "viewer",
+    "GET /api/gyms/{gym_id}/versions/{version}/tools": "viewer",
+    "GET /api/gyms/{gym_id}/versions/{version}/database": "viewer",
+    "GET /api/tools": "viewer",
+    "GET /api/databases": "viewer",
+    "GET /api/databases/{database_id}": "viewer",
+    "GET /api/databases/{database_id}/tables/{table}": "viewer",
+    "GET /api/databases/{database_id}/compatibility": "viewer",
+    "GET /api/snapshots": "viewer",
+    "GET /api/snapshots/compare": "viewer",
+    "GET /api/snapshots/{snapshot_id}": "viewer",
+    "GET /api/snapshots/{snapshot_id}/tables/{table}": "viewer",
+    "GET /api/models": "viewer",
+    "GET /api/models/{model_id}": "viewer",
+    "GET /api/templates": "viewer",
+    "GET /api/tasks": "viewer",
+    "GET /api/tasks/facets": "viewer",
+    "GET /api/tasks/{task_id}": "viewer",
+    "GET /api/tasks/{task_id}/export": "viewer",
+    "GET /api/runs": "viewer",
+    "GET /api/runs/compare": "viewer",
+    "POST /api/runs/compare": "viewer",  # a read: POST only carries the list of run ids
+    "GET /api/runs/{run_id}": "viewer",
+    "GET /api/runs/{run_id}/events": "viewer",
+    "GET /api/runs/{run_id}/stream": "viewer",
+    "GET /api/runs/{run_id}/state": "viewer",
+    "GET /api/runs/{run_id}/diff": "viewer",
+    "GET /api/runs/{run_id}/export": "viewer",
+    "GET /api/benchmarks": "viewer",
+    "GET /api/batches": "viewer",
+    "GET /api/batches/{batch_id}": "viewer",
+    "GET /api/batches/{batch_id}/results": "viewer",
+    "GET /api/batches/{batch_id}/stream": "viewer",
+    "GET /api/batches/{batch_id}/export": "viewer",
+    "GET /api/envs": "viewer",
+    "GET /api/envs/{instance_id}": "viewer",
+    "GET /api/envs/{instance_id}/trajectory": "viewer",
+    "GET /api/envs/{instance_id}/state": "viewer",
+    "GET /api/envs/{instance_id}/diff": "viewer",
+    # --- researcher: build tasks, run models, work with databases, register gyms ------------------------
+    "POST /api/gyms/{gym_id}/database/query": "researcher",
+    "POST /api/gyms/{gym_id}/snapshots": "researcher",
+    "POST /api/gyms/upload": "researcher",
+    "POST /api/gyms/{gym_id}/versions/{version}/database/check": "researcher",
+    "PUT /api/gyms/{gym_id}/versions/{version}/database": "researcher",
+    "POST /api/gyms/{gym_id}/versions/{version}/validate": "researcher",
+    "POST /api/databases/upload": "researcher",
+    "POST /api/databases/import": "researcher",
+    "DELETE /api/databases/{database_id}": "researcher",
+    "POST /api/databases/{database_id}/query": "researcher",
+    "POST /api/databases/{database_id}/snapshot": "researcher",
+    "POST /api/databases/{database_id}/test": "researcher",
+    "DELETE /api/snapshots/{snapshot_id}": "researcher",
+    "POST /api/snapshots/{snapshot_id}/query": "researcher",
+    "POST /api/snapshots/{snapshot_id}/restore": "researcher",
+    "POST /api/models": "researcher",
+    "POST /api/models/test": "researcher",
+    "GET /api/models/ollama/local": "researcher",  # makes an outbound request to the Ollama endpoint
+    "PATCH /api/models/{model_id}": "researcher",
+    "DELETE /api/models/{model_id}": "researcher",
+    "POST /api/models/{model_id}/test": "researcher",
+    "POST /api/templates": "researcher",
+    "PUT /api/templates/{template_id}": "researcher",
+    "DELETE /api/templates/{template_id}": "researcher",
+    "POST /api/tasks": "researcher",
+    "POST /api/tasks/preview": "researcher",
+    "POST /api/tasks/test-verifiers": "researcher",
+    "PUT /api/tasks/{task_id}": "researcher",
+    "DELETE /api/tasks/{task_id}": "researcher",
+    "POST /api/tasks/{task_id}/duplicate": "researcher",
+    "POST /api/tasks/{task_id}/validate": "researcher",
+    "POST /api/runs": "researcher",
+    "POST /api/runs/{run_id}/control": "researcher",
+    "POST /api/runs/{run_id}/rerun": "researcher",
+    "POST /api/runs/{run_id}/query": "researcher",
+    "POST /api/batches": "researcher",
+    "POST /api/batches/{batch_id}/cancel": "researcher",
+    "POST /api/envs": "researcher",
+    "DELETE /api/envs/{instance_id}": "researcher",
+    "POST /api/envs/{instance_id}/reset": "researcher",
+    "POST /api/envs/{instance_id}/step": "researcher",
+    "POST /api/envs/{instance_id}/tools/{tool_name}": "researcher",
+    "POST /api/envs/{instance_id}/close": "researcher",
+    "POST /api/envs/{instance_id}/snapshot": "researcher",
+    "POST /api/envs/{instance_id}/snapshots": "researcher",
+    # --- admin: users, platform settings, audit log, gym lifecycle, external database connections -------
+    "GET /api/users": "admin",
+    "POST /api/users": "admin",
+    "PATCH /api/users/{user_id}": "admin",
+    "GET /api/audit": "admin",
+    "PATCH /api/settings": "admin",
+    "POST /api/system/cleanup": "admin",
+    "POST /api/gyms/{gym_id}/database/reset": "admin",
+    "POST /api/gyms/{gym_id}/versions/{version}/activate": "admin",
+    "POST /api/gyms/{gym_id}/versions/{version}/archive": "admin",
+    "DELETE /api/gyms/{gym_id}/versions/{version}": "admin",
+    "POST /api/databases/connect": "admin",
+}
+
+#: Identifiers that do not exist: an authorized call ends in 404/422, so nothing is changed by this test.
+PLACEHOLDERS = {
+    "gym_id": "no-such-gym",
+    "version": "9.9.9",
+    "table": "no_such_table",
+    "database_id": "missing",
+    "snapshot_id": "missing",
+    "model_id": "missing",
+    "template_id": "missing",
+    "task_id": "missing",
+    "run_id": "missing",
+    "batch_id": "missing",
+    "instance_id": "env_missing",
+    "tool_name": "no_such_tool",
+    "key_id": "missing",
+    "user_id": "missing",
+}
+
+
+def _concrete(path: str) -> str:
+    for name, value in PLACEHOLDERS.items():
+        path = path.replace("{" + name + "}", value)
+    assert "{" not in path, path
+    return path
+
+
+async def _call(client, operation: str):
+    method, path = operation.split(" ", 1)
+    kwargs = {"json": {}} if method in ("POST", "PUT", "PATCH") else {}
+    return await client.request(method, _concrete(path), **kwargs)
+
+
+def test_every_operation_has_a_declared_minimum_role(app):
+    exposed = {
+        f"{method.upper()} {path}"
+        for path, item in app.openapi()["paths"].items()
+        for method in item
+        if method in ("get", "post", "put", "patch", "delete")
+    }
+    assert exposed - set(PERMISSIONS) == set(), "operations without a declared permission"
+    assert set(PERMISSIONS) - exposed == set(), "permissions declared for operations that no longer exist"
+    assert set(PERMISSIONS.values()) <= set(ROLES)
+
+
+async def test_roles_below_the_minimum_are_refused(client_factory):
+    clients = {"anonymous": await client_factory(None), "viewer": await client_factory("viewer"), "researcher": await client_factory("researcher")}
+    wrong: list[str] = []
+    for operation, minimum in PERMISSIONS.items():
+        for role in ROLES[: ROLES.index(minimum)]:
+            response = await _call(clients[role], operation)
+            expected = 401 if role == "anonymous" else 403
+            if response.status_code != expected:
+                wrong.append(f"{role}: {operation} -> {response.status_code} (expected {expected})")
+            elif role != "anonymous":
+                error = response.json()["error"]
+                if error["code"] != "FORBIDDEN" or error["details"]["required_role"] != minimum:
+                    wrong.append(f"{role}: {operation} -> unexpected error body {error}")
+    assert wrong == []
+
+
+async def test_the_minimum_role_gets_past_authorization(client_factory):
+    clients = {role: await client_factory(None if role == "anonymous" else role) for role in ROLES}
+    wrong: list[str] = []
+    for operation, minimum in PERMISSIONS.items():
+        if operation == "POST /api/auth/logout":
+            continue  # would end the session used by the remaining calls; covered by the auth tests
+        response = await _call(clients[minimum], operation)
+        if response.status_code in (401, 403) or response.status_code >= 500:
+            wrong.append(f"{minimum}: {operation} -> {response.status_code} {response.text[:200]}")
+    assert wrong == []
+
+
+async def test_the_contract_paths_at_the_root_are_protected_too(anon, viewer):
+    for method, path in (("POST", "/envs"), ("POST", "/envs/env_missing/reset"), ("POST", "/envs/env_missing/step"), ("POST", "/envs/env_missing/close")):
+        assert (await anon.request(method, path, json={})).status_code == 401
+        assert (await viewer.request(method, path, json={})).status_code == 403
+    assert (await anon.get("/envs")).status_code == 401
+    assert (await viewer.get("/envs")).status_code == 200
+
+
+async def test_viewers_can_read_but_change_nothing(viewer, platform, scripted_model_id):
+    assert (await viewer.get("/api/tasks")).json()["total"] == 10
+    assert (await viewer.get("/api/gyms/helpdesk/database/tables/tickets")).status_code == 200
+    me = (await viewer.get("/api/auth/me")).json()
+    assert me["user"]["role"] == "viewer" and me["capabilities"] == ["read"]
+
+    refused = await viewer.post("/api/runs", json={"task_id": EASY_TASK, "model_id": scripted_model_id})
+    assert refused.status_code == 403
+    assert (await viewer.post("/api/gyms/helpdesk/database/query", json={"sql": "select 1"})).status_code == 403
+    assert (await viewer.get("/api/runs")).json()["total"] == 0  # nothing was created
+
+
+async def test_api_keys_carry_the_role_of_their_owner(viewer, anon, scripted_model_id):
+    secret = (await viewer.post("/api/auth/api-keys", json={"name": "ci"})).json()["secret"]
+    by_bearer = {"Authorization": f"Bearer {secret}"}
+    assert (await anon.get("/api/tasks", headers={"X-API-Key": secret})).status_code == 200
+    assert (await anon.get("/api/auth/me", headers=by_bearer)).json()["auth_method"] == "api_key"
+    assert (await anon.post("/api/runs", json={"task_id": EASY_TASK, "model_id": scripted_model_id}, headers=by_bearer)).status_code == 403
+    assert (await anon.get("/api/users", headers=by_bearer)).status_code == 403
+
+
+async def test_role_changes_and_deactivation_apply_to_existing_sessions(admin, researcher):
+    accounts = {user["email"]: user for user in (await admin.get("/api/users")).json()["items"]}
+    target = accounts[ACCOUNTS["researcher"][0]]
+    assert (await researcher.post(f"/api/tasks/{EASY_TASK}/duplicate")).status_code == 201
+
+    assert (await admin.patch(f"/api/users/{target['id']}", json={"role": "viewer"})).status_code == 200
+    assert (await researcher.post(f"/api/tasks/{EASY_TASK}/duplicate")).status_code == 403
+    assert (await researcher.get("/api/tasks")).status_code == 200
+
+    assert (await admin.patch(f"/api/users/{target['id']}", json={"is_active": False})).status_code == 200
+    assert (await researcher.get("/api/tasks")).status_code == 401
+
+
+async def test_the_last_administrator_cannot_be_removed(admin):
+    accounts = {user["email"]: user for user in (await admin.get("/api/users")).json()["items"]}
+    me = accounts[ACCOUNTS["admin"][0]]
+    assert (await admin.patch(f"/api/users/{me['id']}", json={"role": "researcher"})).status_code == 409
+    assert (await admin.patch(f"/api/users/{me['id']}", json={"is_active": False})).status_code == 409
+    assert (await admin.get("/api/users")).status_code == 200
+
+
+@pytest.mark.parametrize("role", ["superuser", "root", "", "ADMIN "])
+async def test_unknown_roles_cannot_be_assigned(admin, role):
+    created = await admin.post("/api/users", json={"email": "new.person@example.test", "password": "a-long-enough-password-1", "name": "New", "role": role})
+    assert created.status_code == 422
+
+
+async def test_models_can_only_be_changed_by_their_creator_or_an_admin(admin, researcher, client_factory):
+    created = await admin.post("/api/users", json={"email": "second.researcher@example.test", "password": "second-researcher-password-1", "name": "Second", "role": "researcher"})
+    assert created.status_code == 201, created.text
+    other = await client_factory(None)
+    signed_in = await other.post("/api/auth/login", json={"email": "second.researcher@example.test", "password": "second-researcher-password-1"})
+    assert signed_in.status_code == 200
+
+    model = (await researcher.post("/api/models", json={"display_name": "Local model", "provider": "ollama", "model_identifier": "llama3.2"})).json()
+    assert (await other.get(f"/api/models/{model['id']}")).status_code == 200  # everyone may use it
+    assert (await other.patch(f"/api/models/{model['id']}", json={"display_name": "Hijacked"})).status_code == 403
+    assert (await other.delete(f"/api/models/{model['id']}")).status_code == 403
+    assert (await researcher.patch(f"/api/models/{model['id']}", json={"display_name": "Renamed"})).status_code == 200
+    assert (await admin.patch(f"/api/models/{model['id']}", json={"enabled": False})).status_code == 200
+    assert (await admin.delete(f"/api/models/{model['id']}")).status_code == 200

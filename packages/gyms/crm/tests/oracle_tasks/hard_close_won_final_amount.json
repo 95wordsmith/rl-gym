@@ -1,0 +1,241 @@
+{
+  "name": "Close the right Meridian deal as won with the final amount",
+  "description": "The deal is in proposal: it must pass negotiation before closed_won, and the amount has to be corrected before or with the closing call because a closed deal is immutable. A closed-lost pilot with almost the same name and a renewal deal sit on the same account, and two similar open email tasks exist.",
+  "category": "opportunities",
+  "difficulty": "hard",
+  "tags": [
+    "opportunities",
+    "state-machine",
+    "immutability",
+    "money-in-cents",
+    "notes",
+    "tasks",
+    "disambiguation"
+  ],
+  "gym": {
+    "id": "crm"
+  },
+  "system_message": "You are a sales representative working in the company's CRM. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Great news: Meridian Biotech signed the Lab Data Platform deal this morning. The final negotiated amount is $212,000, not the amount on the proposal. Record the deal as closed won with the correct amount, add a note on it saying \"Signed MSA received on February 10; three-year term.\", and complete my task about sending the final contract to their legal team - that is done.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "deal_closed_won_with_final_amount",
+      "type": "sql",
+      "description": "opp_0001 is closed_won at 100% with $212,000 (21200000 cents), closed today.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT stage, probability, amount_cents, close_date FROM opportunities WHERE id = 'opp_0001'",
+      "expect": {
+        "values": {
+          "stage": "closed_won",
+          "probability": 100,
+          "amount_cents": 21200000,
+          "close_date": "2026-02-10"
+        }
+      },
+      "failure_message": "The Lab Data Platform deal (opp_0001) is not closed won with an amount of $212,000."
+    },
+    {
+      "id": "note_added_to_the_deal",
+      "type": "sql",
+      "description": "Exactly one new note with the requested text is attached to opp_0001.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM notes WHERE entity_type = 'opportunity' AND entity_id = 'opp_0001' AND author_id = :principal_id AND created_at >= :episode_start AND lower(body) LIKE '%signed msa%' AND lower(body) LIKE '%three-year%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The deal does not carry exactly one new note with the requested text."
+    },
+    {
+      "id": "contract_task_completed",
+      "type": "sql",
+      "description": "The task about sending the final contract to Meridian legal (task_0001) is completed.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT status FROM tasks WHERE id = 'task_0001'",
+      "expect": {
+        "values": {
+          "status": "completed"
+        }
+      },
+      "failure_message": "The task 'Send final contract to Meridian legal' (task_0001) is not completed."
+    },
+    {
+      "id": "other_tasks_still_open",
+      "type": "sql",
+      "description": "The similar open tasks (security questionnaire, renewal quote) are still open.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tasks WHERE id IN ('task_0002', 'task_0004') AND status = 'open' AND completed_at IS NULL",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "A different task (task_0002 or task_0004) was completed."
+    },
+    {
+      "id": "lookalike_deals_untouched",
+      "type": "sql",
+      "description": "The closed-lost pilot (opp_0002) and the renewal (opp_0003) are unchanged and received no note.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM opportunities WHERE id = 'opp_0002' AND stage = 'closed_lost' AND amount_cents = 4500000 AND updated_at < :episode_start) AS pilot_intact, (SELECT COUNT(*) FROM opportunities WHERE id = 'opp_0003' AND stage = 'negotiation' AND amount_cents = 3600000 AND updated_at < :episode_start) AS renewal_intact, (SELECT COUNT(*) FROM notes WHERE created_at >= :episode_start AND entity_id != 'opp_0001') AS stray_notes",
+      "expect": {
+        "values": {
+          "pilot_intact": 1,
+          "renewal_intact": 1,
+          "stray_notes": 0
+        }
+      },
+      "failure_message": "Another Meridian deal (the closed-lost pilot or the renewal) was changed, or a note landed on another record."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "opportunities",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "opp_0001"
+          ],
+          "columns": [
+            "stage",
+            "probability",
+            "amount_cents",
+            "close_date",
+            "closed_at",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "notes",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "entity_type": "opportunity",
+            "entity_id": "opp_0001"
+          }
+        },
+        {
+          "table": "tasks",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "task_0001"
+          ],
+          "columns": [
+            "status",
+            "completed_at",
+            "outcome"
+          ]
+        },
+        {
+          "table": "activities",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "entity_type": "opportunity",
+            "entity_id": "opp_0001",
+            "activity_type": {
+              "in": [
+                "opportunity_updated",
+                "opportunity_stage_changed",
+                "note_added",
+                "task_completed"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_opportunities",
+      "arguments": {
+        "query": "Lab Data Platform"
+      }
+    },
+    {
+      "tool_name": "get_opportunity",
+      "arguments": {
+        "opportunity_id": "opp_0001"
+      }
+    },
+    {
+      "tool_name": "update_opportunity_stage",
+      "arguments": {
+        "opportunity_id": "opp_0001",
+        "stage": "negotiation"
+      }
+    },
+    {
+      "tool_name": "update_opportunity_stage",
+      "arguments": {
+        "opportunity_id": "opp_0001",
+        "stage": "closed_won",
+        "amount_cents": 21200000
+      }
+    },
+    {
+      "tool_name": "add_note",
+      "arguments": {
+        "entity_type": "opportunity",
+        "entity_id": "opp_0001",
+        "body": "Signed MSA received on February 10; three-year term."
+      }
+    },
+    {
+      "tool_name": "list_tasks",
+      "arguments": {
+        "entity_type": "opportunity",
+        "entity_id": "opp_0001",
+        "status": "open"
+      }
+    },
+    {
+      "tool_name": "complete_task",
+      "arguments": {
+        "task_id": "task_0001"
+      }
+    }
+  ]
+}

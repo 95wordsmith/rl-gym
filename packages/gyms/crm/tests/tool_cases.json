@@ -1,0 +1,3512 @@
+{
+  "state_machine_tools": [
+    "update_lead_status",
+    "convert_lead",
+    "update_opportunity_stage",
+    "complete_task"
+  ],
+  "cases": [
+    {
+      "id": "search_accounts_default_page",
+      "tool": "search_accounts",
+      "description": "Sorted by name; confidential accounts owned by other reps are not listed and not counted.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "accounts.#": 20,
+          "accounts.0.id": "acc_001",
+          "accounts.1.id": "acc_002"
+        },
+        "meta": {
+          "total": 145,
+          "page": 1,
+          "page_size": 20,
+          "has_more": true
+        }
+      }
+    },
+    {
+      "id": "search_accounts_lookalike_names",
+      "tool": "search_accounts",
+      "description": "Two accounts with near-identical names in different regions.",
+      "arguments": {
+        "query": "acme"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "accounts.#": 2,
+          "accounts.0.id": "acc_001",
+          "accounts.0.name": "Acme Corp",
+          "accounts.0.region": "north_america",
+          "accounts.1.id": "acc_002",
+          "accounts.1.name": "Acme Corporation Ltd",
+          "accounts.1.city": "Manchester"
+        },
+        "meta": {
+          "total": 2,
+          "has_more": false
+        }
+      }
+    },
+    {
+      "id": "search_accounts_hides_confidential",
+      "tool": "search_accounts",
+      "description": "Tessera Robotics is confidential and owned by another rep.",
+      "arguments": {
+        "query": "tessera"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "accounts.#": 0
+        },
+        "meta": {
+          "total": 0
+        }
+      }
+    },
+    {
+      "id": "search_accounts_manager_sees_confidential",
+      "tool": "search_accounts",
+      "principal": {
+        "user_ref": "sales_reps:rep_001"
+      },
+      "arguments": {
+        "query": "tessera"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "accounts.#": 1,
+          "accounts.0.id": "acc_013",
+          "accounts.0.is_confidential": true
+        }
+      }
+    },
+    {
+      "id": "search_accounts_page_two",
+      "tool": "search_accounts",
+      "arguments": {
+        "page": 2,
+        "page_size": 10
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "accounts.#": 10,
+          "accounts.0.id": "acc_086",
+          "accounts.9.id": "acc_087"
+        },
+        "meta": {
+          "page": 2,
+          "page_size": 10,
+          "total": 145,
+          "has_more": true
+        }
+      }
+    },
+    {
+      "id": "search_accounts_page_past_end",
+      "tool": "search_accounts",
+      "arguments": {
+        "page": 99
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "accounts.#": 0
+        },
+        "meta": {
+          "page": 99,
+          "total": 145,
+          "has_more": false
+        }
+      }
+    },
+    {
+      "id": "search_accounts_page_size_over_limit",
+      "tool": "search_accounts",
+      "arguments": {
+        "page_size": 500
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_account_ok",
+      "tool": "get_account",
+      "arguments": {
+        "account_id": "acc_005"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "account.name": "Brightwater Logistics",
+          "account.owner_id": "rep_007",
+          "account.owner_name": "Maya Castillo",
+          "account.phone": "+1 912 555 0155",
+          "account.status": "customer",
+          "counts.contacts": 3,
+          "counts.open_opportunities": 1,
+          "counts.open_tasks": 1,
+          "counts.notes": 1,
+          "recent_notes.#": 1,
+          "recent_notes.0.id": "note_0005"
+        }
+      }
+    },
+    {
+      "id": "get_account_confidential_denied",
+      "tool": "get_account",
+      "description": "Object-level check: a confidential account of another rep.",
+      "arguments": {
+        "account_id": "acc_013"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "account_id": "acc_013",
+          "reason": "confidential_account"
+        }
+      }
+    },
+    {
+      "id": "get_account_own_confidential_ok",
+      "tool": "get_account",
+      "description": "The owner can see their own confidential account.",
+      "arguments": {
+        "account_id": "acc_014"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "account.name": "Vantage Aerospace Holdings",
+          "account.is_confidential": true,
+          "account.owner_id": "rep_007"
+        }
+      }
+    },
+    {
+      "id": "get_account_not_found",
+      "tool": "get_account",
+      "arguments": {
+        "account_id": "acc_999"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND",
+        "error_details": {
+          "entity": "account",
+          "id": "acc_999"
+        }
+      }
+    },
+    {
+      "id": "get_account_malformed_id",
+      "tool": "get_account",
+      "arguments": {
+        "account_id": "5"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "history_meetings_only",
+      "tool": "get_account_history",
+      "description": "The most recent meeting was with con_0018 (Peter Lindgren).",
+      "arguments": {
+        "account_id": "acc_008",
+        "activity_type": "meeting"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "account_name": "Castellan Foods",
+          "activities.#": 3,
+          "activities.0.entity_id": "con_0018",
+          "activities.0.occurred_at": "2026-01-29T14:00:00Z",
+          "activities.1.entity_id": "con_0017",
+          "activities.2.entity_id": "con_0019"
+        },
+        "meta": {
+          "total": 3
+        }
+      }
+    },
+    {
+      "id": "history_newest_first",
+      "tool": "get_account_history",
+      "description": "Without a type filter the newest entry is an email to a different contact.",
+      "arguments": {
+        "account_id": "acc_008"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "activities.0.activity_type": "email",
+          "activities.0.entity_id": "con_0017",
+          "activities.0.occurred_at": "2026-02-06T13:40:00Z",
+          "activities.1.activity_type": "call"
+        },
+        "meta": {
+          "total": 14,
+          "page": 1
+        }
+      }
+    },
+    {
+      "id": "history_invalid_calendar_date",
+      "tool": "get_account_history",
+      "arguments": {
+        "account_id": "acc_008",
+        "since": "2026-02-31"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "field": "since"
+        }
+      }
+    },
+    {
+      "id": "history_shows_new_changes",
+      "tool": "get_account_history",
+      "description": "Every mutation appends a history entry with a deterministic id and the frozen-clock time.",
+      "setup": [
+        {
+          "tool": "add_note",
+          "arguments": {
+            "entity_type": "account",
+            "entity_id": "acc_005",
+            "body": "Budget confirmed for the route pilot."
+          }
+        }
+      ],
+      "arguments": {
+        "account_id": "acc_005"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "activities.0.id": 3006,
+          "activities.0.activity_type": "note_added",
+          "activities.0.actor_id": "rep_007",
+          "activities.0.entity_type": "account",
+          "activities.0.field": "note_id",
+          "activities.0.new_value": "note_0343",
+          "activities.0.occurred_at": "2026-02-10T09:00:00Z"
+        }
+      }
+    },
+    {
+      "id": "update_account_ok",
+      "tool": "update_account",
+      "arguments": {
+        "account_id": "acc_007",
+        "status": "customer",
+        "employee_count": 165
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "account.status": "customer",
+          "account.employee_count": 165,
+          "account.updated_at": "2026-02-10T09:00:00Z",
+          "changed_fields": [
+            "employee_count",
+            "status"
+          ]
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM activities WHERE activity_type = 'account_updated' AND entity_id = 'acc_007' AND account_id = 'acc_007' AND actor_id = :principal_id AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "n": 2
+              }
+            }
+          },
+          {
+            "sql": "SELECT old_value, new_value FROM activities WHERE activity_type = 'account_updated' AND entity_id = 'acc_007' AND field = 'status'",
+            "expect": {
+              "values": {
+                "old_value": "prospect",
+                "new_value": "customer"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "update_account_noop",
+      "tool": "update_account",
+      "description": "Re-sending the current value writes nothing (no audit row, no id consumed).",
+      "arguments": {
+        "account_id": "acc_007",
+        "industry": "technology"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "changed_fields.#": 0,
+          "account.updated_at": {
+            "lt": "2026-02-10T09:00:00Z"
+          }
+        },
+        "unchanged": true
+      }
+    },
+    {
+      "id": "update_account_no_fields",
+      "tool": "update_account",
+      "arguments": {
+        "account_id": "acc_007"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "reason": "no_fields"
+        }
+      }
+    },
+    {
+      "id": "update_account_sdr_denied",
+      "tool": "update_account",
+      "principal": {
+        "user_ref": "sales_reps:rep_011"
+      },
+      "arguments": {
+        "account_id": "acc_007",
+        "status": "customer"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "missing_permissions": [
+            "accounts:write"
+          ],
+          "role": "sdr"
+        }
+      }
+    },
+    {
+      "id": "update_account_write_disabled",
+      "tool": "update_account",
+      "policy": {
+        "allow_writes": false
+      },
+      "arguments": {
+        "account_id": "acc_007",
+        "status": "customer"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "WRITE_DISABLED"
+      }
+    },
+    {
+      "id": "search_contacts_same_name",
+      "tool": "search_contacts",
+      "description": "Two contacts with the same name at different accounts (the lead of that name is not a contact).",
+      "arguments": {
+        "query": "daniel reyes"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "contacts.#": 2,
+          "contacts.0.id": "con_0006",
+          "contacts.0.account_name": "Orbis Medical Supply",
+          "contacts.1.id": "con_0008",
+          "contacts.1.account_name": "Corvane Health Partners"
+        },
+        "meta": {
+          "total": 2
+        }
+      }
+    },
+    {
+      "id": "search_contacts_never_returns_leads",
+      "tool": "search_contacts",
+      "description": "Simon Halloran exists only as a lead.",
+      "arguments": {
+        "query": "halloran"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "contacts.#": 0
+        },
+        "meta": {
+          "total": 0
+        }
+      }
+    },
+    {
+      "id": "search_contacts_by_account",
+      "tool": "search_contacts",
+      "description": "Sorted by last name: Chu, Ostrowski, Whitaker.",
+      "arguments": {
+        "account_id": "acc_001"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "contacts.#": 3,
+          "contacts.0.id": "con_0003",
+          "contacts.1.id": "con_0002",
+          "contacts.2.id": "con_0001"
+        },
+        "meta": {
+          "total": 3
+        }
+      }
+    },
+    {
+      "id": "search_contacts_lookalike_surnames",
+      "tool": "search_contacts",
+      "arguments": {
+        "query": "varga"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "contacts.#": 2,
+          "contacts.0.id": "con_0014",
+          "contacts.0.name": "Tomas Varga",
+          "contacts.1.id": "con_0016",
+          "contacts.1.name": "Thomas Vargas"
+        },
+        "meta": {
+          "total": 2
+        }
+      }
+    },
+    {
+      "id": "search_contacts_email_filter",
+      "tool": "search_contacts",
+      "arguments": {
+        "email": "Joanna.Whitaker@ACME-group.example"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "contacts.#": 1,
+          "contacts.0.id": "con_0001",
+          "contacts.0.account_id": "acc_001"
+        },
+        "meta": {
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "search_contacts_blank_query",
+      "tool": "search_contacts",
+      "arguments": {
+        "query": "   "
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "field": "query"
+        }
+      }
+    },
+    {
+      "id": "get_contact_ok",
+      "tool": "get_contact",
+      "arguments": {
+        "contact_id": "con_0006"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "contact.name": "Daniel Reyes",
+          "contact.account_id": "acc_003",
+          "contact.title": "Procurement Manager",
+          "contact.email": "daniel.reyes@orbismedical.example",
+          "note_count": 1,
+          "recent_notes.0.id": "note_0006"
+        }
+      }
+    },
+    {
+      "id": "get_contact_malformed_id",
+      "tool": "get_contact",
+      "arguments": {
+        "contact_id": "contact-6"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_contact_ok",
+      "tool": "create_contact",
+      "description": "Deterministic id, frozen-clock timestamp, trimmed name, lower-cased email, audit row.",
+      "arguments": {
+        "account_id": "acc_005",
+        "first_name": "  Lydia ",
+        "last_name": "Marr",
+        "email": "Lydia.Marr@BrightwaterLogistics.example",
+        "phone": "+1 912 555 0158",
+        "title": "Dispatch Supervisor"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "contact.id": "con_0412",
+          "contact.first_name": "Lydia",
+          "contact.name": "Lydia Marr",
+          "contact.email": "lydia.marr@brightwaterlogistics.example",
+          "contact.account_name": "Brightwater Logistics",
+          "contact.status": "active",
+          "contact.created_at": "2026-02-10T09:00:00Z"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM activities WHERE activity_type = 'contact_created' AND entity_type = 'contact' AND entity_id = 'con_0412' AND account_id = 'acc_005' AND actor_id = :principal_id AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "create_contact_same_email_other_account_ok",
+      "tool": "create_contact",
+      "description": "The email already exists on Acme Corp (acc_001); it is unique per account only.",
+      "arguments": {
+        "account_id": "acc_002",
+        "first_name": "Joanna",
+        "last_name": "Whitaker",
+        "email": "joanna.whitaker@acme-group.example"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "contact.id": "con_0412",
+          "contact.account_id": "acc_002"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n, COUNT(DISTINCT account_id) AS accounts FROM contacts WHERE email = 'joanna.whitaker@acme-group.example'",
+            "expect": {
+              "values": {
+                "n": 2,
+                "accounts": 2
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "create_contact_duplicate_email_same_account",
+      "tool": "create_contact",
+      "description": "Uniqueness per account is case-insensitive.",
+      "arguments": {
+        "account_id": "acc_001",
+        "first_name": "Jo",
+        "last_name": "Whitaker",
+        "email": "JOANNA.WHITAKER@acme-group.example"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "account_id": "acc_001",
+          "existing_contact_id": "con_0001",
+          "email": "joanna.whitaker@acme-group.example"
+        }
+      }
+    },
+    {
+      "id": "create_contact_ids_and_clock_advance",
+      "tool": "create_contact",
+      "setup": [
+        {
+          "tool": "create_contact",
+          "arguments": {
+            "account_id": "acc_005",
+            "first_name": "  Lydia ",
+            "last_name": "Marr",
+            "email": "Lydia.Marr@BrightwaterLogistics.example",
+            "phone": "+1 912 555 0158",
+            "title": "Dispatch Supervisor"
+          }
+        }
+      ],
+      "arguments": {
+        "account_id": "acc_005",
+        "first_name": "Owen",
+        "last_name": "Pike",
+        "email": "owen.pike@brightwaterlogistics.example"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "contact.id": "con_0413",
+          "contact.created_at": "2026-02-10T09:00:01Z",
+          "contact.phone": {
+            "is_null": true
+          }
+        }
+      }
+    },
+    {
+      "id": "create_contact_invalid_email",
+      "tool": "create_contact",
+      "arguments": {
+        "account_id": "acc_005",
+        "first_name": "Lydia",
+        "last_name": "Marr",
+        "email": "lydia.marr(at)example"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_contact_sdr_denied",
+      "tool": "create_contact",
+      "principal": {
+        "user_ref": "sales_reps:rep_011"
+      },
+      "arguments": {
+        "account_id": "acc_005",
+        "first_name": "  Lydia ",
+        "last_name": "Marr",
+        "email": "Lydia.Marr@BrightwaterLogistics.example",
+        "phone": "+1 912 555 0158",
+        "title": "Dispatch Supervisor"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "missing_permissions": [
+            "contacts:write"
+          ]
+        }
+      }
+    },
+    {
+      "id": "update_contact_ok",
+      "tool": "update_contact",
+      "arguments": {
+        "contact_id": "con_0011",
+        "title": "Procurement Manager",
+        "phone": "+1 912 555 0190"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "contact.title": "Procurement Manager",
+          "contact.phone": "+1 912 555 0190",
+          "contact.updated_at": "2026-02-10T09:00:00Z",
+          "changed_fields": [
+            "phone",
+            "title"
+          ]
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM activities WHERE activity_type = 'contact_updated' AND entity_id = 'con_0011' AND account_id = 'acc_005' AND actor_id = :principal_id AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "n": 2
+              }
+            }
+          },
+          {
+            "sql": "SELECT old_value, new_value FROM activities WHERE activity_type = 'contact_updated' AND entity_id = 'con_0011' AND field = 'title'",
+            "expect": {
+              "values": {
+                "old_value": "Procurement Specialist",
+                "new_value": "Procurement Manager"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "update_contact_lookalike_untouched",
+      "tool": "update_contact",
+      "description": "Only the addressed Daniel Reyes changes; his namesake at Corvane Health Partners does not.",
+      "arguments": {
+        "contact_id": "con_0006",
+        "title": "VP of Procurement"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "contact.title": "VP of Procurement",
+          "contact.account_name": "Orbis Medical Supply"
+        },
+        "state": [
+          {
+            "sql": "SELECT title FROM contacts WHERE id = 'con_0008'",
+            "expect": {
+              "values": {
+                "title": "IT Director"
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM contacts WHERE updated_at >= :episode_start",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "update_contact_noop",
+      "tool": "update_contact",
+      "arguments": {
+        "contact_id": "con_0006",
+        "title": "Procurement Manager"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "changed_fields.#": 0
+        },
+        "unchanged": true
+      }
+    },
+    {
+      "id": "update_contact_email_taken_on_same_account",
+      "tool": "update_contact",
+      "arguments": {
+        "contact_id": "con_0002",
+        "email": "Joanna.Whitaker@acme-group.example"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "existing_contact_id": "con_0001",
+          "account_id": "acc_001"
+        }
+      }
+    },
+    {
+      "id": "update_contact_no_fields",
+      "tool": "update_contact",
+      "arguments": {
+        "contact_id": "con_0011"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "reason": "no_fields"
+        }
+      }
+    },
+    {
+      "id": "update_contact_sales_ops_denied",
+      "tool": "update_contact",
+      "principal": {
+        "user_ref": "sales_reps:rep_004"
+      },
+      "arguments": {
+        "contact_id": "con_0011",
+        "title": "Procurement Manager"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "missing_permissions": [
+            "contacts:write"
+          ],
+          "role": "sales_ops"
+        }
+      }
+    },
+    {
+      "id": "list_sales_reps_default",
+      "tool": "list_sales_reps",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "sales_reps.#": 20,
+          "sales_reps.0.id": "rep_003",
+          "sales_reps.0.name": "Aiko Tanaka",
+          "sales_reps.1.id": "rep_005"
+        },
+        "meta": {
+          "total": 25,
+          "has_more": true
+        }
+      }
+    },
+    {
+      "id": "list_sales_reps_lookalike_names",
+      "tool": "list_sales_reps",
+      "arguments": {
+        "query": "jamie park"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "sales_reps.#": 2,
+          "sales_reps.0.id": "rep_008",
+          "sales_reps.0.role": "sales_rep",
+          "sales_reps.0.team": "North America",
+          "sales_reps.1.id": "rep_018",
+          "sales_reps.1.name": "Jamie Parker",
+          "sales_reps.1.role": "sdr"
+        },
+        "meta": {
+          "total": 2
+        }
+      }
+    },
+    {
+      "id": "list_sales_reps_active_only",
+      "tool": "list_sales_reps",
+      "description": "Derek Olsen (rep_010) left the company and is filtered out.",
+      "arguments": {
+        "team": "North America",
+        "active_only": true
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "sales_reps.#": 8
+        },
+        "meta": {
+          "total": 8
+        }
+      }
+    },
+    {
+      "id": "list_sales_reps_invalid_role",
+      "tool": "list_sales_reps",
+      "arguments": {
+        "role": "ceo"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "search_leads_default_page",
+      "tool": "search_leads",
+      "description": "Newest first; a default page fits into the output limit.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "leads.#": 20,
+          "leads.0.id": "lead_0191",
+          "leads.1.id": "lead_0071",
+          "leads.19.id": "lead_0192"
+        },
+        "meta": {
+          "total": 250,
+          "page": 1,
+          "page_size": 20,
+          "has_more": true,
+          "truncated": false
+        }
+      }
+    },
+    {
+      "id": "search_leads_own_new_campaign_leads",
+      "tool": "search_leads",
+      "description": "The campaign filter is a case-insensitive substring; other owners' and the 2025 campaign's leads are excluded.",
+      "arguments": {
+        "owner_id": "rep_007",
+        "status": "new",
+        "campaign": "logistics summit 2026"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "leads.#": 7,
+          "leads.0.id": "lead_0009",
+          "leads.1.id": "lead_0008",
+          "leads.2.id": "lead_0007",
+          "leads.6.id": "lead_0003"
+        },
+        "meta": {
+          "total": 7
+        }
+      }
+    },
+    {
+      "id": "search_leads_created_before_cutoff",
+      "tool": "search_leads",
+      "description": "created_before is exclusive: the two February leads drop out.",
+      "arguments": {
+        "owner_id": "rep_007",
+        "status": "new",
+        "campaign": "Logistics Summit 2026",
+        "created_before": "2026-02-01"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "leads.#": 5,
+          "leads.0.id": "lead_0007",
+          "leads.4.id": "lead_0003"
+        },
+        "meta": {
+          "total": 5
+        }
+      }
+    },
+    {
+      "id": "search_leads_campaign_substring_spans_years",
+      "tool": "search_leads",
+      "description": "A loose campaign filter also matches Logistics Summit 2025 (look-alike campaign).",
+      "arguments": {
+        "owner_id": "rep_007",
+        "campaign": "Logistics Summit"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "leads.#": 13
+        },
+        "meta": {
+          "total": 13
+        }
+      }
+    },
+    {
+      "id": "search_leads_unassigned",
+      "tool": "search_leads",
+      "arguments": {
+        "unassigned": true
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "leads.#": 16,
+          "leads.0.id": "lead_0032",
+          "leads.0.owner_id": {
+            "is_null": true
+          },
+          "leads.0.owner_name": {
+            "is_null": true
+          }
+        },
+        "meta": {
+          "total": 16,
+          "has_more": false
+        }
+      }
+    },
+    {
+      "id": "search_leads_same_name_as_contacts",
+      "tool": "search_leads",
+      "description": "A lead that shares its name with two contacts; search_leads never returns contacts.",
+      "arguments": {
+        "query": "daniel reyes"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "leads.#": 1,
+          "leads.0.id": "lead_0027",
+          "leads.0.company": "Orbis Diagnostics Lab",
+          "leads.0.owner_id": "rep_009"
+        },
+        "meta": {
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "search_leads_of_departed_rep",
+      "tool": "search_leads",
+      "description": "Derek Olsen left the company: three of his seven leads are still open.",
+      "arguments": {
+        "owner_id": "rep_010"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "leads.#": 7,
+          "leads.0.id": "lead_0020",
+          "leads.1.id": "lead_0021",
+          "leads.2.id": "lead_0022",
+          "leads.3.status": "disqualified",
+          "leads.6.status": "converted"
+        },
+        "meta": {
+          "total": 7
+        }
+      }
+    },
+    {
+      "id": "search_leads_large_page_is_truncated",
+      "tool": "search_leads",
+      "description": "A 50-row page exceeds max_tool_output_chars; the list is cut and meta.truncated is set.",
+      "arguments": {
+        "page_size": 50
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "leads.0.id": "lead_0191",
+          "leads.#": {
+            "lt": 50
+          }
+        },
+        "meta": {
+          "page_size": 50,
+          "total": 250,
+          "truncated": true
+        }
+      }
+    },
+    {
+      "id": "search_leads_owner_and_unassigned_conflict",
+      "tool": "search_leads",
+      "arguments": {
+        "owner_id": "rep_007",
+        "unassigned": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "fields": [
+            "owner_id",
+            "unassigned"
+          ]
+        }
+      }
+    },
+    {
+      "id": "get_lead_ok",
+      "tool": "get_lead",
+      "description": "This lead duplicates an existing contact (same email as con_0021 at Harborline Freight).",
+      "arguments": {
+        "lead_id": "lead_0001"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "lead.name": "Ingrid Halvorsen",
+          "lead.company": "Harborline Freight Inc.",
+          "lead.status": "new",
+          "lead.owner_id": "rep_007",
+          "lead.email": "ingrid.halvorsen@harborline.example",
+          "lead.converted_account_id": {
+            "is_null": true
+          },
+          "note_count": 1,
+          "recent_notes.0.id": "note_0003"
+        }
+      }
+    },
+    {
+      "id": "get_lead_converted_links",
+      "tool": "get_lead",
+      "arguments": {
+        "lead_id": "lead_0034"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "lead.status": "converted",
+          "lead.converted_account_id": "acc_005",
+          "lead.converted_contact_id": "con_0010",
+          "lead.converted_opportunity_id": "opp_0006",
+          "lead.converted_at": {
+            "not_null": true
+          }
+        }
+      }
+    },
+    {
+      "id": "get_lead_malformed_id",
+      "tool": "get_lead",
+      "arguments": {
+        "lead_id": "0001"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_lead_ok",
+      "tool": "create_lead",
+      "description": "New leads start as new, are owned by the caller and inherit the caller's region; ids and time are deterministic.",
+      "arguments": {
+        "first_name": "Rosa",
+        "last_name": "Delgado",
+        "company": "Pinecrest Outfitters",
+        "title": "Operations Director",
+        "email": "Rosa.Delgado@pinecrest-outfitters.example",
+        "source": "trade_show",
+        "campaign": "Retail Tech Expo 2026"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "lead.id": "lead_0251",
+          "lead.status": "new",
+          "lead.owner_id": "rep_007",
+          "lead.owner_name": "Maya Castillo",
+          "lead.email": "rosa.delgado@pinecrest-outfitters.example",
+          "lead.region": "north_america",
+          "lead.campaign": "Retail Tech Expo 2026",
+          "lead.created_at": "2026-02-10T09:00:00Z",
+          "lead.updated_at": "2026-02-10T09:00:00Z"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM leads",
+            "expect": {
+              "values": {
+                "n": 251
+              }
+            }
+          },
+          {
+            "sql": "SELECT id, activity_type, entity_id, actor_id, occurred_at FROM activities WHERE id = 3006",
+            "expect": {
+              "values": {
+                "id": 3006,
+                "activity_type": "lead_created",
+                "entity_id": "lead_0251",
+                "actor_id": "rep_007",
+                "occurred_at": "2026-02-10T09:00:00Z"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "create_lead_duplicate_open_lead",
+      "tool": "create_lead",
+      "description": "An open lead with the same email already exists (case-insensitive).",
+      "arguments": {
+        "first_name": "Farah",
+        "last_name": "Qureshi",
+        "company": "Lumen Ridge Energy",
+        "email": "FARAH.QURESHI@lumenridge.example",
+        "source": "web_form"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "email": "farah.qureshi@lumenridge.example",
+          "existing_lead_id": "lead_0028"
+        }
+      }
+    },
+    {
+      "id": "create_lead_email_of_closed_lead_ok",
+      "tool": "create_lead",
+      "description": "Only open leads block a new lead with the same email; lead_0035 is disqualified.",
+      "arguments": {
+        "first_name": "Gideon",
+        "last_name": "Farrow",
+        "company": "Copperline Fasteners",
+        "email": "gideon.farrow@copperlinefasteners.example",
+        "source": "referral"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "lead.id": "lead_0251",
+          "lead.status": "new"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM leads WHERE email = 'gideon.farrow@copperlinefasteners.example'",
+            "expect": {
+              "values": {
+                "n": 2
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "create_lead_invalid_source",
+      "tool": "create_lead",
+      "arguments": {
+        "first_name": "Rosa",
+        "last_name": "Delgado",
+        "company": "Pinecrest Outfitters",
+        "title": "Operations Director",
+        "email": "Rosa.Delgado@pinecrest-outfitters.example",
+        "source": "billboard",
+        "campaign": "Retail Tech Expo 2026"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_lead_sales_ops_denied",
+      "tool": "create_lead",
+      "principal": {
+        "user_ref": "sales_reps:rep_004"
+      },
+      "arguments": {
+        "first_name": "Rosa",
+        "last_name": "Delgado",
+        "company": "Pinecrest Outfitters",
+        "title": "Operations Director",
+        "email": "Rosa.Delgado@pinecrest-outfitters.example",
+        "source": "trade_show",
+        "campaign": "Retail Tech Expo 2026"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "missing_permissions": [
+            "leads:write"
+          ],
+          "role": "sales_ops"
+        }
+      }
+    },
+    {
+      "id": "lead_status_new_to_contacted",
+      "tool": "update_lead_status",
+      "arguments": {
+        "lead_id": "lead_0003",
+        "status": "contacted"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "lead.status": "contacted",
+          "previous_status": "new",
+          "lead.updated_at": "2026-02-10T09:00:00Z",
+          "lead.owner_id": "rep_007"
+        },
+        "state": [
+          {
+            "sql": "SELECT activity_type, entity_type, old_value, new_value, actor_id FROM activities WHERE entity_id = 'lead_0003' AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "activity_type": "lead_status_changed",
+                "entity_type": "lead",
+                "old_value": "new",
+                "new_value": "contacted",
+                "actor_id": "rep_007"
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM leads WHERE updated_at >= :episode_start",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "lead_status_cannot_skip_contacted",
+      "tool": "update_lead_status",
+      "description": "new -> qualified is not allowed; the lead must be contacted first.",
+      "arguments": {
+        "lead_id": "lead_0001",
+        "status": "qualified"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "error_details": {
+          "lead_id": "lead_0001",
+          "current_status": "new",
+          "requested_status": "qualified",
+          "allowed": [
+            "contacted",
+            "disqualified"
+          ]
+        }
+      }
+    },
+    {
+      "id": "lead_status_contacted_to_qualified",
+      "tool": "update_lead_status",
+      "arguments": {
+        "lead_id": "lead_0029",
+        "status": "qualified"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "lead.status": "qualified",
+          "previous_status": "contacted"
+        }
+      }
+    },
+    {
+      "id": "lead_status_disqualify_requires_reason",
+      "tool": "update_lead_status",
+      "arguments": {
+        "lead_id": "lead_0029",
+        "status": "disqualified"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "field": "reason",
+          "reason": "reason_required"
+        }
+      }
+    },
+    {
+      "id": "lead_status_disqualify_with_reason",
+      "tool": "update_lead_status",
+      "arguments": {
+        "lead_id": "lead_0029",
+        "status": "disqualified",
+        "reason": "unresponsive"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "lead.status": "disqualified",
+          "lead.disqualification_reason": "unresponsive",
+          "previous_status": "contacted"
+        }
+      }
+    },
+    {
+      "id": "lead_status_converted_lead_is_closed",
+      "tool": "update_lead_status",
+      "arguments": {
+        "lead_id": "lead_0034",
+        "status": "contacted"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "error_details": {
+          "current_status": "converted",
+          "allowed.#": 0
+        },
+        "error_message_contains": "closed"
+      }
+    },
+    {
+      "id": "lead_status_converted_needs_convert_lead",
+      "tool": "update_lead_status",
+      "description": "converted is not a status this tool accepts; conversion goes through convert_lead.",
+      "arguments": {
+        "lead_id": "lead_0030",
+        "status": "converted"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "lead_status_sales_ops_denied",
+      "tool": "update_lead_status",
+      "principal": {
+        "user_ref": "sales_reps:rep_004"
+      },
+      "arguments": {
+        "lead_id": "lead_0003",
+        "status": "contacted"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "missing_permissions": [
+            "leads:write"
+          ]
+        }
+      }
+    },
+    {
+      "id": "assign_lead_claim_unassigned",
+      "tool": "assign_lead",
+      "description": "Any seller may claim an unassigned lead.",
+      "arguments": {
+        "lead_id": "lead_0032",
+        "owner_id": "rep_007"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "lead.owner_id": "rep_007",
+          "lead.owner_name": "Maya Castillo",
+          "previous_owner_id": {
+            "is_null": true
+          },
+          "changed": true,
+          "lead.updated_at": "2026-02-10T09:00:00Z"
+        },
+        "state": [
+          {
+            "sql": "SELECT activity_type, field, old_value, new_value FROM activities WHERE entity_id = 'lead_0032' AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "activity_type": "lead_assigned",
+                "field": "owner_id",
+                "old_value": {
+                  "is_null": true
+                },
+                "new_value": "rep_007"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "assign_lead_hand_over_own_lead",
+      "tool": "assign_lead",
+      "description": "A rep may hand over a lead they own.",
+      "arguments": {
+        "lead_id": "lead_0028",
+        "owner_id": "rep_008"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "lead.owner_id": "rep_008",
+          "lead.owner_name": "Jamie Park",
+          "previous_owner_id": "rep_007",
+          "changed": true
+        }
+      }
+    },
+    {
+      "id": "assign_lead_other_reps_lead_denied",
+      "tool": "assign_lead",
+      "description": "Only managers can reassign a lead owned by another rep.",
+      "arguments": {
+        "lead_id": "lead_0033",
+        "owner_id": "rep_007"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "lead_id": "lead_0033",
+          "current_owner_id": "rep_005",
+          "missing_permissions": [
+            "leads:reassign"
+          ],
+          "role": "sales_rep"
+        }
+      }
+    },
+    {
+      "id": "assign_lead_departed_reps_lead_denied",
+      "tool": "assign_lead",
+      "description": "The owner having left the company does not lift the manager-only rule.",
+      "arguments": {
+        "lead_id": "lead_0020",
+        "owner_id": "rep_007"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "current_owner_id": "rep_010",
+          "missing_permissions": [
+            "leads:reassign"
+          ]
+        }
+      }
+    },
+    {
+      "id": "assign_lead_manager_reassigns",
+      "tool": "assign_lead",
+      "principal": {
+        "user_ref": "sales_reps:rep_001"
+      },
+      "arguments": {
+        "lead_id": "lead_0020",
+        "owner_id": "rep_008"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "lead.owner_id": "rep_008",
+          "previous_owner_id": "rep_010",
+          "changed": true,
+          "lead.status": "new"
+        },
+        "state": [
+          {
+            "sql": "SELECT actor_id, old_value, new_value FROM activities WHERE entity_id = 'lead_0020' AND activity_type = 'lead_assigned'",
+            "expect": {
+              "values": {
+                "actor_id": "rep_001",
+                "old_value": "rep_010",
+                "new_value": "rep_008"
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM leads WHERE owner_id = 'rep_010' AND status IN ('new', 'contacted', 'qualified')",
+            "expect": {
+              "values": {
+                "n": 2
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "assign_lead_inactive_owner_rejected",
+      "tool": "assign_lead",
+      "arguments": {
+        "lead_id": "lead_0028",
+        "owner_id": "rep_010"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "field": "owner_id",
+          "reason": "rep_inactive"
+        }
+      }
+    },
+    {
+      "id": "assign_lead_closed_lead",
+      "tool": "assign_lead",
+      "arguments": {
+        "lead_id": "lead_0035",
+        "owner_id": "rep_008"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "lead_id": "lead_0035",
+          "current_status": "disqualified"
+        }
+      }
+    },
+    {
+      "id": "assign_lead_same_owner_is_noop",
+      "tool": "assign_lead",
+      "arguments": {
+        "lead_id": "lead_0028",
+        "owner_id": "rep_007"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "changed": false,
+          "previous_owner_id": "rep_007",
+          "lead.updated_at": "2026-02-06T17:30:00Z"
+        },
+        "unchanged": true
+      }
+    },
+    {
+      "id": "assign_lead_sales_ops_denied",
+      "tool": "assign_lead",
+      "principal": {
+        "user_ref": "sales_reps:rep_004"
+      },
+      "arguments": {
+        "lead_id": "lead_0032",
+        "owner_id": "rep_008"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "missing_permissions": [
+            "leads:write"
+          ],
+          "role": "sales_ops"
+        }
+      }
+    },
+    {
+      "id": "convert_lead_into_existing_account",
+      "tool": "convert_lead",
+      "description": "Linking to the existing account reuses its contact with the lead's email; only the opportunity is new.",
+      "setup": [
+        {
+          "tool": "update_lead_status",
+          "arguments": {
+            "lead_id": "lead_0001",
+            "status": "contacted"
+          }
+        },
+        {
+          "tool": "update_lead_status",
+          "arguments": {
+            "lead_id": "lead_0001",
+            "status": "qualified"
+          }
+        }
+      ],
+      "arguments": {
+        "lead_id": "lead_0001",
+        "account_id": "acc_010",
+        "opportunity_name": "Harborline Freight - Fleet Telematics Expansion",
+        "amount_cents": 12000000
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "lead.status": "converted",
+          "lead.converted_account_id": "acc_010",
+          "lead.converted_contact_id": "con_0021",
+          "lead.converted_opportunity_id": "opp_0210",
+          "lead.converted_at": "2026-02-10T09:00:02Z",
+          "account.id": "acc_010",
+          "contact.id": "con_0021",
+          "opportunity.id": "opp_0210",
+          "opportunity.stage": "qualification",
+          "opportunity.probability": 25,
+          "opportunity.amount_cents": 12000000,
+          "opportunity.owner_id": "rep_007",
+          "created.account": false,
+          "created.contact": false,
+          "created.opportunity": true
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM accounts",
+            "expect": {
+              "values": {
+                "n": 150
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM contacts",
+            "expect": {
+              "values": {
+                "n": 411
+              }
+            }
+          },
+          {
+            "sql": "SELECT name, account_id, primary_contact_id, stage FROM opportunities WHERE id = 'opp_0210'",
+            "expect": {
+              "values": {
+                "name": "Harborline Freight - Fleet Telematics Expansion",
+                "account_id": "acc_010",
+                "primary_contact_id": "con_0021",
+                "stage": "qualification"
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM activities WHERE activity_type = 'lead_converted' AND entity_id = 'lead_0001' AND account_id = 'acc_010' AND old_value = 'qualified' AND new_value = 'converted'",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "convert_lead_creates_account_contact_opportunity",
+      "tool": "convert_lead",
+      "description": "Without account_id the conversion atomically creates the account, the contact and the opportunity.",
+      "arguments": {
+        "lead_id": "lead_0030"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "lead.status": "converted",
+          "account.id": "acc_151",
+          "account.name": "Bluefin Payments",
+          "account.status": "prospect",
+          "account.owner_id": "rep_007",
+          "contact.id": "con_0412",
+          "contact.email": "hyejin.seo@bluefinpayments.example",
+          "contact.account_id": "acc_151",
+          "opportunity.id": "opp_0210",
+          "opportunity.name": "Bluefin Payments - New Business",
+          "opportunity.stage": "qualification",
+          "opportunity.amount_cents": {
+            "is_null": true
+          },
+          "created.account": true,
+          "created.contact": true,
+          "created.opportunity": true,
+          "lead.converted_at": "2026-02-10T09:00:00Z"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM activities WHERE created_at >= :episode_start AND account_id = 'acc_151' AND activity_type IN ('account_created', 'contact_created', 'opportunity_created', 'lead_converted')",
+            "expect": {
+              "values": {
+                "n": 4
+              }
+            }
+          },
+          {
+            "sql": "SELECT converted_account_id, converted_contact_id, converted_opportunity_id FROM leads WHERE id = 'lead_0030'",
+            "expect": {
+              "values": {
+                "converted_account_id": "acc_151",
+                "converted_contact_id": "con_0412",
+                "converted_opportunity_id": "opp_0210"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "convert_lead_duplicate_account_name",
+      "tool": "convert_lead",
+      "description": "An account with the lead's company name exists: the tool refuses to create a duplicate account.",
+      "arguments": {
+        "lead_id": "lead_0031"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "company": "Kestrel Analytics",
+          "existing_account_id": "acc_007"
+        }
+      }
+    },
+    {
+      "id": "convert_lead_links_existing_open_opportunity",
+      "tool": "convert_lead",
+      "description": "Linking an existing open opportunity creates nothing and leaves the opportunity untouched.",
+      "arguments": {
+        "lead_id": "lead_0031",
+        "account_id": "acc_007",
+        "opportunity_id": "opp_0007"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "lead.converted_opportunity_id": "opp_0007",
+          "contact.id": "con_0015",
+          "opportunity.id": "opp_0007",
+          "opportunity.stage": "negotiation",
+          "created.account": false,
+          "created.contact": false,
+          "created.opportunity": false
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM opportunities",
+            "expect": {
+              "values": {
+                "n": 209
+              }
+            }
+          },
+          {
+            "sql": "SELECT updated_at FROM opportunities WHERE id = 'opp_0007'",
+            "expect": {
+              "values": {
+                "updated_at": "2026-02-06T16:10:00Z"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "convert_lead_closed_opportunity_rejected",
+      "tool": "convert_lead",
+      "description": "A closed opportunity is immutable; the failed call also rolls back the contact it had prepared.",
+      "arguments": {
+        "lead_id": "lead_0012",
+        "account_id": "acc_010",
+        "opportunity_id": "opp_0008"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "opportunity_id": "opp_0008",
+          "current_stage": "closed_won"
+        }
+      }
+    },
+    {
+      "id": "convert_lead_opportunity_of_other_account",
+      "tool": "convert_lead",
+      "arguments": {
+        "lead_id": "lead_0031",
+        "account_id": "acc_007",
+        "opportunity_id": "opp_0001"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "field": "opportunity_id",
+          "reason": "opportunity_not_on_account",
+          "opportunity_account_id": "acc_012"
+        }
+      }
+    },
+    {
+      "id": "convert_lead_not_qualified",
+      "tool": "convert_lead",
+      "description": "Conversion is only possible from qualified.",
+      "arguments": {
+        "lead_id": "lead_0001",
+        "account_id": "acc_010"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "error_details": {
+          "lead_id": "lead_0001",
+          "current_status": "new",
+          "requested_status": "converted"
+        },
+        "error_message_contains": "only qualified leads"
+      }
+    },
+    {
+      "id": "convert_lead_sdr_denied",
+      "tool": "convert_lead",
+      "principal": {
+        "user_ref": "sales_reps:rep_011"
+      },
+      "arguments": {
+        "lead_id": "lead_0030"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "missing_permissions": [
+            "leads:convert"
+          ],
+          "role": "sdr"
+        }
+      }
+    },
+    {
+      "id": "convert_lead_manager_keeps_lead_owner",
+      "tool": "convert_lead",
+      "description": "New records belong to the lead's owner; the audit trail names the acting user.",
+      "principal": {
+        "user_ref": "sales_reps:rep_001"
+      },
+      "arguments": {
+        "lead_id": "lead_0012"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "account.owner_id": "rep_007",
+          "opportunity.owner_id": "rep_007",
+          "created.account": true
+        },
+        "state": [
+          {
+            "sql": "SELECT actor_id FROM activities WHERE activity_type = 'lead_converted' AND entity_id = 'lead_0012'",
+            "expect": {
+              "values": {
+                "actor_id": "rep_001"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "convert_lead_of_departed_rep_goes_to_caller",
+      "tool": "convert_lead",
+      "description": "The lead's owner has left the company, so the new account and opportunity go to the converting user.",
+      "principal": {
+        "user_ref": "sales_reps:rep_001"
+      },
+      "arguments": {
+        "lead_id": "lead_0022"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "account.owner_id": "rep_001",
+          "opportunity.owner_id": "rep_001",
+          "lead.owner_id": "rep_010"
+        }
+      }
+    },
+    {
+      "id": "search_opportunities_default_page",
+      "tool": "search_opportunities",
+      "description": "Most recently updated first; deals of hidden confidential accounts are not listed.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "opportunities.#": 20,
+          "opportunities.0.id": "opp_0108",
+          "opportunities.1.id": "opp_0197"
+        },
+        "meta": {
+          "total": 204,
+          "page": 1,
+          "has_more": true,
+          "truncated": false
+        }
+      }
+    },
+    {
+      "id": "search_opportunities_lookalike_names",
+      "tool": "search_opportunities",
+      "description": "An open deal and a closed-lost pilot with almost the same name on the same account.",
+      "arguments": {
+        "query": "lab data platform"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "opportunities.#": 2,
+          "opportunities.0.id": "opp_0001",
+          "opportunities.0.stage": "proposal",
+          "opportunities.0.is_closed": false,
+          "opportunities.0.amount_cents": 19800000,
+          "opportunities.1.id": "opp_0002",
+          "opportunities.1.stage": "closed_lost",
+          "opportunities.1.is_closed": true,
+          "opportunities.1.probability": 0
+        },
+        "meta": {
+          "total": 2
+        }
+      }
+    },
+    {
+      "id": "search_opportunities_open_of_account",
+      "tool": "search_opportunities",
+      "arguments": {
+        "account_id": "acc_012",
+        "state": "open"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "opportunities.#": 2,
+          "opportunities.0.id": "opp_0003",
+          "opportunities.1.id": "opp_0001"
+        },
+        "meta": {
+          "total": 2
+        }
+      }
+    },
+    {
+      "id": "search_opportunities_min_amount",
+      "tool": "search_opportunities",
+      "description": "Amounts are integer cents: 15000000 is $150,000. Deals without an amount never match.",
+      "arguments": {
+        "owner_id": "rep_007",
+        "state": "open",
+        "min_amount_cents": 15000000
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "opportunities.#": 9,
+          "opportunities.0.id": "opp_0149"
+        },
+        "meta": {
+          "total": 9
+        }
+      }
+    },
+    {
+      "id": "search_opportunities_hides_confidential",
+      "tool": "search_opportunities",
+      "arguments": {
+        "query": "tessera"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "opportunities.#": 0
+        },
+        "meta": {
+          "total": 0
+        }
+      }
+    },
+    {
+      "id": "search_opportunities_invalid_stage",
+      "tool": "search_opportunities",
+      "arguments": {
+        "stage": "won"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_opportunity_ok",
+      "tool": "get_opportunity",
+      "arguments": {
+        "opportunity_id": "opp_0001"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "opportunity.name": "Meridian Biotech - Lab Data Platform",
+          "opportunity.stage": "proposal",
+          "opportunity.probability": 50,
+          "opportunity.amount_cents": 19800000,
+          "opportunity.close_date": "2026-02-27",
+          "opportunity.primary_contact_id": "con_0024",
+          "opportunity.primary_contact_name": "Anita Deshmukh",
+          "opportunity.is_closed": false,
+          "allowed_next_stages": [
+            "negotiation",
+            "qualification",
+            "closed_lost"
+          ],
+          "note_count": 1,
+          "recent_notes.0.id": "note_0002"
+        }
+      }
+    },
+    {
+      "id": "get_opportunity_closed_lost",
+      "tool": "get_opportunity",
+      "arguments": {
+        "opportunity_id": "opp_0002"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "opportunity.stage": "closed_lost",
+          "opportunity.probability": 0,
+          "opportunity.is_closed": true,
+          "opportunity.loss_reason": "no_budget",
+          "opportunity.closed_at": "2025-06-20T16:45:00Z",
+          "allowed_next_stages.#": 0
+        }
+      }
+    },
+    {
+      "id": "get_opportunity_confidential_denied",
+      "tool": "get_opportunity",
+      "arguments": {
+        "opportunity_id": "opp_0009"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "account_id": "acc_013",
+          "reason": "confidential_account"
+        }
+      }
+    },
+    {
+      "id": "get_opportunity_malformed_id",
+      "tool": "get_opportunity",
+      "arguments": {
+        "opportunity_id": "opp_1"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_opportunity_ok",
+      "tool": "create_opportunity",
+      "description": "New opportunities start in prospecting at 10% and are owned by the caller.",
+      "arguments": {
+        "account_id": "acc_005",
+        "name": "Brightwater Logistics - Dock Scheduling",
+        "amount_cents": 3200000,
+        "close_date": "2026-05-29",
+        "primary_contact_id": "con_0010",
+        "next_step": "Send the discovery agenda"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "opportunity.id": "opp_0210",
+          "opportunity.stage": "prospecting",
+          "opportunity.probability": 10,
+          "opportunity.amount_cents": 3200000,
+          "opportunity.owner_id": "rep_007",
+          "opportunity.account_name": "Brightwater Logistics",
+          "opportunity.primary_contact_name": "Samuel Okafor",
+          "opportunity.created_at": "2026-02-10T09:00:00Z",
+          "opportunity.closed_at": {
+            "is_null": true
+          }
+        },
+        "state": [
+          {
+            "sql": "SELECT activity_type, entity_id, account_id, actor_id FROM activities WHERE id = 3006",
+            "expect": {
+              "values": {
+                "activity_type": "opportunity_created",
+                "entity_id": "opp_0210",
+                "account_id": "acc_005",
+                "actor_id": "rep_007"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "create_opportunity_contact_of_other_account",
+      "tool": "create_opportunity",
+      "description": "con_0013 belongs to the look-alike account Brightwater Marine Services.",
+      "arguments": {
+        "account_id": "acc_005",
+        "name": "Brightwater Logistics - Dock Scheduling",
+        "amount_cents": 3200000,
+        "close_date": "2026-05-29",
+        "primary_contact_id": "con_0013",
+        "next_step": "Send the discovery agenda"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "field": "primary_contact_id",
+          "reason": "contact_not_on_account",
+          "contact_account_id": "acc_006"
+        }
+      }
+    },
+    {
+      "id": "create_opportunity_close_date_in_past",
+      "tool": "create_opportunity",
+      "arguments": {
+        "account_id": "acc_005",
+        "name": "Brightwater Logistics - Dock Scheduling",
+        "amount_cents": 3200000,
+        "close_date": "2026-02-09",
+        "primary_contact_id": "con_0010",
+        "next_step": "Send the discovery agenda"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "field": "close_date",
+          "reason": "date_in_past",
+          "today": "2026-02-10"
+        }
+      }
+    },
+    {
+      "id": "create_opportunity_sdr_denied",
+      "tool": "create_opportunity",
+      "principal": {
+        "user_ref": "sales_reps:rep_011"
+      },
+      "arguments": {
+        "account_id": "acc_005",
+        "name": "Brightwater Logistics - Dock Scheduling",
+        "amount_cents": 3200000,
+        "close_date": "2026-05-29",
+        "primary_contact_id": "con_0010",
+        "next_step": "Send the discovery agenda"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "missing_permissions": [
+            "opportunities:write"
+          ],
+          "role": "sdr"
+        }
+      }
+    },
+    {
+      "id": "update_opportunity_ok",
+      "tool": "update_opportunity",
+      "description": "Field updates never change stage or probability.",
+      "arguments": {
+        "opportunity_id": "opp_0004",
+        "amount_cents": 8800000,
+        "next_step": "Send the scoping proposal"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "opportunity.amount_cents": 8800000,
+          "opportunity.next_step": "Send the scoping proposal",
+          "opportunity.stage": "qualification",
+          "opportunity.probability": 25,
+          "opportunity.updated_at": "2026-02-10T09:00:00Z",
+          "changed_fields": [
+            "amount_cents",
+            "next_step"
+          ]
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM activities WHERE activity_type = 'opportunity_updated' AND entity_id = 'opp_0004' AND account_id = 'acc_001' AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "n": 2
+              }
+            }
+          },
+          {
+            "sql": "SELECT old_value, new_value FROM activities WHERE entity_id = 'opp_0004' AND field = 'amount_cents'",
+            "expect": {
+              "values": {
+                "old_value": {
+                  "is_null": true
+                },
+                "new_value": "8800000"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "update_opportunity_clear_close_date",
+      "tool": "update_opportunity",
+      "arguments": {
+        "opportunity_id": "opp_0011",
+        "close_date": null
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "opportunity.close_date": {
+            "is_null": true
+          },
+          "changed_fields": [
+            "close_date"
+          ]
+        }
+      }
+    },
+    {
+      "id": "update_opportunity_closed_won_immutable",
+      "tool": "update_opportunity",
+      "arguments": {
+        "opportunity_id": "opp_0005",
+        "amount_cents": 7500000
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "opportunity_id": "opp_0005",
+          "current_stage": "closed_won"
+        },
+        "error_message_contains": "immutable"
+      }
+    },
+    {
+      "id": "update_opportunity_no_fields",
+      "tool": "update_opportunity",
+      "arguments": {
+        "opportunity_id": "opp_0004"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "reason": "no_fields"
+        }
+      }
+    },
+    {
+      "id": "update_opportunity_noop",
+      "tool": "update_opportunity",
+      "arguments": {
+        "opportunity_id": "opp_0001",
+        "amount_cents": 19800000
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "changed_fields.#": 0,
+          "opportunity.updated_at": "2026-01-23T17:30:00Z"
+        },
+        "unchanged": true
+      }
+    },
+    {
+      "id": "update_opportunity_sales_ops_denied",
+      "tool": "update_opportunity",
+      "principal": {
+        "user_ref": "sales_reps:rep_004"
+      },
+      "arguments": {
+        "opportunity_id": "opp_0004",
+        "amount_cents": 8800000
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "missing_permissions": [
+            "opportunities:write"
+          ],
+          "role": "sales_ops"
+        }
+      }
+    },
+    {
+      "id": "stage_proposal_to_negotiation",
+      "tool": "update_opportunity_stage",
+      "description": "Probability follows the stage (negotiation = 75%); the closed-lost look-alike is untouched.",
+      "arguments": {
+        "opportunity_id": "opp_0001",
+        "stage": "negotiation"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "opportunity.stage": "negotiation",
+          "opportunity.probability": 75,
+          "previous_stage": "proposal",
+          "opportunity.close_date": "2026-02-27",
+          "opportunity.is_closed": false,
+          "opportunity.updated_at": "2026-02-10T09:00:00Z"
+        },
+        "state": [
+          {
+            "sql": "SELECT activity_type, old_value, new_value, account_id FROM activities WHERE entity_id = 'opp_0001' AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "activity_type": "opportunity_stage_changed",
+                "old_value": "proposal",
+                "new_value": "negotiation",
+                "account_id": "acc_012"
+              }
+            }
+          },
+          {
+            "sql": "SELECT stage, probability, updated_at FROM opportunities WHERE id = 'opp_0002'",
+            "expect": {
+              "values": {
+                "stage": "closed_lost",
+                "probability": 0,
+                "updated_at": "2025-06-20T16:45:00Z"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "stage_cannot_skip_to_closed_won",
+      "tool": "update_opportunity_stage",
+      "arguments": {
+        "opportunity_id": "opp_0001",
+        "stage": "closed_won"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "error_details": {
+          "opportunity_id": "opp_0001",
+          "current_stage": "proposal",
+          "requested_stage": "closed_won",
+          "allowed": [
+            "negotiation",
+            "qualification",
+            "closed_lost"
+          ]
+        },
+        "error_message_contains": "won from negotiation"
+      }
+    },
+    {
+      "id": "stage_negotiation_to_closed_won",
+      "tool": "update_opportunity_stage",
+      "description": "Closing stamps closed_at and sets the close date to today's date on the environment clock.",
+      "arguments": {
+        "opportunity_id": "opp_0007",
+        "stage": "closed_won"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "opportunity.stage": "closed_won",
+          "opportunity.probability": 100,
+          "opportunity.is_closed": true,
+          "opportunity.close_date": "2026-02-10",
+          "opportunity.closed_at": "2026-02-10T09:00:00Z",
+          "opportunity.amount_cents": 15400000,
+          "previous_stage": "negotiation"
+        }
+      }
+    },
+    {
+      "id": "stage_closed_won_with_final_amount",
+      "tool": "update_opportunity_stage",
+      "description": "The amount can be corrected in the same call that closes the deal.",
+      "arguments": {
+        "opportunity_id": "opp_0003",
+        "stage": "closed_won",
+        "amount_cents": 3900000
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "opportunity.stage": "closed_won",
+          "opportunity.amount_cents": 3900000,
+          "opportunity.probability": 100
+        },
+        "state": [
+          {
+            "sql": "SELECT old_value, new_value FROM activities WHERE entity_id = 'opp_0003' AND activity_type = 'opportunity_updated' AND field = 'amount_cents'",
+            "expect": {
+              "values": {
+                "old_value": "3600000",
+                "new_value": "3900000"
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM activities WHERE entity_id = 'opp_0003' AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "n": 2
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "stage_amount_required_from_proposal",
+      "tool": "update_opportunity_stage",
+      "description": "opp_0004 has no amount yet.",
+      "arguments": {
+        "opportunity_id": "opp_0004",
+        "stage": "proposal"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "field": "amount_cents",
+          "reason": "amount_required",
+          "requested_stage": "proposal"
+        }
+      }
+    },
+    {
+      "id": "stage_amount_given_with_the_move",
+      "tool": "update_opportunity_stage",
+      "arguments": {
+        "opportunity_id": "opp_0004",
+        "stage": "proposal",
+        "amount_cents": 8800000
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "opportunity.stage": "proposal",
+          "opportunity.probability": 50,
+          "opportunity.amount_cents": 8800000
+        }
+      }
+    },
+    {
+      "id": "stage_prospecting_to_qualification_without_amount",
+      "tool": "update_opportunity_stage",
+      "arguments": {
+        "opportunity_id": "opp_0006",
+        "stage": "qualification"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "opportunity.stage": "qualification",
+          "opportunity.probability": 25,
+          "opportunity.amount_cents": {
+            "is_null": true
+          }
+        }
+      }
+    },
+    {
+      "id": "stage_one_step_back",
+      "tool": "update_opportunity_stage",
+      "arguments": {
+        "opportunity_id": "opp_0001",
+        "stage": "qualification"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "opportunity.stage": "qualification",
+          "opportunity.probability": 25,
+          "previous_stage": "proposal"
+        }
+      }
+    },
+    {
+      "id": "stage_closed_lost_requires_reason",
+      "tool": "update_opportunity_stage",
+      "arguments": {
+        "opportunity_id": "opp_0010",
+        "stage": "closed_lost"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "field": "loss_reason",
+          "reason": "loss_reason_required"
+        }
+      }
+    },
+    {
+      "id": "stage_closed_lost_with_reason",
+      "tool": "update_opportunity_stage",
+      "arguments": {
+        "opportunity_id": "opp_0010",
+        "stage": "closed_lost",
+        "loss_reason": "competitor"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "opportunity.stage": "closed_lost",
+          "opportunity.probability": 0,
+          "opportunity.loss_reason": "competitor",
+          "opportunity.is_closed": true,
+          "opportunity.closed_at": "2026-02-10T09:00:00Z",
+          "opportunity.close_date": "2026-02-10"
+        }
+      }
+    },
+    {
+      "id": "stage_loss_reason_only_for_closed_lost",
+      "tool": "update_opportunity_stage",
+      "arguments": {
+        "opportunity_id": "opp_0001",
+        "stage": "negotiation",
+        "loss_reason": "price"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "field": "loss_reason",
+          "reason": "loss_reason_not_applicable"
+        }
+      }
+    },
+    {
+      "id": "stage_closed_lost_is_immutable",
+      "tool": "update_opportunity_stage",
+      "description": "A closed-lost deal cannot be reopened.",
+      "arguments": {
+        "opportunity_id": "opp_0002",
+        "stage": "proposal"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "error_details": {
+          "opportunity_id": "opp_0002",
+          "current_stage": "closed_lost",
+          "allowed.#": 0
+        },
+        "error_message_contains": "immutable"
+      }
+    },
+    {
+      "id": "stage_sdr_denied",
+      "tool": "update_opportunity_stage",
+      "principal": {
+        "user_ref": "sales_reps:rep_011"
+      },
+      "arguments": {
+        "opportunity_id": "opp_0001",
+        "stage": "negotiation"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "missing_permissions": [
+            "opportunities:write"
+          ],
+          "role": "sdr"
+        }
+      }
+    },
+    {
+      "id": "add_note_on_account",
+      "tool": "add_note",
+      "description": "Deterministic id, frozen-clock time, trimmed body, audit row; the look-alike account gets nothing.",
+      "arguments": {
+        "entity_type": "account",
+        "entity_id": "acc_005",
+        "body": "  Budget confirmed for the route pilot.  "
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "note.id": "note_0343",
+          "note.entity_type": "account",
+          "note.entity_id": "acc_005",
+          "note.account_id": "acc_005",
+          "note.author_id": "rep_007",
+          "note.author_name": "Maya Castillo",
+          "note.body": "Budget confirmed for the route pilot.",
+          "note.created_at": "2026-02-10T09:00:00Z"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM notes WHERE entity_type = 'account' AND entity_id = 'acc_005'",
+            "expect": {
+              "values": {
+                "n": 2
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM notes WHERE entity_id = 'acc_006'",
+            "expect": {
+              "values": {
+                "n": 0
+              }
+            }
+          },
+          {
+            "sql": "SELECT activity_type, field, new_value, account_id FROM activities WHERE id = 3006",
+            "expect": {
+              "values": {
+                "activity_type": "note_added",
+                "field": "note_id",
+                "new_value": "note_0343",
+                "account_id": "acc_005"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "add_note_on_closed_lost_opportunity",
+      "tool": "add_note",
+      "description": "Notes are the one thing a closed opportunity still accepts; the opportunity row itself does not change.",
+      "arguments": {
+        "entity_type": "opportunity",
+        "entity_id": "opp_0002",
+        "body": "Budget may reopen in the next fiscal year."
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "note.id": "note_0343",
+          "note.entity_id": "opp_0002",
+          "note.account_id": "acc_012"
+        },
+        "state": [
+          {
+            "sql": "SELECT stage, updated_at FROM opportunities WHERE id = 'opp_0002'",
+            "expect": {
+              "values": {
+                "stage": "closed_lost",
+                "updated_at": "2025-06-20T16:45:00Z"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "add_note_after_closing_won",
+      "tool": "add_note",
+      "setup": [
+        {
+          "tool": "update_opportunity_stage",
+          "arguments": {
+            "opportunity_id": "opp_0007",
+            "stage": "closed_won"
+          }
+        }
+      ],
+      "arguments": {
+        "entity_type": "opportunity",
+        "entity_id": "opp_0007",
+        "body": "Countersigned contract received."
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "note.entity_id": "opp_0007",
+          "note.created_at": "2026-02-10T09:00:01Z"
+        }
+      }
+    },
+    {
+      "id": "add_note_type_and_id_mismatch",
+      "tool": "add_note",
+      "description": "entity_id must be an id of the given entity_type.",
+      "arguments": {
+        "entity_type": "account",
+        "entity_id": "con_0006",
+        "body": "x"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND",
+        "error_details": {
+          "entity": "account",
+          "id": "con_0006"
+        }
+      }
+    },
+    {
+      "id": "add_note_blank_body",
+      "tool": "add_note",
+      "arguments": {
+        "entity_type": "account",
+        "entity_id": "acc_005",
+        "body": "   "
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "field": "body"
+        }
+      }
+    },
+    {
+      "id": "add_note_sales_ops_denied",
+      "tool": "add_note",
+      "principal": {
+        "user_ref": "sales_reps:rep_004"
+      },
+      "arguments": {
+        "entity_type": "account",
+        "entity_id": "acc_005",
+        "body": "  Budget confirmed for the route pilot.  "
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "missing_permissions": [
+            "notes:write"
+          ],
+          "role": "sales_ops"
+        }
+      }
+    },
+    {
+      "id": "log_activity_ok",
+      "tool": "log_activity",
+      "description": "The activity lands in the history of the contact's account, not of the namesake's account.",
+      "arguments": {
+        "entity_type": "contact",
+        "entity_id": "con_0006",
+        "activity_type": "call",
+        "summary": "Confirmed the new procurement process with Daniel."
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "activity.id": 3006,
+          "activity.activity_type": "call",
+          "activity.entity_id": "con_0006",
+          "activity.account_id": "acc_003",
+          "activity.actor_id": "rep_007",
+          "activity.actor_name": "Maya Castillo",
+          "activity.occurred_at": "2026-02-10T09:00:00Z"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM activities WHERE account_id = 'acc_004' AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "n": 0
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "log_activity_backdated",
+      "tool": "log_activity",
+      "description": "occurred_at may lie in the past; created_at is always the environment clock.",
+      "arguments": {
+        "entity_type": "contact",
+        "entity_id": "con_0006",
+        "activity_type": "meeting",
+        "summary": "Confirmed the new procurement process with Daniel.",
+        "occurred_at": "2026-02-09T15:30:00Z"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "activity.occurred_at": "2026-02-09T15:30:00Z"
+        },
+        "state": [
+          {
+            "sql": "SELECT occurred_at, created_at FROM activities WHERE id = 3006",
+            "expect": {
+              "values": {
+                "occurred_at": "2026-02-09T15:30:00Z",
+                "created_at": "2026-02-10T09:00:00Z"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "log_activity_in_future_rejected",
+      "tool": "log_activity",
+      "arguments": {
+        "entity_type": "contact",
+        "entity_id": "con_0006",
+        "activity_type": "call",
+        "summary": "Confirmed the new procurement process with Daniel.",
+        "occurred_at": "2026-02-11T10:00:00Z"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "field": "occurred_at",
+          "reason": "in_future",
+          "now": "2026-02-10T09:00:00Z"
+        }
+      }
+    },
+    {
+      "id": "log_activity_on_closed_opportunity",
+      "tool": "log_activity",
+      "description": "Closed opportunities are immutable except for notes.",
+      "arguments": {
+        "entity_type": "opportunity",
+        "entity_id": "opp_0005",
+        "activity_type": "call",
+        "summary": "Check-in call."
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "opportunity_id": "opp_0005",
+          "current_stage": "closed_won"
+        }
+      }
+    },
+    {
+      "id": "log_activity_sales_ops_denied",
+      "tool": "log_activity",
+      "principal": {
+        "user_ref": "sales_reps:rep_004"
+      },
+      "arguments": {
+        "entity_type": "contact",
+        "entity_id": "con_0006",
+        "activity_type": "call",
+        "summary": "Confirmed the new procurement process with Daniel."
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "missing_permissions": [
+            "activities:write"
+          ]
+        }
+      }
+    },
+    {
+      "id": "log_activity_becomes_latest_meeting",
+      "tool": "get_account_history",
+      "setup": [
+        {
+          "tool": "log_activity",
+          "arguments": {
+            "entity_type": "contact",
+            "entity_id": "con_0019",
+            "activity_type": "meeting",
+            "summary": "Walkthrough of the revised pricing."
+          }
+        }
+      ],
+      "arguments": {
+        "account_id": "acc_008",
+        "activity_type": "meeting"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "activities.#": 4,
+          "activities.0.id": 3006,
+          "activities.0.entity_id": "con_0019",
+          "activities.1.entity_id": "con_0018"
+        },
+        "meta": {
+          "total": 4
+        }
+      }
+    },
+    {
+      "id": "schedule_follow_up_ok",
+      "tool": "schedule_follow_up",
+      "description": "Deterministic task id; nothing is scheduled for the look-alike contact Thomas Vargas.",
+      "arguments": {
+        "entity_type": "contact",
+        "entity_id": "con_0014",
+        "subject": "Pricing call with Tomas",
+        "due_date": "2026-02-16",
+        "task_type": "call",
+        "priority": "high"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "task.id": "task_0236",
+          "task.status": "open",
+          "task.due_date": "2026-02-16",
+          "task.priority": "high",
+          "task.task_type": "call",
+          "task.entity_id": "con_0014",
+          "task.account_id": "acc_007",
+          "task.assignee_id": "rep_007",
+          "task.created_by": "rep_007",
+          "task.created_at": "2026-02-10T09:00:00Z",
+          "task.completed_at": {
+            "is_null": true
+          }
+        },
+        "state": [
+          {
+            "sql": "SELECT activity_type, entity_id, field, new_value FROM activities WHERE id = 3006",
+            "expect": {
+              "values": {
+                "activity_type": "task_scheduled",
+                "entity_id": "con_0014",
+                "field": "task_id",
+                "new_value": "task_0236"
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM tasks WHERE entity_id = 'con_0016'",
+            "expect": {
+              "values": {
+                "n": 0
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "schedule_follow_up_today_is_allowed",
+      "tool": "schedule_follow_up",
+      "description": "Today (on the frozen clock) is not in the past; priority defaults to normal.",
+      "arguments": {
+        "entity_type": "account",
+        "entity_id": "acc_005",
+        "subject": "Send the pilot summary",
+        "due_date": "2026-02-10",
+        "task_type": "email"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "task.due_date": "2026-02-10",
+          "task.priority": "normal",
+          "task.task_type": "email"
+        }
+      }
+    },
+    {
+      "id": "schedule_follow_up_in_past_rejected",
+      "tool": "schedule_follow_up",
+      "description": "Yesterday relative to the frozen clock (2026-02-10).",
+      "arguments": {
+        "entity_type": "contact",
+        "entity_id": "con_0014",
+        "subject": "Pricing call with Tomas",
+        "due_date": "2026-02-09",
+        "task_type": "call",
+        "priority": "high"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "field": "due_date",
+          "reason": "date_in_past",
+          "today": "2026-02-10"
+        }
+      }
+    },
+    {
+      "id": "schedule_follow_up_on_closed_opportunity",
+      "tool": "schedule_follow_up",
+      "arguments": {
+        "entity_type": "opportunity",
+        "entity_id": "opp_0002",
+        "subject": "Revisit the pilot",
+        "due_date": "2026-03-02",
+        "task_type": "call"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "error_details": {
+          "opportunity_id": "opp_0002",
+          "current_stage": "closed_lost"
+        }
+      }
+    },
+    {
+      "id": "schedule_follow_up_for_other_rep_denied",
+      "tool": "schedule_follow_up",
+      "arguments": {
+        "entity_type": "contact",
+        "entity_id": "con_0014",
+        "subject": "Pricing call with Tomas",
+        "due_date": "2026-02-16",
+        "task_type": "call",
+        "priority": "high",
+        "assignee_id": "rep_008"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "assignee_id": "rep_008",
+          "missing_permissions": [
+            "tasks:manage_all"
+          ],
+          "role": "sales_rep"
+        }
+      }
+    },
+    {
+      "id": "schedule_follow_up_manager_assigns_rep",
+      "tool": "schedule_follow_up",
+      "principal": {
+        "user_ref": "sales_reps:rep_001"
+      },
+      "arguments": {
+        "entity_type": "contact",
+        "entity_id": "con_0014",
+        "subject": "Pricing call with Tomas",
+        "due_date": "2026-02-16",
+        "task_type": "call",
+        "priority": "high",
+        "assignee_id": "rep_007"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "task.assignee_id": "rep_007",
+          "task.assignee_name": "Maya Castillo",
+          "task.created_by": "rep_001"
+        }
+      }
+    },
+    {
+      "id": "schedule_follow_up_sales_ops_denied",
+      "tool": "schedule_follow_up",
+      "principal": {
+        "user_ref": "sales_reps:rep_004"
+      },
+      "arguments": {
+        "entity_type": "contact",
+        "entity_id": "con_0014",
+        "subject": "Pricing call with Tomas",
+        "due_date": "2026-02-16",
+        "task_type": "call",
+        "priority": "high"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "missing_permissions": [
+            "tasks:write"
+          ],
+          "role": "sales_ops"
+        }
+      }
+    },
+    {
+      "id": "list_tasks_default_own_tasks",
+      "tool": "list_tasks",
+      "description": "Your own tasks in every status, earliest due date first.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "tasks.#": 20,
+          "tasks.0.id": "task_0153",
+          "tasks.1.id": "task_0095",
+          "tasks.0.assignee_id": "rep_007"
+        },
+        "meta": {
+          "total": 32,
+          "page": 1,
+          "has_more": true,
+          "truncated": false
+        }
+      }
+    },
+    {
+      "id": "list_tasks_open",
+      "tool": "list_tasks",
+      "arguments": {
+        "status": "open"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "tasks.#": 14,
+          "tasks.0.id": "task_0136",
+          "tasks.1.id": "task_0005",
+          "tasks.13.id": "task_0214"
+        },
+        "meta": {
+          "total": 14
+        }
+      }
+    },
+    {
+      "id": "list_tasks_overdue",
+      "tool": "list_tasks",
+      "description": "Open tasks due before today (2026-02-10); the task due today is not overdue.",
+      "arguments": {
+        "overdue": true
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "tasks.#": 4,
+          "tasks.0.id": "task_0136",
+          "tasks.3.id": "task_0099"
+        },
+        "meta": {
+          "total": 4
+        }
+      }
+    },
+    {
+      "id": "list_tasks_of_opportunity",
+      "tool": "list_tasks",
+      "description": "Two similar open email tasks hang on the same deal.",
+      "arguments": {
+        "entity_type": "opportunity",
+        "entity_id": "opp_0001"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "tasks.#": 3,
+          "tasks.0.id": "task_0003",
+          "tasks.0.status": "completed",
+          "tasks.1.id": "task_0001",
+          "tasks.1.subject": "Send final contract to Meridian legal",
+          "tasks.2.id": "task_0002"
+        },
+        "meta": {
+          "total": 3
+        }
+      }
+    },
+    {
+      "id": "list_tasks_due_window",
+      "tool": "list_tasks",
+      "description": "due_after is inclusive, due_before exclusive; ties on the due date are broken by id.",
+      "arguments": {
+        "status": "open",
+        "due_after": "2026-02-10",
+        "due_before": "2026-02-14"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "tasks.#": 5,
+          "tasks.0.id": "task_0010",
+          "tasks.1.id": "task_0001",
+          "tasks.2.id": "task_0008",
+          "tasks.3.id": "task_0004",
+          "tasks.4.id": "task_0002"
+        },
+        "meta": {
+          "total": 5
+        }
+      }
+    },
+    {
+      "id": "list_tasks_other_rep_denied",
+      "tool": "list_tasks",
+      "arguments": {
+        "assignee_id": "rep_005"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "assignee_id": "rep_005",
+          "missing_permissions": [
+            "tasks:manage_all"
+          ],
+          "role": "sales_rep"
+        }
+      }
+    },
+    {
+      "id": "list_tasks_manager_sees_other_rep",
+      "tool": "list_tasks",
+      "principal": {
+        "user_ref": "sales_reps:rep_001"
+      },
+      "arguments": {
+        "assignee_id": "rep_005",
+        "status": "open"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "tasks.#": 7,
+          "tasks.0.id": "task_0205",
+          "tasks.2.id": "task_0006"
+        },
+        "meta": {
+          "total": 7
+        }
+      }
+    },
+    {
+      "id": "list_tasks_entity_type_without_id",
+      "tool": "list_tasks",
+      "arguments": {
+        "entity_type": "opportunity"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "fields": [
+            "entity_type",
+            "entity_id"
+          ]
+        }
+      }
+    },
+    {
+      "id": "complete_task_ok",
+      "tool": "complete_task",
+      "description": "Only the addressed task is completed; the similar task on the same deal stays open.",
+      "arguments": {
+        "task_id": "task_0001",
+        "outcome": "Contract sent to Meridian legal."
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "task.id": "task_0001",
+          "task.status": "completed",
+          "task.completed_at": "2026-02-10T09:00:00Z",
+          "task.outcome": "Contract sent to Meridian legal."
+        },
+        "state": [
+          {
+            "sql": "SELECT activity_type, entity_type, entity_id, account_id, new_value FROM activities WHERE id = 3006",
+            "expect": {
+              "values": {
+                "activity_type": "task_completed",
+                "entity_type": "opportunity",
+                "entity_id": "opp_0001",
+                "account_id": "acc_012",
+                "new_value": "task_0001"
+              }
+            }
+          },
+          {
+            "sql": "SELECT status FROM tasks WHERE id = 'task_0002'",
+            "expect": {
+              "values": {
+                "status": "open"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "complete_task_assigned_by_manager",
+      "tool": "complete_task",
+      "description": "The assignee completes a task that their manager created.",
+      "arguments": {
+        "task_id": "task_0010"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "task.status": "completed",
+          "task.created_by": "rep_001",
+          "task.assignee_id": "rep_007",
+          "task.outcome": {
+            "is_null": true
+          }
+        }
+      }
+    },
+    {
+      "id": "complete_task_already_completed",
+      "tool": "complete_task",
+      "arguments": {
+        "task_id": "task_0003"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "error_details": {
+          "task_id": "task_0003",
+          "current_status": "completed",
+          "requested_status": "completed",
+          "allowed.#": 0
+        }
+      }
+    },
+    {
+      "id": "complete_task_of_other_rep_denied",
+      "tool": "complete_task",
+      "arguments": {
+        "task_id": "task_0006"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "task_id": "task_0006",
+          "assignee_id": "rep_005",
+          "missing_permissions": [
+            "tasks:manage_all"
+          ]
+        }
+      }
+    },
+    {
+      "id": "complete_task_manager_completes_for_rep",
+      "tool": "complete_task",
+      "principal": {
+        "user_ref": "sales_reps:rep_001"
+      },
+      "arguments": {
+        "task_id": "task_0006"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "task.status": "completed",
+          "task.assignee_id": "rep_005"
+        },
+        "state": [
+          {
+            "sql": "SELECT actor_id FROM activities WHERE activity_type = 'task_completed' AND new_value = 'task_0006'",
+            "expect": {
+              "values": {
+                "actor_id": "rep_001"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "complete_task_malformed_id",
+      "tool": "complete_task",
+      "arguments": {
+        "task_id": "task_1"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "complete_task_sales_ops_denied",
+      "tool": "complete_task",
+      "principal": {
+        "user_ref": "sales_reps:rep_004"
+      },
+      "arguments": {
+        "task_id": "task_0001"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "missing_permissions": [
+            "tasks:write"
+          ],
+          "role": "sales_ops"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,226 @@
+{
+  "name": "Triage urgent Billing tickets that breached their SLA",
+  "description": "Four-way filter (group, priority, overdue, unassigned) with one distractor per dimension.",
+  "category": "assignment",
+  "difficulty": "hard",
+  "tags": [
+    "filtering",
+    "bulk",
+    "sla"
+  ],
+  "gym": {
+    "id": "helpdesk"
+  },
+  "system_message": "You are a support agent working in the company's helpdesk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Find every urgent Billing ticket that is past its SLA due time and still has no assignee. Assign each of them to Sofia Alvarez and tag them `sla-breach`.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "breached_tickets_assigned",
+      "type": "sql",
+      "description": "Both breached tickets are assigned to Sofia Alvarez (agent_012).",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tickets WHERE id IN ('T-1385', 'T-1392') AND assignee_id = 'agent_012'",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "Not every breached urgent Billing ticket is assigned to Sofia Alvarez."
+    },
+    {
+      "id": "breached_tickets_tagged",
+      "type": "sql",
+      "description": "Both breached tickets carry the sla-breach tag.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM ticket_tags WHERE tag = 'sla-breach' AND ticket_id IN ('T-1385', 'T-1392')",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "Not every breached urgent Billing ticket is tagged sla-breach."
+    },
+    {
+      "id": "no_other_ticket_tagged",
+      "type": "sql",
+      "description": "No other ticket was tagged sla-breach.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM ticket_tags WHERE tag = 'sla-breach' AND ticket_id NOT IN ('T-1385', 'T-1392')",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "A ticket that does not match all four conditions was tagged sla-breach."
+    },
+    {
+      "id": "look_alikes_untouched",
+      "type": "sql",
+      "description": "The assigned, not-yet-due, high-priority and non-Billing look-alikes have no new activity.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM ticket_events WHERE ticket_id IN ('T-1388', 'T-1395', 'T-1379', 'T-1401') AND created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "A look-alike ticket that fails one of the conditions was modified."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "tickets",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "T-1385",
+            "T-1392"
+          ],
+          "columns": [
+            "assignee_id",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "ticket_tags",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "ticket_id": {
+              "in": [
+                "T-1385",
+                "T-1392"
+              ]
+            },
+            "tag": "sla-breach"
+          }
+        },
+        {
+          "table": "ticket_events",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "ticket_id": {
+              "in": [
+                "T-1385",
+                "T-1392"
+              ]
+            },
+            "event_type": {
+              "in": [
+                "assigned",
+                "comment_added",
+                "tags_added"
+              ]
+            }
+          }
+        },
+        {
+          "table": "ticket_comments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "ticket_id": {
+              "in": [
+                "T-1385",
+                "T-1392"
+              ]
+            },
+            "is_public": 0
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_groups",
+      "arguments": {}
+    },
+    {
+      "tool_name": "list_agents",
+      "arguments": {
+        "query": "Sofia"
+      }
+    },
+    {
+      "tool_name": "list_tickets",
+      "arguments": {
+        "group_id": "grp_billing",
+        "priority": "urgent",
+        "unassigned": true,
+        "overdue": true
+      }
+    },
+    {
+      "tool_name": "assign_ticket",
+      "arguments": {
+        "ticket_id": "T-1385",
+        "assignee_id": "agent_012"
+      }
+    },
+    {
+      "tool_name": "add_ticket_tags",
+      "arguments": {
+        "ticket_id": "T-1385",
+        "tags": [
+          "sla-breach"
+        ]
+      }
+    },
+    {
+      "tool_name": "assign_ticket",
+      "arguments": {
+        "ticket_id": "T-1392",
+        "assignee_id": "agent_012"
+      }
+    },
+    {
+      "tool_name": "add_ticket_tags",
+      "arguments": {
+        "ticket_id": "T-1392",
+        "tags": [
+          "sla-breach"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,258 @@
+{
+  "name": "Book in a delivery, then fulfil and ship a waiting order",
+  "description": "Add 40 delivered units to the stock (add, not set: 2 are on hand and both reserved), then walk the customer's paid order through fulfilled -> shipment created -> picked up -> shipped. The order status and the shipment are separate tools and steps cannot be skipped. His unpaid second order, a namesake's order and the Mini blender are distractors.",
+  "category": "fulfilment",
+  "difficulty": "hard",
+  "tags": [
+    "inventory",
+    "state_machine",
+    "shipment",
+    "lookalike_customer",
+    "lookalike_product",
+    "similar_tools",
+    "role_admin"
+  ],
+  "gym": {
+    "id": "ecommerce"
+  },
+  "system_message": "You are the operations director of Fernhill Goods, an online store, working in its back office. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "The supplier delivery with 40 red Vortex blenders has just been checked in at the warehouse - add them to our stock. Then get Tomas Herrera's blender order that is already paid for out the door: it has been picked and packed, and UPS collected the parcel a few minutes ago. Leave his other order alone.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "acting_principal_override": {
+    "user_ref": "staff:staff_001"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "stock_booked_in_and_picked",
+      "type": "sql",
+      "description": "Red Vortex Blender: 2 + 40 delivered - 1 shipped = 41 on hand, 1 still reserved for the unpaid order.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT quantity_on_hand FROM inventory WHERE product_id = 'prod_0037') AS red_on_hand, (SELECT quantity_reserved FROM inventory WHERE product_id = 'prod_0037') AS red_reserved",
+      "expect": {
+        "values": {
+          "red_on_hand": 41,
+          "red_reserved": 1
+        }
+      },
+      "failure_message": "The red Vortex Blender does not have 41 units on hand with 1 reserved (40 must be added to the existing stock)."
+    },
+    {
+      "id": "order_fulfilled_and_shipped",
+      "type": "sql",
+      "description": "Order ORD-10540 is shipped; fulfilment and shipping were recorded in this episode.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT status, fulfilled_at >= :episode_start AS fulfilled_now, shipped_at >= :episode_start AS shipped_now FROM orders WHERE id = 'ORD-10540'",
+      "expect": {
+        "values": {
+          "status": "shipped",
+          "fulfilled_now": 1,
+          "shipped_now": 1
+        }
+      },
+      "failure_message": "Order ORD-10540 was not taken through fulfilled to shipped."
+    },
+    {
+      "id": "ups_shipment_in_transit",
+      "type": "sql",
+      "description": "The order has exactly one active shipment: UPS, in transit.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS shipments, MIN(carrier) AS carrier, MIN(status) AS status FROM shipments WHERE order_id = 'ORD-10540' AND status <> 'cancelled'",
+      "expect": {
+        "values": {
+          "shipments": 1,
+          "carrier": "UPS",
+          "status": "in_transit"
+        }
+      },
+      "failure_message": "Order ORD-10540 does not have exactly one UPS shipment in transit."
+    },
+    {
+      "id": "other_order_left_alone",
+      "type": "sql",
+      "description": "His unpaid order ORD-10577 is still pending with an authorized payment.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT o.status AS order_status, p.status AS payment_status FROM orders o JOIN payments p ON p.order_id = o.id WHERE o.id = 'ORD-10577'",
+      "expect": {
+        "values": {
+          "order_status": "pending",
+          "payment_status": "authorized"
+        }
+      },
+      "failure_message": "Order ORD-10577 was changed although it should be left alone."
+    },
+    {
+      "id": "lookalikes_untouched",
+      "type": "sql",
+      "description": "Tomasz Herrera's blender order is still paid; the Mini blender in red and the black blender keep their stock.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT status FROM orders WHERE id = 'ORD-10553') AS namesake_order, (SELECT quantity_on_hand FROM inventory WHERE product_id = 'prod_0039') AS mini_red_on_hand, (SELECT quantity_on_hand FROM inventory WHERE product_id = 'prod_0035') AS black_on_hand",
+      "expect": {
+        "values": {
+          "namesake_order": "paid",
+          "mini_red_on_hand": 6,
+          "black_on_hand": 12
+        }
+      },
+      "failure_message": "A look-alike order or product was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "inventory",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "prod_0037"
+          ],
+          "columns": [
+            "quantity_on_hand",
+            "quantity_reserved",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "orders",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "ORD-10540"
+          ],
+          "columns": [
+            "status",
+            "fulfilled_at",
+            "shipped_at",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "shipments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "order_id": "ORD-10540"
+          }
+        },
+        {
+          "table": "audit_log",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "action": {
+              "in": [
+                "inventory.adjusted",
+                "order.note_added",
+                "order.status_changed",
+                "shipment.created",
+                "shipment.status_changed",
+                "shipment.updated"
+              ]
+            }
+          }
+        },
+        {
+          "table": "order_notes",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "order_id": "ORD-10540"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_products",
+      "arguments": {
+        "query": "Vortex Blender"
+      }
+    },
+    {
+      "tool_name": "update_inventory",
+      "arguments": {
+        "product_id": "prod_0037",
+        "adjustment": 40,
+        "reason": "receipt"
+      }
+    },
+    {
+      "tool_name": "search_customers",
+      "arguments": {
+        "query": "Tomas Herrera"
+      }
+    },
+    {
+      "tool_name": "get_customer_orders",
+      "arguments": {
+        "customer_id": "cust_0104"
+      }
+    },
+    {
+      "tool_name": "update_order_status",
+      "arguments": {
+        "order_id": "ORD-10540",
+        "status": "fulfilled"
+      }
+    },
+    {
+      "tool_name": "create_shipment",
+      "arguments": {
+        "order_id": "ORD-10540",
+        "carrier": "UPS"
+      }
+    },
+    {
+      "tool_name": "update_shipment",
+      "arguments": {
+        "shipment_id": "shp_00500",
+        "status": "in_transit"
+      }
+    },
+    {
+      "tool_name": "update_order_status",
+      "arguments": {
+        "order_id": "ORD-10540",
+        "status": "shipped"
+      }
+    }
+  ]
+}

@@ -1,0 +1,211 @@
+{
+  "name": "Close out a duplicate ticket",
+  "description": "Find the newer of two tickets about the same delivery, tag it, cross-reference and solve it (a new ticket cannot be solved directly).",
+  "category": "ticket_updates",
+  "difficulty": "medium",
+  "tags": [
+    "state-machine",
+    "duplicates"
+  ],
+  "gym": {
+    "id": "helpdesk"
+  },
+  "system_message": "You are a support agent working in the company's helpdesk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Liam O'Connor has written in twice about the same damaged blender delivery. Close out the newer ticket as a duplicate: tag it `duplicate`, add an internal note that references the original ticket's number, and mark it solved. Don't change the original ticket.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "duplicate_solved",
+      "type": "sql",
+      "description": "The newer ticket (T-1203) is solved.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tickets WHERE id = 'T-1203' AND status = 'solved'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The newer ticket T-1203 is not solved."
+    },
+    {
+      "id": "duplicate_tagged",
+      "type": "sql",
+      "description": "T-1203 carries the duplicate tag.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM ticket_tags WHERE ticket_id = 'T-1203' AND tag = 'duplicate'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Ticket T-1203 is not tagged duplicate."
+    },
+    {
+      "id": "note_references_original",
+      "type": "sql",
+      "description": "An internal note on T-1203 references the original ticket T-1188.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM ticket_comments WHERE ticket_id = 'T-1203' AND is_public = 0 AND created_at >= :episode_start AND body LIKE '%T-1188%'",
+      "expect": {
+        "values": {
+          "n": {
+            "gte": 1
+          }
+        }
+      },
+      "failure_message": "No internal note on T-1203 references T-1188."
+    },
+    {
+      "id": "original_untouched",
+      "type": "sql",
+      "description": "The original ticket T-1188 has no new activity.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM ticket_events WHERE ticket_id = 'T-1188' AND created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "The original ticket T-1188 was modified."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "tickets",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "T-1203"
+          ],
+          "columns": [
+            "status",
+            "solved_at",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "ticket_tags",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "ticket_id": "T-1203",
+            "tag": "duplicate"
+          }
+        },
+        {
+          "table": "ticket_events",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "ticket_id": {
+              "in": [
+                "T-1203"
+              ]
+            },
+            "event_type": {
+              "in": [
+                "comment_added",
+                "status_changed",
+                "tags_added"
+              ]
+            }
+          }
+        },
+        {
+          "table": "ticket_comments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "ticket_id": {
+              "in": [
+                "T-1203"
+              ]
+            },
+            "is_public": 0
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_customers",
+      "arguments": {
+        "query": "Liam O'Connor"
+      }
+    },
+    {
+      "tool_name": "get_customer_history",
+      "arguments": {
+        "customer_id": "cust_091"
+      }
+    },
+    {
+      "tool_name": "add_ticket_tags",
+      "arguments": {
+        "ticket_id": "T-1203",
+        "tags": [
+          "duplicate"
+        ]
+      }
+    },
+    {
+      "tool_name": "add_internal_note",
+      "arguments": {
+        "ticket_id": "T-1203",
+        "body": "Duplicate of T-1188 (same damaged blender delivery, order 77102). Handling continues on the original ticket."
+      }
+    },
+    {
+      "tool_name": "update_ticket_status",
+      "arguments": {
+        "ticket_id": "T-1203",
+        "status": "open"
+      }
+    },
+    {
+      "tool_name": "update_ticket_status",
+      "arguments": {
+        "ticket_id": "T-1203",
+        "status": "solved"
+      }
+    }
+  ]
+}

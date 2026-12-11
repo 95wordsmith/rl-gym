@@ -1,0 +1,830 @@
+{
+  "$defs": {
+    "GymSnapshotInfo": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "manifest_hash": {
+          "title": "Manifest Hash",
+          "type": "string"
+        },
+        "package_hash": {
+          "title": "Package Hash",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "manifest_hash",
+        "package_hash"
+      ],
+      "title": "GymSnapshotInfo",
+      "type": "object"
+    },
+    "ModelConfigSnapshot": {
+      "properties": {
+        "context_window": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Context Window"
+        },
+        "display_name": {
+          "title": "Display Name",
+          "type": "string"
+        },
+        "effective_tool_mode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective Tool Mode"
+        },
+        "endpoint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Endpoint"
+        },
+        "extra_params": {
+          "additionalProperties": true,
+          "title": "Extra Params",
+          "type": "object"
+        },
+        "is_scripted": {
+          "default": false,
+          "title": "Is Scripted",
+          "type": "boolean"
+        },
+        "max_output_tokens": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Output Tokens"
+        },
+        "model_id": {
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Ref"
+        },
+        "price_input_per_million": {
+          "default": 0.0,
+          "title": "Price Input Per Million",
+          "type": "number"
+        },
+        "price_output_per_million": {
+          "default": 0.0,
+          "title": "Price Output Per Million",
+          "type": "number"
+        },
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "resolved_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resolved Version"
+        },
+        "temperature": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Temperature"
+        },
+        "timeout_seconds": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Timeout Seconds"
+        },
+        "tool_mode": {
+          "default": "auto",
+          "title": "Tool Mode",
+          "type": "string"
+        }
+      },
+      "required": [
+        "display_name",
+        "provider",
+        "model_id"
+      ],
+      "title": "ModelConfigSnapshot",
+      "type": "object"
+    },
+    "RunConfigSnapshot": {
+      "description": "Frozen configuration: everything needed to reproduce the run's *configuration*.",
+      "properties": {
+        "frozen_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Frozen At"
+        },
+        "gym": {
+          "$ref": "#/$defs/GymSnapshotInfo"
+        },
+        "initial_state_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Initial State Hash"
+        },
+        "model": {
+          "$ref": "#/$defs/ModelConfigSnapshot"
+        },
+        "reproducibility_note": {
+          "default": "Runs against hosted model APIs are reproducible in configuration (pinned model id, sampling parameters, recorded provider response ids), not bit-for-bit.",
+          "title": "Reproducibility Note",
+          "type": "string"
+        },
+        "seed": {
+          "default": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "system_message_assembled": {
+          "title": "System Message Assembled",
+          "type": "string"
+        },
+        "task": {
+          "additionalProperties": true,
+          "title": "Task",
+          "type": "object"
+        },
+        "tools_exposed": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Tools Exposed",
+          "type": "array"
+        },
+        "user_prompt": {
+          "title": "User Prompt",
+          "type": "string"
+        },
+        "verifier_hashes": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Verifier Hashes",
+          "type": "object"
+        }
+      },
+      "required": [
+        "task",
+        "model",
+        "gym",
+        "system_message_assembled",
+        "user_prompt"
+      ],
+      "title": "RunConfigSnapshot",
+      "type": "object"
+    },
+    "RunOutcome": {
+      "properties": {
+        "duration_ms": {
+          "default": 0.0,
+          "title": "Duration Ms",
+          "type": "number"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "estimated_cost": {
+          "default": 0.0,
+          "title": "Estimated Cost",
+          "type": "number"
+        },
+        "evaluated": {
+          "default": false,
+          "title": "Evaluated",
+          "type": "boolean"
+        },
+        "final_answer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Final Answer"
+        },
+        "final_state_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Final State Hash"
+        },
+        "initial_state_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Initial State Hash"
+        },
+        "model_retries": {
+          "default": 0,
+          "title": "Model Retries",
+          "type": "integer"
+        },
+        "parse_errors": {
+          "default": 0,
+          "title": "Parse Errors",
+          "type": "integer"
+        },
+        "per_step_shaping": {
+          "items": {
+            "type": "number"
+          },
+          "title": "Per Step Shaping",
+          "type": "array"
+        },
+        "shaped_reward": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shaped Reward"
+        },
+        "state_diff_summary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateDiffSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "steps": {
+          "default": 0,
+          "title": "Steps",
+          "type": "integer"
+        },
+        "success": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Success"
+        },
+        "terminal_reward": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Terminal Reward"
+        },
+        "termination_reason": {
+          "$ref": "#/$defs/TerminationReason"
+        },
+        "tokens_in": {
+          "default": 0,
+          "title": "Tokens In",
+          "type": "integer"
+        },
+        "tokens_out": {
+          "default": 0,
+          "title": "Tokens Out",
+          "type": "integer"
+        },
+        "tool_calls": {
+          "default": 0,
+          "title": "Tool Calls",
+          "type": "integer"
+        },
+        "verifier_results": {
+          "items": {
+            "$ref": "#/$defs/VerifierResult"
+          },
+          "title": "Verifier Results",
+          "type": "array"
+        }
+      },
+      "required": [
+        "termination_reason"
+      ],
+      "title": "RunOutcome",
+      "type": "object"
+    },
+    "StateDiffSummary": {
+      "properties": {
+        "tables": {
+          "additionalProperties": {
+            "$ref": "#/$defs/TableChangeCounts"
+          },
+          "title": "Tables",
+          "type": "object"
+        },
+        "total_changes": {
+          "default": 0,
+          "title": "Total Changes",
+          "type": "integer"
+        }
+      },
+      "title": "StateDiffSummary",
+      "type": "object"
+    },
+    "StepType": {
+      "enum": [
+        "system_event",
+        "agent_message",
+        "tool_call",
+        "tool_result",
+        "error"
+      ],
+      "title": "StepType",
+      "type": "string"
+    },
+    "TableChangeCounts": {
+      "properties": {
+        "deleted": {
+          "default": 0,
+          "title": "Deleted",
+          "type": "integer"
+        },
+        "inserted": {
+          "default": 0,
+          "title": "Inserted",
+          "type": "integer"
+        },
+        "updated": {
+          "default": 0,
+          "title": "Updated",
+          "type": "integer"
+        }
+      },
+      "title": "TableChangeCounts",
+      "type": "object"
+    },
+    "TerminationReason": {
+      "enum": [
+        "final_answer",
+        "max_steps",
+        "max_tool_calls",
+        "timeout",
+        "token_limit",
+        "cancelled",
+        "error",
+        "stopped"
+      ],
+      "title": "TerminationReason",
+      "type": "string"
+    },
+    "TrajectoryStep": {
+      "description": "One observable event. ``step`` is the agent turn; ``seq`` orders events within the run.",
+      "properties": {
+        "arguments": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Arguments"
+        },
+        "content": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Content"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data"
+        },
+        "duration_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration Ms"
+        },
+        "env_time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Env Time"
+        },
+        "provider_response_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Provider Response Id"
+        },
+        "reasoning_summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reasoning Summary"
+        },
+        "result": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Result"
+        },
+        "reward_shaping_delta": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reward Shaping Delta"
+        },
+        "seq": {
+          "default": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Status"
+        },
+        "step": {
+          "default": 0,
+          "title": "Step",
+          "type": "integer"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "tokens_in": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tokens In"
+        },
+        "tokens_out": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tokens Out"
+        },
+        "tool_call_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool Call Id"
+        },
+        "tool_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool Name"
+        },
+        "type": {
+          "$ref": "#/$defs/StepType"
+        }
+      },
+      "required": [
+        "timestamp",
+        "type"
+      ],
+      "title": "TrajectoryStep",
+      "type": "object"
+    },
+    "VerifierResult": {
+      "description": "Outcome of one verifier. ``error`` means the verifier itself crashed \u2014 distinct from a fail.",
+      "properties": {
+        "actual": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Actual"
+        },
+        "children": {
+          "items": {
+            "$ref": "#/$defs/VerifierResult"
+          },
+          "title": "Children",
+          "type": "array"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "deterministic": {
+          "default": true,
+          "title": "Deterministic",
+          "type": "boolean"
+        },
+        "duration_ms": {
+          "default": 0.0,
+          "title": "Duration Ms",
+          "type": "number"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "expected": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected"
+        },
+        "explanation": {
+          "default": "",
+          "title": "Explanation",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "score": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Score",
+          "type": "number"
+        },
+        "type": {
+          "default": "",
+          "title": "Type",
+          "type": "string"
+        },
+        "weight": {
+          "default": 1.0,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "passed",
+        "score"
+      ],
+      "title": "VerifierResult",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "config": {
+      "$ref": "#/$defs/RunConfigSnapshot"
+    },
+    "is_scripted": {
+      "default": false,
+      "title": "Is Scripted",
+      "type": "boolean"
+    },
+    "outcome": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RunOutcome"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "steps": {
+      "items": {
+        "$ref": "#/$defs/TrajectoryStep"
+      },
+      "title": "Steps",
+      "type": "array"
+    }
+  },
+  "required": [
+    "run_id",
+    "config"
+  ],
+  "title": "RunRecord",
+  "type": "object"
+}

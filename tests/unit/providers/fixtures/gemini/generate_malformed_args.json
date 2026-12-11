@@ -1,0 +1,26 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {
+            "functionCall": {
+              "name": "get_weather",
+              "args": "city=Paris"
+            }
+          }
+        ]
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "modelVersion": "gemini-2.5-flash",
+  "responseId": "doc-response-badargs",
+  "usageMetadata": {
+    "promptTokenCount": 96,
+    "candidatesTokenCount": 15,
+    "totalTokenCount": 111
+  }
+}

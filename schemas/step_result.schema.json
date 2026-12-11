@@ -1,0 +1,276 @@
+{
+  "$defs": {
+    "Observation": {
+      "properties": {
+        "call_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Call Id"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data"
+        },
+        "kind": {
+          "enum": [
+            "initial",
+            "tool_result",
+            "final",
+            "system"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "tool_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool Name"
+        }
+      },
+      "required": [
+        "kind",
+        "text"
+      ],
+      "title": "Observation",
+      "type": "object"
+    },
+    "StateDiffSummary": {
+      "properties": {
+        "tables": {
+          "additionalProperties": {
+            "$ref": "#/$defs/TableChangeCounts"
+          },
+          "title": "Tables",
+          "type": "object"
+        },
+        "total_changes": {
+          "default": 0,
+          "title": "Total Changes",
+          "type": "integer"
+        }
+      },
+      "title": "StateDiffSummary",
+      "type": "object"
+    },
+    "StepInfo": {
+      "properties": {
+        "duration_ms": {
+          "default": 0.0,
+          "title": "Duration Ms",
+          "type": "number"
+        },
+        "env_time": {
+          "format": "date-time",
+          "title": "Env Time",
+          "type": "string"
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error Code"
+        },
+        "evaluation": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evaluation"
+        },
+        "events": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Events",
+          "type": "array"
+        },
+        "gym_bugs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Gym Bugs",
+          "type": "array"
+        },
+        "shaping_delta": {
+          "default": 0.0,
+          "title": "Shaping Delta",
+          "type": "number"
+        },
+        "shaping_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shaping Reason"
+        },
+        "state_diff": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateDiffSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "step_index": {
+          "title": "Step Index",
+          "type": "integer"
+        },
+        "steps_used": {
+          "default": 0,
+          "title": "Steps Used",
+          "type": "integer"
+        },
+        "termination_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Termination Reason"
+        },
+        "tool_calls_used": {
+          "default": 0,
+          "title": "Tool Calls Used",
+          "type": "integer"
+        },
+        "tool_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool Name"
+        },
+        "tool_status": {
+          "anyOf": [
+            {
+              "enum": [
+                "ok",
+                "error"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool Status"
+        }
+      },
+      "required": [
+        "step_index",
+        "env_time"
+      ],
+      "title": "StepInfo",
+      "type": "object"
+    },
+    "TableChangeCounts": {
+      "properties": {
+        "deleted": {
+          "default": 0,
+          "title": "Deleted",
+          "type": "integer"
+        },
+        "inserted": {
+          "default": 0,
+          "title": "Inserted",
+          "type": "integer"
+        },
+        "updated": {
+          "default": 0,
+          "title": "Updated",
+          "type": "integer"
+        }
+      },
+      "title": "TableChangeCounts",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "info": {
+      "$ref": "#/$defs/StepInfo"
+    },
+    "observation": {
+      "$ref": "#/$defs/Observation"
+    },
+    "reward": {
+      "default": 0.0,
+      "title": "Reward",
+      "type": "number"
+    },
+    "terminated": {
+      "default": false,
+      "title": "Terminated",
+      "type": "boolean"
+    },
+    "truncated": {
+      "default": false,
+      "title": "Truncated",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "observation",
+    "info"
+  ],
+  "title": "StepResult",
+  "type": "object"
+}

@@ -1,0 +1,81 @@
+{
+  "state_machine_tools": ["update_task_status"],
+  "cases": [
+    { "id": "list_lists_hides_archived", "tool": "list_lists", "arguments": {}, "expect": { "ok": true, "data": { "lists.#": 4 } } },
+    { "id": "list_lists_with_archived", "tool": "list_lists", "arguments": { "include_archived": true }, "expect": { "ok": true, "data": { "lists.#": 5 } } },
+    { "id": "list_lists_rejects_unknown_argument", "tool": "list_lists", "arguments": { "archived": "yes" }, "expect": { "ok": false, "error_code": "VALIDATION_ERROR" } },
+
+    { "id": "search_users_finds_both_sams", "tool": "search_users", "arguments": { "query": "sam" }, "expect": { "ok": true, "data": { "users.#": 2 } } },
+    { "id": "search_users_hides_inactive_by_default", "tool": "search_users", "arguments": { "query": "becker" }, "expect": { "ok": true, "data": { "users.#": 0 } } },
+    { "id": "search_users_can_include_inactive", "tool": "search_users", "arguments": { "query": "becker", "active_only": false }, "expect": { "ok": true, "data": { "users.#": 1, "users.0.active": false } } },
+    { "id": "search_users_rejects_empty_query", "tool": "search_users", "arguments": { "query": "" }, "expect": { "ok": false, "error_code": "VALIDATION_ERROR" } },
+
+    { "id": "search_tasks_by_text_and_status", "tool": "search_tasks", "arguments": { "query": "launch announcement", "status": "open" }, "expect": { "ok": true, "data": { "tasks.#": 2, "tasks.0.id": "TD-101" }, "meta": { "total": 2 } } },
+    { "id": "search_tasks_paginates", "tool": "search_tasks", "arguments": { "status": "open", "page_size": 5 }, "expect": { "ok": true, "data": { "tasks.#": 5 }, "meta": { "page": 1, "page_size": 5, "has_more": true } } },
+    { "id": "search_tasks_unknown_list", "tool": "search_tasks", "arguments": { "list_id": "list_nope" }, "expect": { "ok": false, "error_code": "NOT_FOUND" } },
+    { "id": "search_tasks_rejects_bad_status", "tool": "search_tasks", "arguments": { "status": "finished" }, "expect": { "ok": false, "error_code": "VALIDATION_ERROR" } },
+    { "id": "search_tasks_page_size_over_limit", "tool": "search_tasks", "arguments": { "page_size": 500 }, "expect": { "ok": false, "error_code": "VALIDATION_ERROR" } },
+
+    { "id": "get_task_with_history", "tool": "get_task", "arguments": { "task_id": "TD-103" }, "expect": { "ok": true, "data": { "task.status": "in_progress", "task.assignee_name": "Omar Haddad", "events.#": 2 } } },
+    { "id": "get_task_not_found", "tool": "get_task", "arguments": { "task_id": "TD-9999" }, "expect": { "ok": false, "error_code": "NOT_FOUND" } },
+    { "id": "get_task_requires_id", "tool": "get_task", "arguments": {}, "expect": { "ok": false, "error_code": "VALIDATION_ERROR" } },
+
+    {
+      "id": "create_task_ok",
+      "tool": "create_task",
+      "arguments": { "list_id": "list_ops", "title": "Book the meeting room", "priority": "high", "assignee_id": "user_ben", "due_date": "2026-03-06" },
+      "expect": {
+        "ok": true,
+        "data": { "task.id": "TD-259", "task.status": "open", "task.assignee_name": "Ben Okoro", "task.created_at": "2026-03-02T09:00:00Z" },
+        "state": [{ "sql": "SELECT COUNT(*) AS n FROM task_events WHERE task_id = 'TD-259' AND event_type = 'created' AND actor_id = 'user_ana'", "expect": { "values": { "n": 1 } } }]
+      }
+    },
+    { "id": "create_task_blank_title", "tool": "create_task", "arguments": { "list_id": "list_ops", "title": "   " }, "expect": { "ok": false, "error_code": "VALIDATION_ERROR" } },
+    { "id": "create_task_bad_date", "tool": "create_task", "arguments": { "list_id": "list_ops", "title": "X", "due_date": "next friday" }, "expect": { "ok": false, "error_code": "VALIDATION_ERROR" } },
+    { "id": "create_task_unknown_list", "tool": "create_task", "arguments": { "list_id": "list_nope", "title": "X" }, "expect": { "ok": false, "error_code": "NOT_FOUND" } },
+    { "id": "create_task_archived_list", "tool": "create_task", "arguments": { "list_id": "list_2025", "title": "X" }, "expect": { "ok": false, "error_code": "CONFLICT" } },
+    { "id": "create_task_inactive_assignee", "tool": "create_task", "arguments": { "list_id": "list_ops", "title": "X", "assignee_id": "user_tom" }, "expect": { "ok": false, "error_code": "CONFLICT" } },
+    { "id": "create_task_viewer_denied", "tool": "create_task", "principal": { "user_ref": "users:user_lea" }, "arguments": { "list_id": "list_ops", "title": "X" }, "expect": { "ok": false, "error_code": "PERMISSION_DENIED" } },
+    { "id": "create_task_writes_disabled", "tool": "create_task", "policy": { "allow_writes": false }, "arguments": { "list_id": "list_ops", "title": "X" }, "expect": { "ok": false, "error_code": "WRITE_DISABLED" } },
+
+    {
+      "id": "status_open_to_done_sets_completed_at",
+      "tool": "update_task_status",
+      "arguments": { "task_id": "TD-101", "status": "done" },
+      "expect": { "ok": true, "data": { "previous_status": "open", "changed": true, "task.status": "done", "task.completed_at": "2026-03-02T09:00:00Z" } }
+    },
+    { "id": "status_same_value_is_noop", "tool": "update_task_status", "arguments": { "task_id": "TD-101", "status": "open" }, "expect": { "ok": true, "data": { "changed": false }, "unchanged": true } },
+    {
+      "id": "status_reopen_clears_completed_at",
+      "tool": "update_task_status",
+      "setup": [{ "tool": "update_task_status", "arguments": { "task_id": "TD-101", "status": "done" } }],
+      "arguments": { "task_id": "TD-101", "status": "open" },
+      "expect": { "ok": true, "data": { "previous_status": "done", "task.status": "open", "task.completed_at": { "is_null": true } } }
+    },
+    {
+      "id": "status_done_to_in_progress_is_invalid",
+      "tool": "update_task_status",
+      "setup": [{ "tool": "update_task_status", "arguments": { "task_id": "TD-101", "status": "done" } }],
+      "arguments": { "task_id": "TD-101", "status": "in_progress" },
+      "expect": { "ok": false, "error_code": "INVALID_TRANSITION", "error_details": { "current_status": "done" } }
+    },
+    { "id": "status_invalid_value", "tool": "update_task_status", "arguments": { "task_id": "TD-101", "status": "cancelled" }, "expect": { "ok": false, "error_code": "VALIDATION_ERROR" } },
+    { "id": "status_not_found", "tool": "update_task_status", "arguments": { "task_id": "TD-9999", "status": "done" }, "expect": { "ok": false, "error_code": "NOT_FOUND" } },
+    { "id": "status_archived_list_is_read_only", "tool": "update_task_status", "arguments": { "task_id": "TD-108", "status": "open" }, "expect": { "ok": false, "error_code": "CONFLICT" } },
+    { "id": "status_viewer_denied", "tool": "update_task_status", "principal": { "user_ref": "users:user_lea" }, "arguments": { "task_id": "TD-101", "status": "done" }, "expect": { "ok": false, "error_code": "PERMISSION_DENIED" } },
+
+    {
+      "id": "assign_ok",
+      "tool": "assign_task",
+      "arguments": { "task_id": "TD-105", "assignee_id": "user_ben" },
+      "expect": { "ok": true, "data": { "previous_assignee_id": { "is_null": true }, "changed": true, "task.assignee_name": "Ben Okoro" } }
+    },
+    { "id": "assign_unassign", "tool": "assign_task", "arguments": { "task_id": "TD-101", "assignee_id": null }, "expect": { "ok": true, "data": { "previous_assignee_id": "user_ana", "task.assignee_id": { "is_null": true } } } },
+    { "id": "assign_same_person_is_noop", "tool": "assign_task", "arguments": { "task_id": "TD-101", "assignee_id": "user_ana" }, "expect": { "ok": true, "data": { "changed": false }, "unchanged": true } },
+    { "id": "assign_inactive_user", "tool": "assign_task", "arguments": { "task_id": "TD-105", "assignee_id": "user_tom" }, "expect": { "ok": false, "error_code": "CONFLICT" } },
+    { "id": "assign_viewer_cannot_own_tasks", "tool": "assign_task", "arguments": { "task_id": "TD-105", "assignee_id": "user_lea" }, "expect": { "ok": false, "error_code": "CONFLICT" } },
+    { "id": "assign_unknown_user", "tool": "assign_task", "arguments": { "task_id": "TD-105", "assignee_id": "user_nobody" }, "expect": { "ok": false, "error_code": "NOT_FOUND" } },
+    { "id": "assign_missing_argument", "tool": "assign_task", "arguments": { "task_id": "TD-105" }, "expect": { "ok": false, "error_code": "VALIDATION_ERROR" } },
+    { "id": "assign_viewer_denied", "tool": "assign_task", "principal": { "user_ref": "users:user_lea" }, "arguments": { "task_id": "TD-105", "assignee_id": "user_ben" }, "expect": { "ok": false, "error_code": "PERMISSION_DENIED" } }
+  ]
+}

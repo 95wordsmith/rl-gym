@@ -1,0 +1,318 @@
+{
+  "$defs": {
+    "ActingPrincipal": {
+      "additionalProperties": false,
+      "description": "``user_ref`` is ``<table>:<primary key>`` of a seeded user row.",
+      "properties": {
+        "role": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        },
+        "user_ref": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*:.+$",
+          "title": "User Ref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "user_ref"
+      ],
+      "title": "ActingPrincipal",
+      "type": "object"
+    },
+    "DatabaseSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "default": "sqlite",
+          "enum": [
+            "sqlite",
+            "postgresql"
+          ],
+          "title": "Engine",
+          "type": "string"
+        },
+        "migrations": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Migrations"
+        },
+        "required_tables": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Tables",
+          "type": "array"
+        },
+        "schema": {
+          "default": "database/schema.sql",
+          "title": "Schema",
+          "type": "string"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Seed"
+        }
+      },
+      "title": "DatabaseSpec",
+      "type": "object"
+    },
+    "EnvironmentSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "acting_principal": {
+          "$ref": "#/$defs/ActingPrincipal"
+        },
+        "init_script": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Init Script"
+        },
+        "initial_time": {
+          "format": "date-time",
+          "title": "Initial Time",
+          "type": "string"
+        },
+        "instructions": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Instructions"
+        },
+        "roles": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Roles",
+          "type": "object"
+        },
+        "time_advance_per_step_seconds": {
+          "default": 1,
+          "minimum": 0,
+          "title": "Time Advance Per Step Seconds",
+          "type": "integer"
+        },
+        "views": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Views"
+        }
+      },
+      "required": [
+        "initial_time",
+        "acting_principal"
+      ],
+      "title": "EnvironmentSpec",
+      "type": "object"
+    },
+    "GymLimits": {
+      "additionalProperties": false,
+      "properties": {
+        "default_page_size": {
+          "default": 20,
+          "maximum": 500,
+          "minimum": 1,
+          "title": "Default Page Size",
+          "type": "integer"
+        },
+        "max_page_size": {
+          "default": 100,
+          "maximum": 1000,
+          "minimum": 1,
+          "title": "Max Page Size",
+          "type": "integer"
+        },
+        "max_tool_output_chars": {
+          "default": 8000,
+          "minimum": 200,
+          "title": "Max Tool Output Chars",
+          "type": "integer"
+        }
+      },
+      "title": "GymLimits",
+      "type": "object"
+    },
+    "RuntimeSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "dependencies": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Dependencies",
+          "type": "array"
+        },
+        "entrypoint": {
+          "default": "tools/__init__.py",
+          "title": "Entrypoint",
+          "type": "string"
+        },
+        "language": {
+          "const": "python",
+          "default": "python",
+          "title": "Language",
+          "type": "string"
+        },
+        "python_version": {
+          "default": "3.11",
+          "title": "Python Version",
+          "type": "string"
+        }
+      },
+      "title": "RuntimeSpec",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "author": {
+      "default": "",
+      "title": "Author",
+      "type": "string"
+    },
+    "database": {
+      "$ref": "#/$defs/DatabaseSpec"
+    },
+    "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+    },
+    "docs": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": "README.md",
+      "title": "Docs"
+    },
+    "domain": {
+      "default": "general",
+      "title": "Domain",
+      "type": "string"
+    },
+    "environment": {
+      "$ref": "#/$defs/EnvironmentSpec"
+    },
+    "id": {
+      "pattern": "^[a-z][a-z0-9_]{1,47}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "license": {
+      "default": "",
+      "title": "License",
+      "type": "string"
+    },
+    "limits": {
+      "$ref": "#/$defs/GymLimits"
+    },
+    "name": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "oracle_tasks": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Oracle Tasks"
+    },
+    "runtime": {
+      "$ref": "#/$defs/RuntimeSpec"
+    },
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tools": {
+      "default": "tools/tools.json",
+      "title": "Tools",
+      "type": "string"
+    },
+    "verifiers": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Verifiers"
+    },
+    "version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "version",
+    "environment"
+  ],
+  "title": "GymManifest",
+  "type": "object"
+}

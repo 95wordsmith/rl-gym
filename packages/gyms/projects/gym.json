@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "id": "projects",
+  "name": "Project Management",
+  "version": "1.0.0",
+  "description": "Jira/Asana-like project management environment: projects, issues with subtasks, sprints, labels, comments and project memberships.",
+  "domain": "project_management",
+  "author": "Platform Team",
+  "license": "MIT",
+  "runtime": { "language": "python", "python_version": "3.11", "entrypoint": "tools/__init__.py", "dependencies": [] },
+  "database": {
+    "engine": "sqlite",
+    "schema": "database/schema.sql",
+    "migrations": "migrations/",
+    "seed": "seed/generate.py",
+    "required_tables": ["projects", "project_memberships", "issues", "users", "teams", "comments", "sprints", "labels", "issue_labels", "attachments", "activity_log"]
+  },
+  "environment": {
+    "initial_time": "2026-02-10T09:00:00Z",
+    "time_advance_per_step_seconds": 1,
+    "acting_principal": { "user_ref": "users:user_011", "role": "project_lead" },
+    "init_script": "environment/init.py",
+    "instructions": "environment/INSTRUCTIONS.md",
+    "views": "environment/views.json",
+    "roles": {
+      "stakeholder": ["projects:read", "issues:read", "users:read", "comments:write"],
+      "contributor": ["projects:read", "issues:read", "users:read", "comments:write", "issues:write", "issues:assign"],
+      "project_lead": ["projects:read", "issues:read", "users:read", "comments:write", "issues:write", "issues:assign", "sprints:manage", "members:manage", "projects:create"],
+      "admin": ["*"]
+    }
+  },
+  "tools": "tools/tools.json",
+  "verifiers": "verifiers/",
+  "oracle_tasks": "tests/oracle_tasks/",
+  "docs": "README.md",
+  "limits": { "max_tool_output_chars": 8000, "default_page_size": 20, "max_page_size": 50 }
+}

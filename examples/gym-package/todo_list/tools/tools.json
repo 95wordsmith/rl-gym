@@ -1,0 +1,220 @@
+{
+  "schema_version": "1.0",
+  "definitions": {
+    "Task": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "list_id": { "type": "string" },
+        "list_name": { "type": "string" },
+        "title": { "type": "string" },
+        "notes": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "in_progress", "done"] },
+        "priority": { "type": "string", "enum": ["low", "normal", "high"] },
+        "assignee_id": { "type": ["string", "null"] },
+        "assignee_name": { "type": ["string", "null"] },
+        "due_date": { "type": ["string", "null"] },
+        "created_at": { "type": "string" },
+        "updated_at": { "type": "string" },
+        "completed_at": { "type": ["string", "null"] }
+      },
+      "required": ["id", "list_id", "title", "status", "priority", "assignee_id"]
+    },
+    "User": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["id", "name", "role", "active"]
+    }
+  },
+  "tools": [
+    {
+      "name": "list_lists",
+      "description": "List the to-do lists with their owner and number of unfinished tasks. Archived lists are hidden unless include_archived is true.",
+      "input_schema": {
+        "type": "object",
+        "properties": { "include_archived": { "type": "boolean", "description": "Also return archived (read-only) lists. Default false." } },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "lists": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" },
+                "description": { "type": "string" },
+                "archived": { "type": "boolean" },
+                "owner_name": { "type": "string" },
+                "open_tasks": { "type": "integer" }
+              },
+              "required": ["id", "name", "archived", "open_tasks"]
+            }
+          }
+        },
+        "required": ["lists"]
+      },
+      "read_only": true,
+      "permissions": ["tasks:read"],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [{ "input": {}, "output_summary": "The four active lists with their open-task counts." }]
+    },
+    {
+      "name": "search_users",
+      "description": "Find team members by part of their name or email address. Use this to look up a user id before assigning a task. Several people can have similar names.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string", "minLength": 1, "description": "Case-insensitive part of the name or email." },
+          "active_only": { "type": "boolean", "description": "Only people who are still on the team. Default true." }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": { "users": { "type": "array", "items": { "$ref": "#/definitions/User" } } },
+        "required": ["users"]
+      },
+      "read_only": true,
+      "permissions": ["tasks:read"],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [{ "input": { "query": "sam" }, "output_summary": "Both Sam Rivera and Sam Riviera." }]
+    },
+    {
+      "name": "search_tasks",
+      "description": "Search tasks by words in the title or notes and/or by list, status and assignee. Results are ordered by due date and paginated.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string", "minLength": 1, "description": "Case-insensitive text that must appear in the title or notes." },
+          "list_id": { "type": "string" },
+          "status": { "type": "string", "enum": ["open", "in_progress", "done"] },
+          "assignee_id": { "type": "string" },
+          "page": { "type": "integer", "minimum": 1, "description": "1-based page number (default 1)." },
+          "page_size": { "type": "integer", "minimum": 1, "maximum": 25, "description": "Items per page (default 10, max 25)." }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": { "tasks": { "type": "array", "items": { "$ref": "#/definitions/Task" } } },
+        "required": ["tasks"]
+      },
+      "read_only": true,
+      "permissions": ["tasks:read"],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [{ "input": { "query": "announcement", "status": "open" }, "output_summary": "Open tasks whose title or notes mention 'announcement'." }]
+    },
+    {
+      "name": "get_task",
+      "description": "Return one task by id together with its history of changes.",
+      "input_schema": {
+        "type": "object",
+        "properties": { "task_id": { "type": "string", "description": "Task id such as TD-101." } },
+        "required": ["task_id"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "task": { "$ref": "#/definitions/Task" },
+          "events": { "type": "array", "items": { "type": "object" } }
+        },
+        "required": ["task", "events"]
+      },
+      "read_only": true,
+      "permissions": ["tasks:read"],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [{ "input": { "task_id": "TD-101" }, "output_summary": "The task and its events, oldest first." }]
+    },
+    {
+      "name": "create_task",
+      "description": "Add a new open task to a list. The list must not be archived; an assignee must be an active member.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "list_id": { "type": "string" },
+          "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "notes": { "type": "string", "maxLength": 2000 },
+          "priority": { "type": "string", "enum": ["low", "normal", "high"], "description": "Default normal." },
+          "assignee_id": { "type": ["string", "null"] },
+          "due_date": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "Due date as YYYY-MM-DD." }
+        },
+        "required": ["list_id", "title"],
+        "additionalProperties": false
+      },
+      "output_schema": { "type": "object", "properties": { "task": { "$ref": "#/definitions/Task" } }, "required": ["task"] },
+      "read_only": false,
+      "permissions": ["tasks:write"],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [{ "input": { "list_id": "list_ops", "title": "Book the meeting room", "due_date": "2026-03-06" }, "output_summary": "The created task with its new id." }]
+    },
+    {
+      "name": "update_task_status",
+      "description": "Move a task to another status. Allowed moves: open → in_progress or done; in_progress → open or done; done → open (reopen). A finished task cannot go straight back to in_progress. Tasks in archived lists cannot be changed.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "task_id": { "type": "string" },
+          "status": { "type": "string", "enum": ["open", "in_progress", "done"] }
+        },
+        "required": ["task_id", "status"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "task": { "$ref": "#/definitions/Task" },
+          "previous_status": { "type": "string" },
+          "changed": { "type": "boolean" }
+        },
+        "required": ["task", "previous_status", "changed"]
+      },
+      "read_only": false,
+      "permissions": ["tasks:write"],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [{ "input": { "task_id": "TD-103", "status": "done" }, "output_summary": "The task is done; completed_at is set." }]
+    },
+    {
+      "name": "assign_task",
+      "description": "Assign a task to a team member, or pass assignee_id null to unassign it. The assignee must be active and must not be a read-only viewer. Tasks in archived lists cannot be changed.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "task_id": { "type": "string" },
+          "assignee_id": { "type": ["string", "null"], "description": "User id (see search_users), or null to unassign." }
+        },
+        "required": ["task_id", "assignee_id"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "task": { "$ref": "#/definitions/Task" },
+          "previous_assignee_id": { "type": ["string", "null"] },
+          "changed": { "type": "boolean" }
+        },
+        "required": ["task", "previous_assignee_id", "changed"]
+      },
+      "read_only": false,
+      "permissions": ["tasks:write"],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [{ "input": { "task_id": "TD-105", "assignee_id": "user_ben" }, "output_summary": "The task is now assigned to Ben Okoro." }]
+    }
+  ]
+}

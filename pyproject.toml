@@ -1,0 +1,69 @@
+[project]
+name = "rlgym-workspace"
+version = "0.1.0"
+description = "Agentic RL Environment Platform (monorepo root)"
+requires-python = ">=3.11"
+dependencies = [
+  "rlgym-core", "rlgym-sdk", "rlgym-toolexec", "rlgym-envruntime", "rlgym-evaluation",
+  "rlgym-providers", "rlgym-agent", "rlgym-platform", "rlgym-api", "rlgym-worker",
+  "rlgym-sandbox-harness", "rlgym-sandbox-runner",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+rlgym-core = { workspace = true }
+rlgym-sdk = { workspace = true }
+rlgym-toolexec = { workspace = true }
+rlgym-envruntime = { workspace = true }
+rlgym-evaluation = { workspace = true }
+rlgym-providers = { workspace = true }
+rlgym-agent = { workspace = true }
+rlgym-platform = { workspace = true }
+rlgym-api = { workspace = true }
+rlgym-worker = { workspace = true }
+rlgym-sandbox-harness = { workspace = true }
+rlgym-sandbox-runner = { workspace = true }
+
+[tool.uv.workspace]
+members = ["packages/core", "packages/sdk", "packages/toolexec", "packages/envruntime", "packages/evaluation", "packages/providers", "packages/agent", "packages/platformsvc", "services/api", "services/worker", "sandbox/harness", "sandbox/runner"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.23",
+    "pytest-timeout>=2.3",
+    "pytest-xdist>=3.8.0",
+    "ruff>=0.5",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra -q"
+timeout = 300
+markers = [
+  "docker: needs a running Docker daemon (sandbox containment tests)",
+  "ollama: needs a reachable local Ollama server with a tool-calling model",
+  "postgres: needs RLGYM_TEST_DATABASE_URL pointing at PostgreSQL",
+  "redis: needs RLGYM_TEST_REDIS_URL",
+  "slow: long-running",
+]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+extend-exclude = ["apps", "migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+# UP042: the contracts use (str, Enum) on purpose (plain string values in JSON on every supported Python).
+# B905: zip() over sequences of equal, known length.
+ignore = ["E501", "B008", "UP007", "UP045", "UP042", "B905"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/__init__.py" = ["F401"]               # packages re-export their public names
+"packages/gyms/**/seed/*.py" = ["B023"]   # linear data scripts with local helper closures

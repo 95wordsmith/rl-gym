@@ -1,0 +1,3063 @@
+{
+  "schema_version": "1.0",
+  "definitions": {
+    "SalesRep": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "sdr",
+            "sales_rep",
+            "sales_manager",
+            "sales_ops",
+            "admin"
+          ]
+        },
+        "team": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string",
+          "enum": [
+            "north_america",
+            "emea",
+            "apac"
+          ]
+        },
+        "manager_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "is_active": {
+          "type": "boolean",
+          "description": "false for reps who left the company"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email",
+        "title",
+        "role",
+        "team",
+        "region",
+        "manager_id",
+        "is_active"
+      ]
+    },
+    "AccountSummary": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "industry": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "region": {
+          "type": "string",
+          "enum": [
+            "north_america",
+            "emea",
+            "apac"
+          ]
+        },
+        "country": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "city": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tier": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "prospect",
+            "customer",
+            "former_customer"
+          ]
+        },
+        "owner_id": {
+          "type": "string"
+        },
+        "owner_name": {
+          "type": "string"
+        },
+        "is_confidential": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "industry",
+        "region",
+        "country",
+        "city",
+        "tier",
+        "status",
+        "owner_id",
+        "owner_name",
+        "is_confidential"
+      ]
+    },
+    "Account": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "industry": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "region": {
+          "type": "string",
+          "enum": [
+            "north_america",
+            "emea",
+            "apac"
+          ]
+        },
+        "country": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "city": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tier": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "prospect",
+            "customer",
+            "former_customer"
+          ]
+        },
+        "owner_id": {
+          "type": "string"
+        },
+        "owner_name": {
+          "type": "string"
+        },
+        "is_confidential": {
+          "type": "boolean"
+        },
+        "website": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "phone": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "employee_count": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "industry",
+        "region",
+        "country",
+        "city",
+        "tier",
+        "status",
+        "owner_id",
+        "owner_name",
+        "is_confidential",
+        "website",
+        "phone",
+        "employee_count",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "Contact": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "account_id": {
+          "type": "string"
+        },
+        "account_name": {
+          "type": "string"
+        },
+        "first_name": {
+          "type": "string"
+        },
+        "last_name": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "phone": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "inactive"
+          ]
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "account_id",
+        "account_name",
+        "first_name",
+        "last_name",
+        "name",
+        "email",
+        "phone",
+        "title",
+        "status",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "LeadSummary": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "company": {
+          "type": "string"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "email": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "new",
+            "contacted",
+            "qualified",
+            "converted",
+            "disqualified"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "web_form",
+            "trade_show",
+            "referral",
+            "cold_outreach",
+            "webinar",
+            "partner",
+            "advertising"
+          ]
+        },
+        "campaign": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "region": {
+          "type": "string",
+          "enum": [
+            "north_america",
+            "emea",
+            "apac"
+          ]
+        },
+        "owner_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "null = unassigned"
+        },
+        "owner_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "company",
+        "title",
+        "email",
+        "status",
+        "source",
+        "campaign",
+        "region",
+        "owner_id",
+        "owner_name",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "Lead": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "company": {
+          "type": "string"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "email": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "new",
+            "contacted",
+            "qualified",
+            "converted",
+            "disqualified"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "web_form",
+            "trade_show",
+            "referral",
+            "cold_outreach",
+            "webinar",
+            "partner",
+            "advertising"
+          ]
+        },
+        "campaign": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "region": {
+          "type": "string",
+          "enum": [
+            "north_america",
+            "emea",
+            "apac"
+          ]
+        },
+        "owner_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "null = unassigned"
+        },
+        "owner_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "first_name": {
+          "type": "string"
+        },
+        "last_name": {
+          "type": "string"
+        },
+        "phone": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "disqualification_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "converted_account_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "converted_contact_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "converted_opportunity_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "converted_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "company",
+        "title",
+        "email",
+        "status",
+        "source",
+        "campaign",
+        "region",
+        "owner_id",
+        "owner_name",
+        "created_at",
+        "updated_at",
+        "first_name",
+        "last_name",
+        "phone",
+        "disqualification_reason",
+        "converted_account_id",
+        "converted_contact_id",
+        "converted_opportunity_id",
+        "converted_at"
+      ]
+    },
+    "OpportunitySummary": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "account_id": {
+          "type": "string"
+        },
+        "account_name": {
+          "type": "string"
+        },
+        "owner_id": {
+          "type": "string"
+        },
+        "owner_name": {
+          "type": "string"
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "prospecting",
+            "qualification",
+            "proposal",
+            "negotiation",
+            "closed_won",
+            "closed_lost"
+          ]
+        },
+        "probability": {
+          "type": "integer",
+          "description": "Win probability in percent, derived from the stage."
+        },
+        "amount_cents": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "close_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Expected close date while open, actual close date once closed."
+        },
+        "is_closed": {
+          "type": "boolean"
+        },
+        "updated_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "account_id",
+        "account_name",
+        "owner_id",
+        "owner_name",
+        "stage",
+        "probability",
+        "amount_cents",
+        "close_date",
+        "is_closed",
+        "updated_at"
+      ]
+    },
+    "Opportunity": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "account_id": {
+          "type": "string"
+        },
+        "account_name": {
+          "type": "string"
+        },
+        "owner_id": {
+          "type": "string"
+        },
+        "owner_name": {
+          "type": "string"
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "prospecting",
+            "qualification",
+            "proposal",
+            "negotiation",
+            "closed_won",
+            "closed_lost"
+          ]
+        },
+        "probability": {
+          "type": "integer",
+          "description": "Win probability in percent, derived from the stage."
+        },
+        "amount_cents": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "close_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Expected close date while open, actual close date once closed."
+        },
+        "is_closed": {
+          "type": "boolean"
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "primary_contact_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "primary_contact_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "loss_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "next_step": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "closed_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "account_id",
+        "account_name",
+        "owner_id",
+        "owner_name",
+        "stage",
+        "probability",
+        "amount_cents",
+        "close_date",
+        "is_closed",
+        "updated_at",
+        "primary_contact_id",
+        "primary_contact_name",
+        "loss_reason",
+        "next_step",
+        "created_at",
+        "closed_at"
+      ]
+    },
+    "Note": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "entity_type": {
+          "type": "string",
+          "enum": [
+            "account",
+            "contact",
+            "lead",
+            "opportunity"
+          ]
+        },
+        "entity_id": {
+          "type": "string"
+        },
+        "account_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "author_id": {
+          "type": "string"
+        },
+        "author_name": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "entity_type",
+        "entity_id",
+        "account_id",
+        "author_id",
+        "author_name",
+        "body",
+        "created_at"
+      ]
+    },
+    "Task": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "task_type": {
+          "type": "string",
+          "enum": [
+            "call",
+            "email",
+            "meeting",
+            "todo"
+          ]
+        },
+        "priority": {
+          "type": "string",
+          "enum": [
+            "low",
+            "normal",
+            "high"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "completed",
+            "cancelled"
+          ]
+        },
+        "due_date": {
+          "type": "string"
+        },
+        "entity_type": {
+          "type": "string",
+          "enum": [
+            "account",
+            "contact",
+            "lead",
+            "opportunity"
+          ]
+        },
+        "entity_id": {
+          "type": "string"
+        },
+        "account_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "assignee_id": {
+          "type": "string"
+        },
+        "assignee_name": {
+          "type": "string"
+        },
+        "created_by": {
+          "type": "string"
+        },
+        "outcome": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "completed_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "subject",
+        "task_type",
+        "priority",
+        "status",
+        "due_date",
+        "entity_type",
+        "entity_id",
+        "account_id",
+        "assignee_id",
+        "assignee_name",
+        "created_by",
+        "outcome",
+        "created_at",
+        "completed_at"
+      ]
+    },
+    "Activity": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "activity_type": {
+          "type": "string",
+          "enum": [
+            "call",
+            "email",
+            "meeting",
+            "account_created",
+            "account_updated",
+            "contact_created",
+            "contact_updated",
+            "lead_created",
+            "lead_status_changed",
+            "lead_assigned",
+            "lead_converted",
+            "opportunity_created",
+            "opportunity_updated",
+            "opportunity_stage_changed",
+            "note_added",
+            "task_scheduled",
+            "task_completed"
+          ]
+        },
+        "entity_type": {
+          "type": "string",
+          "enum": [
+            "account",
+            "contact",
+            "lead",
+            "opportunity"
+          ]
+        },
+        "entity_id": {
+          "type": "string"
+        },
+        "account_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "actor_id": {
+          "type": "string"
+        },
+        "actor_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "summary": {
+          "type": "string"
+        },
+        "field": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Changed field for audit entries; 'note_id' / 'task_id' for note and task entries."
+        },
+        "old_value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "new_value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "occurred_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "activity_type",
+        "entity_type",
+        "entity_id",
+        "account_id",
+        "actor_id",
+        "actor_name",
+        "summary",
+        "field",
+        "old_value",
+        "new_value",
+        "occurred_at"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "search_accounts",
+      "description": "Search accounts (customer and prospect companies) by words in the name, city or country, and filter by region, industry, status, tier or owner. Returns account summaries sorted by name. Several accounts have near-identical names in different regions, so check region and city before acting on one. Use get_account for the full record of a single account. Confidential accounts you may not access are not listed. To find people use search_contacts (people at existing accounts) or search_leads (prospects without an account).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Words that must all occur in the account name, city or country (case-insensitive)."
+          },
+          "region": {
+            "type": "string",
+            "enum": [
+              "north_america",
+              "emea",
+              "apac"
+            ]
+          },
+          "industry": {
+            "type": "string",
+            "enum": [
+              "manufacturing",
+              "logistics",
+              "healthcare",
+              "retail",
+              "financial_services",
+              "technology",
+              "energy",
+              "food_beverage",
+              "education",
+              "other"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "prospect",
+              "customer",
+              "former_customer"
+            ]
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "smb",
+              "mid_market",
+              "enterprise"
+            ]
+          },
+          "owner_id": {
+            "type": "string",
+            "pattern": "^rep_\\d{3}$",
+            "description": "Only accounts owned by this sales rep."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/AccountSummary"
+            }
+          }
+        },
+        "required": [
+          "accounts"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "accounts:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "query": "acme"
+          },
+          "output_summary": "Acme Corp (Chicago, north_america) and Acme Corporation Ltd (Manchester, emea)."
+        }
+      ]
+    },
+    {
+      "name": "get_account",
+      "description": "Retrieve one account record by id: profile fields, owner, counts of contacts / open opportunities / open follow-up tasks / notes, and the five most recent notes on the account. It does NOT return the timeline of calls, emails, meetings and changes - use get_account_history for that. Confidential accounts you do not own fail with PERMISSION_DENIED.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "pattern": "^acc_\\d{3,}$",
+            "description": "Account id, e.g. acc_005."
+          }
+        },
+        "required": [
+          "account_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "$ref": "#/definitions/Account"
+          },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "contacts": {
+                "type": "integer"
+              },
+              "open_opportunities": {
+                "type": "integer"
+              },
+              "open_tasks": {
+                "type": "integer"
+              },
+              "notes": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "contacts",
+              "open_opportunities",
+              "open_tasks",
+              "notes"
+            ]
+          },
+          "recent_notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Note"
+            }
+          }
+        },
+        "required": [
+          "account",
+          "counts",
+          "recent_notes"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "accounts:read"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "account_id": "acc_005"
+          },
+          "output_summary": "Brightwater Logistics with its counts and recent notes."
+        }
+      ]
+    },
+    {
+      "name": "get_account_history",
+      "description": "Retrieve the activity history (timeline) of one account, newest first: logged calls, emails and meetings plus an audit entry for every change made to the account and to its contacts, opportunities, notes and follow-up tasks. Every entry names the record it concerns (entity_type / entity_id) and who did it. Filter by activity_type (for example 'meeting'), by entity_type or with a since date. Use get_account instead when you need the account's current profile rather than its history.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "pattern": "^acc_\\d{3,}$",
+            "description": "Account id, e.g. acc_005."
+          },
+          "activity_type": {
+            "type": "string",
+            "enum": [
+              "call",
+              "email",
+              "meeting",
+              "account_created",
+              "account_updated",
+              "contact_created",
+              "contact_updated",
+              "lead_created",
+              "lead_status_changed",
+              "lead_assigned",
+              "lead_converted",
+              "opportunity_created",
+              "opportunity_updated",
+              "opportunity_stage_changed",
+              "note_added",
+              "task_scheduled",
+              "task_completed"
+            ],
+            "description": "Only entries of this type."
+          },
+          "entity_type": {
+            "type": "string",
+            "enum": [
+              "account",
+              "contact",
+              "lead",
+              "opportunity"
+            ],
+            "description": "Only entries about records of this kind."
+          },
+          "since": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Only entries that occurred on or after this date (YYYY-MM-DD, 00:00 UTC)."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [
+          "account_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string"
+          },
+          "account_name": {
+            "type": "string"
+          },
+          "activities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Activity"
+            }
+          }
+        },
+        "required": [
+          "account_id",
+          "account_name",
+          "activities"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "accounts:read",
+        "activities:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "account_id": "acc_008",
+            "activity_type": "meeting"
+          },
+          "output_summary": "Meetings logged on Castellan Foods, newest first."
+        }
+      ]
+    },
+    {
+      "name": "update_account",
+      "description": "Update profile information of an account (customer information): industry, phone, website, city, country, employee_count, tier or status. Only the fields you pass change; phone and website can be cleared with null. It cannot rename an account or change its owner, and it does not touch the people at the account - use update_contact for a person's details.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "pattern": "^acc_\\d{3,}$",
+            "description": "Account id, e.g. acc_005."
+          },
+          "industry": {
+            "type": "string",
+            "enum": [
+              "manufacturing",
+              "logistics",
+              "healthcare",
+              "retail",
+              "financial_services",
+              "technology",
+              "energy",
+              "food_beverage",
+              "education",
+              "other"
+            ]
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "New main phone number, or null to clear it."
+          },
+          "website": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "New website, or null to clear it."
+          },
+          "city": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "country": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "employee_count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5000000
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "smb",
+              "mid_market",
+              "enterprise"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "prospect",
+              "customer",
+              "former_customer"
+            ]
+          }
+        },
+        "required": [
+          "account_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "$ref": "#/definitions/Account"
+          },
+          "changed_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "account",
+          "changed_fields"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "accounts:write"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "account_id": "acc_007",
+            "status": "customer"
+          },
+          "output_summary": "Kestrel Analytics is now a customer."
+        }
+      ]
+    },
+    {
+      "name": "search_contacts",
+      "description": "Search contacts - people who belong to an existing account. Matches words against name, email and title; filter by account_id, exact email or status. Returns full contact records sorted by last name. Several contacts share the same name at different accounts: check account_name before acting. People who are not attached to an account yet are leads - use search_leads for those.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Words that must all occur in the contact's name, email or title (case-insensitive)."
+          },
+          "account_id": {
+            "type": "string",
+            "pattern": "^acc_\\d{3,}$",
+            "description": "Only contacts of this account."
+          },
+          "email": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 254,
+            "description": "Exact email address (case-insensitive)."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "inactive"
+            ]
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "contacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Contact"
+            }
+          }
+        },
+        "required": [
+          "contacts"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "contacts:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "query": "daniel reyes"
+          },
+          "output_summary": "Two contacts named Daniel Reyes, at Orbis Medical Supply and at Corvane Health Partners."
+        }
+      ]
+    },
+    {
+      "name": "get_contact",
+      "description": "Retrieve one contact by id: name, account, title, email, phone and status, plus the five most recent notes on the contact. Use search_contacts when you only know a name or an email.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "contact_id": {
+            "type": "string",
+            "pattern": "^con_\\d{4,}$",
+            "description": "Contact id, e.g. con_0014."
+          }
+        },
+        "required": [
+          "contact_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "contact": {
+            "$ref": "#/definitions/Contact"
+          },
+          "recent_notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Note"
+            }
+          },
+          "note_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "contact",
+          "recent_notes",
+          "note_count"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "contacts:read"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "contact_id": "con_0014"
+          },
+          "output_summary": "Tomas Varga, Head of Data Platform at Kestrel Analytics."
+        }
+      ]
+    },
+    {
+      "name": "create_contact",
+      "description": "Create a new contact on an existing account. Contact emails are unique per account: a second contact with an email that already exists on the SAME account is rejected with CONFLICT, while the same email may exist on a different account. Not for prospects without an account (use create_lead) and not for changing an existing person (use update_contact).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "pattern": "^acc_\\d{3,}$",
+            "description": "Account id, e.g. acc_005."
+          },
+          "first_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "last_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "email": {
+            "type": "string",
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "maxLength": 254,
+            "description": "Email address; stored lower-cased."
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Job title."
+          }
+        },
+        "required": [
+          "account_id",
+          "first_name",
+          "last_name",
+          "email"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "contact": {
+            "$ref": "#/definitions/Contact"
+          }
+        },
+        "required": [
+          "contact"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "contacts:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "account_id": "acc_005",
+            "first_name": "Lydia",
+            "last_name": "Marr",
+            "email": "lydia.marr@brightwaterlogistics.example",
+            "title": "Dispatch Supervisor"
+          },
+          "output_summary": "New contact on Brightwater Logistics."
+        }
+      ]
+    },
+    {
+      "name": "update_contact",
+      "description": "Update an existing contact's details: first_name, last_name, email, phone, title or status (active / inactive). Only the fields you pass change; phone and title can be cleared with null. Changing the email to one already used by another contact of the same account is rejected with CONFLICT. A contact cannot be moved to another account. For company-level information use update_account.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "contact_id": {
+            "type": "string",
+            "pattern": "^con_\\d{4,}$",
+            "description": "Contact id, e.g. con_0014."
+          },
+          "first_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "last_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "email": {
+            "type": "string",
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "maxLength": 254
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "New phone number, or null to clear it."
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "New job title, or null to clear it."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "inactive"
+            ],
+            "description": "Set to inactive when the person left the company."
+          }
+        },
+        "required": [
+          "contact_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "contact": {
+            "$ref": "#/definitions/Contact"
+          },
+          "changed_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "contact",
+          "changed_fields"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "contacts:write"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "contact_id": "con_0011",
+            "title": "Procurement Manager"
+          },
+          "output_summary": "Renee Thibault's title updated."
+        }
+      ]
+    },
+    {
+      "name": "search_leads",
+      "description": "Search leads - prospects that are not attached to an account yet. Matches words against name, company and email; filter by status, owner (owner_id, or unassigned=true for leads nobody owns), source, campaign (case-insensitive part of the campaign name), region and creation date. Newest leads first. People who already belong to an account are contacts - use search_contacts for those.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Words that must all occur in the lead's name, company or email (case-insensitive)."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "contacted",
+              "qualified",
+              "converted",
+              "disqualified"
+            ]
+          },
+          "owner_id": {
+            "type": "string",
+            "pattern": "^rep_\\d{3}$",
+            "description": "Only leads owned by this sales rep."
+          },
+          "unassigned": {
+            "type": "boolean",
+            "description": "true: only leads without an owner; false: only leads that have an owner."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "web_form",
+              "trade_show",
+              "referral",
+              "cold_outreach",
+              "webinar",
+              "partner",
+              "advertising"
+            ]
+          },
+          "campaign": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Case-insensitive part of the campaign name, e.g. 'Winter Webinar Series 2026'."
+          },
+          "region": {
+            "type": "string",
+            "enum": [
+              "north_america",
+              "emea",
+              "apac"
+            ]
+          },
+          "created_before": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Only leads created before this date (YYYY-MM-DD, exclusive)."
+          },
+          "created_after": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Only leads created on or after this date (YYYY-MM-DD)."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "leads": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/LeadSummary"
+            }
+          }
+        },
+        "required": [
+          "leads"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "leads:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "owner_id": "rep_007",
+            "status": "new"
+          },
+          "output_summary": "Maya Castillo's leads that are still new."
+        }
+      ]
+    },
+    {
+      "name": "get_lead",
+      "description": "Retrieve one lead by id: person, company, source and campaign, status, owner and - once converted - the ids of the account, contact and opportunity it was converted into, plus the five most recent notes on the lead.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "lead_id": {
+            "type": "string",
+            "pattern": "^lead_\\d{4,}$",
+            "description": "Lead id, e.g. lead_0028."
+          }
+        },
+        "required": [
+          "lead_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "lead": {
+            "$ref": "#/definitions/Lead"
+          },
+          "recent_notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Note"
+            }
+          },
+          "note_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lead",
+          "recent_notes",
+          "note_count"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "leads:read"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "lead_id": "lead_0030"
+          },
+          "output_summary": "Hyejin Seo of Bluefin Payments, qualified."
+        }
+      ]
+    },
+    {
+      "name": "create_lead",
+      "description": "Create a new lead (a prospect that is not attached to an account yet). The lead starts in status 'new' and is owned by you. Rejected with CONFLICT when an open lead with the same email already exists. For a person at an existing account use create_contact instead.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "first_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "last_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "company": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "Company the person works for."
+          },
+          "email": {
+            "type": "string",
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "maxLength": 254,
+            "description": "Email address; stored lower-cased."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "web_form",
+              "trade_show",
+              "referral",
+              "cold_outreach",
+              "webinar",
+              "partner",
+              "advertising"
+            ],
+            "description": "How the lead reached us."
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Job title."
+          },
+          "campaign": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Campaign or event name, e.g. 'Retail Tech Expo 2026'."
+          },
+          "region": {
+            "type": "string",
+            "enum": [
+              "north_america",
+              "emea",
+              "apac"
+            ],
+            "description": "Defaults to your own region."
+          }
+        },
+        "required": [
+          "first_name",
+          "last_name",
+          "company",
+          "email",
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "lead": {
+            "$ref": "#/definitions/Lead"
+          }
+        },
+        "required": [
+          "lead"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "leads:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "first_name": "Ada",
+            "last_name": "Nilsen",
+            "company": "Fjordbyte",
+            "email": "ada.nilsen@fjordbyte.example",
+            "source": "webinar"
+          },
+          "output_summary": "New lead owned by the acting rep, status new."
+        }
+      ]
+    },
+    {
+      "name": "update_lead_status",
+      "description": "Move a lead through the pipeline: new -> contacted -> qualified, or disqualify it from any open status (a reason is then required). Statuses cannot be skipped (new -> qualified is rejected) and converted or disqualified leads are closed. This tool never converts a lead: use convert_lead for that, which requires the lead to be qualified first.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "lead_id": {
+            "type": "string",
+            "pattern": "^lead_\\d{4,}$",
+            "description": "Lead id, e.g. lead_0028."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "contacted",
+              "qualified",
+              "disqualified"
+            ],
+            "description": "The new status."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "no_budget",
+              "not_a_fit",
+              "unresponsive",
+              "duplicate",
+              "competitor",
+              "other"
+            ],
+            "description": "Required when (and only when) the new status is disqualified."
+          }
+        },
+        "required": [
+          "lead_id",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "lead": {
+            "$ref": "#/definitions/Lead"
+          },
+          "previous_status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "contacted",
+              "qualified",
+              "converted",
+              "disqualified"
+            ]
+          }
+        },
+        "required": [
+          "lead",
+          "previous_status"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "leads:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "lead_id": "lead_0028",
+            "status": "contacted"
+          },
+          "output_summary": "Lead moved from new to contacted."
+        }
+      ]
+    },
+    {
+      "name": "assign_lead",
+      "description": "Assign a lead to a sales rep (change its owner). You may hand over leads you own and claim unassigned leads; reassigning a lead that is owned by another rep requires a sales manager (PERMISSION_DENIED otherwise). The new owner must be an active SDR, sales rep or sales manager. Converted and disqualified leads cannot be reassigned. Look up rep ids with list_sales_reps. This does not change the lead's status.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "lead_id": {
+            "type": "string",
+            "pattern": "^lead_\\d{4,}$",
+            "description": "Lead id, e.g. lead_0028."
+          },
+          "owner_id": {
+            "type": "string",
+            "pattern": "^rep_\\d{3}$",
+            "description": "Id of the new owner."
+          }
+        },
+        "required": [
+          "lead_id",
+          "owner_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "lead": {
+            "$ref": "#/definitions/Lead"
+          },
+          "previous_owner_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changed": {
+            "type": "boolean",
+            "description": "false when the lead already had this owner"
+          }
+        },
+        "required": [
+          "lead",
+          "previous_owner_id",
+          "changed"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "leads:write"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "lead_id": "lead_0032",
+            "owner_id": "rep_007"
+          },
+          "output_summary": "Unassigned lead claimed by rep_007."
+        }
+      ]
+    },
+    {
+      "name": "convert_lead",
+      "description": "Convert a QUALIFIED lead into an account, a contact and an opportunity in one atomic step and mark the lead converted. Account: pass account_id to link an existing account; omit it to create a new account named after the lead's company (rejected with CONFLICT when an account with exactly that name exists - search for an existing account first, because similar spellings are not detected). Contact: pass contact_id to link an existing contact of that account; otherwise the account's contact with the lead's email is reused, or a new contact is created from the lead. Opportunity: pass opportunity_id to link an existing open opportunity of that account; otherwise a new one is created in stage 'qualification' (25%) from opportunity_name, amount_cents and close_date. Records created here are owned by the lead's owner (by you when the lead is unassigned or its owner has left). Leads that are not qualified are rejected with INVALID_TRANSITION - qualify them with update_lead_status first.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "lead_id": {
+            "type": "string",
+            "pattern": "^lead_\\d{4,}$",
+            "description": "Lead id, e.g. lead_0028."
+          },
+          "account_id": {
+            "type": "string",
+            "pattern": "^acc_\\d{3,}$",
+            "description": "Existing account to link. Omit to create a new account from the lead's company."
+          },
+          "contact_id": {
+            "type": "string",
+            "pattern": "^con_\\d{4,}$",
+            "description": "Existing contact of that account to link (requires account_id)."
+          },
+          "opportunity_id": {
+            "type": "string",
+            "pattern": "^opp_\\d{4,}$",
+            "description": "Existing open opportunity of that account to link instead of creating one (requires account_id)."
+          },
+          "opportunity_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Name of the new opportunity (default '<account name> - New Business')."
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000000000,
+            "description": "Amount of the new opportunity in cents: $120,000 is 12000000."
+          },
+          "close_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Expected close date of the new opportunity (YYYY-MM-DD, not in the past)."
+          }
+        },
+        "required": [
+          "lead_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "lead": {
+            "$ref": "#/definitions/Lead"
+          },
+          "account": {
+            "$ref": "#/definitions/AccountSummary"
+          },
+          "contact": {
+            "$ref": "#/definitions/Contact"
+          },
+          "opportunity": {
+            "$ref": "#/definitions/OpportunitySummary"
+          },
+          "created": {
+            "type": "object",
+            "properties": {
+              "account": {
+                "type": "boolean"
+              },
+              "contact": {
+                "type": "boolean"
+              },
+              "opportunity": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "account",
+              "contact",
+              "opportunity"
+            ]
+          }
+        },
+        "required": [
+          "lead",
+          "account",
+          "contact",
+          "opportunity",
+          "created"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "leads:convert"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "lead_id": "lead_0031",
+            "account_id": "acc_007",
+            "opportunity_name": "Kestrel Analytics - Ops Dashboard"
+          },
+          "output_summary": "Lead converted; existing account and contact linked, new opportunity created."
+        }
+      ]
+    },
+    {
+      "name": "search_opportunities",
+      "description": "Search opportunities (deals) by words in the opportunity or account name and filter by account, owner, stage, state (open / closed), minimum amount and close date. Most recently updated first. Accounts often have several deals with similar names, including closed ones: check stage and is_closed before acting.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Words that must all occur in the opportunity name or account name (case-insensitive)."
+          },
+          "account_id": {
+            "type": "string",
+            "pattern": "^acc_\\d{3,}$",
+            "description": "Only opportunities of this account."
+          },
+          "owner_id": {
+            "type": "string",
+            "pattern": "^rep_\\d{3}$",
+            "description": "Only opportunities owned by this sales rep."
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "prospecting",
+              "qualification",
+              "proposal",
+              "negotiation",
+              "closed_won",
+              "closed_lost"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "description": "open = not yet closed; closed = closed_won or closed_lost."
+          },
+          "min_amount_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Only opportunities with at least this amount (in cents)."
+          },
+          "close_date_before": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Close date before this date (YYYY-MM-DD, exclusive)."
+          },
+          "close_date_after": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Close date on or after this date (YYYY-MM-DD)."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "opportunities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/OpportunitySummary"
+            }
+          }
+        },
+        "required": [
+          "opportunities"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "opportunities:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "account_id": "acc_012",
+            "state": "open"
+          },
+          "output_summary": "Open deals of Meridian Biotech."
+        }
+      ]
+    },
+    {
+      "name": "get_opportunity",
+      "description": "Retrieve one opportunity by id: account, owner, stage, probability (derived from the stage), amount in cents, close date, primary contact, next step, the stages it may move to next (allowed_next_stages) and the five most recent notes on it.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "opportunity_id": {
+            "type": "string",
+            "pattern": "^opp_\\d{4,}$",
+            "description": "Opportunity id, e.g. opp_0001."
+          }
+        },
+        "required": [
+          "opportunity_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "opportunity": {
+            "$ref": "#/definitions/Opportunity"
+          },
+          "allowed_next_stages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "prospecting",
+                "qualification",
+                "proposal",
+                "negotiation",
+                "closed_won",
+                "closed_lost"
+              ]
+            }
+          },
+          "recent_notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Note"
+            }
+          },
+          "note_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "opportunity",
+          "allowed_next_stages",
+          "recent_notes",
+          "note_count"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "opportunities:read"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "opportunity_id": "opp_0001"
+          },
+          "output_summary": "Meridian Biotech - Lab Data Platform, proposal stage, 50%."
+        }
+      ]
+    },
+    {
+      "name": "create_opportunity",
+      "description": "Create a new opportunity on an existing account. It starts in stage 'prospecting' (probability 10%) and is owned by you. amount_cents is in cents ($48,500 = 4850000); close_date is the expected close date and cannot be in the past; primary_contact_id must be a contact of the same account. To turn a qualified lead into an opportunity use convert_lead instead.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "pattern": "^acc_\\d{3,}$",
+            "description": "Account id, e.g. acc_005."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Opportunity name, e.g. 'Acme Corp - Spare Parts Portal'."
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000000000,
+            "description": "Amount in cents (integer minor units): $48,500 is 4850000."
+          },
+          "close_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Expected close date (YYYY-MM-DD, not in the past)."
+          },
+          "primary_contact_id": {
+            "type": "string",
+            "pattern": "^con_\\d{4,}$",
+            "description": "Contact id, e.g. con_0014."
+          },
+          "next_step": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "account_id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "opportunity": {
+            "$ref": "#/definitions/Opportunity"
+          }
+        },
+        "required": [
+          "opportunity"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "opportunities:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "account_id": "acc_005",
+            "name": "Brightwater Logistics - Dock Scheduling",
+            "amount_cents": 3200000
+          },
+          "output_summary": "New opportunity in prospecting, 10%."
+        }
+      ]
+    },
+    {
+      "name": "update_opportunity",
+      "description": "Update fields of an OPEN opportunity: name, amount_cents (in cents), close_date (expected close date, not in the past), primary_contact_id (a contact of the same account) or next_step. Only the fields you pass change; close_date, primary_contact_id and next_step can be cleared with null. It does NOT change the stage or the probability - use update_opportunity_stage for that. Closed-won and closed-lost opportunities are immutable (CONFLICT); only add_note still works on them.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "opportunity_id": {
+            "type": "string",
+            "pattern": "^opp_\\d{4,}$",
+            "description": "Opportunity id, e.g. opp_0001."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000000000,
+            "description": "Amount in cents (integer minor units): $48,500 is 4850000."
+          },
+          "close_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Expected close date (YYYY-MM-DD, not in the past), or null to clear it."
+          },
+          "primary_contact_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^con_\\d{4,}$",
+            "description": "Contact of the same account, or null to clear it."
+          },
+          "next_step": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "Next step, or null to clear it."
+          }
+        },
+        "required": [
+          "opportunity_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "opportunity": {
+            "$ref": "#/definitions/Opportunity"
+          },
+          "changed_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "opportunity",
+          "changed_fields"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "opportunities:write"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "opportunity_id": "opp_0011",
+            "amount_cents": 3150000
+          },
+          "output_summary": "Amount of the Orbis inventory sync deal updated."
+        }
+      ]
+    },
+    {
+      "name": "update_opportunity_stage",
+      "description": "Move an opportunity to another stage. Stages and probabilities: prospecting (10%) -> qualification (25%) -> proposal (50%) -> negotiation (75%) -> closed_won (100%) or closed_lost (0%); the probability always follows the stage and cannot be set directly. An open opportunity can move one stage forward or one stage back, or to closed_lost from any open stage (loss_reason required); closed_won is only reachable from negotiation. From proposal on the opportunity must have an amount: pass amount_cents to set or correct it in the same call. Closing sets close_date to today. Closed opportunities are immutable, so correct the amount BEFORE (or while) closing. Use update_opportunity for other fields.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "opportunity_id": {
+            "type": "string",
+            "pattern": "^opp_\\d{4,}$",
+            "description": "Opportunity id, e.g. opp_0001."
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "prospecting",
+              "qualification",
+              "proposal",
+              "negotiation",
+              "closed_won",
+              "closed_lost"
+            ],
+            "description": "The new stage."
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000000000,
+            "description": "Optionally set or correct the amount (in cents) as part of this stage change."
+          },
+          "loss_reason": {
+            "type": "string",
+            "enum": [
+              "price",
+              "competitor",
+              "no_budget",
+              "no_decision",
+              "timing",
+              "other"
+            ],
+            "description": "Required when (and only when) the new stage is closed_lost."
+          }
+        },
+        "required": [
+          "opportunity_id",
+          "stage"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "opportunity": {
+            "$ref": "#/definitions/Opportunity"
+          },
+          "previous_stage": {
+            "type": "string",
+            "enum": [
+              "prospecting",
+              "qualification",
+              "proposal",
+              "negotiation",
+              "closed_won",
+              "closed_lost"
+            ]
+          }
+        },
+        "required": [
+          "opportunity",
+          "previous_stage"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "opportunities:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "opportunity_id": "opp_0011",
+            "stage": "proposal"
+          },
+          "output_summary": "Stage qualification -> proposal, probability 50."
+        }
+      ]
+    },
+    {
+      "name": "add_note",
+      "description": "Attach a free-text note to an account, contact, lead or opportunity (internal commentary; nothing about the record itself changes). Notes are the only thing that can still be added to a closed opportunity. To record that a call, email or meeting took place use log_activity; to plan something for a future date use schedule_follow_up.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "entity_type": {
+            "type": "string",
+            "enum": [
+              "account",
+              "contact",
+              "lead",
+              "opportunity"
+            ],
+            "description": "Kind of record the item is attached to."
+          },
+          "entity_id": {
+            "type": "string",
+            "pattern": "^(acc|con|lead|opp)_\\d{3,}$",
+            "description": "Id of that record (acc_…, con_…, lead_… or opp_…), matching entity_type."
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "The note text."
+          }
+        },
+        "required": [
+          "entity_type",
+          "entity_id",
+          "body"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "$ref": "#/definitions/Note"
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "notes:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "entity_type": "account",
+            "entity_id": "acc_005",
+            "body": "Procurement confirmed the budget."
+          },
+          "output_summary": "Note stored on Brightwater Logistics."
+        }
+      ]
+    },
+    {
+      "name": "log_activity",
+      "description": "Log an interaction that ALREADY happened - a call, an email or a meeting - on an account, contact, lead or opportunity. It becomes part of the account history. occurred_at defaults to the current time and cannot be in the future. Not for free-form commentary (use add_note) and not for planned work (use schedule_follow_up). Closed opportunities do not accept activities; log them on the account or a contact instead.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "entity_type": {
+            "type": "string",
+            "enum": [
+              "account",
+              "contact",
+              "lead",
+              "opportunity"
+            ],
+            "description": "Kind of record the item is attached to."
+          },
+          "entity_id": {
+            "type": "string",
+            "pattern": "^(acc|con|lead|opp)_\\d{3,}$",
+            "description": "Id of that record (acc_…, con_…, lead_… or opp_…), matching entity_type."
+          },
+          "activity_type": {
+            "type": "string",
+            "enum": [
+              "call",
+              "email",
+              "meeting"
+            ],
+            "description": "Kind of interaction."
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "What happened."
+          },
+          "occurred_at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+            "description": "When it happened, ISO-8601 UTC such as 2026-02-09T15:30:00Z (default: now; never in the future)."
+          }
+        },
+        "required": [
+          "entity_type",
+          "entity_id",
+          "activity_type",
+          "summary"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "activity": {
+            "$ref": "#/definitions/Activity"
+          }
+        },
+        "required": [
+          "activity"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "activities:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "entity_type": "contact",
+            "entity_id": "con_0014",
+            "activity_type": "call",
+            "summary": "Walked through the revised pricing."
+          },
+          "output_summary": "Call logged on Tomas Varga."
+        }
+      ]
+    },
+    {
+      "name": "schedule_follow_up",
+      "description": "Schedule a follow-up task - something that still has to be done - for an account, contact, lead or opportunity on a given due date. The due date cannot be in the past relative to the environment's current date (today is allowed). The task is assigned to you unless a sales manager passes assignee_id. Not for things that already happened (use log_activity) and not for commentary (use add_note). Closed opportunities do not accept follow-ups; attach them to the account or a contact instead.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "entity_type": {
+            "type": "string",
+            "enum": [
+              "account",
+              "contact",
+              "lead",
+              "opportunity"
+            ],
+            "description": "Kind of record the item is attached to."
+          },
+          "entity_id": {
+            "type": "string",
+            "pattern": "^(acc|con|lead|opp)_\\d{3,}$",
+            "description": "Id of that record (acc_…, con_…, lead_… or opp_…), matching entity_type."
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "What has to be done."
+          },
+          "due_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Due date (YYYY-MM-DD), today or later."
+          },
+          "task_type": {
+            "type": "string",
+            "enum": [
+              "call",
+              "email",
+              "meeting",
+              "todo"
+            ],
+            "description": "Kind of follow-up."
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "normal",
+              "high"
+            ],
+            "description": "Default normal."
+          },
+          "assignee_id": {
+            "type": "string",
+            "pattern": "^rep_\\d{3}$",
+            "description": "Rep who has to do it (sales managers only; default: you)."
+          }
+        },
+        "required": [
+          "entity_type",
+          "entity_id",
+          "subject",
+          "due_date",
+          "task_type"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "task": {
+            "$ref": "#/definitions/Task"
+          }
+        },
+        "required": [
+          "task"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "tasks:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "entity_type": "contact",
+            "entity_id": "con_0014",
+            "subject": "Call about revised pricing",
+            "due_date": "2026-02-16",
+            "task_type": "call"
+          },
+          "output_summary": "Open follow-up task assigned to the acting rep."
+        }
+      ]
+    },
+    {
+      "name": "list_tasks",
+      "description": "List follow-up tasks, soonest due date first. By default your own tasks; sales managers can pass assignee_id to see another rep's tasks. Filter by status, by the record a task is attached to (entity_type and entity_id together), by due-date range, or with overdue=true (open tasks whose due date is before today).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "completed",
+              "cancelled"
+            ]
+          },
+          "assignee_id": {
+            "type": "string",
+            "pattern": "^rep_\\d{3}$",
+            "description": "Tasks of this rep (sales managers only; default: you)."
+          },
+          "entity_type": {
+            "type": "string",
+            "enum": [
+              "account",
+              "contact",
+              "lead",
+              "opportunity"
+            ],
+            "description": "Kind of record the item is attached to."
+          },
+          "entity_id": {
+            "type": "string",
+            "pattern": "^(acc|con|lead|opp)_\\d{3,}$",
+            "description": "Id of that record (acc_…, con_…, lead_… or opp_…), matching entity_type."
+          },
+          "due_before": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Due before this date (YYYY-MM-DD, exclusive)."
+          },
+          "due_after": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Due on or after this date (YYYY-MM-DD)."
+          },
+          "overdue": {
+            "type": "boolean",
+            "description": "true: only open tasks that are past their due date."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Task"
+            }
+          }
+        },
+        "required": [
+          "tasks"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "tasks:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "status": "open",
+            "entity_type": "opportunity",
+            "entity_id": "opp_0001"
+          },
+          "output_summary": "Your open tasks on that opportunity."
+        }
+      ]
+    },
+    {
+      "name": "complete_task",
+      "description": "Mark an open follow-up task as completed, optionally recording an outcome. Only the assignee (or a sales manager) can complete a task; completed and cancelled tasks cannot be completed again (INVALID_TRANSITION). Find task ids with list_tasks.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "pattern": "^task_\\d{4,}$",
+            "description": "Follow-up task id, e.g. task_0001."
+          },
+          "outcome": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Short result of the follow-up."
+          }
+        },
+        "required": [
+          "task_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "task": {
+            "$ref": "#/definitions/Task"
+          }
+        },
+        "required": [
+          "task"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "tasks:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "task_id": "task_0005",
+            "outcome": "Spoke to Samuel; pilot starts in March."
+          },
+          "output_summary": "Task completed."
+        }
+      ]
+    },
+    {
+      "name": "list_sales_reps",
+      "description": "List the sales team (SDRs, account executives, sales managers, sales operations) with role, team, region, manager and whether each person is still active. Use it to find a rep's id before assigning leads. Some reps have very similar names and some have left the company (is_active=false): check role, team and is_active.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Words that must all occur in the rep's name, email or title (case-insensitive)."
+          },
+          "team": {
+            "type": "string",
+            "enum": [
+              "North America",
+              "EMEA",
+              "APAC",
+              "Revenue Operations"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "sdr",
+              "sales_rep",
+              "sales_manager",
+              "sales_ops",
+              "admin"
+            ]
+          },
+          "region": {
+            "type": "string",
+            "enum": [
+              "north_america",
+              "emea",
+              "apac"
+            ]
+          },
+          "active_only": {
+            "type": "boolean",
+            "description": "true: leave out reps who left the company (default false)."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "sales_reps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/SalesRep"
+            }
+          }
+        },
+        "required": [
+          "sales_reps"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "reps:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "query": "jamie"
+          },
+          "output_summary": "Jamie Park (account executive) and Jamie Parker (SDR)."
+        }
+      ]
+    }
+  ]
+}

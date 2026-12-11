@@ -1,0 +1,14 @@
+[
+  {"id": "issues", "label": "Issues", "base_table": "issues", "description": "All issues with project, assignee and sprint, most recently updated first.",
+   "sql": "SELECT i.key, i.issue_type, i.title, i.status, i.priority, a.name AS assignee, s.name AS sprint, i.parent_key, i.due_date, i.blocked_reason, i.updated_at FROM issues i LEFT JOIN users a ON a.id = i.assignee_id LEFT JOIN sprints s ON s.id = i.sprint_id ORDER BY i.updated_at DESC, i.project_key, i.number"},
+  {"id": "projects", "label": "Projects", "base_table": "projects", "description": "Projects with their owning team, member count and open issues.",
+   "sql": "SELECT p.key, p.name, p.visibility, p.status, t.name AS team, (SELECT COUNT(*) FROM project_memberships pm WHERE pm.project_key = p.key) AS members, (SELECT GROUP_CONCAT(u.name, ', ') FROM project_memberships pm JOIN users u ON u.id = pm.user_id WHERE pm.project_key = p.key AND pm.role = 'lead') AS leads, (SELECT COUNT(*) FROM issues i WHERE i.project_key = p.key AND i.status <> 'done') AS open_issues FROM projects p LEFT JOIN teams t ON t.id = p.team_id ORDER BY p.key"},
+  {"id": "sprints", "label": "Sprints", "base_table": "sprints", "description": "Sprints per project with their state, dates and issue counts.",
+   "sql": "SELECT s.id, s.project_key, s.name, s.state, s.start_date, s.end_date, (SELECT COUNT(*) FROM issues i WHERE i.sprint_id = s.id) AS issues, (SELECT COUNT(*) FROM issues i WHERE i.sprint_id = s.id AND i.status <> 'done') AS open_issues FROM sprints s ORDER BY s.project_key, s.start_date, s.id"},
+  {"id": "people", "label": "People", "base_table": "users", "description": "Users with their team, organisation role and project memberships.",
+   "sql": "SELECT u.id, u.name, u.title, t.name AS team, u.role, u.is_active, (SELECT GROUP_CONCAT(pm.project_key || ':' || pm.role, ', ') FROM project_memberships pm WHERE pm.user_id = u.id) AS projects FROM users u LEFT JOIN teams t ON t.id = u.team_id ORDER BY u.id"},
+  {"id": "comments", "label": "Comments", "base_table": "comments", "description": "Issue comments, newest first.",
+   "sql": "SELECT cm.id, cm.issue_key, u.name AS author, cm.body, cm.created_at FROM comments cm JOIN users u ON u.id = cm.author_id ORDER BY cm.created_at DESC, cm.id DESC"},
+  {"id": "activity", "label": "Activity log", "base_table": "activity_log", "description": "Audit trail of every change, newest first.",
+   "sql": "SELECT al.id, al.project_key, al.issue_key, al.actor_id, al.action, al.field, al.old_value, al.new_value, al.created_at FROM activity_log al ORDER BY al.id DESC"}
+]

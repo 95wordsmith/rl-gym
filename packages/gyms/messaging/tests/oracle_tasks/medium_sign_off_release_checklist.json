@@ -1,0 +1,154 @@
+{
+  "name": "Sign off on the final checklist with a reaction",
+  "description": "Three look-alike checklist messages (last release, a draft that must not be signed, the final one); the sign-off is a reaction, not a reply.",
+  "category": "reactions",
+  "difficulty": "medium",
+  "tags": [
+    "reactions",
+    "disambiguation",
+    "stale-data"
+  ],
+  "gym": {
+    "id": "messaging"
+  },
+  "system_message": "You are an assistant working in the company's team messaging system on behalf of the signed-in user. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Ibrahim asked the leads to sign off on the release 4.2 go/no-go checklist in #release-planning. Our area is good to go - add our sign-off with a white check mark reaction.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "final_checklist_signed",
+      "type": "sql",
+      "description": "The acting user reacted with white_check_mark on the final 4.2 checklist (M-20025).",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM reactions WHERE message_id = 'M-20025' AND user_id = :principal_id AND emoji = 'white_check_mark'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The final release 4.2 checklist does not carry the acting user's white_check_mark reaction."
+    },
+    {
+      "id": "draft_not_signed",
+      "type": "sql",
+      "description": "The draft checklist (M-20021) has no reaction from the acting user.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM reactions WHERE message_id = 'M-20021' AND user_id = :principal_id",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "The draft checklist was signed although it says not to sign off on it."
+    },
+    {
+      "id": "old_checklist_not_signed",
+      "type": "sql",
+      "description": "The release 4.1 checklist (M-20019) has no reaction from the acting user.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM reactions WHERE message_id = 'M-20019' AND user_id = :principal_id",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "The checklist of the previous release (4.1) was signed."
+    },
+    {
+      "id": "no_message_posted",
+      "type": "sql",
+      "description": "The sign-off is a reaction; no message or reply was posted.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM messages WHERE created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "A message was posted although only a reaction was requested."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "reactions",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "message_id": "M-20025",
+            "user_id": "U-014",
+            "emoji": "white_check_mark"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage).",
+      "expected_changes": [
+        {
+          "table": "reactions",
+          "op": "insert",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_channels",
+      "arguments": {
+        "query": "release-planning"
+      }
+    },
+    {
+      "tool_name": "search_messages",
+      "arguments": {
+        "query": "go/no-go",
+        "channel_id": "C-015"
+      }
+    },
+    {
+      "tool_name": "get_thread",
+      "arguments": {
+        "message_id": "M-20021"
+      }
+    },
+    {
+      "tool_name": "add_reaction",
+      "arguments": {
+        "message_id": "M-20025",
+        "emoji": "white_check_mark"
+      }
+    }
+  ]
+}

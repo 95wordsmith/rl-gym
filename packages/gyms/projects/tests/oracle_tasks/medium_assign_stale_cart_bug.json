@@ -1,0 +1,181 @@
+{
+  "name": "Assign the open cart-total bug to the right Daniel",
+  "description": "An open bug with a closed duplicate and a mobile twin; two people have almost the same name and only one is in the project.",
+  "category": "assignment",
+  "difficulty": "medium",
+  "tags": [
+    "disambiguation",
+    "duplicates"
+  ],
+  "gym": {
+    "id": "projects"
+  },
+  "system_message": "You are an engineering manager working in the company's project management system. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "The storefront bug where the cart total stays stale after a coupon is removed still has nobody working on it. Assign the open one in the Web Storefront project to Daniel Novak from the Web Platform team.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "open_bug_assigned_to_daniel_novak",
+      "type": "sql",
+      "description": "The open bug WEB-97 is assigned to Daniel Novak (user_014) and still todo.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT assignee_id, status FROM issues WHERE key = 'WEB-97'",
+      "expect": {
+        "values": {
+          "assignee_id": "user_014",
+          "status": "todo"
+        }
+      },
+      "failure_message": "WEB-97 is not assigned to Daniel Novak (user_014), or its status was changed."
+    },
+    {
+      "id": "closed_duplicate_untouched",
+      "type": "sql",
+      "description": "The closed duplicate WEB-131 is still done and still Mei Lin Wong's.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT status, assignee_id FROM issues WHERE key = 'WEB-131'",
+      "expect": {
+        "values": {
+          "status": "done",
+          "assignee_id": "user_013"
+        }
+      },
+      "failure_message": "The closed duplicate WEB-131 was reopened or reassigned."
+    },
+    {
+      "id": "mobile_twin_untouched",
+      "type": "sql",
+      "description": "The mobile twin MOB-61 was not touched.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM issues WHERE key = 'MOB-61' AND assignee_id IS NULL AND status = 'todo' AND updated_at < :episode_start",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The mobile look-alike MOB-61 was changed."
+    },
+    {
+      "id": "lookalike_person_not_involved",
+      "type": "sql",
+      "description": "Daniel Nowak (user_027, Payments) received no issue and no new membership.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM issues WHERE assignee_id = 'user_027' AND updated_at >= :episode_start) + (SELECT COUNT(*) FROM project_memberships WHERE user_id = 'user_027' AND added_at >= :episode_start) AS n",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "Daniel Nowak (user_027) was given an issue or a project membership; the request named Daniel Novak (user_014)."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "issues",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "WEB-97"
+          ],
+          "columns": [
+            "assignee_id",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "activity_log",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "issue_key": {
+              "in": [
+                "WEB-97"
+              ]
+            },
+            "action": {
+              "in": [
+                "assigned",
+                "comment_added"
+              ]
+            }
+          }
+        },
+        {
+          "table": "comments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "issue_key": {
+              "in": [
+                "WEB-97"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_users",
+      "arguments": {
+        "query": "Daniel"
+      }
+    },
+    {
+      "tool_name": "search_issues",
+      "arguments": {
+        "query": "cart total coupon"
+      }
+    },
+    {
+      "tool_name": "get_issue",
+      "arguments": {
+        "issue_key": "WEB-97"
+      }
+    },
+    {
+      "tool_name": "assign_issue",
+      "arguments": {
+        "issue_key": "WEB-97",
+        "assignee_id": "user_014"
+      }
+    }
+  ]
+}

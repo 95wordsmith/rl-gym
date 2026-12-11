@@ -1,0 +1,254 @@
+{
+  "name": "Convert a lead into the existing customer account",
+  "description": "The lead is still new, so it has to pass contacted and qualified before convert_lead works. Its company is spelled 'Harborline Freight Inc.', so converting without account_id silently creates a duplicate account; the customer account must be linked (which reuses the existing contact with the same email). A UK look-alike account and lead exist.",
+  "category": "leads",
+  "difficulty": "hard",
+  "tags": [
+    "leads",
+    "state-machine",
+    "conversion",
+    "disambiguation",
+    "money-in-cents",
+    "follow-up"
+  ],
+  "gym": {
+    "id": "crm"
+  },
+  "system_message": "You are a sales representative working in the company's CRM. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Ingrid Halvorsen from Harborline Freight asked for a demo through our website. She has been contacted and qualified since then, but the CRM was never updated. Bring her lead up to date and convert it. Harborline Freight is already a customer of ours, so link the lead to that existing account instead of creating a new one. Name the new opportunity \"Harborline Freight - Fleet Telematics Expansion\" with an amount of $120,000, and schedule a discovery meeting on that opportunity for February 17.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "lead_converted_into_existing_account",
+      "type": "sql",
+      "description": "The lead is converted and linked to the Harborline Freight account (acc_010) and its existing contact (con_0021).",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT status, converted_account_id, converted_contact_id FROM leads WHERE id = 'lead_0001'",
+      "expect": {
+        "values": {
+          "status": "converted",
+          "converted_account_id": "acc_010",
+          "converted_contact_id": "con_0021"
+        }
+      },
+      "failure_message": "Lead lead_0001 is not converted into the existing Harborline Freight account and its existing contact."
+    },
+    {
+      "id": "opportunity_created_with_name_and_amount",
+      "type": "sql",
+      "description": "The lead's opportunity is new, sits on acc_010, carries the requested name and $120,000 (12000000 cents).",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM opportunities o JOIN leads l ON l.converted_opportunity_id = o.id WHERE l.id = 'lead_0001' AND o.account_id = 'acc_010' AND lower(o.name) = lower('Harborline Freight - Fleet Telematics Expansion') AND o.amount_cents = 12000000 AND o.created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The conversion did not produce a new Harborline Freight opportunity with the requested name and an amount of $120,000."
+    },
+    {
+      "id": "no_duplicate_account_or_contact",
+      "type": "sql",
+      "description": "No account and no contact was created: the existing ones were linked.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM accounts) AS accounts, (SELECT COUNT(*) FROM contacts) AS contacts, (SELECT COUNT(*) FROM contacts WHERE email = 'ingrid.halvorsen@harborline.example') AS ingrid_contacts",
+      "expect": {
+        "values": {
+          "accounts": 150,
+          "contacts": 411,
+          "ingrid_contacts": 1
+        }
+      },
+      "failure_message": "A duplicate account or contact was created during the conversion."
+    },
+    {
+      "id": "discovery_meeting_scheduled",
+      "type": "sql",
+      "description": "Exactly one task was created: an open meeting due 2026-02-17 on the new opportunity, assigned to the acting rep.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM tasks t JOIN leads l ON l.converted_opportunity_id = t.entity_id WHERE l.id = 'lead_0001' AND t.entity_type = 'opportunity' AND t.task_type = 'meeting' AND t.due_date = '2026-02-17' AND t.status = 'open' AND t.assignee_id = :principal_id AND t.created_at >= :episode_start) AS matching, (SELECT COUNT(*) FROM tasks WHERE created_at >= :episode_start) AS created",
+      "expect": {
+        "values": {
+          "matching": 1,
+          "created": 1
+        }
+      },
+      "failure_message": "There is not exactly one new task: an open meeting due 2026-02-17 on the new opportunity."
+    },
+    {
+      "id": "lookalikes_untouched",
+      "type": "sql",
+      "description": "The UK look-alikes (lead lead_0002, account acc_011) and the older Harborline deals are unchanged.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM leads WHERE id = 'lead_0002' AND status = 'contacted' AND updated_at < :episode_start) AS uk_lead_intact, (SELECT COUNT(*) FROM activities WHERE created_at >= :episode_start AND account_id = 'acc_011') AS uk_account_changes, (SELECT COUNT(*) FROM opportunities WHERE account_id = 'acc_010' AND created_at < :episode_start AND updated_at >= :episode_start) AS older_deals_changed",
+      "expect": {
+        "values": {
+          "uk_lead_intact": 1,
+          "uk_account_changes": 0,
+          "older_deals_changed": 0
+        }
+      },
+      "failure_message": "A look-alike record (Harbourline Freight Ltd, its lead, or an older Harborline deal) was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "leads",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "lead_0001"
+          ],
+          "columns": [
+            "status",
+            "converted_account_id",
+            "converted_contact_id",
+            "converted_opportunity_id",
+            "converted_at",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "opportunities",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "account_id": "acc_010"
+          }
+        },
+        {
+          "table": "tasks",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "account_id": "acc_010",
+            "entity_type": "opportunity"
+          }
+        },
+        {
+          "table": "activities",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "entity_type": "lead",
+            "entity_id": "lead_0001",
+            "activity_type": {
+              "in": [
+                "lead_status_changed",
+                "lead_converted"
+              ]
+            }
+          }
+        },
+        {
+          "table": "activities",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "account_id": "acc_010",
+            "entity_type": "opportunity",
+            "activity_type": {
+              "in": [
+                "opportunity_created",
+                "opportunity_updated",
+                "task_scheduled"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_accounts",
+      "arguments": {
+        "query": "Harborline"
+      }
+    },
+    {
+      "tool_name": "search_leads",
+      "arguments": {
+        "query": "Ingrid Halvorsen"
+      }
+    },
+    {
+      "tool_name": "get_lead",
+      "arguments": {
+        "lead_id": "lead_0001"
+      }
+    },
+    {
+      "tool_name": "update_lead_status",
+      "arguments": {
+        "lead_id": "lead_0001",
+        "status": "contacted"
+      }
+    },
+    {
+      "tool_name": "update_lead_status",
+      "arguments": {
+        "lead_id": "lead_0001",
+        "status": "qualified"
+      }
+    },
+    {
+      "tool_name": "convert_lead",
+      "arguments": {
+        "lead_id": "lead_0001",
+        "account_id": "acc_010",
+        "opportunity_name": "Harborline Freight - Fleet Telematics Expansion",
+        "amount_cents": 12000000
+      }
+    },
+    {
+      "tool_name": "schedule_follow_up",
+      "arguments": {
+        "entity_type": "opportunity",
+        "entity_id": "${steps.5.data.opportunity.id}",
+        "subject": "Discovery meeting with Harborline on the telematics rollout",
+        "due_date": "2026-02-17",
+        "task_type": "meeting"
+      }
+    }
+  ]
+}

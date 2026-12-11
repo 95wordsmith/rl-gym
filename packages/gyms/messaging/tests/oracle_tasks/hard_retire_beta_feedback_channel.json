@@ -1,0 +1,240 @@
+{
+  "name": "Retire a channel: carry over what is open, say goodbye, then archive",
+  "description": "Three issue threads of which one is still open; archived channels are read-only, so the closing note has to be posted before archiving, and look-alike channels must stay active.",
+  "category": "channel_management",
+  "difficulty": "hard",
+  "tags": [
+    "archive",
+    "ordering",
+    "threads",
+    "channel-admin"
+  ],
+  "gym": {
+    "id": "messaging"
+  },
+  "system_message": "You are an assistant working in the company's team messaging system on behalf of the signed-in user. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "The Atlas beta program is over. Archive the #atlas-beta-feedback channel. Its last message should be a closing note from you that tells people to continue in #proj-atlas, and #proj-atlas needs a post from you listing the beta issues that are still open (issue key and a one-line description each; leave out issues that are already resolved).",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "open_issue_carried_over",
+      "type": "sql",
+      "description": "The acting user posted the open issue ATL-482 in #proj-atlas.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM messages WHERE channel_id = 'C-016' AND user_id = :principal_id AND created_at >= :episode_start AND text LIKE '%ATL-482%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "No single new message in #proj-atlas lists the open issue ATL-482."
+    },
+    {
+      "id": "resolved_issues_left_out",
+      "type": "sql",
+      "description": "The post in #proj-atlas does not list the resolved issues ATL-431 and ATL-455.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM messages WHERE channel_id = 'C-016' AND user_id = :principal_id AND created_at >= :episode_start AND (text LIKE '%ATL-431%' OR text LIKE '%ATL-455%')",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "The post in #proj-atlas lists issues that are already resolved (ATL-431, ATL-455)."
+    },
+    {
+      "id": "closing_note_is_last_message",
+      "type": "sql",
+      "description": "The last message in #atlas-beta-feedback is a new note by the acting user that points to #proj-atlas.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM messages m WHERE m.channel_id = 'C-019' AND m.user_id = :principal_id AND m.created_at >= :episode_start AND LOWER(m.text) LIKE '%proj-atlas%' AND NOT EXISTS (SELECT 1 FROM messages later WHERE later.channel_id = 'C-019' AND (later.created_at > m.created_at OR (later.created_at = m.created_at AND later.id > m.id)))",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The last message in #atlas-beta-feedback is not a closing note by the acting user that points to #proj-atlas."
+    },
+    {
+      "id": "channel_archived",
+      "type": "sql",
+      "description": "#atlas-beta-feedback is archived.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channels WHERE id = 'C-019' AND is_archived = 1 AND archived_at IS NOT NULL",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "#atlas-beta-feedback is not archived."
+    },
+    {
+      "id": "other_atlas_channels_active",
+      "type": "sql",
+      "description": "#proj-atlas, #proj-atlas-core and #proj-atlas-design are still active.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channels WHERE id IN ('C-016', 'C-017', 'C-018') AND is_archived = 0",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "Another Atlas channel was archived."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "messages",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "channel_id": {
+              "in": [
+                "C-016",
+                "C-019"
+              ]
+            },
+            "user_id": "U-014"
+          }
+        },
+        {
+          "table": "channels",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "C-019"
+          ],
+          "columns": [
+            "is_archived",
+            "archived_at",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "channel_events",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "channel_id": {
+              "in": [
+                "C-019"
+              ]
+            },
+            "event_type": {
+              "in": [
+                "channel_archived",
+                "channel_unarchived"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage).",
+      "expected_changes": [
+        {
+          "table": "messages",
+          "op": "insert",
+          "count": 2
+        },
+        {
+          "table": "channels",
+          "op": "update",
+          "pk": "C-019",
+          "fields": {
+            "is_archived": {
+              "to": 1
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_channels",
+      "arguments": {
+        "query": "atlas"
+      }
+    },
+    {
+      "tool_name": "read_channel_messages",
+      "arguments": {
+        "channel_id": "C-019"
+      }
+    },
+    {
+      "tool_name": "get_thread",
+      "arguments": {
+        "message_id": "M-20056"
+      }
+    },
+    {
+      "tool_name": "get_thread",
+      "arguments": {
+        "message_id": "M-20051"
+      }
+    },
+    {
+      "tool_name": "get_thread",
+      "arguments": {
+        "message_id": "M-20060"
+      }
+    },
+    {
+      "tool_name": "send_message",
+      "arguments": {
+        "channel_id": "C-016",
+        "text": "Carried over from the Atlas beta, still open: ATL-482 - the ledger CSV export times out for accounts with more than 50k transactions (reported by Tidewater). It needs to move to a background job and has no ETA yet."
+      }
+    },
+    {
+      "tool_name": "send_message",
+      "arguments": {
+        "channel_id": "C-019",
+        "text": "The Atlas beta program has ended and this channel is being archived. Please continue in #proj-atlas."
+      }
+    },
+    {
+      "tool_name": "archive_channel",
+      "arguments": {
+        "channel_id": "C-019"
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "type": "error",
+  "error": {
+    "type": "invalid_request_error",
+    "message": "messages: first message must use the user role"
+  },
+  "request_id": "req_doc_example"
+}

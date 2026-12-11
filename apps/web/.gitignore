@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+public/monaco/
+playwright-report/
+test-results/
+*.tsbuildinfo
+.next-e2e/
+e2e/.accounts.json

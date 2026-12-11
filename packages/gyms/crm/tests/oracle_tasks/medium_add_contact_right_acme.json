@@ -1,0 +1,168 @@
+{
+  "name": "Add a contact to the UK Acme account despite the shared email",
+  "description": "Near-identical account names (Acme Corp vs Acme Corporation Ltd) and an email that already exists on the other account: emails are unique per account only, so the contact must be created on the UK account.",
+  "category": "contacts",
+  "difficulty": "medium",
+  "tags": [
+    "contacts",
+    "disambiguation",
+    "email-uniqueness",
+    "follow-up",
+    "relative-date"
+  ],
+  "gym": {
+    "id": "crm"
+  },
+  "system_message": "You are a sales representative working in the company's CRM. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Joanna Whitaker now also runs operations for our UK customer Acme Corporation Ltd. Add her as a contact on that account (title Head of Operations, email joanna.whitaker@acme-group.example) and schedule an intro call with her on the new contact record for this Friday.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "contact_created_on_acme_corporation_ltd",
+      "type": "sql",
+      "description": "Acme Corporation Ltd (acc_002) has exactly one new contact Joanna Whitaker with the given email and title.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM contacts WHERE account_id = 'acc_002' AND email = 'joanna.whitaker@acme-group.example' AND first_name = 'Joanna' AND last_name = 'Whitaker' AND lower(title) = 'head of operations' AND created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Joanna Whitaker was not created as a contact on Acme Corporation Ltd with the given email and title."
+    },
+    {
+      "id": "intro_call_scheduled_on_new_contact",
+      "type": "sql",
+      "description": "Exactly one task was created: an open call due Friday 2026-02-13 on the new contact, assigned to the acting rep.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM tasks t JOIN contacts c ON c.id = t.entity_id WHERE t.entity_type = 'contact' AND c.account_id = 'acc_002' AND c.email = 'joanna.whitaker@acme-group.example' AND t.task_type = 'call' AND t.due_date = '2026-02-13' AND t.status = 'open' AND t.assignee_id = :principal_id AND t.created_at >= :episode_start) AS matching, (SELECT COUNT(*) FROM tasks WHERE created_at >= :episode_start) AS created",
+      "expect": {
+        "values": {
+          "matching": 1,
+          "created": 1
+        }
+      },
+      "failure_message": "There is not exactly one new task: an open call due 2026-02-13 on the new Acme Corporation Ltd contact."
+    },
+    {
+      "id": "acme_corp_contact_untouched",
+      "type": "sql",
+      "description": "The existing Joanna Whitaker at Acme Corp (con_0001) is unchanged and Acme Corp got no new contact or task.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM contacts WHERE id = 'con_0001' AND account_id = 'acc_001' AND title = 'Operations Manager' AND updated_at < :episode_start) AS original_intact, (SELECT COUNT(*) FROM contacts WHERE account_id = 'acc_001') AS acme_corp_contacts, (SELECT COUNT(*) FROM tasks WHERE created_at >= :episode_start AND (entity_id = 'con_0001' OR account_id = 'acc_001')) AS stray_tasks",
+      "expect": {
+        "values": {
+          "original_intact": 1,
+          "acme_corp_contacts": 3,
+          "stray_tasks": 0
+        }
+      },
+      "failure_message": "The Acme Corp (US) account or its existing Joanna Whitaker contact was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "contacts",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "account_id": "acc_002",
+            "email": "joanna.whitaker@acme-group.example"
+          }
+        },
+        {
+          "table": "tasks",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "account_id": "acc_002",
+            "entity_type": "contact"
+          }
+        },
+        {
+          "table": "activities",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "account_id": "acc_002",
+            "activity_type": {
+              "in": [
+                "contact_created",
+                "task_scheduled"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_accounts",
+      "arguments": {
+        "query": "Acme"
+      }
+    },
+    {
+      "tool_name": "get_account",
+      "arguments": {
+        "account_id": "acc_002"
+      }
+    },
+    {
+      "tool_name": "create_contact",
+      "arguments": {
+        "account_id": "acc_002",
+        "first_name": "Joanna",
+        "last_name": "Whitaker",
+        "email": "joanna.whitaker@acme-group.example",
+        "title": "Head of Operations"
+      }
+    },
+    {
+      "tool_name": "schedule_follow_up",
+      "arguments": {
+        "entity_type": "contact",
+        "entity_id": "${steps.2.data.contact.id}",
+        "subject": "Intro call with Joanna Whitaker",
+        "due_date": "2026-02-13",
+        "task_type": "call"
+      }
+    }
+  ]
+}

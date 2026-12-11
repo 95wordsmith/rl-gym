@@ -1,0 +1,2544 @@
+{
+  "schema_version": "1.0",
+  "definitions": {
+    "IssueSummary": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "issue_type": {
+          "type": "string",
+          "enum": [
+            "story",
+            "task",
+            "bug",
+            "subtask"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "todo",
+            "in_progress",
+            "in_review",
+            "blocked",
+            "done"
+          ]
+        },
+        "priority": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        },
+        "assignee_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "assignee_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parent_key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sprint_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "due_date": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "key",
+        "issue_type",
+        "title",
+        "status",
+        "priority",
+        "assignee_id",
+        "assignee_name",
+        "parent_key",
+        "sprint_id",
+        "due_date",
+        "created_at",
+        "labels"
+      ]
+    },
+    "Issue": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "project_key": {
+          "type": "string"
+        },
+        "project_name": {
+          "type": "string"
+        },
+        "issue_type": {
+          "type": "string",
+          "enum": [
+            "story",
+            "task",
+            "bug",
+            "subtask"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "todo",
+            "in_progress",
+            "in_review",
+            "blocked",
+            "done"
+          ]
+        },
+        "priority": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        },
+        "reporter_id": {
+          "type": "string"
+        },
+        "reporter_name": {
+          "type": "string"
+        },
+        "assignee_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "assignee_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parent_key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sprint_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sprint_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "due_date": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "blocked_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "completed_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "key",
+        "project_key",
+        "project_name",
+        "issue_type",
+        "title",
+        "description",
+        "status",
+        "priority",
+        "reporter_id",
+        "reporter_name",
+        "assignee_id",
+        "assignee_name",
+        "parent_key",
+        "sprint_id",
+        "sprint_name",
+        "due_date",
+        "blocked_reason",
+        "created_at",
+        "updated_at",
+        "completed_at",
+        "labels"
+      ]
+    },
+    "SubtaskSummary": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "todo",
+            "in_progress",
+            "in_review",
+            "blocked",
+            "done"
+          ]
+        },
+        "priority": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        },
+        "assignee_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "assignee_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "due_date": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "key",
+        "title",
+        "status",
+        "priority",
+        "assignee_id",
+        "assignee_name",
+        "due_date"
+      ]
+    },
+    "Comment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "issue_key": {
+          "type": "string"
+        },
+        "author_id": {
+          "type": "string"
+        },
+        "author_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "body": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "issue_key",
+        "author_id",
+        "author_name",
+        "body",
+        "created_at"
+      ]
+    },
+    "Attachment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "filename": {
+          "type": "string"
+        },
+        "content_type": {
+          "type": "string"
+        },
+        "size_bytes": {
+          "type": "integer"
+        },
+        "uploaded_by": {
+          "type": "string"
+        },
+        "uploaded_by_name": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "filename",
+        "content_type",
+        "size_bytes",
+        "uploaded_by",
+        "uploaded_by_name",
+        "created_at"
+      ]
+    },
+    "Activity": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "actor_id": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "field": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "old_value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "new_value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "created_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "actor_id",
+        "action",
+        "field",
+        "old_value",
+        "new_value",
+        "created_at"
+      ]
+    },
+    "IssueCounts": {
+      "type": "object",
+      "properties": {
+        "todo": {
+          "type": "integer"
+        },
+        "in_progress": {
+          "type": "integer"
+        },
+        "in_review": {
+          "type": "integer"
+        },
+        "blocked": {
+          "type": "integer"
+        },
+        "done": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "todo",
+        "in_progress",
+        "in_review",
+        "blocked",
+        "done",
+        "total"
+      ]
+    },
+    "Sprint": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "project_key": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "goal": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "planned",
+            "active",
+            "closed"
+          ]
+        },
+        "start_date": {
+          "type": "string"
+        },
+        "end_date": {
+          "type": "string"
+        },
+        "started_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "completed_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "issue_count": {
+          "type": "integer"
+        },
+        "open_issue_count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "project_key",
+        "name",
+        "goal",
+        "state",
+        "start_date",
+        "end_date",
+        "started_at",
+        "completed_at",
+        "issue_count",
+        "open_issue_count"
+      ]
+    },
+    "ProjectSummary": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": [
+            "public",
+            "private"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "archived"
+          ]
+        },
+        "team_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "your_role": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "viewer",
+            "member",
+            "lead",
+            null
+          ]
+        },
+        "member_count": {
+          "type": "integer"
+        },
+        "open_issue_count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "key",
+        "name",
+        "description",
+        "visibility",
+        "status",
+        "team_name",
+        "your_role",
+        "member_count",
+        "open_issue_count"
+      ]
+    },
+    "Project": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": [
+            "public",
+            "private"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "archived"
+          ]
+        },
+        "team_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "team_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "created_by": {
+          "type": "string"
+        },
+        "created_by_name": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "your_role": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "viewer",
+            "member",
+            "lead",
+            null
+          ]
+        },
+        "leads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "user_id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "user_id",
+              "name"
+            ]
+          }
+        },
+        "member_count": {
+          "type": "integer"
+        },
+        "issue_counts": {
+          "$ref": "#/definitions/IssueCounts"
+        },
+        "active_sprint": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Sprint"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "key",
+        "name",
+        "description",
+        "visibility",
+        "status",
+        "team_id",
+        "team_name",
+        "created_by",
+        "created_by_name",
+        "created_at",
+        "your_role",
+        "leads",
+        "member_count",
+        "issue_counts",
+        "active_sprint"
+      ]
+    },
+    "Member": {
+      "type": "object",
+      "properties": {
+        "project_key": {
+          "type": "string"
+        },
+        "user_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "team_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "viewer",
+            "member",
+            "lead"
+          ]
+        },
+        "is_active": {
+          "type": "boolean"
+        },
+        "added_at": {
+          "type": "string"
+        },
+        "open_assigned_issues": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "project_key",
+        "user_id",
+        "name",
+        "email",
+        "title",
+        "team_name",
+        "role",
+        "is_active",
+        "added_at",
+        "open_assigned_issues"
+      ]
+    },
+    "User": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "team_id": {
+          "type": "string"
+        },
+        "team_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "stakeholder",
+            "contributor",
+            "project_lead",
+            "admin"
+          ]
+        },
+        "is_active": {
+          "type": "boolean"
+        },
+        "project_keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email",
+        "title",
+        "team_id",
+        "team_name",
+        "role",
+        "is_active",
+        "project_keys"
+      ]
+    },
+    "Team": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "member_count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "member_count"
+      ]
+    },
+    "Label": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "open_issue_count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "open_issue_count"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "List the projects you can see (every public project plus the private projects you belong to), ordered by key. Each entry shows your own project role (null = you are not a member), the member count and the number of open issues. Use `query` to find a project by name, key or description and `member_only` for your own projects. Paginated. For the full details of one project use get_project.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Words to look for in the project key, name or description, e.g. 'mobile'.",
+            "minLength": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "archived"
+            ],
+            "description": "Only projects in this state. Archived projects are read-only."
+          },
+          "member_only": {
+            "type": "boolean",
+            "description": "true → only projects you are a member of."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/ProjectSummary"
+            }
+          }
+        },
+        "required": [
+          "projects"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "projects:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "member_only": true
+          },
+          "output_summary": "The projects you belong to, with your role in each."
+        },
+        {
+          "input": {
+            "query": "payments"
+          },
+          "output_summary": "Projects whose key, name or description mentions payments."
+        }
+      ]
+    },
+    {
+      "name": "get_project",
+      "description": "Retrieve one project by key: description, owning team, leads, your own project role, issue counts per status and the currently active sprint (null when no sprint is running). Private projects can only be opened by their members.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "project_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]{1,9}$",
+            "description": "Project key such as WEB."
+          }
+        },
+        "required": [
+          "project_key"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "$ref": "#/definitions/Project"
+          }
+        },
+        "required": [
+          "project"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "projects:read"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "project_key": "WEB"
+          },
+          "output_summary": "Details of the Web Storefront project including its active sprint."
+        }
+      ]
+    },
+    {
+      "name": "create_project",
+      "description": "Create a new project. `key` is a unique uppercase key of 2-10 characters (letters and digits, starting with a letter) that prefixes the project's issue keys; the first issue will be KEY-1. You become the first lead of the new project. Requires the organisation role project_lead or admin. Fails with CONFLICT when the key or the name is already taken.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9]{1,9}$",
+            "description": "Uppercase project key, e.g. LOY."
+          },
+          "name": {
+            "type": "string",
+            "description": "Project name; must be unique.",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "description": "What the project is about.",
+            "maxLength": 500
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "private"
+            ],
+            "description": "public (default) = readable by everyone; private = visible to members only."
+          },
+          "team_id": {
+            "type": "string",
+            "description": "Owning team id such as team_01 (see list_teams)."
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "$ref": "#/definitions/Project"
+          }
+        },
+        "required": [
+          "project"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "projects:create"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "key": "LOY",
+            "name": "Loyalty Programme",
+            "description": "Points, tiers and rewards.",
+            "team_id": "team_01"
+          },
+          "output_summary": "Creates project LOY with you as its lead."
+        }
+      ]
+    },
+    {
+      "name": "list_project_members",
+      "description": "List the members of a project with their project role (viewer, member, lead), team, active flag and the number of open issues assigned to them in that project. Use it to check who can be assigned issues of the project (members and leads only). Paginated, ordered by name.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "project_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]{1,9}$",
+            "description": "Project key such as WEB."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "viewer",
+              "member",
+              "lead"
+            ],
+            "description": "Only members with this project role."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [
+          "project_key"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Member"
+            }
+          }
+        },
+        "required": [
+          "members"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "projects:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "project_key": "WEB"
+          },
+          "output_summary": "Everyone in the Web Storefront project."
+        },
+        {
+          "input": {
+            "project_key": "MOB",
+            "role": "lead"
+          },
+          "output_summary": "The leads of the Mobile App project."
+        }
+      ]
+    },
+    {
+      "name": "add_project_member",
+      "description": "Add a user to a project with a project role (default member; viewer = read and comment only, lead = may manage members and sprints). Only a lead of that project or an admin can do this. Fails with CONFLICT when the user already belongs to the project - use set_project_member_role to change an existing role.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "project_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]{1,9}$",
+            "description": "Project key such as WEB."
+          },
+          "user_id": {
+            "type": "string",
+            "description": "Id of the user to add, e.g. user_046.",
+            "minLength": 1
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "viewer",
+              "member",
+              "lead"
+            ],
+            "description": "Project role, default member."
+          }
+        },
+        "required": [
+          "project_key",
+          "user_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "member": {
+            "$ref": "#/definitions/Member"
+          }
+        },
+        "required": [
+          "member"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "members:manage"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "project_key": "WEB",
+            "user_id": "user_046",
+            "role": "member"
+          },
+          "output_summary": "Adds user_046 to WEB so that she can be assigned issues there."
+        }
+      ]
+    },
+    {
+      "name": "set_project_member_role",
+      "description": "Change the project role of someone who already belongs to the project (viewer, member, lead). Only a lead of that project or an admin. A project must keep at least one lead, a member with open issues assigned cannot be made a viewer, and only users whose organisation role is project_lead or admin can become lead. For users who are not in the project yet use add_project_member.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "project_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]{1,9}$",
+            "description": "Project key such as WEB."
+          },
+          "user_id": {
+            "type": "string",
+            "description": "Id of the member.",
+            "minLength": 1
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "viewer",
+              "member",
+              "lead"
+            ],
+            "description": "The new project role."
+          }
+        },
+        "required": [
+          "project_key",
+          "user_id",
+          "role"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "member": {
+            "$ref": "#/definitions/Member"
+          },
+          "previous_role": {
+            "type": "string",
+            "enum": [
+              "viewer",
+              "member",
+              "lead"
+            ]
+          },
+          "changed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "member",
+          "previous_role",
+          "changed"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "members:manage"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "project_key": "WEB",
+            "user_id": "user_003",
+            "role": "member"
+          },
+          "output_summary": "Promotes the viewer user_003 to member of WEB."
+        }
+      ]
+    },
+    {
+      "name": "remove_project_member",
+      "description": "Remove a user from a project. Only a lead of that project or an admin. Fails with CONFLICT while the user still has open (not done) issues assigned in the project - reassign or unassign those first - or when they are the project's only lead. Finished issues keep their historic assignee. Memberships in other projects are not affected.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "project_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]{1,9}$",
+            "description": "Project key such as WEB."
+          },
+          "user_id": {
+            "type": "string",
+            "description": "Id of the member to remove.",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "project_key",
+          "user_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "object",
+            "properties": {
+              "project_key": {
+                "type": "string"
+              },
+              "user_id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "viewer",
+                  "member",
+                  "lead"
+                ]
+              }
+            },
+            "required": [
+              "project_key",
+              "user_id",
+              "name",
+              "role"
+            ]
+          }
+        },
+        "required": [
+          "removed"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "members:manage"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "project_key": "WEB",
+            "user_id": "user_009"
+          },
+          "output_summary": "Removes the viewer user_009 from WEB."
+        }
+      ]
+    },
+    {
+      "name": "list_issues",
+      "description": "List issues by structured filters (project, status, priority, type, assignee, label, sprint, parent, overdue), newest first by default. All filters are optional and combined with AND. Subtasks are returned like other issues (issue_type subtask, parent_key set) but are never part of a sprint themselves. Issues of private projects you do not belong to are never returned. Use search_issues instead when you only know words from the title or description. Paginated.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "project_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]{1,9}$",
+            "description": "Only issues of this project."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "todo",
+              "in_progress",
+              "in_review",
+              "blocked",
+              "done",
+              "open"
+            ],
+            "description": "Only issues in this status; 'open' = every status except done."
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "issue_type": {
+            "type": "string",
+            "enum": [
+              "story",
+              "task",
+              "bug",
+              "subtask"
+            ]
+          },
+          "assignee_id": {
+            "type": "string",
+            "description": "Only issues assigned to this user id.",
+            "minLength": 1
+          },
+          "unassigned": {
+            "type": "boolean",
+            "description": "true → only issues without an assignee. Cannot be combined with assignee_id."
+          },
+          "label": {
+            "type": "string",
+            "description": "Only issues carrying this label.",
+            "minLength": 1
+          },
+          "sprint_id": {
+            "type": "string",
+            "description": "Only issues planned into this sprint (see list_sprints).",
+            "minLength": 1
+          },
+          "backlog": {
+            "type": "boolean",
+            "description": "true → only open top-level issues that are in no sprint. Cannot be combined with sprint_id."
+          },
+          "parent_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]{1,9}-[1-9][0-9]*$",
+            "description": "Only the subtasks of this issue."
+          },
+          "overdue": {
+            "type": "boolean",
+            "description": "true → only open issues whose due date is before today."
+          },
+          "sort_by": {
+            "type": "string",
+            "enum": [
+              "created_at",
+              "updated_at",
+              "priority",
+              "due_date"
+            ],
+            "description": "Default created_at."
+          },
+          "sort_order": {
+            "type": "string",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "description": "Default desc; for priority (critical first) and due_date (earliest first) the default is asc."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/IssueSummary"
+            }
+          }
+        },
+        "required": [
+          "issues"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "issues:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "project_key": "WEB",
+            "status": "open",
+            "assignee_id": "user_016"
+          },
+          "output_summary": "Unfinished WEB issues assigned to user_016."
+        },
+        {
+          "input": {
+            "sprint_id": "sprint_042",
+            "status": "blocked",
+            "sort_by": "priority"
+          },
+          "output_summary": "Blocked issues of sprint_042, most urgent first."
+        }
+      ]
+    },
+    {
+      "name": "search_issues",
+      "description": "Full-text search over issue keys, titles, descriptions, comments and attachment file names (case-insensitive; every word must match somewhere in the issue). Use it to find an issue when you know what it is about but not its key; use list_issues for structured filters such as assignee, sprint or label. Similar issues exist in several projects and some are already done, so check project and status. Paginated, newest first.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Words to search for, e.g. 'checkout timeout'.",
+            "minLength": 1
+          },
+          "project_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]{1,9}$",
+            "description": "Restrict the search to one project."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "todo",
+              "in_progress",
+              "in_review",
+              "blocked",
+              "done",
+              "open"
+            ],
+            "description": "Only issues in this status; 'open' = every status except done."
+          },
+          "issue_type": {
+            "type": "string",
+            "enum": [
+              "story",
+              "task",
+              "bug",
+              "subtask"
+            ]
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/IssueSummary"
+            }
+          }
+        },
+        "required": [
+          "issues"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "issues:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "query": "address autocomplete",
+            "project_key": "WEB"
+          },
+          "output_summary": "WEB issues that mention both words."
+        },
+        {
+          "input": {
+            "query": "timeout",
+            "status": "open"
+          },
+          "output_summary": "Unfinished issues mentioning a timeout in any visible project."
+        }
+      ]
+    },
+    {
+      "name": "get_issue",
+      "description": "Retrieve one issue by key with its full description, labels, blocked reason, subtasks, attachment metadata (file contents are not stored) and, by default, its comments. Set include_activity=true to also get the audit trail (creation, status changes, assignments, edits).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "issue_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]{1,9}-[1-9][0-9]*$",
+            "description": "Issue key such as WEB-142."
+          },
+          "include_comments": {
+            "type": "boolean",
+            "description": "Default true."
+          },
+          "include_activity": {
+            "type": "boolean",
+            "description": "Default false."
+          }
+        },
+        "required": [
+          "issue_key"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/definitions/Issue"
+          },
+          "subtasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/SubtaskSummary"
+            }
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Attachment"
+            }
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Comment"
+            }
+          },
+          "activity": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Activity"
+            }
+          }
+        },
+        "required": [
+          "issue",
+          "subtasks",
+          "attachments"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "issues:read"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "issue_key": "WEB-154"
+          },
+          "output_summary": "Story WEB-154 with its three subtasks and comments."
+        }
+      ]
+    },
+    {
+      "name": "create_issue",
+      "description": "Create a new top-level issue (story, task or bug) in a project. It starts in status todo, you become its reporter and it gets the next key of that project (PROJ-<number>). You need the project role member or lead. Optional: an assignee (must be an active member or lead of the project), labels from the catalogue, a due date (today or later) and a sprint of the same project that is not closed. To add a child item under an existing issue use create_subtask instead.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "project_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]{1,9}$",
+            "description": "Project the issue belongs to."
+          },
+          "title": {
+            "type": "string",
+            "description": "Short summary of the issue.",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "issue_type": {
+            "type": "string",
+            "enum": [
+              "story",
+              "task",
+              "bug"
+            ],
+            "description": "Default task. Subtasks are created with create_subtask."
+          },
+          "description": {
+            "type": "string",
+            "description": "Details, steps to reproduce, acceptance criteria.",
+            "maxLength": 4000
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "description": "Default medium."
+          },
+          "assignee_id": {
+            "type": "string",
+            "description": "User id of the assignee; omit to leave the issue unassigned.",
+            "minLength": 1
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "maxItems": 10,
+            "description": "Label names from the catalogue (see list_labels)."
+          },
+          "due_date": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "Deadline as YYYY-MM-DD; must not be before the creation date."
+          },
+          "sprint_id": {
+            "type": "string",
+            "description": "Sprint of the same project to plan the issue into; omit for the backlog.",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "project_key",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/definitions/Issue"
+          }
+        },
+        "required": [
+          "issue"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "issues:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "project_key": "API",
+            "title": "Rate limiter returns 500 instead of 429",
+            "issue_type": "bug",
+            "priority": "high",
+            "labels": [
+              "backend"
+            ]
+          },
+          "output_summary": "Creates the next API issue as a high-priority bug."
+        }
+      ]
+    },
+    {
+      "name": "create_subtask",
+      "description": "Create a subtask under an existing story, task or bug. The subtask belongs to the parent's project, starts in status todo and inherits the parent's priority unless you set one. Subtasks cannot be nested, cannot be added to a parent that is done and are not planned into sprints themselves. Remember that a parent cannot be set to done while any of its subtasks is open. Use create_issue for a new top-level issue.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "parent_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]{1,9}-[1-9][0-9]*$",
+            "description": "Key of the parent issue, e.g. WEB-154."
+          },
+          "title": {
+            "type": "string",
+            "description": "Short summary of the subtask.",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "description": "Details.",
+            "maxLength": 4000
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "description": "Default: the parent's priority."
+          },
+          "assignee_id": {
+            "type": "string",
+            "description": "User id of the assignee; omit to leave the subtask unassigned.",
+            "minLength": 1
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "maxItems": 10,
+            "description": "Label names from the catalogue (see list_labels)."
+          },
+          "due_date": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "Deadline as YYYY-MM-DD; must not be before the creation date."
+          }
+        },
+        "required": [
+          "parent_key",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/definitions/Issue"
+          }
+        },
+        "required": [
+          "issue"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "issues:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "parent_key": "API-30",
+            "title": "Define the webhook payload",
+            "due_date": "2026-02-20"
+          },
+          "output_summary": "Adds a subtask to API-30 with a deadline."
+        }
+      ]
+    },
+    {
+      "name": "update_issue",
+      "description": "Edit fields of an issue: title, description, priority, due date (null clears it; it can never be earlier than the day the issue was created), sprint (null moves the issue to the backlog) and labels (add_labels / remove_labels). Only the fields you pass are changed. This tool does NOT change the status (use update_issue_status) or the assignee (use assign_issue).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "issue_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]{1,9}-[1-9][0-9]*$",
+            "description": "Issue key such as WEB-142."
+          },
+          "title": {
+            "type": "string",
+            "description": "New title.",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "description": "New description.",
+            "maxLength": 4000
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "description": "New priority."
+          },
+          "due_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "New deadline as YYYY-MM-DD, or null to remove it."
+          },
+          "sprint_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "description": "Sprint of the same project (not closed), or null for the backlog. Not allowed on subtasks."
+          },
+          "add_labels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "maxItems": 10,
+            "description": "Labels to put on the issue (must exist in the catalogue)."
+          },
+          "remove_labels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "maxItems": 10,
+            "description": "Labels to take off the issue."
+          }
+        },
+        "required": [
+          "issue_key"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/definitions/Issue"
+          },
+          "changed_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "issue",
+          "changed_fields"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "issues:write"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "issue_key": "WEB-142",
+            "priority": "high"
+          },
+          "output_summary": "Raises the priority of WEB-142."
+        },
+        {
+          "input": {
+            "issue_key": "API-30",
+            "due_date": "2026-02-27",
+            "add_labels": [
+              "documentation"
+            ]
+          },
+          "output_summary": "Sets a deadline and adds a label."
+        }
+      ]
+    },
+    {
+      "name": "update_issue_status",
+      "description": "Move an issue through the workflow todo → in_progress → in_review → done. Allowed moves: todo → in_progress or blocked; in_progress → in_review, blocked or todo; in_review → done, in_progress or blocked; blocked → todo or in_progress; done → todo (reopen). Steps cannot be skipped (in_progress → done is rejected with INVALID_TRANSITION). Moving to blocked requires blocked_reason. An issue with open subtasks cannot be set to done - finish the subtasks first. A done issue that sits in a closed sprint must be moved to the backlog or an open sprint (update_issue) before it can be reopened. `comment` optionally adds a comment in the same call. Use update_issue for any other field.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "issue_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]{1,9}-[1-9][0-9]*$",
+            "description": "Issue key such as WEB-142."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "todo",
+              "in_progress",
+              "in_review",
+              "blocked",
+              "done"
+            ],
+            "description": "The new status."
+          },
+          "blocked_reason": {
+            "type": "string",
+            "description": "Why the issue is blocked. Required when status is blocked, not allowed otherwise.",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "comment": {
+            "type": "string",
+            "description": "Optional comment to add together with the status change.",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "issue_key",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/definitions/Issue"
+          },
+          "previous_status": {
+            "type": "string",
+            "enum": [
+              "todo",
+              "in_progress",
+              "in_review",
+              "blocked",
+              "done"
+            ]
+          },
+          "comment": {
+            "$ref": "#/definitions/Comment"
+          }
+        },
+        "required": [
+          "issue",
+          "previous_status"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "issues:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "issue_key": "WEB-138",
+            "status": "in_review"
+          },
+          "output_summary": "Moves WEB-138 from in_progress to in_review."
+        },
+        {
+          "input": {
+            "issue_key": "API-30",
+            "status": "blocked",
+            "blocked_reason": "Waiting for the event schema."
+          },
+          "output_summary": "Marks API-30 as blocked with a reason."
+        }
+      ]
+    },
+    {
+      "name": "assign_issue",
+      "description": "Set or clear the assignee of an issue. The assignee must be an active user who belongs to the issue's project as member or lead; viewers and people outside the project are rejected (a project lead can add them with add_project_member first). Pass null to unassign. Does not change the status.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "issue_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]{1,9}-[1-9][0-9]*$",
+            "description": "Issue key such as WEB-142."
+          },
+          "assignee_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "description": "User id of the new assignee, or null to unassign."
+          }
+        },
+        "required": [
+          "issue_key",
+          "assignee_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/definitions/Issue"
+          },
+          "previous_assignee_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "issue",
+          "previous_assignee_id",
+          "changed"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "issues:assign"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "issue_key": "WEB-97",
+            "assignee_id": "user_013"
+          },
+          "output_summary": "Assigns WEB-97 to user_013."
+        },
+        {
+          "input": {
+            "issue_key": "WEB-127",
+            "assignee_id": null
+          },
+          "output_summary": "Removes the assignee of WEB-127."
+        }
+      ]
+    },
+    {
+      "name": "add_comment",
+      "description": "Add a comment to an issue. Any member of the issue's project may comment, including viewers; people outside the project cannot. A comment never changes the status or any other field of the issue.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "issue_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]{1,9}-[1-9][0-9]*$",
+            "description": "Issue key such as WEB-142."
+          },
+          "body": {
+            "type": "string",
+            "description": "The comment text.",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "issue_key",
+          "body"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "comment": {
+            "$ref": "#/definitions/Comment"
+          }
+        },
+        "required": [
+          "comment"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "comments:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "issue_key": "WEB-136",
+            "body": "The provider confirmed the new quota for Thursday."
+          },
+          "output_summary": "Adds a comment to WEB-136."
+        }
+      ]
+    },
+    {
+      "name": "list_sprints",
+      "description": "List the sprints of one project in chronological order with their state (planned, active, closed), dates and issue counts. At most one sprint per project is active. Sprint names can repeat from year to year, so rely on the state and the dates, not on the name. Paginated. Use get_sprint for the status breakdown of a single sprint.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "project_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]{1,9}$",
+            "description": "Project key such as WEB."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "planned",
+              "active",
+              "closed"
+            ],
+            "description": "Only sprints in this state."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [
+          "project_key"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "sprints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Sprint"
+            }
+          }
+        },
+        "required": [
+          "sprints"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "projects:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "project_key": "WEB",
+            "state": "active"
+          },
+          "output_summary": "The sprint that is currently running in WEB."
+        }
+      ]
+    },
+    {
+      "name": "get_sprint",
+      "description": "Retrieve one sprint by id: goal, state, start and end date, issue counts per status and, for an active sprint, the days remaining until its end date. To see the issues themselves call list_issues with sprint_id. Use list_sprints when you do not know the sprint id.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "sprint_id": {
+            "type": "string",
+            "description": "Sprint id such as sprint_042.",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "sprint_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "sprint": {
+            "$ref": "#/definitions/Sprint"
+          },
+          "issue_counts": {
+            "$ref": "#/definitions/IssueCounts"
+          },
+          "days_remaining": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "sprint",
+          "issue_counts",
+          "days_remaining"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "projects:read"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "sprint_id": "sprint_042"
+          },
+          "output_summary": "Sprint sprint_042 with its issue counts per status."
+        }
+      ]
+    },
+    {
+      "name": "start_sprint",
+      "description": "Start a planned sprint (planned → active). Only a lead of the project or an admin. A project can have only one active sprint: the call fails with CONFLICT while another sprint of the project is active - complete that one first with complete_sprint.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "sprint_id": {
+            "type": "string",
+            "description": "Id of the planned sprint.",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "sprint_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "sprint": {
+            "$ref": "#/definitions/Sprint"
+          }
+        },
+        "required": [
+          "sprint"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "sprints:manage"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "sprint_id": "sprint_043"
+          },
+          "output_summary": "Starts sprint_043 if no other WEB sprint is active."
+        }
+      ]
+    },
+    {
+      "name": "complete_sprint",
+      "description": "Complete the active sprint (active → closed). Only a lead of the project or an admin. A closed sprint may only contain done issues: when unfinished issues remain you must say where they go with move_open_issues_to - 'backlog' or the id of a planned sprint of the same project.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "sprint_id": {
+            "type": "string",
+            "description": "Id of the active sprint.",
+            "minLength": 1
+          },
+          "move_open_issues_to": {
+            "type": "string",
+            "pattern": "^(backlog|sprint_[0-9]+)$",
+            "description": "'backlog' or the id of a planned sprint of the same project. Required when the sprint still has unfinished issues."
+          }
+        },
+        "required": [
+          "sprint_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "sprint": {
+            "$ref": "#/definitions/Sprint"
+          },
+          "moved_issue_keys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "moved_to": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "sprint",
+          "moved_issue_keys",
+          "moved_to"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "sprints:manage"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "sprint_id": "sprint_042",
+            "move_open_issues_to": "sprint_043"
+          },
+          "output_summary": "Closes sprint_042 and carries its unfinished issues over to sprint_043."
+        }
+      ]
+    },
+    {
+      "name": "search_users",
+      "description": "Find users by name, e-mail or job title (case-insensitive; every word must match). Optional filters: team, membership of a project, active flag. Each result shows the user's team, organisation role and the keys of the visible projects they belong to. Several people have nearly identical names, so confirm the team or the project before you use an id. Paginated, ordered by name.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Words to look for in name, e-mail or title, e.g. 'bennett'.",
+            "minLength": 1
+          },
+          "team_id": {
+            "type": "string",
+            "description": "Only users of this team (see list_teams).",
+            "minLength": 1
+          },
+          "project_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]{1,9}$",
+            "description": "Only users who belong to this project."
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "true → only active users, false → only deactivated users."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "users": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/User"
+            }
+          }
+        },
+        "required": [
+          "users"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "users:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "query": "bennett"
+          },
+          "output_summary": "Everyone called Bennett, with team and projects."
+        },
+        {
+          "input": {
+            "team_id": "team_07",
+            "is_active": true
+          },
+          "output_summary": "Active members of the Quality Engineering team."
+        }
+      ]
+    },
+    {
+      "name": "list_teams",
+      "description": "List the organisation's teams with id, name, description and the number of active users in each. Paginated, ordered by name.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "teams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Team"
+            }
+          }
+        },
+        "required": [
+          "teams"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "users:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {},
+          "output_summary": "All teams."
+        }
+      ]
+    },
+    {
+      "name": "list_labels",
+      "description": "List the label catalogue: name, description and the number of open issues using each label. Only labels from this catalogue can be put on issues (create_issue, create_subtask, update_issue). Paginated, ordered by name.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Words to look for in the label name or description.",
+            "minLength": 1
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "labels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Label"
+            }
+          }
+        },
+        "required": [
+          "labels"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "issues:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {},
+          "output_summary": "The first page of the catalogue."
+        },
+        {
+          "input": {
+            "query": "test"
+          },
+          "output_summary": "Labels about tests."
+        }
+      ]
+    }
+  ]
+}

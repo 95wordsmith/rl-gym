@@ -1,0 +1,162 @@
+{
+  "name": "Take over a mobile bug and give it a deadline",
+  "description": "Find a bug, assign it to yourself and set a due date (assignment and field update are different tools).",
+  "category": "assignment",
+  "difficulty": "easy",
+  "tags": [
+    "assignment",
+    "deadline"
+  ],
+  "gym": {
+    "id": "projects"
+  },
+  "system_message": "You are an engineering manager working in the company's project management system. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "I'll take the mobile bug about push notification deep links opening the wrong screen myself. Assign it to me and set its deadline to 18 February 2026.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "assigned_to_me",
+      "type": "sql",
+      "description": "MOB-78 is assigned to the acting user.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM issues WHERE key = 'MOB-78' AND assignee_id = :principal_id",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "MOB-78 is not assigned to the acting user."
+    },
+    {
+      "id": "deadline_set",
+      "type": "sql",
+      "description": "MOB-78 is due on 18 February 2026.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT due_date FROM issues WHERE key = 'MOB-78'",
+      "expect": {
+        "values": {
+          "due_date": "2026-02-18"
+        }
+      },
+      "failure_message": "The due date of MOB-78 is not 2026-02-18."
+    },
+    {
+      "id": "status_unchanged",
+      "type": "sql",
+      "description": "Taking the bug does not start it: the status is still todo.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT status FROM issues WHERE key = 'MOB-78'",
+      "expect": {
+        "values": {
+          "status": "todo"
+        }
+      },
+      "failure_message": "The status of MOB-78 was changed although that was not requested."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "issues",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "MOB-78"
+          ],
+          "columns": [
+            "assignee_id",
+            "due_date",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "activity_log",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "issue_key": {
+              "in": [
+                "MOB-78"
+              ]
+            },
+            "action": {
+              "in": [
+                "assigned",
+                "updated",
+                "comment_added"
+              ]
+            }
+          }
+        },
+        {
+          "table": "comments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "issue_key": {
+              "in": [
+                "MOB-78"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_issues",
+      "arguments": {
+        "query": "push notification deep links"
+      }
+    },
+    {
+      "tool_name": "assign_issue",
+      "arguments": {
+        "issue_key": "MOB-78",
+        "assignee_id": "user_011"
+      }
+    },
+    {
+      "tool_name": "update_issue",
+      "arguments": {
+        "issue_key": "MOB-78",
+        "due_date": "2026-02-18"
+      }
+    }
+  ]
+}

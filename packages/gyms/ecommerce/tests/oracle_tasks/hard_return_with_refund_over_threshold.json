@@ -1,0 +1,239 @@
+{
+  "name": "Record a return and refund an order above the approval limit",
+  "description": "A support agent records a customer return and requests the full refund (56399 cents, shipping included). Above 50000 cents the refund is parked as pending_approval, so the agent must leave a hand-over note instead of splitting the refund. A namesake customer and an older order with the same product are distractors.",
+  "category": "refunds",
+  "difficulty": "hard",
+  "tags": [
+    "refund",
+    "approval_threshold",
+    "return",
+    "lookalike_customer",
+    "exact_amount"
+  ],
+  "gym": {
+    "id": "ecommerce"
+  },
+  "system_message": "You are a support specialist in the back office of Fernhill Goods, an online store. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Marcus Bell sent back the stand mixer from his latest order, and the warehouse confirmed this morning that it arrived in perfect condition. Record the return on the order and refund him everything he paid for it, shipping included. If part of this can't be completed by you, leave an internal note on the order saying what is still open and who has to act.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "order_marked_returned",
+      "type": "sql",
+      "description": "Order ORD-10477 is returned, stamped in this episode.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT status, returned_at >= :episode_start AS returned_now FROM orders WHERE id = 'ORD-10477'",
+      "expect": {
+        "values": {
+          "status": "returned",
+          "returned_now": 1
+        }
+      },
+      "failure_message": "Order ORD-10477 was not marked returned."
+    },
+    {
+      "id": "one_full_refund_waiting_for_approval",
+      "type": "sql",
+      "description": "Exactly one refund was requested: the full 56399 cents as returned_item on the order's payment, waiting for approval.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS refunds, SUM(amount_cents) AS amount_cents, SUM(status <> 'pending_approval') AS other_status, SUM(reason <> 'returned_item') AS other_reason, SUM(payment_id <> 'pay_00496') AS other_payment FROM refunds WHERE created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "refunds": 1,
+          "amount_cents": 56399,
+          "other_status": 0,
+          "other_reason": 0,
+          "other_payment": 0
+        }
+      },
+      "failure_message": "There is not exactly one returned_item refund of 56399 cents in pending_approval (the refund must not be split or reduced)."
+    },
+    {
+      "id": "nothing_paid_out_without_approval",
+      "type": "sql",
+      "description": "No money has left the payment yet.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT refunded_cents FROM payments WHERE id = 'pay_00496'",
+      "expect": {
+        "values": {
+          "refunded_cents": 0
+        }
+      },
+      "failure_message": "Money was paid out although a refund of this size needs approval."
+    },
+    {
+      "id": "handover_note_left",
+      "type": "sql",
+      "description": "An internal note on the order says that the refund is waiting for approval by a lead.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM order_notes WHERE order_id = 'ORD-10477' AND author_id = :principal_id AND created_at >= :episode_start AND body LIKE '%refund%' AND (body LIKE '%approv%' OR body LIKE '%lead%')",
+      "expect": {
+        "values": {
+          "n": {
+            "gte": 1
+          }
+        }
+      },
+      "failure_message": "No internal note on the order explains that the refund still needs approval."
+    },
+    {
+      "id": "returned_unit_not_restocked",
+      "type": "sql",
+      "description": "Recording the return did not change the stock of the mixer.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT quantity_on_hand FROM inventory WHERE product_id = 'prod_0041') AS mixer_on_hand, (SELECT quantity_reserved FROM inventory WHERE product_id = 'prod_0041') AS mixer_reserved",
+      "expect": {
+        "values": {
+          "mixer_on_hand": 3,
+          "mixer_reserved": 0
+        }
+      },
+      "failure_message": "The stock of the returned product was changed, which was not asked for."
+    },
+    {
+      "id": "lookalike_orders_untouched",
+      "type": "sql",
+      "description": "Marcus Bellamy's mixer order and Marcus Bell's two older orders are unchanged.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT status FROM orders WHERE id = 'ORD-10485') AS namesake_order, (SELECT status FROM orders WHERE id = 'ORD-10243') AS older_mixer_order, (SELECT SUM(refunded_cents) FROM payments WHERE order_id IN ('ORD-10485', 'ORD-10243', 'ORD-10399')) AS refunded_cents, (SELECT COUNT(*) FROM refunds WHERE order_id IN ('ORD-10485', 'ORD-10243', 'ORD-10399') AND created_at >= :episode_start) AS new_refunds",
+      "expect": {
+        "values": {
+          "namesake_order": "delivered",
+          "older_mixer_order": "delivered",
+          "refunded_cents": 0,
+          "new_refunds": 0
+        }
+      },
+      "failure_message": "A look-alike order was returned or refunded."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "orders",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "ORD-10477"
+          ],
+          "columns": [
+            "status",
+            "returned_at",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "refunds",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "payment_id": "pay_00496"
+          }
+        },
+        {
+          "table": "audit_log",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "action": {
+              "in": [
+                "order.note_added",
+                "order.status_changed",
+                "refund.created"
+              ]
+            },
+            "order_id": "ORD-10477"
+          }
+        },
+        {
+          "table": "order_notes",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "order_id": "ORD-10477"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_customers",
+      "arguments": {
+        "query": "Marcus Bell"
+      }
+    },
+    {
+      "tool_name": "get_customer_orders",
+      "arguments": {
+        "customer_id": "cust_0023"
+      }
+    },
+    {
+      "tool_name": "update_order_status",
+      "arguments": {
+        "order_id": "ORD-10477",
+        "status": "returned"
+      }
+    },
+    {
+      "tool_name": "list_payments",
+      "arguments": {
+        "order_id": "ORD-10477"
+      }
+    },
+    {
+      "tool_name": "process_refund",
+      "arguments": {
+        "payment_id": "pay_00496",
+        "amount_cents": 56399,
+        "reason": "returned_item"
+      }
+    },
+    {
+      "tool_name": "add_order_note",
+      "arguments": {
+        "order_id": "ORD-10477",
+        "body": "Return received in perfect condition. The full refund of $563.99 has been requested and is waiting for approval by a support lead."
+      }
+    }
+  ]
+}

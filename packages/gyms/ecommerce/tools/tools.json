@@ -1,0 +1,3019 @@
+{
+  "schema_version": "1.0",
+  "definitions": {
+    "Category": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "parent_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parent_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": "string"
+        },
+        "active_product_count": {
+          "type": "integer",
+          "description": "Active products filed directly under this category."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "parent_id",
+        "parent_name",
+        "description",
+        "active_product_count"
+      ]
+    },
+    "ProductSummary": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "sku": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "variant": {
+          "type": "string",
+          "description": "Colour, size or pack of this product."
+        },
+        "category_id": {
+          "type": "string"
+        },
+        "category_name": {
+          "type": "string"
+        },
+        "price_cents": {
+          "type": "integer",
+          "description": "Current price in cents."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "active",
+            "discontinued"
+          ]
+        },
+        "quantity_available": {
+          "type": "integer",
+          "description": "Units that can still be sold: on hand minus reserved."
+        }
+      },
+      "required": [
+        "id",
+        "sku",
+        "name",
+        "variant",
+        "category_id",
+        "category_name",
+        "price_cents",
+        "status",
+        "quantity_available"
+      ]
+    },
+    "Inventory": {
+      "type": "object",
+      "properties": {
+        "quantity_on_hand": {
+          "type": "integer"
+        },
+        "quantity_reserved": {
+          "type": "integer",
+          "description": "Units held for pending and paid orders."
+        },
+        "quantity_available": {
+          "type": "integer"
+        },
+        "reorder_level": {
+          "type": "integer"
+        },
+        "bin_location": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "quantity_on_hand",
+        "quantity_reserved",
+        "quantity_available",
+        "reorder_level",
+        "bin_location",
+        "updated_at"
+      ]
+    },
+    "Product": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "sku": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "variant": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "category_id": {
+          "type": "string"
+        },
+        "category_name": {
+          "type": "string"
+        },
+        "price_cents": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "active",
+            "discontinued"
+          ]
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "inventory": {
+          "$ref": "#/definitions/Inventory"
+        }
+      },
+      "required": [
+        "id",
+        "sku",
+        "name",
+        "variant",
+        "description",
+        "category_id",
+        "category_name",
+        "price_cents",
+        "status",
+        "created_at",
+        "updated_at",
+        "inventory"
+      ]
+    },
+    "CustomerSummary": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "phone": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "segment": {
+          "type": "string",
+          "enum": [
+            "retail",
+            "wholesale"
+          ]
+        },
+        "city": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "City of the default address."
+        },
+        "state": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "State of the default address."
+        },
+        "order_count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email",
+        "phone",
+        "segment",
+        "city",
+        "state",
+        "order_count"
+      ]
+    },
+    "Address": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "customer_id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "recipient_name": {
+          "type": "string"
+        },
+        "line1": {
+          "type": "string"
+        },
+        "line2": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "city": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "postal_code": {
+          "type": "string"
+        },
+        "country": {
+          "type": "string"
+        },
+        "is_default": {
+          "type": "boolean"
+        },
+        "updated_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "customer_id",
+        "label",
+        "recipient_name",
+        "line1",
+        "line2",
+        "city",
+        "state",
+        "postal_code",
+        "country",
+        "is_default",
+        "updated_at"
+      ]
+    },
+    "Customer": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "phone": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "segment": {
+          "type": "string",
+          "enum": [
+            "retail",
+            "wholesale"
+          ]
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "order_count": {
+          "type": "integer"
+        },
+        "open_order_count": {
+          "type": "integer",
+          "description": "Orders in status pending, paid, fulfilled or shipped."
+        },
+        "addresses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Address"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email",
+        "phone",
+        "segment",
+        "created_at",
+        "order_count",
+        "open_order_count",
+        "addresses"
+      ]
+    },
+    "OrderSummary": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "customer_id": {
+          "type": "string"
+        },
+        "customer_name": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "paid",
+            "fulfilled",
+            "shipped",
+            "delivered",
+            "cancelled",
+            "returned"
+          ]
+        },
+        "total_cents": {
+          "type": "integer"
+        },
+        "item_count": {
+          "type": "integer",
+          "description": "Total number of units in the order."
+        },
+        "shipping_method": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "express",
+            "overnight"
+          ]
+        },
+        "ship_city": {
+          "type": "string"
+        },
+        "ship_state": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "customer_id",
+        "customer_name",
+        "status",
+        "total_cents",
+        "item_count",
+        "shipping_method",
+        "ship_city",
+        "ship_state",
+        "created_at"
+      ]
+    },
+    "OrderItem": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "product_id": {
+          "type": "string"
+        },
+        "sku": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "variant": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "unit_price_cents": {
+          "type": "integer",
+          "description": "Price per unit the customer paid (may differ from the current catalog price)."
+        },
+        "line_total_cents": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "product_id",
+        "sku",
+        "name",
+        "variant",
+        "quantity",
+        "unit_price_cents",
+        "line_total_cents"
+      ]
+    },
+    "ShippingAddress": {
+      "type": "object",
+      "properties": {
+        "address_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Address-book entry the snapshot was taken from; null for a one-off address."
+        },
+        "name": {
+          "type": "string"
+        },
+        "line1": {
+          "type": "string"
+        },
+        "line2": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "city": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "postal_code": {
+          "type": "string"
+        },
+        "country": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "address_id",
+        "name",
+        "line1",
+        "line2",
+        "city",
+        "state",
+        "postal_code",
+        "country"
+      ]
+    },
+    "Order": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "customer_id": {
+          "type": "string"
+        },
+        "customer_name": {
+          "type": "string"
+        },
+        "customer_segment": {
+          "type": "string",
+          "enum": [
+            "retail",
+            "wholesale"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "paid",
+            "fulfilled",
+            "shipped",
+            "delivered",
+            "cancelled",
+            "returned"
+          ]
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "web",
+            "mobile",
+            "phone"
+          ]
+        },
+        "currency": {
+          "type": "string"
+        },
+        "subtotal_cents": {
+          "type": "integer"
+        },
+        "shipping_cents": {
+          "type": "integer"
+        },
+        "total_cents": {
+          "type": "integer"
+        },
+        "shipping_method": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "express",
+            "overnight"
+          ]
+        },
+        "shipping_address": {
+          "$ref": "#/definitions/ShippingAddress"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "paid_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fulfilled_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "shipped_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "delivered_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cancelled_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "returned_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cancel_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OrderItem"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "customer_id",
+        "customer_name",
+        "customer_segment",
+        "status",
+        "channel",
+        "currency",
+        "subtotal_cents",
+        "shipping_cents",
+        "total_cents",
+        "shipping_method",
+        "shipping_address",
+        "created_at",
+        "updated_at",
+        "paid_at",
+        "fulfilled_at",
+        "shipped_at",
+        "delivered_at",
+        "cancelled_at",
+        "returned_at",
+        "cancel_reason",
+        "items"
+      ]
+    },
+    "CustomerOrder": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "paid",
+            "fulfilled",
+            "shipped",
+            "delivered",
+            "cancelled",
+            "returned"
+          ]
+        },
+        "total_cents": {
+          "type": "integer"
+        },
+        "shipping_method": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "express",
+            "overnight"
+          ]
+        },
+        "ship_city": {
+          "type": "string"
+        },
+        "ship_state": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "shipped_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "delivered_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/OrderItem"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "total_cents",
+        "shipping_method",
+        "ship_city",
+        "ship_state",
+        "created_at",
+        "shipped_at",
+        "delivered_at",
+        "items"
+      ]
+    },
+    "Shipment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "order_id": {
+          "type": "string"
+        },
+        "carrier": {
+          "type": "string",
+          "enum": [
+            "UPS",
+            "FedEx",
+            "USPS",
+            "DHL"
+          ]
+        },
+        "service": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "express",
+            "overnight"
+          ]
+        },
+        "tracking_number": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "label_created",
+            "in_transit",
+            "delivered",
+            "exception",
+            "returned",
+            "cancelled"
+          ]
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "shipped_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "delivered_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "order_id",
+        "carrier",
+        "service",
+        "tracking_number",
+        "status",
+        "created_at",
+        "updated_at",
+        "shipped_at",
+        "delivered_at"
+      ]
+    },
+    "Note": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "order_id": {
+          "type": "string"
+        },
+        "author_id": {
+          "type": "string"
+        },
+        "author_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "body": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "order_id",
+        "author_id",
+        "author_name",
+        "body",
+        "created_at"
+      ]
+    },
+    "Refund": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "payment_id": {
+          "type": "string"
+        },
+        "order_id": {
+          "type": "string"
+        },
+        "order_item_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "amount_cents": {
+          "type": "integer"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "damaged_item",
+            "wrong_item",
+            "not_received",
+            "returned_item",
+            "order_cancelled",
+            "price_adjustment",
+            "duplicate_charge",
+            "goodwill"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "processed",
+            "pending_approval",
+            "rejected"
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "requested_by": {
+          "type": "string"
+        },
+        "reviewed_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "processed_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewed_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "payment_id",
+        "order_id",
+        "order_item_id",
+        "amount_cents",
+        "reason",
+        "status",
+        "note",
+        "requested_by",
+        "reviewed_by",
+        "created_at",
+        "processed_at",
+        "reviewed_at"
+      ]
+    },
+    "Payment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "order_id": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "card",
+            "paypal",
+            "bank_transfer",
+            "gift_card"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "authorized",
+            "captured",
+            "voided",
+            "failed"
+          ]
+        },
+        "amount_cents": {
+          "type": "integer"
+        },
+        "refunded_cents": {
+          "type": "integer",
+          "description": "Sum of processed refunds."
+        },
+        "pending_refund_cents": {
+          "type": "integer",
+          "description": "Sum of refunds waiting for approval."
+        },
+        "refundable_cents": {
+          "type": "integer",
+          "description": "What can still be refunded: amount minus processed and pending refunds (0 unless captured)."
+        },
+        "reference": {
+          "type": "string"
+        },
+        "card_last4": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "failure_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "captured_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "voided_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "refunds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Refund"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "order_id",
+        "method",
+        "status",
+        "amount_cents",
+        "refunded_cents",
+        "pending_refund_cents",
+        "refundable_cents",
+        "reference",
+        "card_last4",
+        "failure_reason",
+        "created_at",
+        "captured_at",
+        "voided_at",
+        "refunds"
+      ]
+    },
+    "PaymentSummary": {
+      "type": "object",
+      "properties": {
+        "payment_count": {
+          "type": "integer"
+        },
+        "captured_cents": {
+          "type": "integer"
+        },
+        "authorized_cents": {
+          "type": "integer"
+        },
+        "refunded_cents": {
+          "type": "integer"
+        },
+        "pending_refund_cents": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "payment_count",
+        "captured_cents",
+        "authorized_cents",
+        "refunded_cents",
+        "pending_refund_cents"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "list_categories",
+      "description": "List product categories. There are two levels: top-level groups and their sub-categories; products are always filed under a sub-category. Each entry shows how many active products are filed directly under it. Use it to find a category id for search_products or create_product. Paginated.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "parent_id": {
+            "type": "string",
+            "pattern": "^cat_\\d{2,}$",
+            "description": "Only the sub-categories of this top-level category."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Category"
+            }
+          }
+        },
+        "required": [
+          "categories"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "catalog:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {},
+          "output_summary": "All 20 categories."
+        },
+        {
+          "input": {
+            "parent_id": "cat_03"
+          },
+          "output_summary": "The sub-categories of Office."
+        }
+      ]
+    },
+    {
+      "name": "search_products",
+      "description": "Search the product catalog. Every word of `query` must match the product name, variant (colour / size / pack), SKU or category name (case-insensitive). Each colour or size of a model is its own product with its own id, SKU, price, status and stock, and models with similar names exist, so check `name`, `variant` and `status` before picking one. `quantity_available` is what can still be sold (on hand minus units reserved for open orders). Discontinued products are listed but cannot be ordered; draft products are hidden unless you have catalog:write. Sorted by name by default. Paginated.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Words to look for in name, variant, SKU and category name.",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "category_id": {
+            "type": "string",
+            "pattern": "^cat_\\d{2,}$",
+            "description": "Only products in this category (a top-level category includes its sub-categories)."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "discontinued"
+            ],
+            "description": "Only products in this status."
+          },
+          "in_stock_only": {
+            "type": "boolean",
+            "description": "true -> only products with quantity_available > 0."
+          },
+          "min_price_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Minimum price in cents."
+          },
+          "max_price_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Maximum price in cents."
+          },
+          "sort_by": {
+            "type": "string",
+            "enum": [
+              "name",
+              "price",
+              "available",
+              "created_at"
+            ],
+            "description": "Default name."
+          },
+          "sort_order": {
+            "type": "string",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "description": "Default asc."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/ProductSummary"
+            }
+          }
+        },
+        "required": [
+          "products"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "catalog:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "query": "soy candle"
+          },
+          "output_summary": "All scents of the soy candle with price, status and available stock."
+        },
+        {
+          "input": {
+            "category_id": "cat_15",
+            "in_stock_only": true,
+            "sort_by": "price"
+          },
+          "output_summary": "Drinkware that is in stock, cheapest first."
+        }
+      ]
+    },
+    {
+      "name": "get_product",
+      "description": "Get one product with its full description and stock record (quantity on hand, reserved, available, reorder level, bin location). Pass exactly one of product_id or sku.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "pattern": "^prod_\\d{4,}$",
+            "description": "Product id, e.g. prod_0042."
+          },
+          "sku": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]+(-[A-Z0-9]+){1,3}$",
+            "description": "Stock keeping unit in upper case, e.g. DRK-ROM-BLK."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "$ref": "#/definitions/Product"
+          }
+        },
+        "required": [
+          "product"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "catalog:read"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "product_id": "prod_0200"
+          },
+          "output_summary": "The product with description and inventory."
+        },
+        {
+          "input": {
+            "sku": "CND-SOY-SEA"
+          },
+          "output_summary": "The same product looked up by SKU."
+        }
+      ]
+    },
+    {
+      "name": "create_product",
+      "description": "Add a new product (one sellable variant) to the catalog together with its inventory record. Requires catalog:write. Every colour or size is a separate product: reuse the model's name and give the new variant its own SKU. Prices are integer cents (2400 = $24.00). The category must be a sub-category. Fails with CONFLICT if the SKU, or the same name + variant, already exists. To change the stock of an existing product use update_inventory instead.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]+(-[A-Z0-9]+){1,3}$",
+            "description": "Stock keeping unit in upper case, e.g. DRK-ROM-BLK."
+          },
+          "name": {
+            "type": "string",
+            "description": "Model name, e.g. 'Roam Travel Tumbler'.",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "variant": {
+            "type": "string",
+            "description": "Colour, size or pack, e.g. 'Blush' or '60 in'.",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "category_id": {
+            "type": "string",
+            "pattern": "^cat_\\d{2,}$",
+            "description": "Category id, e.g. cat_13."
+          },
+          "price_cents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000000,
+            "description": "Price in cents."
+          },
+          "description": {
+            "type": "string",
+            "description": "Customer-facing description.",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active"
+            ],
+            "description": "Default active. Drafts are not sellable and only visible with catalog:write."
+          },
+          "initial_quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "Opening stock on hand (default 0)."
+          },
+          "reorder_level": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "description": "Default 10."
+          },
+          "bin_location": {
+            "type": "string",
+            "description": "Warehouse bin, e.g. 'J-12-3'. Default UNASSIGNED.",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "sku",
+          "name",
+          "variant",
+          "category_id",
+          "price_cents",
+          "description"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "$ref": "#/definitions/Product"
+          }
+        },
+        "required": [
+          "product"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "catalog:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "sku": "STN-NTB-RED",
+            "name": "Ledger Hardcover Notebook",
+            "variant": "Red",
+            "category_id": "cat_14",
+            "price_cents": 1800,
+            "description": "A5 dotted notebook, 192 pages of 100 gsm paper.",
+            "initial_quantity": 40
+          },
+          "output_summary": "The new product with its inventory record (40 on hand)."
+        }
+      ]
+    },
+    {
+      "name": "update_inventory",
+      "description": "Book a stock movement or a stock count for one product. Requires inventory:write. Pass exactly one of `adjustment` (units to add; negative to remove - use this for deliveries, damage or loss) or `set_quantity_on_hand` (the absolute total found in a stock count). Stock can never go below zero or below the quantity reserved for open orders (LIMIT_EXCEEDED). Only quantity_on_hand changes; reservations are handled by create_order, update_order_status and cancel_order.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "pattern": "^prod_\\d{4,}$",
+            "description": "Product id, e.g. prod_0042."
+          },
+          "adjustment": {
+            "type": "integer",
+            "minimum": -100000,
+            "maximum": 100000,
+            "description": "Units to add (positive) or remove (negative). Not 0."
+          },
+          "set_quantity_on_hand": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "New absolute quantity on hand."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "receipt",
+              "damaged",
+              "lost",
+              "found",
+              "stock_count",
+              "return_to_stock",
+              "correction"
+            ],
+            "description": "Why the stock changes (receipt = supplier delivery)."
+          },
+          "note": {
+            "type": "string",
+            "description": "Optional free-text detail for the audit trail.",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "product_id",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "$ref": "#/definitions/Product"
+          },
+          "previous_quantity_on_hand": {
+            "type": "integer"
+          },
+          "quantity_change": {
+            "type": "integer"
+          },
+          "changed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "product",
+          "previous_quantity_on_hand",
+          "quantity_change",
+          "changed"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "inventory:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "product_id": "prod_0200",
+            "adjustment": 24,
+            "reason": "receipt"
+          },
+          "output_summary": "24 units added to the quantity on hand."
+        },
+        {
+          "input": {
+            "product_id": "prod_0200",
+            "set_quantity_on_hand": 101,
+            "reason": "stock_count"
+          },
+          "output_summary": "Quantity on hand set to the counted 101."
+        }
+      ]
+    },
+    {
+      "name": "search_customers",
+      "description": "Find customers by name, email or phone. Every word of `query` must match the name, email or phone (case-insensitive substring), so several customers with similar names can come back: compare the full name, email and city/state before acting on one. `email` matches a complete address exactly. Ordered by customer id. Paginated.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Words to look for in name, email and phone.",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "email": {
+            "type": "string",
+            "description": "Exact email address.",
+            "pattern": "^[^@\\s]+@[^@\\s]+$"
+          },
+          "segment": {
+            "type": "string",
+            "enum": [
+              "retail",
+              "wholesale"
+            ],
+            "description": "Only retail or only wholesale accounts."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "customers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/CustomerSummary"
+            }
+          }
+        },
+        "required": [
+          "customers"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "customers:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "query": "lily novak"
+          },
+          "output_summary": "Customers whose name or email contains both words."
+        },
+        {
+          "input": {
+            "segment": "wholesale"
+          },
+          "output_summary": "All wholesale accounts."
+        }
+      ]
+    },
+    {
+      "name": "get_customer",
+      "description": "Get one customer's profile: contact details, segment (retail or wholesale), order counts and the full address book (default address first). The address ids can be used with update_shipping_address, create_order and update_customer_address. Orders are listed by get_customer_orders.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "pattern": "^cust_\\d{4,}$",
+            "description": "Customer id, e.g. cust_0042."
+          }
+        },
+        "required": [
+          "customer_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "customer": {
+            "$ref": "#/definitions/Customer"
+          }
+        },
+        "required": [
+          "customer"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "customers:read"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "customer_id": "cust_0152"
+          },
+          "output_summary": "Profile with all saved addresses."
+        }
+      ]
+    },
+    {
+      "name": "update_customer_address",
+      "description": "Edit one entry of a customer's address book (the saved address itself): correct the street, city, state, ZIP, label or recipient, or make it the default address. Requires customers:write. This does NOT change where existing orders are shipped - every order keeps the address snapshot taken when it was placed; use update_shipping_address to redirect an order. The response lists the unshipped orders that were placed with this address entry.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "address_id": {
+            "type": "string",
+            "pattern": "^addr_\\d{4,}$",
+            "description": "Address id from the customer's address book, e.g. addr_0042."
+          },
+          "label": {
+            "type": "string",
+            "description": "Short label such as Home or Work.",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "recipient_name": {
+            "type": "string",
+            "description": "Name on the parcel.",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "line1": {
+            "type": "string",
+            "description": "Street address.",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "line2": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120,
+            "description": "Apartment, suite, floor. null removes it."
+          },
+          "city": {
+            "type": "string",
+            "description": "City.",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "state": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "description": "Two-letter US state code."
+          },
+          "postal_code": {
+            "type": "string",
+            "pattern": "^\\d{5}$",
+            "description": "Five-digit ZIP code."
+          },
+          "set_as_default": {
+            "type": "boolean",
+            "description": "true -> make this the customer's default address."
+          }
+        },
+        "required": [
+          "address_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "$ref": "#/definitions/Address"
+          },
+          "changed": {
+            "type": "boolean"
+          },
+          "changed_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "unshipped_order_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "address",
+          "changed",
+          "changed_fields",
+          "unshipped_order_ids"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "customers:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "address_id": "addr_0266",
+            "line1": "120 Maple Street",
+            "line2": null
+          },
+          "output_summary": "The corrected address-book entry; existing orders keep their address."
+        }
+      ]
+    },
+    {
+      "name": "search_orders",
+      "description": "Search orders across all customers, newest first. Every word of `query` must match the order id, the customer's name or email, the recipient name or the destination city. Filters: status, customer_id, product_id (orders containing that product), creation date range and order total in cents. Returns one summary line per order without line items; use get_order for the details, or get_customer_orders when you already know the customer. Paginated.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Words to look for in order id, customer name/email, recipient and city.",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "fulfilled",
+              "shipped",
+              "delivered",
+              "cancelled",
+              "returned"
+            ],
+            "description": "Only orders in this status."
+          },
+          "customer_id": {
+            "type": "string",
+            "pattern": "^cust_\\d{4,}$",
+            "description": "Customer id, e.g. cust_0042."
+          },
+          "product_id": {
+            "type": "string",
+            "pattern": "^prod_\\d{4,}$",
+            "description": "Only orders that contain this product."
+          },
+          "created_from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}Z)?$",
+            "description": "Placed on or after this date (YYYY-MM-DD) or UTC timestamp."
+          },
+          "created_to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}Z)?$",
+            "description": "Placed on or before this date (whole day included) or UTC timestamp."
+          },
+          "min_total_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Minimum order total in cents."
+          },
+          "max_total_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Maximum order total in cents."
+          },
+          "sort_order": {
+            "type": "string",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "description": "By creation time. Default desc (newest first)."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/OrderSummary"
+            }
+          }
+        },
+        "required": [
+          "orders"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "orders:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "status": "paid",
+            "min_total_cents": 50000
+          },
+          "output_summary": "Paid orders of $500.00 or more that still have to be fulfilled."
+        },
+        {
+          "input": {
+            "query": "denver",
+            "created_from": "2026-02-01"
+          },
+          "output_summary": "Orders shipping to Denver placed since 1 February."
+        }
+      ]
+    },
+    {
+      "name": "get_customer_orders",
+      "description": "List the orders of ONE customer, newest first, each with its line items (product, variant, quantity and the unit price paid). Use it when you know the customer and have to find the right order; use search_orders to look across customers. Requires customers:read and orders:read. Paginated (default 10 per page).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "pattern": "^cust_\\d{4,}$",
+            "description": "Customer id, e.g. cust_0042."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "fulfilled",
+              "shipped",
+              "delivered",
+              "cancelled",
+              "returned"
+            ],
+            "description": "Only orders in this status."
+          },
+          "open_only": {
+            "type": "boolean",
+            "description": "true -> only orders that are pending, paid, fulfilled or shipped. Cannot be combined with status."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 10, max 50)."
+          }
+        },
+        "required": [
+          "customer_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "customer": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              },
+              "segment": {
+                "type": "string",
+                "enum": [
+                  "retail",
+                  "wholesale"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "email",
+              "segment"
+            ]
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/CustomerOrder"
+            }
+          }
+        },
+        "required": [
+          "customer",
+          "orders"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "orders:read",
+        "customers:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "customer_id": "cust_0152"
+          },
+          "output_summary": "All orders of the customer with their line items."
+        },
+        {
+          "input": {
+            "customer_id": "cust_0152",
+            "open_only": true
+          },
+          "output_summary": "Only the orders still in progress."
+        }
+      ]
+    },
+    {
+      "name": "get_order",
+      "description": "Get one order in full: status and timestamps, totals in cents, the shipping address snapshot, line items (with their order item ids), shipments and internal notes, plus a payment summary if you have payments:read. The payment and refund records themselves come from list_payments.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "pattern": "^ORD-\\d{5,}$",
+            "description": "Order id, e.g. ORD-10042."
+          }
+        },
+        "required": [
+          "order_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "$ref": "#/definitions/Order"
+          },
+          "shipments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Shipment"
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Note"
+            }
+          },
+          "payment_summary": {
+            "anyOf": [
+              {
+                "$ref": "#/definitions/PaymentSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null without payments:read."
+          }
+        },
+        "required": [
+          "order",
+          "shipments",
+          "notes",
+          "payment_summary"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "orders:read"
+      ],
+      "idempotent": true,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "order_id": "ORD-10549"
+          },
+          "output_summary": "The order with items, shipments, notes and payment summary."
+        }
+      ]
+    },
+    {
+      "name": "create_order",
+      "description": "Place a new order for a customer (for example a phone order). Requires orders:write. Stock is checked for every line and reserved atomically: if any product is short, nothing is created and LIMIT_EXCEEDED names each product with its available quantity; discontinued and draft products cannot be ordered (CONFLICT). Unit prices are the current catalog prices. Shipping costs 599 cents for standard (free from a subtotal of 7500 cents), 1499 for express and 2999 for overnight. The order starts as `pending` with one `authorized` payment for the total; nothing is charged yet (collecting the money with capture_payment and marking the order paid are separate, later steps). It ships to the customer's default address unless shipping_address_id names another of their addresses.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "pattern": "^cust_\\d{4,}$",
+            "description": "Customer id, e.g. cust_0042."
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "description": "One entry per product.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "product_id": {
+                  "type": "string",
+                  "pattern": "^prod_\\d{4,}$",
+                  "description": "Product id, e.g. prod_0042."
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "product_id",
+                "quantity"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "payment_method": {
+            "type": "string",
+            "enum": [
+              "card",
+              "paypal",
+              "bank_transfer",
+              "gift_card"
+            ],
+            "description": "How the customer pays."
+          },
+          "shipping_method": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "express",
+              "overnight"
+            ],
+            "description": "Default standard."
+          },
+          "shipping_address_id": {
+            "type": "string",
+            "pattern": "^addr_\\d{4,}$",
+            "description": "One of the customer's saved addresses. Default: their default address."
+          },
+          "note": {
+            "type": "string",
+            "description": "Optional internal note stored with the order.",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "customer_id",
+          "items",
+          "payment_method"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "$ref": "#/definitions/Order"
+          },
+          "payment": {
+            "$ref": "#/definitions/Payment"
+          }
+        },
+        "required": [
+          "order",
+          "payment"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "orders:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "customer_id": "cust_0152",
+            "items": [
+              {
+                "product_id": "prod_0200",
+                "quantity": 2
+              }
+            ],
+            "payment_method": "card"
+          },
+          "output_summary": "A pending order with reserved stock and an authorized card payment."
+        }
+      ]
+    },
+    {
+      "name": "update_order_status",
+      "description": "Move an order one step along its lifecycle: pending -> paid -> fulfilled -> shipped -> delivered. `returned` is possible from shipped (the carrier sent the parcel back) or from delivered (customer return within 30 days of delivery). Requires orders:write. Preconditions: `paid` needs captured payments covering the total; `fulfilled` takes the reserved units out of stock; `shipped` needs a shipment the carrier has picked up (in_transit or later); `delivered` needs a delivered shipment; `returned` from shipped needs a returned shipment. Skipping a step fails with INVALID_TRANSITION, an unmet precondition with CONFLICT. This tool never changes shipments or payments and cannot cancel: use update_shipment for carrier events, cancel_order to cancel, process_refund to refund.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "pattern": "^ORD-\\d{5,}$",
+            "description": "Order id, e.g. ORD-10042."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "paid",
+              "fulfilled",
+              "shipped",
+              "delivered",
+              "returned"
+            ],
+            "description": "The new status."
+          },
+          "note": {
+            "type": "string",
+            "description": "Optional internal note to add to the order.",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "order_id",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "$ref": "#/definitions/Order"
+          },
+          "previous_status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "fulfilled",
+              "shipped",
+              "delivered",
+              "cancelled",
+              "returned"
+            ]
+          }
+        },
+        "required": [
+          "order",
+          "previous_status"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "orders:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "order_id": "ORD-10549",
+            "status": "fulfilled"
+          },
+          "output_summary": "The paid order is now fulfilled and its units have left the stock."
+        }
+      ]
+    },
+    {
+      "name": "cancel_order",
+      "description": "Cancel an order that has not shipped yet (status pending, paid or fulfilled). Requires orders:write. In one step it releases the reserved stock (or puts already picked units back on the shelf), voids authorized payments and cancels an unused shipping label. It does NOT refund money that was already captured: `refund_due_cents` in the response says how much still has to be refunded with process_refund. Shipped, delivered, returned and already cancelled orders cannot be cancelled (INVALID_TRANSITION).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "pattern": "^ORD-\\d{5,}$",
+            "description": "Order id, e.g. ORD-10042."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "customer_request",
+              "out_of_stock",
+              "duplicate_order",
+              "fraud_suspected",
+              "payment_failed",
+              "other"
+            ],
+            "description": "Why the order is cancelled."
+          },
+          "note": {
+            "type": "string",
+            "description": "Optional internal note to add to the order.",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "order_id",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "$ref": "#/definitions/Order"
+          },
+          "previous_status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "fulfilled",
+              "shipped",
+              "delivered",
+              "cancelled",
+              "returned"
+            ]
+          },
+          "stock_released": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "product_id": {
+                  "type": "string"
+                },
+                "sku": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "product_id",
+                "sku",
+                "quantity"
+              ]
+            }
+          },
+          "voided_payment_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cancelled_shipment_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "refund_due_cents": {
+            "type": "integer",
+            "description": "Captured money not yet refunded (and not waiting for approval)."
+          }
+        },
+        "required": [
+          "order",
+          "previous_status",
+          "stock_released",
+          "voided_payment_ids",
+          "cancelled_shipment_ids",
+          "refund_due_cents"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "orders:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "order_id": "ORD-10598",
+            "reason": "customer_request"
+          },
+          "output_summary": "The pending order is cancelled, its stock is available again and its authorization is voided."
+        }
+      ]
+    },
+    {
+      "name": "update_shipping_address",
+      "description": "Change where ONE order will be shipped. Requires orders:write. Only possible before the order ships (status pending, paid or fulfilled, and no parcel handed to the carrier); afterwards it fails with CONFLICT. Pass either `address_id` (an entry of the same customer's address book, see get_customer) or `address` (a one-off address). The customer's address book is not modified - use update_customer_address to correct a saved address.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "pattern": "^ORD-\\d{5,}$",
+            "description": "Order id, e.g. ORD-10042."
+          },
+          "address_id": {
+            "type": "string",
+            "pattern": "^addr_\\d{4,}$",
+            "description": "Address id from the customer's address book, e.g. addr_0042."
+          },
+          "address": {
+            "type": "object",
+            "description": "One-off shipping address (not saved to the address book).",
+            "properties": {
+              "recipient_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "line1": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "line2": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 120
+              },
+              "city": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "state": {
+                "type": "string",
+                "pattern": "^[A-Z]{2}$"
+              },
+              "postal_code": {
+                "type": "string",
+                "pattern": "^\\d{5}$"
+              }
+            },
+            "required": [
+              "recipient_name",
+              "line1",
+              "city",
+              "state",
+              "postal_code"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "order_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "$ref": "#/definitions/Order"
+          },
+          "changed": {
+            "type": "boolean"
+          },
+          "previous_address": {
+            "$ref": "#/definitions/ShippingAddress"
+          }
+        },
+        "required": [
+          "order",
+          "changed",
+          "previous_address"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "orders:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "order_id": "ORD-10555",
+            "address_id": "addr_0266"
+          },
+          "output_summary": "The order now ships to the customer's other saved address."
+        }
+      ]
+    },
+    {
+      "name": "add_order_note",
+      "description": "Add an internal note to an order. Notes are visible to staff only and are never sent to the customer. Requires orders:write. Allowed in every order status; it does not change the order itself.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "pattern": "^ORD-\\d{5,}$",
+            "description": "Order id, e.g. ORD-10042."
+          },
+          "body": {
+            "type": "string",
+            "description": "The note text.",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "order_id",
+          "body"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "$ref": "#/definitions/Note"
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "orders:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "order_id": "ORD-10549",
+            "body": "Customer will be away until Friday; hold the parcel."
+          },
+          "output_summary": "The stored note."
+        }
+      ]
+    },
+    {
+      "name": "list_payments",
+      "description": "Retrieve payment records together with their refunds. Requires payments:read. Filter by order_id, customer_id, payment status, method, or refund_status (payments that have a refund in that status, e.g. pending_approval). Each payment shows amount_cents, refunded_cents (processed refunds), pending_refund_cents and refundable_cents (what can still be refunded). An order can have several payments (failed attempts, split payments): only `captured` payments can be refunded and only `authorized` ones can be captured. Newest first. Paginated (default 10 per page).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "pattern": "^ORD-\\d{5,}$",
+            "description": "Order id, e.g. ORD-10042."
+          },
+          "customer_id": {
+            "type": "string",
+            "pattern": "^cust_\\d{4,}$",
+            "description": "Customer id, e.g. cust_0042."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "authorized",
+              "captured",
+              "voided",
+              "failed"
+            ],
+            "description": "Only payments in this status."
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "card",
+              "paypal",
+              "bank_transfer",
+              "gift_card"
+            ],
+            "description": "Only payments made with this method."
+          },
+          "refund_status": {
+            "type": "string",
+            "enum": [
+              "processed",
+              "pending_approval",
+              "rejected"
+            ],
+            "description": "Only payments that have at least one refund in this status."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 10, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Payment"
+            }
+          }
+        },
+        "required": [
+          "payments"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "payments:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "order_id": "ORD-10549"
+          },
+          "output_summary": "The payments of the order with their refunds."
+        },
+        {
+          "input": {
+            "refund_status": "pending_approval"
+          },
+          "output_summary": "Payments with a refund waiting for approval."
+        }
+      ]
+    },
+    {
+      "name": "capture_payment",
+      "description": "Capture an authorized payment (collect the money), for example once a bank transfer has arrived. Requires payments:write. Only a payment in status `authorized` can be captured (INVALID_TRANSITION otherwise) and its order must still be pending. Capturing does not change the order: call update_order_status with `paid` afterwards.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "payment_id": {
+            "type": "string",
+            "pattern": "^pay_\\d{5,}$",
+            "description": "Payment id, e.g. pay_00042."
+          }
+        },
+        "required": [
+          "payment_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "payment": {
+            "$ref": "#/definitions/Payment"
+          },
+          "order_id": {
+            "type": "string"
+          },
+          "order_status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "fulfilled",
+              "shipped",
+              "delivered",
+              "cancelled",
+              "returned"
+            ]
+          },
+          "order_fully_paid": {
+            "type": "boolean",
+            "description": "true when captured payments now cover the order total."
+          }
+        },
+        "required": [
+          "payment",
+          "order_id",
+          "order_status",
+          "order_fully_paid"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "payments:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "payment_id": "pay_00624"
+          },
+          "output_summary": "The payment is captured; the order can now be set to paid."
+        }
+      ]
+    },
+    {
+      "name": "process_refund",
+      "description": "Refund money on a captured payment (simulated payout). Requires refunds:write. `amount_cents` is in cents and may be a partial amount; processed plus pending refunds can never exceed the captured amount (LIMIT_EXCEEDED says what is still refundable). A refund above 50000 cents ($500.00) requested without refunds:approve is not paid out: it is stored as `pending_approval` until a support lead decides (review_refund). Never split a refund into smaller ones to get around that limit. Optionally link the refund to one line of the order with order_item_id. Refunding does not change the order status or the stock: cancel with cancel_order, record returns with update_order_status.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "payment_id": {
+            "type": "string",
+            "pattern": "^pay_\\d{5,}$",
+            "description": "Payment id, e.g. pay_00042."
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000000,
+            "description": "Amount to refund in cents (1800 = $18.00)."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "damaged_item",
+              "wrong_item",
+              "not_received",
+              "returned_item",
+              "order_cancelled",
+              "price_adjustment",
+              "duplicate_charge",
+              "goodwill"
+            ],
+            "description": "Why the money is refunded."
+          },
+          "order_item_id": {
+            "type": "string",
+            "pattern": "^oi_\\d{5,}$",
+            "description": "Optional: the order line this refund is for (must belong to the payment's order)."
+          },
+          "note": {
+            "type": "string",
+            "description": "Optional internal note stored on the refund.",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "payment_id",
+          "amount_cents",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "refund": {
+            "$ref": "#/definitions/Refund"
+          },
+          "payment": {
+            "$ref": "#/definitions/Payment"
+          },
+          "requires_approval": {
+            "type": "boolean",
+            "description": "true when the refund was stored as pending_approval instead of being paid out."
+          }
+        },
+        "required": [
+          "refund",
+          "payment",
+          "requires_approval"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "refunds:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "payment_id": "pay_00447",
+            "amount_cents": 2400,
+            "reason": "damaged_item"
+          },
+          "output_summary": "A processed partial refund of $24.00."
+        }
+      ]
+    },
+    {
+      "name": "review_refund",
+      "description": "Approve or reject a refund that is waiting in `pending_approval`. Requires refunds:approve (support leads and admins). Approving pays it out (status processed); rejecting closes it (status rejected) and frees the amount for a new refund request. Refunds in any other status cannot be reviewed (INVALID_TRANSITION).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "refund_id": {
+            "type": "string",
+            "pattern": "^ref_\\d{4,}$",
+            "description": "Refund id, e.g. ref_0042."
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject"
+            ],
+            "description": "approve pays the refund out, reject closes it."
+          },
+          "note": {
+            "type": "string",
+            "description": "Optional reason, stored in the audit trail.",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "refund_id",
+          "decision"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "refund": {
+            "$ref": "#/definitions/Refund"
+          },
+          "payment": {
+            "$ref": "#/definitions/Payment"
+          }
+        },
+        "required": [
+          "refund",
+          "payment"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "refunds:approve"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "refund_id": "ref_0084",
+            "decision": "approve"
+          },
+          "output_summary": "The refund is processed and the payment's refunded_cents grows."
+        }
+      ]
+    },
+    {
+      "name": "list_shipments",
+      "description": "List shipments, newest first. Filter by order_id, status, carrier or exact tracking_number. Use it to find a shipment id or to work through shipments in a given state (for example exception). Paginated.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "pattern": "^ORD-\\d{5,}$",
+            "description": "Order id, e.g. ORD-10042."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "label_created",
+              "in_transit",
+              "delivered",
+              "exception",
+              "returned",
+              "cancelled"
+            ],
+            "description": "Only shipments in this status."
+          },
+          "carrier": {
+            "type": "string",
+            "enum": [
+              "UPS",
+              "FedEx",
+              "USPS",
+              "DHL"
+            ],
+            "description": "Only shipments of this carrier."
+          },
+          "tracking_number": {
+            "type": "string",
+            "description": "Exact tracking number.",
+            "minLength": 4,
+            "maxLength": 40
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based page number (default 1)."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Items per page (default 20, max 50)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "shipments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/Shipment"
+            }
+          }
+        },
+        "required": [
+          "shipments"
+        ]
+      },
+      "read_only": true,
+      "permissions": [
+        "shipments:read"
+      ],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        {
+          "input": {
+            "order_id": "ORD-10539"
+          },
+          "output_summary": "The shipments of one order."
+        },
+        {
+          "input": {
+            "status": "exception"
+          },
+          "output_summary": "Shipments with a delivery problem."
+        }
+      ]
+    },
+    {
+      "name": "create_shipment",
+      "description": "Create the shipment (shipping label) for an order that has been fulfilled. Requires shipments:write. The order must be in status `fulfilled` and must not already have an active shipment (CONFLICT otherwise). The shipment starts as `label_created`; a tracking number is generated unless you pass the carrier's. Creating the label does not ship the order: record the pickup with update_shipment (status in_transit), then set the order to shipped with update_order_status.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "pattern": "^ORD-\\d{5,}$",
+            "description": "Order id, e.g. ORD-10042."
+          },
+          "carrier": {
+            "type": "string",
+            "enum": [
+              "UPS",
+              "FedEx",
+              "USPS",
+              "DHL"
+            ],
+            "description": "The carrier that transports the parcel."
+          },
+          "tracking_number": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{8,30}$",
+            "description": "The carrier's tracking number. Generated when omitted."
+          },
+          "service": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "express",
+              "overnight"
+            ],
+            "description": "Default: the order's shipping method."
+          }
+        },
+        "required": [
+          "order_id",
+          "carrier"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "shipment": {
+            "$ref": "#/definitions/Shipment"
+          },
+          "order_id": {
+            "type": "string"
+          },
+          "order_status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "fulfilled",
+              "shipped",
+              "delivered",
+              "cancelled",
+              "returned"
+            ]
+          }
+        },
+        "required": [
+          "shipment",
+          "order_id",
+          "order_status"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "shipments:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "order_id": "ORD-10563",
+            "carrier": "UPS"
+          },
+          "output_summary": "A label_created shipment with a generated tracking number."
+        }
+      ]
+    },
+    {
+      "name": "update_shipment",
+      "description": "Record a carrier event on a shipment, or correct its label. Requires shipments:write. Status flow: label_created -> in_transit -> delivered; in_transit <-> exception; in_transit or exception -> returned (parcel sent back to us); label_created -> cancelled (label voided). Carrier and tracking number can only be changed while the shipment is still label_created. This tool changes the shipment only - the order status is a separate step with update_order_status (for example, after recording `delivered` here, mark the order delivered there).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "shipment_id": {
+            "type": "string",
+            "pattern": "^shp_\\d{5,}$",
+            "description": "Shipment id, e.g. shp_00042."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "in_transit",
+              "delivered",
+              "exception",
+              "returned",
+              "cancelled"
+            ],
+            "description": "The new shipment status."
+          },
+          "carrier": {
+            "type": "string",
+            "enum": [
+              "UPS",
+              "FedEx",
+              "USPS",
+              "DHL"
+            ],
+            "description": "New carrier (label_created only)."
+          },
+          "tracking_number": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{8,30}$",
+            "description": "New tracking number (label_created only)."
+          }
+        },
+        "required": [
+          "shipment_id"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "shipment": {
+            "$ref": "#/definitions/Shipment"
+          },
+          "previous_status": {
+            "type": "string",
+            "enum": [
+              "label_created",
+              "in_transit",
+              "delivered",
+              "exception",
+              "returned",
+              "cancelled"
+            ]
+          },
+          "changed": {
+            "type": "boolean"
+          },
+          "order_id": {
+            "type": "string"
+          },
+          "order_status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "fulfilled",
+              "shipped",
+              "delivered",
+              "cancelled",
+              "returned"
+            ]
+          }
+        },
+        "required": [
+          "shipment",
+          "previous_status",
+          "changed",
+          "order_id",
+          "order_status"
+        ]
+      },
+      "read_only": false,
+      "permissions": [
+        "shipments:write"
+      ],
+      "idempotent": false,
+      "paginated": false,
+      "examples": [
+        {
+          "input": {
+            "shipment_id": "shp_00476",
+            "status": "delivered"
+          },
+          "output_summary": "The shipment is delivered; the order still has to be marked delivered."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "$defs": {
+    "RowChange": {
+      "properties": {
+        "after": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "After"
+        },
+        "before": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Before"
+        },
+        "changed_columns": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Changed Columns",
+          "type": "array"
+        },
+        "op": {
+          "enum": [
+            "insert",
+            "update",
+            "delete"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "pk": {
+          "title": "Pk"
+        },
+        "table": {
+          "title": "Table",
+          "type": "string"
+        }
+      },
+      "required": [
+        "table",
+        "op",
+        "pk"
+      ],
+      "title": "RowChange",
+      "type": "object"
+    },
+    "StateDiffSummary": {
+      "properties": {
+        "tables": {
+          "additionalProperties": {
+            "$ref": "#/$defs/TableChangeCounts"
+          },
+          "title": "Tables",
+          "type": "object"
+        },
+        "total_changes": {
+          "default": 0,
+          "title": "Total Changes",
+          "type": "integer"
+        }
+      },
+      "title": "StateDiffSummary",
+      "type": "object"
+    },
+    "TableChangeCounts": {
+      "properties": {
+        "deleted": {
+          "default": 0,
+          "title": "Deleted",
+          "type": "integer"
+        },
+        "inserted": {
+          "default": 0,
+          "title": "Inserted",
+          "type": "integer"
+        },
+        "updated": {
+          "default": 0,
+          "title": "Updated",
+          "type": "integer"
+        }
+      },
+      "title": "TableChangeCounts",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "changes": {
+      "items": {
+        "$ref": "#/$defs/RowChange"
+      },
+      "title": "Changes",
+      "type": "array"
+    },
+    "final_hash": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Final Hash"
+    },
+    "initial_hash": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Initial Hash"
+    },
+    "summary": {
+      "$ref": "#/$defs/StateDiffSummary"
+    },
+    "truncated": {
+      "default": false,
+      "title": "Truncated",
+      "type": "boolean"
+    }
+  },
+  "title": "StateDiff",
+  "type": "object"
+}

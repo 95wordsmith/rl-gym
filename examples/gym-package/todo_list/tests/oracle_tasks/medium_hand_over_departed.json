@@ -1,0 +1,58 @@
+{
+  "name": "Hand over the work of a colleague who left",
+  "description": "Find the unfinished task of a deactivated user, reassign it and start it. Uses a Python verifier (runs in the sandbox).",
+  "category": "assignment",
+  "difficulty": "medium",
+  "tags": ["assignment", "multi-step", "python-verifier"],
+  "benchmark": "todo-list-example",
+  "gym": { "id": "todo_list" },
+  "system_message": "You manage a team's shared to-do lists. Complete the request using the available tools. Look up identifiers instead of guessing them, change only what was asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Tom Becker has left the team. Whatever he had not finished should go to Ben Okoro, and Ben is starting on it right away, so set it to in progress.",
+  "initial_state": { "type": "gym_default" },
+  "episode": { "seed": 12 },
+  "limits": { "max_steps": 14, "max_tool_calls": 16, "max_seconds": 300, "max_tokens": 120000 },
+  "tool_policy": { "allow_writes": true },
+  "stop_on_completion": true,
+  "reward": { "shaping": { "enabled": false } },
+  "verifiers": [
+    {
+      "id": "certificate_task_handed_over",
+      "type": "sql",
+      "description": "Tom's unfinished task now belongs to Ben and is in progress.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT assignee_id, status FROM tasks WHERE id = 'TD-104'",
+      "expect": { "values": { "assignee_id": "user_ben", "status": "in_progress" } },
+      "failure_message": "The task 'Renew the domain certificate' was not handed over to Ben Okoro and started."
+    },
+    {
+      "id": "nothing_left_with_former_members",
+      "type": "python",
+      "description": "No unfinished task is still assigned to someone who left the team.",
+      "required": true,
+      "weight": 1.0,
+      "source": "reassigned_from_inactive.py",
+      "failure_message": "An unfinished task is still assigned to a former team member."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Only the handed-over task changed.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        { "table": "tasks", "ops": ["update"], "pk": ["TD-104"], "columns": ["assignee_id", "status", "updated_at"] },
+        { "table": "task_events", "ops": ["insert"], "where": { "task_id": { "in": ["TD-104"] } } }
+      ],
+      "failure_message": "Records outside the handed-over task were changed (collateral damage)."
+    }
+  ],
+  "success_criteria": { "mode": "all_required" },
+  "oracle_solution": [
+    { "tool_name": "search_users", "arguments": { "query": "becker", "active_only": false } },
+    { "tool_name": "search_tasks", "arguments": { "assignee_id": "user_tom" } },
+    { "tool_name": "search_users", "arguments": { "query": "okoro" } },
+    { "tool_name": "assign_task", "arguments": { "task_id": "TD-104", "assignee_id": "user_ben" } },
+    { "tool_name": "update_task_status", "arguments": { "task_id": "TD-104", "status": "in_progress" } }
+  ]
+}

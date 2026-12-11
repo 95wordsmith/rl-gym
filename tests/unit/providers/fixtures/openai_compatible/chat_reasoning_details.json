@@ -1,0 +1,42 @@
+{
+  "id": "gen-doc-reasoning",
+  "object": "chat.completion",
+  "created": 1765000000,
+  "model": "example/reasoning-model",
+  "choices": [
+    {
+      "index": 0,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "reasoning": "The user wants the weather in Paris, so I should call get_weather.",
+        "reasoning_details": [
+          {
+            "type": "reasoning.text",
+            "text": "The user wants the weather in Paris, so I should call get_weather.",
+            "signature": "ZG9jLWV4YW1wbGUtc2lnbmF0dXJl",
+            "id": "reasoning-text-1",
+            "index": 0
+          }
+        ],
+        "tool_calls": [
+          {
+            "id": "call_doc_reasoning",
+            "index": 0,
+            "type": "function",
+            "function": {
+              "name": "get_weather",
+              "arguments": "{\"city\": \"Paris\"}"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 120,
+    "completion_tokens": 60,
+    "total_tokens": 180
+  }
+}

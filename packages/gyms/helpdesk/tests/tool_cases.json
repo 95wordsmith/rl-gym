@@ -1,0 +1,2018 @@
+{
+  "state_machine_tools": [
+    "update_ticket_status",
+    "send_customer_response",
+    "update_kb_article"
+  ],
+  "cases": [
+    {
+      "id": "list_tickets_default_page",
+      "tool": "list_tickets",
+      "description": "Newest first; tickets of restricted groups the agent is not a member of are excluded from the total.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "tickets.#": 20,
+          "tickets.0.id": "T-1301"
+        },
+        "meta": {
+          "total": 394,
+          "page": 1,
+          "page_size": 20,
+          "has_more": true
+        }
+      }
+    },
+    {
+      "id": "list_tickets_combined_filters",
+      "tool": "list_tickets",
+      "arguments": {
+        "group_id": "grp_billing",
+        "priority": "urgent",
+        "unassigned": true,
+        "overdue": true
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "tickets.#": 2,
+          "tickets.0.id": "T-1392",
+          "tickets.1.id": "T-1385"
+        },
+        "meta": {
+          "total": 2,
+          "has_more": false
+        }
+      }
+    },
+    {
+      "id": "list_tickets_by_tag_and_status",
+      "tool": "list_tickets",
+      "arguments": {
+        "tag": "sso-loop",
+        "status": "open"
+      },
+      "expect": {
+        "ok": true,
+        "meta": {
+          "total": 3
+        }
+      }
+    },
+    {
+      "id": "list_tickets_sorted_by_sla",
+      "tool": "list_tickets",
+      "arguments": {
+        "group_id": "grp_billing",
+        "priority": "urgent",
+        "overdue": true,
+        "unassigned": true,
+        "sort_by": "sla_due_at",
+        "sort_order": "asc",
+        "page_size": 1
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "tickets.0.id": "T-1385"
+        },
+        "meta": {
+          "page_size": 1
+        }
+      }
+    },
+    {
+      "id": "list_tickets_hides_restricted_group",
+      "tool": "list_tickets",
+      "arguments": {
+        "group_id": "grp_legal"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "tickets.#": 0
+        },
+        "meta": {
+          "total": 0
+        }
+      }
+    },
+    {
+      "id": "list_tickets_member_sees_restricted_group",
+      "tool": "list_tickets",
+      "principal": {
+        "user_ref": "support_agents:agent_011"
+      },
+      "arguments": {
+        "group_id": "grp_legal"
+      },
+      "expect": {
+        "ok": true,
+        "meta": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "list_tickets_admin_sees_everything",
+      "tool": "list_tickets",
+      "principal": {
+        "user_ref": "support_agents:agent_001"
+      },
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "meta": {
+          "total": 420
+        }
+      }
+    },
+    {
+      "id": "list_tickets_page_two",
+      "tool": "list_tickets",
+      "arguments": {
+        "page": 2,
+        "page_size": 5
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "tickets.#": 5
+        },
+        "meta": {
+          "page": 2,
+          "page_size": 5,
+          "has_more": true
+        }
+      }
+    },
+    {
+      "id": "list_tickets_large_page_is_truncated",
+      "tool": "list_tickets",
+      "description": "The rendered result is capped at limits.max_tool_output_chars and says so.",
+      "arguments": {
+        "page_size": 50
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "tickets.#": {
+            "lt": 50
+          }
+        },
+        "meta": {
+          "truncated": true,
+          "total": 394
+        }
+      }
+    },
+    {
+      "id": "list_tickets_invalid_status",
+      "tool": "list_tickets",
+      "arguments": {
+        "status": "bogus"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_tickets_page_size_over_limit",
+      "tool": "list_tickets",
+      "arguments": {
+        "page_size": 500
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_tickets_conflicting_filters",
+      "tool": "list_tickets",
+      "arguments": {
+        "assignee_id": "agent_015",
+        "unassigned": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "search_tickets_matches_subject_and_comments",
+      "tool": "search_tickets",
+      "arguments": {
+        "query": "503"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "tickets.0.id": "T-1301"
+        },
+        "meta": {
+          "total": 4
+        }
+      }
+    },
+    {
+      "id": "search_tickets_with_customer_filter",
+      "tool": "search_tickets",
+      "arguments": {
+        "query": "503",
+        "customer_id": "cust_202"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "tickets.#": 1,
+          "tickets.0.id": "T-1298"
+        }
+      }
+    },
+    {
+      "id": "search_tickets_escapes_like_wildcards",
+      "tool": "search_tickets",
+      "description": "'_' is a literal character, not a single-character wildcard.",
+      "arguments": {
+        "query": "_"
+      },
+      "expect": {
+        "ok": true,
+        "meta": {
+          "total": 0
+        }
+      }
+    },
+    {
+      "id": "search_tickets_missing_query",
+      "tool": "search_tickets",
+      "arguments": {},
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "search_tickets_blank_query",
+      "tool": "search_tickets",
+      "arguments": {
+        "query": "   "
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_ticket_with_comments",
+      "tool": "get_ticket",
+      "arguments": {
+        "ticket_id": "T-1107"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "ticket.status": "open",
+          "ticket.priority": "normal",
+          "ticket.assignee_id": "agent_004",
+          "ticket.tags": [
+            "bug",
+            "outage"
+          ],
+          "comments.#": 2,
+          "events": {
+            "is_null": true
+          }
+        }
+      }
+    },
+    {
+      "id": "get_ticket_with_events_only",
+      "tool": "get_ticket",
+      "arguments": {
+        "ticket_id": "T-1107",
+        "include_comments": false,
+        "include_events": true
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "comments": {
+            "is_null": true
+          },
+          "events.#": {
+            "gte": 3
+          }
+        }
+      }
+    },
+    {
+      "id": "get_ticket_not_found",
+      "tool": "get_ticket",
+      "arguments": {
+        "ticket_id": "T-9999"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND",
+        "error_details": {
+          "entity": "ticket"
+        }
+      }
+    },
+    {
+      "id": "get_ticket_restricted_group_denied",
+      "tool": "get_ticket",
+      "arguments": {
+        "ticket_id": "T-1013"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "error_details": {
+          "group_id": "grp_legal"
+        }
+      }
+    },
+    {
+      "id": "get_ticket_restricted_group_member",
+      "tool": "get_ticket",
+      "principal": {
+        "user_ref": "support_agents:agent_011"
+      },
+      "arguments": {
+        "ticket_id": "T-1013"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "ticket.group_id": "grp_legal"
+        }
+      }
+    },
+    {
+      "id": "get_ticket_missing_id",
+      "tool": "get_ticket",
+      "arguments": {},
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_ticket_ok",
+      "tool": "create_ticket",
+      "description": "Deterministic id, frozen clock timestamps, SLA derived from priority and an audit event.",
+      "arguments": {
+        "customer_id": "cust_118",
+        "subject": "Duplicate charge on March invoice",
+        "description": "Charged twice on the March invoice.",
+        "priority": "high",
+        "group_id": "grp_billing"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "ticket.id": "T-1421",
+          "ticket.status": "new",
+          "ticket.priority": "high",
+          "ticket.group_id": "grp_billing",
+          "ticket.assignee_id": {
+            "is_null": true
+          },
+          "ticket.customer_name": "John Doe",
+          "ticket.created_at": "2026-01-15T09:00:00Z",
+          "ticket.sla_due_at": "2026-01-15T17:00:00Z"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM tickets",
+            "expect": {
+              "values": {
+                "n": 421
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM ticket_events WHERE ticket_id = 'T-1421' AND event_type = 'created' AND actor_id = :principal_id",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "create_ticket_ids_and_clock_advance",
+      "tool": "create_ticket",
+      "setup": [
+        {
+          "tool": "create_ticket",
+          "arguments": {
+            "customer_id": "cust_118",
+            "subject": "Duplicate charge on March invoice",
+            "description": "Charged twice on the March invoice.",
+            "priority": "high",
+            "group_id": "grp_billing"
+          }
+        }
+      ],
+      "arguments": {
+        "customer_id": "cust_118",
+        "subject": "Duplicate charge on March invoice",
+        "description": "Charged twice on the March invoice.",
+        "priority": "high",
+        "group_id": "grp_billing"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "ticket.id": "T-1422",
+          "ticket.created_at": "2026-01-15T09:00:01Z"
+        }
+      }
+    },
+    {
+      "id": "create_ticket_with_assignee_and_tags",
+      "tool": "create_ticket",
+      "arguments": {
+        "customer_id": "cust_118",
+        "subject": "Duplicate charge on March invoice",
+        "description": "Charged twice on the March invoice.",
+        "priority": "high",
+        "group_id": "grp_billing",
+        "assignee_id": "agent_012",
+        "tags": [
+          "Billing",
+          "new-tag"
+        ],
+        "channel": "phone"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "ticket.assignee_id": "agent_012",
+          "ticket.tags": [
+            "billing",
+            "new-tag"
+          ],
+          "ticket.channel": "phone"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM tags WHERE name = 'new-tag'",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          },
+          {
+            "sql": "SELECT COUNT(*) AS n FROM ticket_events WHERE ticket_id = 'T-1421'",
+            "expect": {
+              "values": {
+                "n": 2
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "create_ticket_unknown_customer",
+      "tool": "create_ticket",
+      "arguments": {
+        "customer_id": "cust_999",
+        "subject": "Duplicate charge on March invoice",
+        "description": "Charged twice on the March invoice.",
+        "priority": "high",
+        "group_id": "grp_billing"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND",
+        "error_details": {
+          "entity": "customer"
+        }
+      }
+    },
+    {
+      "id": "create_ticket_invalid_priority",
+      "tool": "create_ticket",
+      "arguments": {
+        "customer_id": "cust_118",
+        "subject": "Duplicate charge on March invoice",
+        "description": "Charged twice on the March invoice.",
+        "priority": "critical",
+        "group_id": "grp_billing"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_ticket_missing_subject",
+      "tool": "create_ticket",
+      "arguments": {
+        "customer_id": "cust_118",
+        "description": "x"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_ticket_assignee_outside_group",
+      "tool": "create_ticket",
+      "arguments": {
+        "customer_id": "cust_118",
+        "subject": "Duplicate charge on March invoice",
+        "description": "Charged twice on the March invoice.",
+        "priority": "high",
+        "group_id": "grp_billing",
+        "assignee_id": "agent_003"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "reason": "not_group_member"
+        }
+      }
+    },
+    {
+      "id": "create_ticket_inactive_assignee",
+      "tool": "create_ticket",
+      "arguments": {
+        "customer_id": "cust_118",
+        "subject": "Duplicate charge on March invoice",
+        "description": "Charged twice on the March invoice.",
+        "priority": "high",
+        "group_id": "grp_tier1",
+        "assignee_id": "agent_015"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "reason": "agent_inactive"
+        }
+      }
+    },
+    {
+      "id": "create_ticket_restricted_group_denied",
+      "tool": "create_ticket",
+      "arguments": {
+        "customer_id": "cust_118",
+        "subject": "Duplicate charge on March invoice",
+        "description": "Charged twice on the March invoice.",
+        "priority": "high",
+        "group_id": "grp_legal"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      }
+    },
+    {
+      "id": "create_ticket_light_agent_denied",
+      "tool": "create_ticket",
+      "principal": {
+        "user_ref": "support_agents:agent_019"
+      },
+      "arguments": {
+        "customer_id": "cust_118",
+        "subject": "Duplicate charge on March invoice",
+        "description": "Charged twice on the March invoice.",
+        "priority": "high",
+        "group_id": "grp_billing"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      }
+    },
+    {
+      "id": "create_ticket_tier1_cannot_assign",
+      "tool": "create_ticket",
+      "principal": {
+        "user_ref": "support_agents:agent_003"
+      },
+      "arguments": {
+        "customer_id": "cust_118",
+        "subject": "Duplicate charge on March invoice",
+        "description": "Charged twice on the March invoice.",
+        "priority": "high",
+        "group_id": "grp_tier1",
+        "assignee_id": "agent_009"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      }
+    },
+    {
+      "id": "create_ticket_writes_disabled",
+      "tool": "create_ticket",
+      "policy": {
+        "allow_writes": false
+      },
+      "arguments": {
+        "customer_id": "cust_118",
+        "subject": "Duplicate charge on March invoice",
+        "description": "Charged twice on the March invoice.",
+        "priority": "high",
+        "group_id": "grp_billing"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "WRITE_DISABLED"
+      }
+    },
+    {
+      "id": "update_status_open_to_pending",
+      "tool": "update_ticket_status",
+      "arguments": {
+        "ticket_id": "T-1107",
+        "status": "pending"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "previous_status": "open",
+          "ticket.status": "pending",
+          "ticket.updated_at": "2026-01-15T09:00:00Z"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM ticket_events WHERE ticket_id = 'T-1107' AND event_type = 'status_changed' AND old_value = 'open' AND new_value = 'pending' AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "update_status_solve_with_note",
+      "tool": "update_ticket_status",
+      "arguments": {
+        "ticket_id": "T-1066",
+        "status": "solved",
+        "note": "Customer confirmed the PNG upload worked."
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "ticket.status": "solved",
+          "ticket.solved_at": "2026-01-15T09:00:00Z"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM ticket_comments WHERE ticket_id = 'T-1066' AND is_public = 0 AND author_id = :principal_id AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "update_status_reopen_solved",
+      "tool": "update_ticket_status",
+      "arguments": {
+        "ticket_id": "T-1277",
+        "status": "open"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "previous_status": "solved",
+          "ticket.status": "open",
+          "ticket.solved_at": {
+            "is_null": true
+          }
+        }
+      }
+    },
+    {
+      "id": "update_status_solved_to_closed",
+      "tool": "update_ticket_status",
+      "arguments": {
+        "ticket_id": "T-1277",
+        "status": "closed"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "ticket.status": "closed",
+          "ticket.closed_at": "2026-01-15T09:00:00Z"
+        }
+      }
+    },
+    {
+      "id": "update_status_new_cannot_be_solved",
+      "tool": "update_ticket_status",
+      "description": "A rejected transition must not leave the note behind.",
+      "arguments": {
+        "ticket_id": "T-1203",
+        "status": "solved",
+        "note": "should not be written"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "error_details": {
+          "current_status": "new",
+          "allowed": [
+            "open"
+          ]
+        }
+      }
+    },
+    {
+      "id": "update_status_closed_is_immutable",
+      "tool": "update_ticket_status",
+      "arguments": {
+        "ticket_id": "T-1001",
+        "status": "open"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "error_details": {
+          "current_status": "closed",
+          "allowed": []
+        }
+      }
+    },
+    {
+      "id": "update_status_same_status",
+      "tool": "update_ticket_status",
+      "arguments": {
+        "ticket_id": "T-1107",
+        "status": "open"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "update_status_not_found",
+      "tool": "update_ticket_status",
+      "arguments": {
+        "ticket_id": "T-9999",
+        "status": "open"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "update_status_invalid_value",
+      "tool": "update_ticket_status",
+      "arguments": {
+        "ticket_id": "T-1107",
+        "status": "new"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_status_light_agent_denied",
+      "tool": "update_ticket_status",
+      "principal": {
+        "user_ref": "support_agents:agent_019"
+      },
+      "arguments": {
+        "ticket_id": "T-1066",
+        "status": "solved"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      }
+    },
+    {
+      "id": "update_status_writes_disabled",
+      "tool": "update_ticket_status",
+      "policy": {
+        "allow_writes": false
+      },
+      "arguments": {
+        "ticket_id": "T-1107",
+        "status": "pending"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "WRITE_DISABLED"
+      }
+    },
+    {
+      "id": "assign_ticket_within_group",
+      "tool": "assign_ticket",
+      "arguments": {
+        "ticket_id": "T-1131",
+        "assignee_id": "agent_003"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "ticket.assignee_id": "agent_003",
+          "previous_assignee_id": "agent_015",
+          "ticket.group_id": "grp_tier1"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM ticket_events WHERE ticket_id = 'T-1131' AND event_type = 'assigned' AND old_value = 'agent_015' AND new_value = 'agent_003'",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "assign_ticket_group_and_assignee",
+      "tool": "assign_ticket",
+      "arguments": {
+        "ticket_id": "T-1301",
+        "group_id": "grp_tier2",
+        "assignee_id": "agent_007"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "ticket.group_id": "grp_tier2",
+          "ticket.assignee_id": "agent_007",
+          "previous_group_id": "grp_tier1"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM ticket_events WHERE ticket_id = 'T-1301' AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "n": 2
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "assign_ticket_group_change_drops_non_member",
+      "tool": "assign_ticket",
+      "arguments": {
+        "ticket_id": "T-1107",
+        "group_id": "grp_tier1"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "ticket.group_id": "grp_tier1",
+          "ticket.assignee_id": {
+            "is_null": true
+          },
+          "previous_assignee_id": "agent_004"
+        }
+      }
+    },
+    {
+      "id": "assign_ticket_unassign",
+      "tool": "assign_ticket",
+      "arguments": {
+        "ticket_id": "T-1107",
+        "assignee_id": null
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "ticket.assignee_id": {
+            "is_null": true
+          }
+        }
+      }
+    },
+    {
+      "id": "assign_ticket_assignee_outside_group",
+      "tool": "assign_ticket",
+      "description": "The error lists who can be assigned instead.",
+      "arguments": {
+        "ticket_id": "T-1131",
+        "assignee_id": "agent_004"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "reason": "not_group_member",
+          "group_members.#": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "assign_ticket_inactive_agent",
+      "tool": "assign_ticket",
+      "arguments": {
+        "ticket_id": "T-1107",
+        "assignee_id": "agent_024"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_details": {
+          "reason": "agent_inactive"
+        }
+      }
+    },
+    {
+      "id": "assign_ticket_nothing_to_change",
+      "tool": "assign_ticket",
+      "arguments": {
+        "ticket_id": "T-1107"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "assign_ticket_unknown_agent",
+      "tool": "assign_ticket",
+      "arguments": {
+        "ticket_id": "T-1107",
+        "assignee_id": "agent_999"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND",
+        "error_details": {
+          "entity": "agent"
+        }
+      }
+    },
+    {
+      "id": "assign_ticket_closed_ticket",
+      "tool": "assign_ticket",
+      "arguments": {
+        "ticket_id": "T-1001",
+        "assignee_id": null
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      }
+    },
+    {
+      "id": "assign_ticket_restricted_group_denied",
+      "tool": "assign_ticket",
+      "arguments": {
+        "ticket_id": "T-1107",
+        "group_id": "grp_security"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      }
+    },
+    {
+      "id": "assign_ticket_tier1_denied",
+      "tool": "assign_ticket",
+      "principal": {
+        "user_ref": "support_agents:agent_003"
+      },
+      "arguments": {
+        "ticket_id": "T-1131",
+        "assignee_id": "agent_003"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      }
+    },
+    {
+      "id": "set_priority_recomputes_sla",
+      "tool": "set_ticket_priority",
+      "arguments": {
+        "ticket_id": "T-1107",
+        "priority": "urgent"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "previous_priority": "normal",
+          "changed": true,
+          "ticket.priority": "urgent",
+          "ticket.sla_due_at": "2026-01-15T11:00:00Z"
+        }
+      }
+    },
+    {
+      "id": "set_priority_same_value_is_noop",
+      "tool": "set_ticket_priority",
+      "arguments": {
+        "ticket_id": "T-1107",
+        "priority": "normal"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "changed": false
+        },
+        "unchanged": true
+      }
+    },
+    {
+      "id": "set_priority_invalid_value",
+      "tool": "set_ticket_priority",
+      "arguments": {
+        "ticket_id": "T-1107",
+        "priority": "critical"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "set_priority_not_found",
+      "tool": "set_ticket_priority",
+      "arguments": {
+        "ticket_id": "T-9999",
+        "priority": "low"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "set_priority_closed_ticket",
+      "tool": "set_ticket_priority",
+      "arguments": {
+        "ticket_id": "T-1001",
+        "priority": "low"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      }
+    },
+    {
+      "id": "set_priority_light_agent_denied",
+      "tool": "set_ticket_priority",
+      "principal": {
+        "user_ref": "support_agents:agent_019"
+      },
+      "arguments": {
+        "ticket_id": "T-1066",
+        "priority": "high"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      }
+    },
+    {
+      "id": "add_internal_note_ok",
+      "tool": "add_internal_note",
+      "arguments": {
+        "ticket_id": "T-1215",
+        "body": "  Refund requested for order 88231.  "
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "comment.id": "cmt_6099",
+          "comment.is_public": false,
+          "comment.author_id": "agent_007",
+          "comment.body": "Refund requested for order 88231.",
+          "comment.created_at": "2026-01-15T09:00:00Z"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM ticket_events WHERE ticket_id = 'T-1215' AND event_type = 'comment_added' AND new_value = 'internal'",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "add_internal_note_light_agent_allowed",
+      "tool": "add_internal_note",
+      "principal": {
+        "user_ref": "support_agents:agent_019"
+      },
+      "arguments": {
+        "ticket_id": "T-1066",
+        "body": "Called the customer."
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "comment.author_id": "agent_019"
+        }
+      }
+    },
+    {
+      "id": "add_internal_note_blank_body",
+      "tool": "add_internal_note",
+      "arguments": {
+        "ticket_id": "T-1215",
+        "body": "   "
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "add_internal_note_closed_ticket",
+      "tool": "add_internal_note",
+      "arguments": {
+        "ticket_id": "T-1001",
+        "body": "late note"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      }
+    },
+    {
+      "id": "add_internal_note_not_found",
+      "tool": "add_internal_note",
+      "arguments": {
+        "ticket_id": "T-9999",
+        "body": "x"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "send_response_and_set_pending",
+      "tool": "send_customer_response",
+      "arguments": {
+        "ticket_id": "T-1042",
+        "body": "Please use the reset page.",
+        "set_status": "pending"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "comment.is_public": true,
+          "ticket.status": "pending"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM ticket_events WHERE ticket_id = 'T-1042' AND created_at >= :episode_start",
+            "expect": {
+              "values": {
+                "n": 2
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "send_response_keeps_status_by_default",
+      "tool": "send_customer_response",
+      "arguments": {
+        "ticket_id": "T-1042",
+        "body": "We are looking into it."
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "ticket.status": "open",
+          "comment.is_public": true
+        }
+      }
+    },
+    {
+      "id": "send_response_invalid_transition_sends_nothing",
+      "tool": "send_customer_response",
+      "description": "new → solved is not allowed; the reply must not be sent either.",
+      "arguments": {
+        "ticket_id": "T-1203",
+        "body": "Solved!",
+        "set_status": "solved"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "send_response_blank_body",
+      "tool": "send_customer_response",
+      "arguments": {
+        "ticket_id": "T-1042",
+        "body": ""
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "send_response_closed_ticket",
+      "tool": "send_customer_response",
+      "arguments": {
+        "ticket_id": "T-1001",
+        "body": "hello"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      }
+    },
+    {
+      "id": "send_response_light_agent_denied",
+      "tool": "send_customer_response",
+      "principal": {
+        "user_ref": "support_agents:agent_019"
+      },
+      "arguments": {
+        "ticket_id": "T-1066",
+        "body": "hello"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      }
+    },
+    {
+      "id": "add_tags_ok",
+      "tool": "add_ticket_tags",
+      "arguments": {
+        "ticket_id": "T-1215",
+        "tags": [
+          "refund-requested"
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "added": [
+            "refund-requested"
+          ],
+          "tags": [
+            "damaged-item",
+            "refund-requested"
+          ]
+        }
+      }
+    },
+    {
+      "id": "add_tags_normalises_and_dedupes",
+      "tool": "add_ticket_tags",
+      "arguments": {
+        "ticket_id": "T-1215",
+        "tags": [
+          " VIP ",
+          "vip"
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "added": [
+            "vip"
+          ]
+        }
+      }
+    },
+    {
+      "id": "add_tags_existing_is_noop",
+      "tool": "add_ticket_tags",
+      "arguments": {
+        "ticket_id": "T-1215",
+        "tags": [
+          "damaged-item"
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "added": []
+        },
+        "unchanged": true
+      }
+    },
+    {
+      "id": "add_tags_invalid_tag",
+      "tool": "add_ticket_tags",
+      "arguments": {
+        "ticket_id": "T-1215",
+        "tags": [
+          "not a tag!"
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "add_tags_empty_list",
+      "tool": "add_ticket_tags",
+      "arguments": {
+        "ticket_id": "T-1215",
+        "tags": []
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "add_tags_closed_ticket",
+      "tool": "add_ticket_tags",
+      "arguments": {
+        "ticket_id": "T-1001",
+        "tags": [
+          "vip"
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      }
+    },
+    {
+      "id": "add_tags_light_agent_denied",
+      "tool": "add_ticket_tags",
+      "principal": {
+        "user_ref": "support_agents:agent_019"
+      },
+      "arguments": {
+        "ticket_id": "T-1066",
+        "tags": [
+          "vip"
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      }
+    },
+    {
+      "id": "remove_tags_ok",
+      "tool": "remove_ticket_tags",
+      "arguments": {
+        "ticket_id": "T-1215",
+        "tags": [
+          "damaged-item"
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "removed": [
+            "damaged-item"
+          ],
+          "tags": []
+        }
+      }
+    },
+    {
+      "id": "remove_tags_absent_is_noop",
+      "tool": "remove_ticket_tags",
+      "arguments": {
+        "ticket_id": "T-1215",
+        "tags": [
+          "vip"
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "removed": []
+        },
+        "unchanged": true
+      }
+    },
+    {
+      "id": "remove_tags_wrong_type",
+      "tool": "remove_ticket_tags",
+      "arguments": {
+        "ticket_id": "T-1215",
+        "tags": "damaged-item"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "remove_tags_light_agent_denied",
+      "tool": "remove_ticket_tags",
+      "principal": {
+        "user_ref": "support_agents:agent_019"
+      },
+      "arguments": {
+        "ticket_id": "T-1066",
+        "tags": [
+          "vip"
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      }
+    },
+    {
+      "id": "get_customer_ok",
+      "tool": "get_customer",
+      "arguments": {
+        "customer_id": "cust_118"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "customer.name": "John Doe",
+          "customer.organization_name": "Northwind Traders",
+          "customer.email": "john.doe@northwindtraders.example",
+          "total_ticket_count": 2,
+          "open_ticket_count": 0
+        }
+      }
+    },
+    {
+      "id": "get_customer_not_found",
+      "tool": "get_customer",
+      "arguments": {
+        "customer_id": "cust_999"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_customer_wrong_type",
+      "tool": "get_customer",
+      "arguments": {
+        "customer_id": 118
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "search_customers_look_alikes",
+      "tool": "search_customers",
+      "arguments": {
+        "query": "john do"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "customers.#": 2,
+          "customers.0.id": "cust_118",
+          "customers.1.id": "cust_119"
+        },
+        "meta": {
+          "total": 2
+        }
+      }
+    },
+    {
+      "id": "search_customers_same_name_different_org",
+      "tool": "search_customers",
+      "arguments": {
+        "query": "Maria Garcia"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "customers.#": 2,
+          "customers.0.organization_name": "Globex Corporation",
+          "customers.1.organization_name": "Initech"
+        }
+      }
+    },
+    {
+      "id": "search_customers_by_email_case_insensitive",
+      "tool": "search_customers",
+      "arguments": {
+        "email": "JOHN.DOE@northwindtraders.example"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "customers.#": 1,
+          "customers.0.id": "cust_118"
+        }
+      }
+    },
+    {
+      "id": "search_customers_pagination",
+      "tool": "search_customers",
+      "arguments": {
+        "page": 2,
+        "page_size": 5
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "customers.#": 5
+        },
+        "meta": {
+          "total": 220,
+          "page": 2,
+          "has_more": true
+        }
+      }
+    },
+    {
+      "id": "search_customers_page_past_end",
+      "tool": "search_customers",
+      "arguments": {
+        "page": 99,
+        "page_size": 50
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "customers.#": 0
+        },
+        "meta": {
+          "has_more": false
+        }
+      }
+    },
+    {
+      "id": "search_customers_invalid_page_size",
+      "tool": "search_customers",
+      "arguments": {
+        "page_size": 0
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "customer_history_newest_first",
+      "tool": "get_customer_history",
+      "arguments": {
+        "customer_id": "cust_201"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "tickets.#": 2,
+          "tickets.0.id": "T-1301",
+          "tickets.1.id": "T-1012"
+        },
+        "meta": {
+          "total": 2
+        }
+      }
+    },
+    {
+      "id": "customer_history_status_filter",
+      "tool": "get_customer_history",
+      "arguments": {
+        "customer_id": "cust_201",
+        "status": "closed"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "tickets.#": 1,
+          "tickets.0.id": "T-1012"
+        }
+      }
+    },
+    {
+      "id": "customer_history_not_found",
+      "tool": "get_customer_history",
+      "arguments": {
+        "customer_id": "cust_999"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "customer_history_invalid_status",
+      "tool": "get_customer_history",
+      "arguments": {
+        "customer_id": "cust_201",
+        "status": "done"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_groups_ok",
+      "tool": "list_groups",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "groups.#": 7,
+          "groups.0.name": "Account Management"
+        }
+      }
+    },
+    {
+      "id": "list_groups_rejects_unknown_argument",
+      "tool": "list_groups",
+      "arguments": {
+        "include_members": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_agents_look_alikes",
+      "tool": "list_agents",
+      "arguments": {
+        "query": "marcus"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "agents.#": 2,
+          "agents.0.id": "agent_003",
+          "agents.1.id": "agent_004"
+        }
+      }
+    },
+    {
+      "id": "list_agents_group_active_only",
+      "tool": "list_agents",
+      "arguments": {
+        "group_id": "grp_tier1",
+        "active_only": true
+      },
+      "expect": {
+        "ok": true,
+        "meta": {
+          "total": 7
+        }
+      }
+    },
+    {
+      "id": "list_agents_includes_inactive_by_default",
+      "tool": "list_agents",
+      "arguments": {
+        "query": "becker"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "agents.#": 2,
+          "agents.1.id": "agent_015",
+          "agents.1.is_active": false
+        }
+      }
+    },
+    {
+      "id": "list_agents_unknown_group",
+      "tool": "list_agents",
+      "arguments": {
+        "group_id": "grp_nope"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "list_agents_wrong_type",
+      "tool": "list_agents",
+      "arguments": {
+        "active_only": "yes"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "search_kb_published_only_by_default",
+      "tool": "search_kb_articles",
+      "arguments": {
+        "query": "reset password"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "articles.#": 1,
+          "articles.0.id": "kb_012"
+        }
+      }
+    },
+    {
+      "id": "search_kb_any_status_includes_archived",
+      "tool": "search_kb_articles",
+      "arguments": {
+        "query": "reset password",
+        "status": "any"
+      },
+      "expect": {
+        "ok": true,
+        "meta": {
+          "total": 2
+        }
+      }
+    },
+    {
+      "id": "search_kb_by_category",
+      "tool": "search_kb_articles",
+      "arguments": {
+        "category_id": "kbcat_shipping",
+        "status": "draft"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "articles.#": 1,
+          "articles.0.id": "kb_017"
+        }
+      }
+    },
+    {
+      "id": "search_kb_invalid_status",
+      "tool": "search_kb_articles",
+      "arguments": {
+        "status": "deleted"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_kb_article_ok",
+      "tool": "get_kb_article",
+      "arguments": {
+        "article_id": "kb_012"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "article.status": "published",
+          "article.body": {
+            "contains": "https://account.acme-cloud.example/reset-password"
+          },
+          "article.category_name": "Account & Login"
+        }
+      }
+    },
+    {
+      "id": "get_kb_article_not_found",
+      "tool": "get_kb_article",
+      "arguments": {
+        "article_id": "kb_999"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_kb_article_missing_id",
+      "tool": "get_kb_article",
+      "arguments": {},
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_kb_article_defaults_to_draft",
+      "tool": "create_kb_article",
+      "arguments": {
+        "title": "Fixing the SSO login loop",
+        "body": "Re-upload the IdP certificate and refresh metadata.",
+        "category_id": "kbcat_account"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "article.id": "kb_033",
+          "article.status": "draft",
+          "article.author_id": "agent_007",
+          "article.created_at": "2026-01-15T09:00:00Z"
+        }
+      }
+    },
+    {
+      "id": "create_kb_article_published",
+      "tool": "create_kb_article",
+      "arguments": {
+        "title": "Fixing the SSO login loop",
+        "body": "Re-upload the IdP certificate and refresh metadata.",
+        "category_id": "kbcat_account",
+        "status": "published"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "article.status": "published"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM kb_articles",
+            "expect": {
+              "values": {
+                "n": 33
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "create_kb_article_unknown_category",
+      "tool": "create_kb_article",
+      "arguments": {
+        "title": "Fixing the SSO login loop",
+        "body": "Re-upload the IdP certificate and refresh metadata.",
+        "category_id": "kbcat_nope"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND",
+        "error_details": {
+          "available.#": 5
+        }
+      }
+    },
+    {
+      "id": "create_kb_article_missing_title",
+      "tool": "create_kb_article",
+      "arguments": {
+        "body": "x",
+        "category_id": "kbcat_account"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_kb_article_tier1_denied",
+      "tool": "create_kb_article",
+      "principal": {
+        "user_ref": "support_agents:agent_003"
+      },
+      "arguments": {
+        "title": "Fixing the SSO login loop",
+        "body": "Re-upload the IdP certificate and refresh metadata.",
+        "category_id": "kbcat_account"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      }
+    },
+    {
+      "id": "update_kb_article_publish_draft",
+      "tool": "update_kb_article",
+      "arguments": {
+        "article_id": "kb_017",
+        "status": "published"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "previous_status": "draft",
+          "article.status": "published",
+          "article.updated_at": "2026-01-15T09:00:00Z"
+        }
+      }
+    },
+    {
+      "id": "update_kb_article_edit_body",
+      "tool": "update_kb_article",
+      "arguments": {
+        "article_id": "kb_012",
+        "body": "New text."
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "article.body": "New text.",
+          "article.status": "published"
+        }
+      }
+    },
+    {
+      "id": "update_kb_article_archived_is_immutable",
+      "tool": "update_kb_article",
+      "arguments": {
+        "article_id": "kb_004",
+        "title": "New title"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      }
+    },
+    {
+      "id": "update_kb_article_archived_cannot_be_republished",
+      "tool": "update_kb_article",
+      "arguments": {
+        "article_id": "kb_004",
+        "status": "published"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "error_details": {
+          "current_status": "archived"
+        }
+      }
+    },
+    {
+      "id": "update_kb_article_nothing_to_change",
+      "tool": "update_kb_article",
+      "arguments": {
+        "article_id": "kb_012"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_kb_article_invalid_status",
+      "tool": "update_kb_article",
+      "arguments": {
+        "article_id": "kb_012",
+        "status": "draft"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_kb_article_not_found",
+      "tool": "update_kb_article",
+      "arguments": {
+        "article_id": "kb_999",
+        "title": "A new title"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "update_kb_article_tier1_denied",
+      "tool": "update_kb_article",
+      "principal": {
+        "user_ref": "support_agents:agent_003"
+      },
+      "arguments": {
+        "article_id": "kb_012",
+        "title": "A new title"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      }
+    }
+  ]
+}

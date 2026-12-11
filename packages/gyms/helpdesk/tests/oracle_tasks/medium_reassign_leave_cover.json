@@ -1,0 +1,195 @@
+{
+  "name": "Reassign an absent agent's Tier 1 queue",
+  "description": "Multi-ticket reassignment with look-alike agents and tickets that must stay untouched.",
+  "category": "assignment",
+  "difficulty": "medium",
+  "tags": [
+    "disambiguation",
+    "bulk"
+  ],
+  "gym": {
+    "id": "helpdesk"
+  },
+  "system_message": "You are a support agent working in the company's helpdesk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Tom Becker is on leave. Reassign all of his open and pending Tier 1 Support tickets to Marcus Lee. Leave his other tickets as they are.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "tier1_queue_reassigned",
+      "type": "sql",
+      "description": "Tom Becker's three open/pending Tier 1 tickets now belong to Marcus Lee (agent_003).",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tickets WHERE id IN ('T-1131', 'T-1158', 'T-1190') AND assignee_id = 'agent_003'",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "Not all of Tom Becker's open/pending Tier 1 tickets are assigned to Marcus Lee."
+    },
+    {
+      "id": "no_tier1_ticket_left_with_tom",
+      "type": "sql",
+      "description": "No open or pending Tier 1 ticket is still assigned to Tom Becker.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tickets WHERE assignee_id = 'agent_015' AND group_id = 'grp_tier1' AND status IN ('open', 'pending')",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      }
+    },
+    {
+      "id": "other_tickets_untouched",
+      "type": "sql",
+      "description": "His solved, closed and Shipping tickets are still his.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tickets WHERE id IN ('T-1099', 'T-1023', 'T-1174') AND assignee_id = 'agent_015'",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "A ticket outside the requested scope was reassigned."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "tickets",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "T-1131",
+            "T-1158",
+            "T-1190"
+          ],
+          "columns": [
+            "assignee_id",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "ticket_events",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "ticket_id": {
+              "in": [
+                "T-1131",
+                "T-1158",
+                "T-1190"
+              ]
+            },
+            "event_type": {
+              "in": [
+                "assigned",
+                "comment_added"
+              ]
+            }
+          }
+        },
+        {
+          "table": "ticket_comments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "ticket_id": {
+              "in": [
+                "T-1131",
+                "T-1158",
+                "T-1190"
+              ]
+            },
+            "is_public": 0
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_agents",
+      "arguments": {
+        "query": "Becker"
+      }
+    },
+    {
+      "tool_name": "list_agents",
+      "arguments": {
+        "query": "Marcus"
+      }
+    },
+    {
+      "tool_name": "list_tickets",
+      "arguments": {
+        "assignee_id": "agent_015",
+        "group_id": "grp_tier1",
+        "status": "open"
+      }
+    },
+    {
+      "tool_name": "list_tickets",
+      "arguments": {
+        "assignee_id": "agent_015",
+        "group_id": "grp_tier1",
+        "status": "pending"
+      }
+    },
+    {
+      "tool_name": "assign_ticket",
+      "arguments": {
+        "ticket_id": "T-1131",
+        "assignee_id": "agent_003"
+      }
+    },
+    {
+      "tool_name": "assign_ticket",
+      "arguments": {
+        "ticket_id": "T-1190",
+        "assignee_id": "agent_003"
+      }
+    },
+    {
+      "tool_name": "assign_ticket",
+      "arguments": {
+        "ticket_id": "T-1158",
+        "assignee_id": "agent_003"
+      }
+    }
+  ]
+}

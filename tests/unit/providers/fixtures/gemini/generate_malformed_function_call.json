@@ -1,0 +1,16 @@
+{
+  "candidates": [
+    {
+      "finishReason": "MALFORMED_FUNCTION_CALL",
+      "index": 0,
+      "finishMessage": "Malformed function call: print(default_api.get_weather(city='Paris'"
+    }
+  ],
+  "modelVersion": "gemini-2.5-flash",
+  "responseId": "doc-response-malformed",
+  "usageMetadata": {
+    "promptTokenCount": 96,
+    "candidatesTokenCount": 0,
+    "totalTokenCount": 96
+  }
+}

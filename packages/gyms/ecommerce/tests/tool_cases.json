@@ -1,0 +1,3404 @@
+{
+ "state_machine_tools": [
+  "update_order_status",
+  "cancel_order",
+  "capture_payment",
+  "review_refund",
+  "update_shipment"
+ ],
+ "cases": [
+  {
+   "id": "list_categories_all",
+   "tool": "list_categories",
+   "arguments": {},
+   "expect": {
+    "ok": true,
+    "data": {
+     "categories.#": 20,
+     "categories.0.id": "cat_01",
+     "categories.0.parent_id": {
+      "is_null": true
+     }
+    },
+    "meta": {
+     "total": 20,
+     "page": 1,
+     "has_more": false
+    }
+   }
+  },
+  {
+   "id": "list_categories_children",
+   "tool": "list_categories",
+   "arguments": {
+    "parent_id": "cat_03"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "categories.#": 3,
+     "categories.0.id": "cat_12",
+     "categories.1.id": "cat_13",
+     "categories.2.id": "cat_14",
+     "categories.1.parent_name": "Office",
+     "categories.1.active_product_count": 21
+    },
+    "meta": {
+     "total": 3
+    }
+   }
+  },
+  {
+   "id": "list_categories_unknown_parent",
+   "tool": "list_categories",
+   "arguments": {
+    "parent_id": "cat_99"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "NOT_FOUND",
+    "error_details": {
+     "entity": "category",
+     "id": "cat_99"
+    }
+   }
+  },
+  {
+   "id": "list_categories_page_size_zero",
+   "tool": "list_categories",
+   "arguments": {
+    "page_size": 0
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR"
+   }
+  },
+  {
+   "id": "search_products_lookalike_models",
+   "tool": "search_products",
+   "description": "Same model in several colours, a discontinued predecessor and a look-alike Mini model; the draft colour is hidden from a support agent.",
+   "arguments": {
+    "query": "Aurora Desk Lamp"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "products.#": 6,
+     "products.0.id": "prod_0003",
+     "products.0.quantity_available": 0,
+     "products.1.id": "prod_0001",
+     "products.2.id": "prod_0002",
+     "products.2.quantity_available": 2,
+     "products.3.id": "prod_0004",
+     "products.3.status": "discontinued",
+     "products.4.name": "Aurora Mini Desk Lamp"
+    },
+    "meta": {
+     "total": 6
+    }
+   }
+  },
+  {
+   "id": "search_products_catalog_manager_sees_draft",
+   "tool": "search_products",
+   "principal": {
+    "user_ref": "staff:staff_010"
+   },
+   "arguments": {
+    "query": "Aurora Desk Lamp",
+    "status": "draft"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "products.#": 1,
+     "products.0.sku": "DLM-AUR-SGE"
+    },
+    "meta": {
+     "total": 1
+    }
+   }
+  },
+  {
+   "id": "search_products_draft_filter_denied",
+   "tool": "search_products",
+   "arguments": {
+    "status": "draft"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "PERMISSION_DENIED",
+    "error_details": {
+     "missing_permissions": [
+      "catalog:write"
+     ]
+    }
+   }
+  },
+  {
+   "id": "search_products_in_stock_by_price",
+   "tool": "search_products",
+   "description": "The red Vortex Blender has stock on hand but all of it is reserved, so it is not in stock.",
+   "arguments": {
+    "query": "vortex",
+    "in_stock_only": true,
+    "sort_by": "price",
+    "sort_order": "desc"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "products.#": 4,
+     "products.0.id": "prod_0035",
+     "products.0.price_cents": 12900,
+     "products.1.sku": "APL-VTX-SLV",
+     "products.2.sku": "APL-VTM-BLK",
+     "products.3.sku": "APL-VTM-RED"
+    },
+    "meta": {
+     "total": 4
+    }
+   }
+  },
+  {
+   "id": "search_products_page_2",
+   "tool": "search_products",
+   "arguments": {
+    "category_id": "cat_13",
+    "page": 2,
+    "page_size": 10
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "products.#": 10
+    },
+    "meta": {
+     "total": 21,
+     "page": 2,
+     "page_size": 10,
+     "has_more": true
+    }
+   }
+  },
+  {
+   "id": "search_products_page_size_over_limit",
+   "tool": "search_products",
+   "arguments": {
+    "page_size": 51
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR"
+   }
+  },
+  {
+   "id": "get_product_by_id",
+   "tool": "get_product",
+   "arguments": {
+    "product_id": "prod_0002"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "product.sku": "DLM-AUR-WHT",
+     "product.variant": "Warm White",
+     "product.price_cents": 5999,
+     "product.inventory.quantity_on_hand": 5,
+     "product.inventory.quantity_reserved": 3,
+     "product.inventory.quantity_available": 2
+    }
+   }
+  },
+  {
+   "id": "get_product_by_sku",
+   "tool": "get_product",
+   "arguments": {
+    "sku": "APL-VTX-RED"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "product.id": "prod_0037",
+     "product.inventory.quantity_on_hand": 2,
+     "product.inventory.quantity_reserved": 2,
+     "product.inventory.quantity_available": 0
+    }
+   }
+  },
+  {
+   "id": "get_product_both_arguments",
+   "tool": "get_product",
+   "arguments": {
+    "product_id": "prod_0002",
+    "sku": "DLM-AUR-WHT"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR"
+   }
+  },
+  {
+   "id": "get_product_draft_hidden_from_agent",
+   "tool": "get_product",
+   "arguments": {
+    "sku": "DLM-AUR-SGE"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "PERMISSION_DENIED",
+    "error_details": {
+     "status": "draft"
+    }
+   }
+  },
+  {
+   "id": "get_product_not_found",
+   "tool": "get_product",
+   "arguments": {
+    "product_id": "prod_9999"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "NOT_FOUND"
+   }
+  },
+  {
+   "id": "create_product_ok",
+   "tool": "create_product",
+   "description": "Deterministic id, frozen-clock timestamps, inventory row and audit row.",
+   "principal": {
+    "user_ref": "staff:staff_010"
+   },
+   "arguments": {
+    "sku": "DRK-ROM-SAF",
+    "name": "Roam Travel Tumbler",
+    "variant": "Saffron",
+    "category_id": "cat_15",
+    "price_cents": 2400,
+    "description": "Double-wall stainless steel tumbler, 12 oz, with a leak-proof slide lid. Keeps drinks hot for 6 hours.",
+    "initial_quantity": 60
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "product.id": "prod_0209",
+     "product.sku": "DRK-ROM-SAF",
+     "product.status": "active",
+     "product.price_cents": 2400,
+     "product.category_name": "Drinkware",
+     "product.created_at": "2026-02-10T09:00:00Z",
+     "product.inventory.quantity_on_hand": 60,
+     "product.inventory.quantity_reserved": 0,
+     "product.inventory.bin_location": "UNASSIGNED"
+    },
+    "state": [
+     {
+      "sql": "SELECT COUNT(*) AS n FROM products",
+      "expect": {
+       "values": {
+        "n": 209
+       }
+      }
+     },
+     {
+      "sql": "SELECT COUNT(*) AS n FROM inventory",
+      "expect": {
+       "values": {
+        "n": 209
+       }
+      }
+     },
+     {
+      "sql": "SELECT COUNT(*) AS n FROM audit_log WHERE action = 'product.created' AND entity_id = 'prod_0209' AND actor_id = :principal_id AND created_at >= :episode_start",
+      "expect": {
+       "values": {
+        "n": 1
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "create_product_ids_and_clock_advance",
+   "tool": "create_product",
+   "principal": {
+    "user_ref": "staff:staff_010"
+   },
+   "setup": [
+    {
+     "tool": "create_product",
+     "arguments": {
+      "sku": "DRK-ROM-SAF",
+      "name": "Roam Travel Tumbler",
+      "variant": "Saffron",
+      "category_id": "cat_15",
+      "price_cents": 2400,
+      "description": "Double-wall stainless steel tumbler, 12 oz, with a leak-proof slide lid. Keeps drinks hot for 6 hours.",
+      "initial_quantity": 60
+     }
+    }
+   ],
+   "arguments": {
+    "sku": "DRK-ROM-TEA",
+    "name": "Roam Travel Tumbler",
+    "variant": "Teal",
+    "category_id": "cat_15",
+    "price_cents": 2400,
+    "description": "Double-wall stainless steel tumbler, 12 oz, with a leak-proof slide lid. Keeps drinks hot for 6 hours.",
+    "initial_quantity": 60,
+    "status": "draft"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "product.id": "prod_0210",
+     "product.created_at": "2026-02-10T09:00:01Z",
+     "product.status": "draft"
+    }
+   }
+  },
+  {
+   "id": "create_product_support_agent_denied",
+   "tool": "create_product",
+   "arguments": {
+    "sku": "DRK-ROM-SAF",
+    "name": "Roam Travel Tumbler",
+    "variant": "Saffron",
+    "category_id": "cat_15",
+    "price_cents": 2400,
+    "description": "Double-wall stainless steel tumbler, 12 oz, with a leak-proof slide lid. Keeps drinks hot for 6 hours.",
+    "initial_quantity": 60
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "PERMISSION_DENIED",
+    "error_details": {
+     "missing_permissions": [
+      "catalog:write"
+     ]
+    }
+   }
+  },
+  {
+   "id": "create_product_duplicate_sku",
+   "tool": "create_product",
+   "principal": {
+    "user_ref": "staff:staff_010"
+   },
+   "arguments": {
+    "sku": "DRK-ROM-BLK",
+    "name": "Roam Travel Tumbler",
+    "variant": "Saffron",
+    "category_id": "cat_15",
+    "price_cents": 2400,
+    "description": "Double-wall stainless steel tumbler, 12 oz, with a leak-proof slide lid. Keeps drinks hot for 6 hours.",
+    "initial_quantity": 60
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "CONFLICT",
+    "error_details": {
+     "sku": "DRK-ROM-BLK",
+     "existing_product_id": "prod_0130"
+    }
+   }
+  },
+  {
+   "id": "create_product_top_level_category",
+   "tool": "create_product",
+   "principal": {
+    "user_ref": "staff:staff_010"
+   },
+   "arguments": {
+    "sku": "DRK-ROM-SAF",
+    "name": "Roam Travel Tumbler",
+    "variant": "Saffron",
+    "category_id": "cat_04",
+    "price_cents": 2400,
+    "description": "Double-wall stainless steel tumbler, 12 oz, with a leak-proof slide lid. Keeps drinks hot for 6 hours.",
+    "initial_quantity": 60
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR",
+    "error_details": {
+     "field": "category_id"
+    }
+   }
+  },
+  {
+   "id": "create_product_price_must_be_integer_cents",
+   "tool": "create_product",
+   "description": "Prices are integer minor units; a fractional amount is rejected by the input schema.",
+   "principal": {
+    "user_ref": "staff:staff_010"
+   },
+   "arguments": {
+    "sku": "DRK-ROM-SAF",
+    "name": "Roam Travel Tumbler",
+    "variant": "Saffron",
+    "category_id": "cat_15",
+    "price_cents": 24.5,
+    "description": "Double-wall stainless steel tumbler, 12 oz, with a leak-proof slide lid. Keeps drinks hot for 6 hours.",
+    "initial_quantity": 60
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR"
+   }
+  },
+  {
+   "id": "update_inventory_receipt",
+   "tool": "update_inventory",
+   "principal": {
+    "user_ref": "staff:staff_010"
+   },
+   "arguments": {
+    "product_id": "prod_0037",
+    "adjustment": 40,
+    "reason": "receipt",
+    "note": "PO 7741"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "previous_quantity_on_hand": 2,
+     "quantity_change": 40,
+     "changed": true,
+     "product.inventory.quantity_on_hand": 42,
+     "product.inventory.quantity_reserved": 2,
+     "product.inventory.quantity_available": 40,
+     "product.inventory.updated_at": "2026-02-10T09:00:00Z"
+    },
+    "state": [
+     {
+      "sql": "SELECT old_value, new_value, note FROM audit_log WHERE action = 'inventory.adjusted' AND entity_id = 'prod_0037' AND actor_id = :principal_id AND created_at >= :episode_start",
+      "expect": {
+       "values": {
+        "old_value": "2",
+        "new_value": "42",
+        "note": "receipt: PO 7741"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "update_inventory_stock_count",
+   "tool": "update_inventory",
+   "principal": {
+    "user_ref": "staff:staff_010"
+   },
+   "arguments": {
+    "product_id": "prod_0131",
+    "set_quantity_on_hand": 5,
+    "reason": "stock_count"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "previous_quantity_on_hand": 3,
+     "quantity_change": 2,
+     "product.inventory.quantity_on_hand": 5
+    }
+   }
+  },
+  {
+   "id": "update_inventory_negative_stock_rejected",
+   "tool": "update_inventory",
+   "description": "Three units on hand: removing four would drive the stock negative.",
+   "principal": {
+    "user_ref": "staff:staff_010"
+   },
+   "arguments": {
+    "product_id": "prod_0131",
+    "adjustment": -4,
+    "reason": "damaged"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "LIMIT_EXCEEDED",
+    "error_details": {
+     "reason": "negative_stock",
+     "quantity_on_hand": 3
+    }
+   }
+  },
+  {
+   "id": "update_inventory_below_reserved_rejected",
+   "tool": "update_inventory",
+   "principal": {
+    "user_ref": "staff:staff_010"
+   },
+   "arguments": {
+    "product_id": "prod_0002",
+    "set_quantity_on_hand": 2,
+    "reason": "stock_count"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "LIMIT_EXCEEDED",
+    "error_details": {
+     "reason": "below_reserved",
+     "quantity_reserved": 3,
+     "minimum_quantity_on_hand": 3
+    }
+   }
+  },
+  {
+   "id": "update_inventory_zero_adjustment",
+   "tool": "update_inventory",
+   "principal": {
+    "user_ref": "staff:staff_010"
+   },
+   "arguments": {
+    "product_id": "prod_0131",
+    "adjustment": 0,
+    "reason": "correction"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR",
+    "error_details": {
+     "field": "adjustment"
+    }
+   }
+  },
+  {
+   "id": "update_inventory_both_modes",
+   "tool": "update_inventory",
+   "principal": {
+    "user_ref": "staff:staff_010"
+   },
+   "arguments": {
+    "product_id": "prod_0131",
+    "adjustment": 5,
+    "set_quantity_on_hand": 8,
+    "reason": "correction"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR"
+   }
+  },
+  {
+   "id": "update_inventory_support_agent_denied",
+   "tool": "update_inventory",
+   "arguments": {
+    "product_id": "prod_0131",
+    "adjustment": 5,
+    "reason": "receipt"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "PERMISSION_DENIED",
+    "error_details": {
+     "missing_permissions": [
+      "inventory:write"
+     ]
+    }
+   }
+  },
+  {
+   "id": "search_customers_same_name_two_states",
+   "tool": "search_customers",
+   "description": "Two customers with the same name live in two different Portlands; a third has a longer surname.",
+   "arguments": {
+    "query": "Katherine Marsh"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "customers.#": 3,
+     "customers.0.id": "cust_0042",
+     "customers.0.city": "Portland",
+     "customers.0.state": "ME",
+     "customers.1.name": "Katherine Marshall",
+     "customers.2.id": "cust_0187",
+     "customers.2.city": "Portland",
+     "customers.2.state": "OR"
+    },
+    "meta": {
+     "total": 3
+    }
+   }
+  },
+  {
+   "id": "search_customers_superstring_lookalike",
+   "tool": "search_customers",
+   "arguments": {
+    "query": "Marcus Bell"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "customers.#": 2,
+     "customers.0.name": "Marcus Bellamy",
+     "customers.0.id": "cust_0019",
+     "customers.1.name": "Marcus Bell",
+     "customers.1.id": "cust_0023"
+    },
+    "meta": {
+     "total": 2
+    }
+   }
+  },
+  {
+   "id": "search_customers_by_exact_email",
+   "tool": "search_customers",
+   "arguments": {
+    "email": "Anna.Lindqvist@postbox.example"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "customers.#": 1,
+     "customers.0.id": "cust_0091",
+     "customers.0.order_count": 2
+    },
+    "meta": {
+     "total": 1
+    }
+   }
+  },
+  {
+   "id": "search_customers_blank_query",
+   "tool": "search_customers",
+   "arguments": {
+    "query": "   "
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR",
+    "error_details": {
+     "field": "query"
+    }
+   }
+  },
+  {
+   "id": "search_customers_catalog_manager_denied",
+   "tool": "search_customers",
+   "principal": {
+    "user_ref": "staff:staff_010"
+   },
+   "arguments": {
+    "query": "Marcus Bell"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "PERMISSION_DENIED",
+    "error_details": {
+     "missing_permissions": [
+      "customers:read"
+     ]
+    }
+   }
+  },
+  {
+   "id": "get_customer_with_address_book",
+   "tool": "get_customer",
+   "arguments": {
+    "customer_id": "cust_0187"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "customer.name": "Katherine Marsh",
+     "customer.segment": "retail",
+     "customer.order_count": 3,
+     "customer.open_order_count": 2,
+     "customer.addresses.#": 2,
+     "customer.addresses.0.id": "addr_0328",
+     "customer.addresses.0.is_default": true,
+     "customer.addresses.0.line1": "418 Alder Street",
+     "customer.addresses.1.id": "addr_0329",
+     "customer.addresses.1.label": "Work",
+     "customer.addresses.1.line1": "2200 NW Front Avenue",
+     "customer.addresses.1.line2": "Suite 310"
+    }
+   }
+  },
+  {
+   "id": "get_customer_malformed_id",
+   "tool": "get_customer",
+   "arguments": {
+    "customer_id": "187"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR"
+   }
+  },
+  {
+   "id": "get_customer_catalog_manager_denied",
+   "tool": "get_customer",
+   "principal": {
+    "user_ref": "staff:staff_010"
+   },
+   "arguments": {
+    "customer_id": "cust_0187"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "PERMISSION_DENIED"
+   }
+  },
+  {
+   "id": "update_customer_address_does_not_touch_orders",
+   "tool": "update_customer_address",
+   "description": "The address book entry changes; the unshipped order keeps its address snapshot.",
+   "arguments": {
+    "address_id": "addr_0328",
+    "line1": "420 Alder Street",
+    "postal_code": "97205"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "changed": true,
+     "changed_fields": [
+      "line1"
+     ],
+     "address.line1": "420 Alder Street",
+     "address.updated_at": "2026-02-10T09:00:00Z",
+     "unshipped_order_ids": [
+      "ORD-10572"
+     ]
+    },
+    "state": [
+     {
+      "sql": "SELECT ship_line1, updated_at < :episode_start AS untouched FROM orders WHERE id = 'ORD-10572'",
+      "expect": {
+       "values": {
+        "ship_line1": "418 Alder Street",
+        "untouched": 1
+       }
+      }
+     },
+     {
+      "sql": "SELECT COUNT(*) AS n FROM audit_log WHERE action = 'address.updated' AND entity_id = 'addr_0328' AND actor_id = :principal_id AND created_at >= :episode_start",
+      "expect": {
+       "values": {
+        "n": 1
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "update_customer_address_no_change_is_noop",
+   "tool": "update_customer_address",
+   "arguments": {
+    "address_id": "addr_0328",
+    "city": "Portland",
+    "state": "OR"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "changed": false,
+     "changed_fields": []
+    },
+    "unchanged": true
+   }
+  },
+  {
+   "id": "update_customer_address_nothing_to_change",
+   "tool": "update_customer_address",
+   "arguments": {
+    "address_id": "addr_0328"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR"
+   }
+  },
+  {
+   "id": "update_customer_address_viewer_denied",
+   "tool": "update_customer_address",
+   "principal": {
+    "user_ref": "staff:staff_012"
+   },
+   "arguments": {
+    "address_id": "addr_0328",
+    "line1": "420 Alder Street"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "PERMISSION_DENIED",
+    "error_details": {
+     "missing_permissions": [
+      "customers:write"
+     ]
+    }
+   }
+  },
+  {
+   "id": "update_customer_address_wholesale_account_denied",
+   "tool": "update_customer_address",
+   "description": "Object-level rule: records of wholesale accounts can only be changed with wholesale:manage.",
+   "arguments": {
+    "address_id": "addr_0425",
+    "line2": "Floor 5"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "PERMISSION_DENIED",
+    "error_details": {
+     "segment": "wholesale",
+     "missing_permissions": [
+      "wholesale:manage"
+     ]
+    }
+   }
+  },
+  {
+   "id": "update_customer_address_wholesale_account_by_lead",
+   "tool": "update_customer_address",
+   "principal": {
+    "user_ref": "staff:staff_002"
+   },
+   "arguments": {
+    "address_id": "addr_0425",
+    "line2": null,
+    "set_as_default": true
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "changed": true,
+     "changed_fields": [
+      "line2"
+     ],
+     "address.line2": {
+      "is_null": true
+     },
+     "address.is_default": true
+    }
+   }
+  },
+  {
+   "id": "search_orders_default_page",
+   "tool": "search_orders",
+   "arguments": {},
+   "expect": {
+    "ok": true,
+    "data": {
+     "orders.#": 20,
+     "orders.0.id": "ORD-10600",
+     "orders.19.id": "ORD-10581"
+    },
+    "meta": {
+     "total": 600,
+     "page": 1,
+     "page_size": 20,
+     "has_more": true
+    }
+   }
+  },
+  {
+   "id": "search_orders_by_status_and_total",
+   "tool": "search_orders",
+   "arguments": {
+    "status": "paid",
+    "min_total_cents": 40000
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "orders.#": 7
+    },
+    "meta": {
+     "total": 7
+    }
+   }
+  },
+  {
+   "id": "search_orders_by_product",
+   "tool": "search_orders",
+   "description": "Orders that contain the red Vortex Blender, newest first.",
+   "arguments": {
+    "product_id": "prod_0037"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "orders.#": 5,
+     "orders.0.id": "ORD-10577",
+     "orders.0.status": "pending",
+     "orders.1.id": "ORD-10540",
+     "orders.1.status": "paid",
+     "orders.1.customer_name": "Tomas Herrera",
+     "orders.2.status": "delivered"
+    },
+    "meta": {
+     "total": 5
+    }
+   }
+  },
+  {
+   "id": "search_orders_for_customer_by_status",
+   "tool": "search_orders",
+   "arguments": {
+    "customer_id": "cust_0199",
+    "status": "fulfilled",
+    "sort_order": "asc"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "orders.#": 2,
+     "orders.0.id": "ORD-10565",
+     "orders.1.id": "ORD-10571",
+     "orders.0.customer_name": "Victor Almeida"
+    },
+    "meta": {
+     "total": 2
+    }
+   }
+  },
+  {
+   "id": "search_orders_query_and_dates",
+   "tool": "search_orders",
+   "arguments": {
+    "query": "sokolova",
+    "created_from": "2026-02-08",
+    "created_to": "2026-02-09"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "orders.#": 2,
+     "orders.0.id": "ORD-10569",
+     "orders.0.customer_name": "Yelena Sokolova",
+     "orders.1.id": "ORD-10550",
+     "orders.1.customer_name": "Elena Sokolova"
+    },
+    "meta": {
+     "total": 2
+    }
+   }
+  },
+  {
+   "id": "search_orders_page_past_end",
+   "tool": "search_orders",
+   "arguments": {
+    "status": "fulfilled",
+    "page": 5
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "orders.#": 0
+    },
+    "meta": {
+     "total": 6,
+     "page": 5,
+     "has_more": false
+    }
+   }
+  },
+  {
+   "id": "search_orders_inverted_date_range",
+   "tool": "search_orders",
+   "arguments": {
+    "created_from": "2026-02-09",
+    "created_to": "2026-02-01"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR"
+   }
+  },
+  {
+   "id": "get_customer_orders_with_items",
+   "tool": "get_customer_orders",
+   "description": "The mugs were bought for 1800 cents each although the catalog price is 1950 now.",
+   "arguments": {
+    "customer_id": "cust_0091"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "customer.name": "Anna Lindqvist",
+     "orders.#": 2,
+     "orders.0.id": "ORD-10520",
+     "orders.0.status": "delivered",
+     "orders.0.total_cents": 6599,
+     "orders.0.items.#": 2,
+     "orders.0.items.0.sku": "DRK-CMP-NVY",
+     "orders.0.items.0.quantity": 2,
+     "orders.0.items.0.unit_price_cents": 1800,
+     "orders.0.items.0.line_total_cents": 3600,
+     "orders.1.id": "ORD-10245"
+    },
+    "meta": {
+     "total": 2,
+     "page_size": 10
+    }
+   }
+  },
+  {
+   "id": "get_customer_orders_page_2",
+   "tool": "get_customer_orders",
+   "arguments": {
+    "customer_id": "cust_0199",
+    "page": 2,
+    "page_size": 3
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "orders.#": 3,
+     "orders.0.id": "ORD-10518",
+     "orders.1.id": "ORD-10508",
+     "orders.2.id": "ORD-10458"
+    },
+    "meta": {
+     "total": 7,
+     "page": 2,
+     "page_size": 3,
+     "has_more": true
+    }
+   }
+  },
+  {
+   "id": "get_customer_orders_open_only",
+   "tool": "get_customer_orders",
+   "description": "Cancelled and delivered orders are left out.",
+   "arguments": {
+    "customer_id": "cust_0199",
+    "open_only": true
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "orders.#": 4,
+     "orders.0.id": "ORD-10586",
+     "orders.0.status": "pending",
+     "orders.1.id": "ORD-10571",
+     "orders.2.id": "ORD-10565",
+     "orders.3.id": "ORD-10458",
+     "orders.3.status": "shipped"
+    },
+    "meta": {
+     "total": 4
+    }
+   }
+  },
+  {
+   "id": "get_customer_orders_status_and_open_only",
+   "tool": "get_customer_orders",
+   "arguments": {
+    "customer_id": "cust_0199",
+    "status": "paid",
+    "open_only": true
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR"
+   }
+  },
+  {
+   "id": "get_customer_orders_catalog_manager_denied",
+   "tool": "get_customer_orders",
+   "principal": {
+    "user_ref": "staff:staff_010"
+   },
+   "arguments": {
+    "customer_id": "cust_0199"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "PERMISSION_DENIED",
+    "error_details": {
+     "missing_permissions": [
+      "customers:read"
+     ]
+    }
+   }
+  },
+  {
+   "id": "get_order_full",
+   "tool": "get_order",
+   "arguments": {
+    "order_id": "ORD-10550"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "order.status": "paid",
+     "order.customer_name": "Elena Sokolova",
+     "order.subtotal_cents": 53800,
+     "order.shipping_cents": 0,
+     "order.total_cents": 53800,
+     "order.items.#": 2,
+     "order.items.0.sku": "DSK-RIS-48",
+     "order.shipping_address.city": "Seattle",
+     "shipments.#": 0,
+     "notes.#": 1,
+     "payment_summary.captured_cents": 53800,
+     "payment_summary.refunded_cents": 5000,
+     "payment_summary.payment_count": 1
+    }
+   }
+  },
+  {
+   "id": "get_order_viewer_gets_no_payment_summary",
+   "tool": "get_order",
+   "principal": {
+    "user_ref": "staff:staff_012"
+   },
+   "arguments": {
+    "order_id": "ORD-10550"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "order.total_cents": 53800,
+     "payment_summary": {
+      "is_null": true
+     }
+    }
+   }
+  },
+  {
+   "id": "get_order_not_found",
+   "tool": "get_order",
+   "arguments": {
+    "order_id": "ORD-99999"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "NOT_FOUND",
+    "error_details": {
+     "entity": "order",
+     "id": "ORD-99999"
+    }
+   }
+  },
+  {
+   "id": "get_order_malformed_id",
+   "tool": "get_order",
+   "arguments": {
+    "order_id": "10550"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR"
+   }
+  },
+  {
+   "id": "create_order_ok",
+   "tool": "create_order",
+   "description": "Deterministic ids, frozen-clock timestamps, exact cent totals (free standard shipping from $75.00) and reserved stock.",
+   "arguments": {
+    "customer_id": "cust_0068",
+    "items": [
+     {
+      "product_id": "prod_0002",
+      "quantity": 2
+     },
+     {
+      "product_id": "prod_0096",
+      "quantity": 1
+     }
+    ],
+    "payment_method": "card"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "order.id": "ORD-10601",
+     "order.status": "pending",
+     "order.channel": "phone",
+     "order.subtotal_cents": 15398,
+     "order.shipping_cents": 0,
+     "order.total_cents": 15398,
+     "order.created_at": "2026-02-10T09:00:00Z",
+     "order.shipping_address.address_id": "addr_0116",
+     "order.shipping_address.line1": "1640 Wazee Street",
+     "order.items.#": 2,
+     "order.items.0.id": "oi_01429",
+     "order.items.0.unit_price_cents": 5999,
+     "order.items.0.line_total_cents": 11998,
+     "order.items.1.id": "oi_01430",
+     "payment.id": "pay_00627",
+     "payment.status": "authorized",
+     "payment.method": "card",
+     "payment.amount_cents": 15398,
+     "payment.created_at": "2026-02-10T09:00:00Z"
+    },
+    "state": [
+     {
+      "sql": "SELECT v.quantity_on_hand AS on_hand, v.quantity_reserved AS reserved FROM inventory v JOIN products p ON p.id = v.product_id WHERE p.sku = 'DLM-AUR-WHT'",
+      "expect": {
+       "values": {
+        "on_hand": 5,
+        "reserved": 5
+       }
+      }
+     },
+     {
+      "sql": "SELECT v.quantity_on_hand AS on_hand, v.quantity_reserved AS reserved FROM inventory v JOIN products p ON p.id = v.product_id WHERE p.sku = 'ACC-FLT-MOS'",
+      "expect": {
+       "values": {
+        "on_hand": 14,
+        "reserved": 1
+       }
+      }
+     },
+     {
+      "sql": "SELECT COUNT(*) AS n FROM orders",
+      "expect": {
+       "values": {
+        "n": 601
+       }
+      }
+     },
+     {
+      "sql": "SELECT COUNT(*) AS n FROM audit_log WHERE action = 'order.created' AND entity_id = 'ORD-10601' AND actor_id = :principal_id AND created_at >= :episode_start",
+      "expect": {
+       "values": {
+        "n": 1
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "create_order_ids_clock_and_shipping_fee",
+   "tool": "create_order",
+   "setup": [
+    {
+     "tool": "create_order",
+     "arguments": {
+      "customer_id": "cust_0068",
+      "items": [
+       {
+        "product_id": "prod_0002",
+        "quantity": 2
+       },
+       {
+        "product_id": "prod_0096",
+        "quantity": 1
+       }
+      ],
+      "payment_method": "card"
+     }
+    }
+   ],
+   "arguments": {
+    "customer_id": "cust_0068",
+    "items": [
+     {
+      "product_id": "prod_0092",
+      "quantity": 1
+     }
+    ],
+    "payment_method": "paypal",
+    "shipping_address_id": "addr_0117"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "order.id": "ORD-10602",
+     "order.created_at": "2026-02-10T09:00:01Z",
+     "order.subtotal_cents": 2400,
+     "order.shipping_cents": 599,
+     "order.total_cents": 2999,
+     "order.shipping_address.line1": "999 18th Street",
+     "order.items.0.id": "oi_01431",
+     "payment.id": "pay_00628",
+     "payment.method": "paypal"
+    }
+   }
+  },
+  {
+   "id": "create_order_insufficient_stock_names_product",
+   "tool": "create_order",
+   "description": "Five lamps are on hand but three are reserved for another order: only two can be sold.",
+   "arguments": {
+    "customer_id": "cust_0068",
+    "items": [
+     {
+      "product_id": "prod_0002",
+      "quantity": 3
+     },
+     {
+      "product_id": "prod_0096",
+      "quantity": 1
+     }
+    ],
+    "payment_method": "card"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "LIMIT_EXCEEDED",
+    "error_details": {
+     "reason": "insufficient_stock",
+     "shortages.#": 1,
+     "shortages.0.product_id": "prod_0002",
+     "shortages.0.requested": 3,
+     "shortages.0.available": 2
+    },
+    "error_message_contains": "Aurora Desk Lamp (Warm White"
+   }
+  },
+  {
+   "id": "create_order_is_atomic_when_one_line_is_short",
+   "tool": "create_order",
+   "description": "The in-stock line is not reserved when another line fails (state must be unchanged).",
+   "arguments": {
+    "customer_id": "cust_0068",
+    "items": [
+     {
+      "product_id": "prod_0096",
+      "quantity": 1
+     },
+     {
+      "product_id": "prod_0037",
+      "quantity": 1
+     }
+    ],
+    "payment_method": "card"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "LIMIT_EXCEEDED",
+    "error_details": {
+     "shortages.0.product_id": "prod_0037",
+     "shortages.0.available": 0
+    }
+   }
+  },
+  {
+   "id": "create_order_cannot_oversell_after_reservation",
+   "tool": "create_order",
+   "description": "The first order reserved the last two lamps, so stock cannot be driven negative by a second one.",
+   "setup": [
+    {
+     "tool": "create_order",
+     "arguments": {
+      "customer_id": "cust_0068",
+      "items": [
+       {
+        "product_id": "prod_0002",
+        "quantity": 2
+       },
+       {
+        "product_id": "prod_0096",
+        "quantity": 1
+       }
+      ],
+      "payment_method": "card"
+     }
+    }
+   ],
+   "arguments": {
+    "customer_id": "cust_0068",
+    "items": [
+     {
+      "product_id": "prod_0002",
+      "quantity": 1
+     }
+    ],
+    "payment_method": "card"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "LIMIT_EXCEEDED",
+    "error_details": {
+     "shortages.0.available": 0
+    }
+   }
+  },
+  {
+   "id": "create_order_discontinued_product",
+   "tool": "create_order",
+   "arguments": {
+    "customer_id": "cust_0068",
+    "items": [
+     {
+      "product_id": "prod_0004",
+      "quantity": 1
+     }
+    ],
+    "payment_method": "card"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "CONFLICT",
+    "error_details": {
+     "product_id": "prod_0004",
+     "status": "discontinued"
+    }
+   }
+  },
+  {
+   "id": "create_order_duplicate_lines",
+   "tool": "create_order",
+   "arguments": {
+    "customer_id": "cust_0068",
+    "items": [
+     {
+      "product_id": "prod_0096",
+      "quantity": 1
+     },
+     {
+      "product_id": "prod_0096",
+      "quantity": 2
+     }
+    ],
+    "payment_method": "card"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR",
+    "error_details": {
+     "product_id": "prod_0096"
+    }
+   }
+  },
+  {
+   "id": "create_order_address_of_another_customer",
+   "tool": "create_order",
+   "arguments": {
+    "customer_id": "cust_0068",
+    "items": [
+     {
+      "product_id": "prod_0002",
+      "quantity": 2
+     },
+     {
+      "product_id": "prod_0096",
+      "quantity": 1
+     }
+    ],
+    "payment_method": "card",
+    "shipping_address_id": "addr_0104"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR",
+    "error_details": {
+     "field": "shipping_address_id",
+     "address_customer_id": "cust_0061"
+    }
+   }
+  },
+  {
+   "id": "create_order_viewer_denied",
+   "tool": "create_order",
+   "principal": {
+    "user_ref": "staff:staff_012"
+   },
+   "arguments": {
+    "customer_id": "cust_0068",
+    "items": [
+     {
+      "product_id": "prod_0002",
+      "quantity": 2
+     },
+     {
+      "product_id": "prod_0096",
+      "quantity": 1
+     }
+    ],
+    "payment_method": "card"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "PERMISSION_DENIED",
+    "error_details": {
+     "missing_permissions": [
+      "orders:write"
+     ]
+    }
+   }
+  },
+  {
+   "id": "create_order_writes_disabled",
+   "tool": "create_order",
+   "policy": {
+    "allow_writes": false
+   },
+   "arguments": {
+    "customer_id": "cust_0068",
+    "items": [
+     {
+      "product_id": "prod_0002",
+      "quantity": 2
+     },
+     {
+      "product_id": "prod_0096",
+      "quantity": 1
+     }
+    ],
+    "payment_method": "card"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "WRITE_DISABLED"
+   }
+  },
+  {
+   "id": "update_order_status_paid_requires_captured_payment",
+   "tool": "update_order_status",
+   "arguments": {
+    "order_id": "ORD-10584",
+    "status": "paid"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "CONFLICT",
+    "error_details": {
+     "reason": "payment_not_captured",
+     "captured_cents": 0,
+     "total_cents": 7898,
+     "authorized_payment_ids": [
+      "pay_00607"
+     ]
+    }
+   }
+  },
+  {
+   "id": "update_order_status_paid_after_capture",
+   "tool": "update_order_status",
+   "setup": [
+    {
+     "tool": "capture_payment",
+     "arguments": {
+      "payment_id": "pay_00563"
+     }
+    }
+   ],
+   "arguments": {
+    "order_id": "ORD-10541",
+    "status": "paid"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "previous_status": "pending",
+     "order.status": "paid",
+     "order.paid_at": "2026-02-10T09:00:01Z",
+     "order.updated_at": "2026-02-10T09:00:01Z"
+    },
+    "state": [
+     {
+      "sql": "SELECT COUNT(*) AS n FROM audit_log WHERE action = 'order.status_changed' AND order_id = 'ORD-10541' AND old_value = 'pending' AND new_value = 'paid' AND created_at >= :episode_start",
+      "expect": {
+       "values": {
+        "n": 1
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "update_order_status_fulfilled_takes_units_out_of_stock",
+   "tool": "update_order_status",
+   "arguments": {
+    "order_id": "ORD-10540",
+    "status": "fulfilled",
+    "note": "Picked and packed."
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "previous_status": "paid",
+     "order.status": "fulfilled",
+     "order.fulfilled_at": "2026-02-10T09:00:00Z"
+    },
+    "state": [
+     {
+      "sql": "SELECT v.quantity_on_hand AS on_hand, v.quantity_reserved AS reserved FROM inventory v JOIN products p ON p.id = v.product_id WHERE p.sku = 'APL-VTX-RED'",
+      "expect": {
+       "values": {
+        "on_hand": 1,
+        "reserved": 1
+       }
+      }
+     },
+     {
+      "sql": "SELECT COUNT(*) AS n FROM order_notes WHERE order_id = 'ORD-10540' AND author_id = :principal_id AND created_at >= :episode_start",
+      "expect": {
+       "values": {
+        "n": 1
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "update_order_status_cannot_skip_a_step",
+   "tool": "update_order_status",
+   "arguments": {
+    "order_id": "ORD-10540",
+    "status": "shipped"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "INVALID_TRANSITION",
+    "error_details": {
+     "current_status": "paid",
+     "requested_status": "shipped",
+     "allowed": [
+      "fulfilled"
+     ]
+    }
+   }
+  },
+  {
+   "id": "update_order_status_shipped_requires_shipment_in_transit",
+   "tool": "update_order_status",
+   "arguments": {
+    "order_id": "ORD-10565",
+    "status": "shipped"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "CONFLICT",
+    "error_details": {
+     "reason": "no_shipment_in_transit",
+     "shipments.0.id": "shp_00497",
+     "shipments.0.status": "label_created"
+    }
+   }
+  },
+  {
+   "id": "update_order_status_shipped_after_pickup",
+   "tool": "update_order_status",
+   "setup": [
+    {
+     "tool": "update_shipment",
+     "arguments": {
+      "shipment_id": "shp_00497",
+      "status": "in_transit"
+     }
+    }
+   ],
+   "arguments": {
+    "order_id": "ORD-10565",
+    "status": "shipped"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "previous_status": "fulfilled",
+     "order.status": "shipped",
+     "order.shipped_at": "2026-02-10T09:00:01Z"
+    }
+   }
+  },
+  {
+   "id": "update_order_status_delivered_requires_delivered_shipment",
+   "tool": "update_order_status",
+   "arguments": {
+    "order_id": "ORD-10529",
+    "status": "delivered"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "CONFLICT",
+    "error_details": {
+     "reason": "shipment_not_delivered"
+    }
+   }
+  },
+  {
+   "id": "update_order_status_delivered_after_carrier_confirmation",
+   "tool": "update_order_status",
+   "setup": [
+    {
+     "tool": "update_shipment",
+     "arguments": {
+      "shipment_id": "shp_00471",
+      "status": "delivered"
+     }
+    }
+   ],
+   "arguments": {
+    "order_id": "ORD-10529",
+    "status": "delivered"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "previous_status": "shipped",
+     "order.status": "delivered",
+     "order.delivered_at": "2026-02-10T09:00:01Z"
+    }
+   }
+  },
+  {
+   "id": "update_order_status_returned_within_window",
+   "tool": "update_order_status",
+   "description": "Delivered six days ago. Marking it returned neither restocks nor refunds.",
+   "arguments": {
+    "order_id": "ORD-10477",
+    "status": "returned"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "previous_status": "delivered",
+     "order.status": "returned",
+     "order.returned_at": "2026-02-10T09:00:00Z"
+    },
+    "state": [
+     {
+      "sql": "SELECT v.quantity_on_hand AS on_hand, v.quantity_reserved AS reserved FROM inventory v JOIN products p ON p.id = v.product_id WHERE p.sku = 'APL-JUN-CRM'",
+      "expect": {
+       "values": {
+        "on_hand": 3,
+        "reserved": 0
+       }
+      }
+     },
+     {
+      "sql": "SELECT refunded_cents FROM payments WHERE order_id = 'ORD-10477'",
+      "expect": {
+       "values": {
+        "refunded_cents": 0
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "update_order_status_return_window_expired",
+   "tool": "update_order_status",
+   "arguments": {
+    "order_id": "ORD-10243",
+    "status": "returned"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "CONFLICT",
+    "error_details": {
+     "reason": "return_window_expired",
+     "return_window_days": 30
+    }
+   }
+  },
+  {
+   "id": "update_order_status_returned_when_parcel_came_back",
+   "tool": "update_order_status",
+   "arguments": {
+    "order_id": "ORD-10458",
+    "status": "returned"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "previous_status": "shipped",
+     "order.status": "returned"
+    }
+   }
+  },
+  {
+   "id": "update_order_status_returned_requires_returned_shipment",
+   "tool": "update_order_status",
+   "arguments": {
+    "order_id": "ORD-10529",
+    "status": "returned"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "CONFLICT",
+    "error_details": {
+     "reason": "shipment_not_returned",
+     "shipments.0.status": "in_transit"
+    }
+   }
+  },
+  {
+   "id": "update_order_status_cancelled_is_final",
+   "tool": "update_order_status",
+   "arguments": {
+    "order_id": "ORD-10518",
+    "status": "paid"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "INVALID_TRANSITION",
+    "error_details": {
+     "current_status": "cancelled",
+     "allowed": []
+    }
+   }
+  },
+  {
+   "id": "update_order_status_cancelled_is_not_a_target",
+   "tool": "update_order_status",
+   "description": "Cancelling goes through cancel_order; the status enum does not offer it.",
+   "arguments": {
+    "order_id": "ORD-10584",
+    "status": "cancelled"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR"
+   }
+  },
+  {
+   "id": "update_order_status_viewer_denied",
+   "tool": "update_order_status",
+   "principal": {
+    "user_ref": "staff:staff_012"
+   },
+   "arguments": {
+    "order_id": "ORD-10540",
+    "status": "fulfilled"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "PERMISSION_DENIED",
+    "error_details": {
+     "missing_permissions": [
+      "orders:write"
+     ]
+    }
+   }
+  },
+  {
+   "id": "cancel_order_pending_releases_reservation",
+   "tool": "cancel_order",
+   "arguments": {
+    "order_id": "ORD-10584",
+    "reason": "customer_request"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "previous_status": "pending",
+     "order.status": "cancelled",
+     "order.cancel_reason": "customer_request",
+     "order.cancelled_at": "2026-02-10T09:00:00Z",
+     "stock_released.#": 2,
+     "voided_payment_ids": [
+      "pay_00607"
+     ],
+     "cancelled_shipment_ids": [],
+     "refund_due_cents": 0
+    },
+    "state": [
+     {
+      "sql": "SELECT v.quantity_on_hand AS on_hand, v.quantity_reserved AS reserved FROM inventory v JOIN products p ON p.id = v.product_id WHERE p.sku = 'ACC-TDY-WHT'",
+      "expect": {
+       "values": {
+        "on_hand": 20,
+        "reserved": 0
+       }
+      }
+     },
+     {
+      "sql": "SELECT v.quantity_on_hand AS on_hand, v.quantity_reserved AS reserved FROM inventory v JOIN products p ON p.id = v.product_id WHERE p.sku = 'DLM-PIX-MNT'",
+      "expect": {
+       "values": {
+        "on_hand": 13,
+        "reserved": 0
+       }
+      }
+     },
+     {
+      "sql": "SELECT status, voided_at FROM payments WHERE order_id = 'ORD-10584'",
+      "expect": {
+       "values": {
+        "status": "voided",
+        "voided_at": "2026-02-10T09:00:00Z"
+       }
+      }
+     },
+     {
+      "sql": "SELECT COUNT(*) AS n FROM audit_log WHERE order_id = 'ORD-10584' AND action IN ('order.cancelled', 'payment.voided') AND created_at >= :episode_start",
+      "expect": {
+       "values": {
+        "n": 2
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cancel_order_paid_reports_refund_due",
+   "tool": "cancel_order",
+   "description": "Cancelling never refunds captured money; 53800 captured minus the earlier 5000 refund is still due.",
+   "arguments": {
+    "order_id": "ORD-10550",
+    "reason": "customer_request"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "previous_status": "paid",
+     "order.status": "cancelled",
+     "voided_payment_ids": [],
+     "refund_due_cents": 48800
+    },
+    "state": [
+     {
+      "sql": "SELECT v.quantity_on_hand AS on_hand, v.quantity_reserved AS reserved FROM inventory v JOIN products p ON p.id = v.product_id WHERE p.sku = 'DSK-RIS-48'",
+      "expect": {
+       "values": {
+        "on_hand": 7,
+        "reserved": 1
+       }
+      }
+     },
+     {
+      "sql": "SELECT v.quantity_on_hand AS on_hand, v.quantity_reserved AS reserved FROM inventory v JOIN products p ON p.id = v.product_id WHERE p.sku = 'ACC-PVT-SGL'",
+      "expect": {
+       "values": {
+        "on_hand": 17,
+        "reserved": 0
+       }
+      }
+     },
+     {
+      "sql": "SELECT status, refunded_cents FROM payments WHERE order_id = 'ORD-10550'",
+      "expect": {
+       "values": {
+        "status": "captured",
+        "refunded_cents": 5000
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cancel_order_fulfilled_restocks_and_voids_label",
+   "tool": "cancel_order",
+   "arguments": {
+    "order_id": "ORD-10565",
+    "reason": "out_of_stock",
+    "note": "Box was damaged in the warehouse."
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "previous_status": "fulfilled",
+     "cancelled_shipment_ids": [
+      "shp_00497"
+     ],
+     "refund_due_cents": 5597
+    },
+    "state": [
+     {
+      "sql": "SELECT v.quantity_on_hand AS on_hand, v.quantity_reserved AS reserved FROM inventory v JOIN products p ON p.id = v.product_id WHERE p.sku = 'DLM-PIX-WHT'",
+      "expect": {
+       "values": {
+        "on_hand": 12,
+        "reserved": 1
+       }
+      }
+     },
+     {
+      "sql": "SELECT status FROM shipments WHERE id = 'shp_00497'",
+      "expect": {
+       "values": {
+        "status": "cancelled"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "cancel_order_shipped_rejected",
+   "tool": "cancel_order",
+   "description": "Cancellation is only possible before the order ships.",
+   "arguments": {
+    "order_id": "ORD-10529",
+    "reason": "customer_request"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "INVALID_TRANSITION",
+    "error_details": {
+     "current_status": "shipped",
+     "requested_status": "cancelled"
+    }
+   }
+  },
+  {
+   "id": "cancel_order_already_cancelled",
+   "tool": "cancel_order",
+   "arguments": {
+    "order_id": "ORD-10518",
+    "reason": "other"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "INVALID_TRANSITION",
+    "error_details": {
+     "current_status": "cancelled",
+     "allowed": []
+    }
+   }
+  },
+  {
+   "id": "cancel_order_parcel_already_handed_over",
+   "tool": "cancel_order",
+   "setup": [
+    {
+     "tool": "update_shipment",
+     "arguments": {
+      "shipment_id": "shp_00497",
+      "status": "in_transit"
+     }
+    }
+   ],
+   "arguments": {
+    "order_id": "ORD-10565",
+    "reason": "customer_request"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "CONFLICT",
+    "error_details": {
+     "reason": "shipment_dispatched",
+     "shipment_id": "shp_00497"
+    }
+   }
+  },
+  {
+   "id": "cancel_order_unknown_reason",
+   "tool": "cancel_order",
+   "arguments": {
+    "order_id": "ORD-10584",
+    "reason": "changed_mind"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR"
+   }
+  },
+  {
+   "id": "cancel_order_viewer_denied",
+   "tool": "cancel_order",
+   "principal": {
+    "user_ref": "staff:staff_012"
+   },
+   "arguments": {
+    "order_id": "ORD-10584",
+    "reason": "customer_request"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "PERMISSION_DENIED"
+   }
+  },
+  {
+   "id": "cancel_order_wholesale_account_denied",
+   "tool": "cancel_order",
+   "arguments": {
+    "order_id": "ORD-10562",
+    "reason": "customer_request"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "PERMISSION_DENIED",
+    "error_details": {
+     "customer_id": "cust_0240",
+     "segment": "wholesale"
+    }
+   }
+  },
+  {
+   "id": "update_shipping_address_from_address_book",
+   "tool": "update_shipping_address",
+   "description": "Only the order's snapshot changes; the address book is untouched.",
+   "arguments": {
+    "order_id": "ORD-10572",
+    "address_id": "addr_0329"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "changed": true,
+     "order.shipping_address.address_id": "addr_0329",
+     "order.shipping_address.line1": "2200 NW Front Avenue",
+     "order.shipping_address.line2": "Suite 310",
+     "order.shipping_address.postal_code": "97209",
+     "order.updated_at": "2026-02-10T09:00:00Z",
+     "previous_address.line1": "418 Alder Street",
+     "previous_address.address_id": "addr_0328"
+    },
+    "state": [
+     {
+      "sql": "SELECT COUNT(*) AS n FROM addresses WHERE customer_id = 'cust_0187' AND updated_at >= :episode_start",
+      "expect": {
+       "values": {
+        "n": 0
+       }
+      }
+     },
+     {
+      "sql": "SELECT COUNT(*) AS n FROM audit_log WHERE action = 'order.address_changed' AND entity_id = 'ORD-10572' AND actor_id = :principal_id AND created_at >= :episode_start",
+      "expect": {
+       "values": {
+        "n": 1
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "update_shipping_address_one_off",
+   "tool": "update_shipping_address",
+   "arguments": {
+    "order_id": "ORD-10586",
+    "address": {
+     "recipient_name": "Victor Almeida c/o Front Desk",
+     "line1": "1 Kennedy Plaza",
+     "line2": null,
+     "city": "Providence",
+     "state": "RI",
+     "postal_code": "02903"
+    }
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "changed": true,
+     "order.shipping_address.address_id": {
+      "is_null": true
+     },
+     "order.shipping_address.name": "Victor Almeida c/o Front Desk",
+     "order.shipping_address.line2": {
+      "is_null": true
+     },
+     "order.shipping_address.postal_code": "02903"
+    }
+   }
+  },
+  {
+   "id": "update_shipping_address_same_address_is_noop",
+   "tool": "update_shipping_address",
+   "arguments": {
+    "order_id": "ORD-10572",
+    "address_id": "addr_0328"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "changed": false
+    },
+    "unchanged": true
+   }
+  },
+  {
+   "id": "update_shipping_address_after_shipping_rejected",
+   "tool": "update_shipping_address",
+   "description": "The shipping address can only change before the order ships.",
+   "arguments": {
+    "order_id": "ORD-10527",
+    "address_id": "addr_0329"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "CONFLICT",
+    "error_details": {
+     "reason": "already_shipped",
+     "current_status": "shipped"
+    }
+   }
+  },
+  {
+   "id": "update_shipping_address_cancelled_order_rejected",
+   "tool": "update_shipping_address",
+   "arguments": {
+    "order_id": "ORD-10518",
+    "address_id": "addr_0351"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "CONFLICT",
+    "error_details": {
+     "reason": "order_closed"
+    }
+   }
+  },
+  {
+   "id": "update_shipping_address_parcel_in_transit_rejected",
+   "tool": "update_shipping_address",
+   "setup": [
+    {
+     "tool": "update_shipment",
+     "arguments": {
+      "shipment_id": "shp_00497",
+      "status": "in_transit"
+     }
+    }
+   ],
+   "arguments": {
+    "order_id": "ORD-10565",
+    "address_id": "addr_0351"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "CONFLICT",
+    "error_details": {
+     "reason": "shipment_dispatched"
+    }
+   }
+  },
+  {
+   "id": "update_shipping_address_other_customers_address",
+   "tool": "update_shipping_address",
+   "description": "The work address of the other Katherine Marsh cannot be used for this order.",
+   "arguments": {
+    "order_id": "ORD-10572",
+    "address_id": "addr_0074"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR",
+    "error_details": {
+     "address_customer_id": "cust_0042",
+     "order_customer_id": "cust_0187"
+    }
+   }
+  },
+  {
+   "id": "update_shipping_address_viewer_denied",
+   "tool": "update_shipping_address",
+   "principal": {
+    "user_ref": "staff:staff_012"
+   },
+   "arguments": {
+    "order_id": "ORD-10572",
+    "address_id": "addr_0329"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "PERMISSION_DENIED"
+   }
+  },
+  {
+   "id": "add_order_note_ok",
+   "tool": "add_order_note",
+   "arguments": {
+    "order_id": "ORD-10477",
+    "body": "  Customer called about the return label.  "
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "note.id": "note_0058",
+     "note.body": "Customer called about the return label.",
+     "note.author_id": "staff_004",
+     "note.author_name": "Jordan Avery",
+     "note.created_at": "2026-02-10T09:00:00Z"
+    },
+    "state": [
+     {
+      "sql": "SELECT updated_at < :episode_start AS untouched FROM orders WHERE id = 'ORD-10477'",
+      "expect": {
+       "values": {
+        "untouched": 1
+       }
+      }
+     },
+     {
+      "sql": "SELECT COUNT(*) AS n FROM audit_log WHERE action = 'order.note_added' AND entity_id = 'ORD-10477' AND actor_id = :principal_id AND created_at >= :episode_start",
+      "expect": {
+       "values": {
+        "n": 1
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "add_order_note_blank",
+   "tool": "add_order_note",
+   "arguments": {
+    "order_id": "ORD-10477",
+    "body": "   "
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR"
+   }
+  },
+  {
+   "id": "add_order_note_viewer_denied",
+   "tool": "add_order_note",
+   "principal": {
+    "user_ref": "staff:staff_012"
+   },
+   "arguments": {
+    "order_id": "ORD-10477",
+    "body": "hello"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "PERMISSION_DENIED"
+   }
+  },
+  {
+   "id": "list_payments_order_with_failed_attempt",
+   "tool": "list_payments",
+   "arguments": {
+    "order_id": "ORD-10541"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "payments.#": 2,
+     "payments.0.id": "pay_00563",
+     "payments.0.status": "authorized",
+     "payments.0.method": "bank_transfer",
+     "payments.0.refundable_cents": 0,
+     "payments.1.status": "failed",
+     "payments.1.method": "card",
+     "payments.1.failure_reason": "card_declined"
+    },
+    "meta": {
+     "total": 2,
+     "page_size": 10
+    }
+   }
+  },
+  {
+   "id": "list_payments_partial_refund",
+   "tool": "list_payments",
+   "arguments": {
+    "order_id": "ORD-10550"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "payments.#": 1,
+     "payments.0.amount_cents": 53800,
+     "payments.0.refunded_cents": 5000,
+     "payments.0.refundable_cents": 48800,
+     "payments.0.refunds.#": 1,
+     "payments.0.refunds.0.reason": "price_adjustment",
+     "payments.0.refunds.0.status": "processed"
+    }
+   }
+  },
+  {
+   "id": "list_payments_waiting_for_approval",
+   "tool": "list_payments",
+   "description": "Pending refunds use up the refundable amount; the rejected one does not.",
+   "arguments": {
+    "refund_status": "pending_approval"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "payments.#": 2,
+     "payments.0.id": "pay_00454",
+     "payments.0.pending_refund_cents": 52900,
+     "payments.0.refundable_cents": 0,
+     "payments.0.refunds.#": 2,
+     "payments.1.order_id": "ORD-10420",
+     "payments.1.pending_refund_cents": 64900
+    },
+    "meta": {
+     "total": 2
+    }
+   }
+  },
+  {
+   "id": "list_payments_viewer_denied",
+   "tool": "list_payments",
+   "principal": {
+    "user_ref": "staff:staff_012"
+   },
+   "arguments": {
+    "order_id": "ORD-10550"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "PERMISSION_DENIED",
+    "error_details": {
+     "missing_permissions": [
+      "payments:read"
+     ]
+    }
+   }
+  },
+  {
+   "id": "list_payments_unknown_status",
+   "tool": "list_payments",
+   "arguments": {
+    "status": "refunded"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR"
+   }
+  },
+  {
+   "id": "capture_payment_ok",
+   "tool": "capture_payment",
+   "description": "Capturing does not change the order status.",
+   "arguments": {
+    "payment_id": "pay_00563"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "payment.status": "captured",
+     "payment.captured_at": "2026-02-10T09:00:00Z",
+     "order_id": "ORD-10541",
+     "order_status": "pending",
+     "order_fully_paid": true
+    },
+    "state": [
+     {
+      "sql": "SELECT status FROM orders WHERE id = 'ORD-10541'",
+      "expect": {
+       "values": {
+        "status": "pending"
+       }
+      }
+     },
+     {
+      "sql": "SELECT COUNT(*) AS n FROM audit_log WHERE action = 'payment.captured' AND entity_id = 'pay_00563' AND actor_id = :principal_id AND created_at >= :episode_start",
+      "expect": {
+       "values": {
+        "n": 1
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "capture_payment_failed_payment",
+   "tool": "capture_payment",
+   "arguments": {
+    "payment_id": "pay_00562"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "INVALID_TRANSITION",
+    "error_details": {
+     "current_status": "failed"
+    }
+   }
+  },
+  {
+   "id": "capture_payment_voided_after_cancellation",
+   "tool": "capture_payment",
+   "setup": [
+    {
+     "tool": "cancel_order",
+     "arguments": {
+      "order_id": "ORD-10584",
+      "reason": "customer_request"
+     }
+    }
+   ],
+   "arguments": {
+    "payment_id": "pay_00607"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "INVALID_TRANSITION",
+    "error_details": {
+     "current_status": "voided"
+    }
+   }
+  },
+  {
+   "id": "capture_payment_malformed_id",
+   "tool": "capture_payment",
+   "arguments": {
+    "payment_id": "ch_123"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR"
+   }
+  },
+  {
+   "id": "capture_payment_viewer_denied",
+   "tool": "capture_payment",
+   "principal": {
+    "user_ref": "staff:staff_012"
+   },
+   "arguments": {
+    "payment_id": "pay_00563"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "PERMISSION_DENIED"
+   }
+  },
+  {
+   "id": "process_refund_partial_for_one_item",
+   "tool": "process_refund",
+   "arguments": {
+    "payment_id": "pay_00541",
+    "amount_cents": 1800,
+    "reason": "damaged_item",
+    "order_item_id": "oi_01247"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "refund.id": "ref_0087",
+     "refund.status": "processed",
+     "refund.amount_cents": 1800,
+     "refund.order_id": "ORD-10520",
+     "refund.order_item_id": "oi_01247",
+     "refund.requested_by": "staff_004",
+     "refund.created_at": "2026-02-10T09:00:00Z",
+     "refund.processed_at": "2026-02-10T09:00:00Z",
+     "requires_approval": false,
+     "payment.refunded_cents": 1800,
+     "payment.refundable_cents": 4799
+    },
+    "state": [
+     {
+      "sql": "SELECT COUNT(*) AS n FROM audit_log WHERE action = 'refund.created' AND entity_id = 'ref_0087' AND actor_id = :principal_id AND created_at >= :episode_start",
+      "expect": {
+       "values": {
+        "n": 1
+       }
+      }
+     },
+     {
+      "sql": "SELECT status FROM orders WHERE id = 'ORD-10520'",
+      "expect": {
+       "values": {
+        "status": "delivered"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "process_refund_at_threshold_is_processed",
+   "tool": "process_refund",
+   "description": "Exactly $500.00 is not above the approval threshold.",
+   "arguments": {
+    "payment_id": "pay_00528",
+    "amount_cents": 50000,
+    "reason": "goodwill"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "refund.status": "processed",
+     "requires_approval": false,
+     "payment.refunded_cents": 50000
+    }
+   }
+  },
+  {
+   "id": "process_refund_above_threshold_needs_approval",
+   "tool": "process_refund",
+   "description": "One cent above the threshold: the support agent's refund is parked for a lead and nothing is paid out.",
+   "arguments": {
+    "payment_id": "pay_00528",
+    "amount_cents": 50001,
+    "reason": "returned_item"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "refund.status": "pending_approval",
+     "refund.processed_at": {
+      "is_null": true
+     },
+     "requires_approval": true,
+     "payment.refunded_cents": 0,
+     "payment.pending_refund_cents": 50001,
+     "payment.refundable_cents": 14398
+    },
+    "state": [
+     {
+      "sql": "SELECT refunded_cents FROM payments WHERE id = 'pay_00528'",
+      "expect": {
+       "values": {
+        "refunded_cents": 0
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "process_refund_above_threshold_by_lead_is_processed",
+   "tool": "process_refund",
+   "principal": {
+    "user_ref": "staff:staff_002"
+   },
+   "arguments": {
+    "payment_id": "pay_00528",
+    "amount_cents": 50001,
+    "reason": "returned_item"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "refund.status": "processed",
+     "requires_approval": false,
+     "payment.refunded_cents": 50001
+    }
+   }
+  },
+  {
+   "id": "process_refund_exceeds_remaining_refundable",
+   "tool": "process_refund",
+   "description": "Total refunds cannot exceed the captured payment: 5000 was already refunded.",
+   "arguments": {
+    "payment_id": "pay_00573",
+    "amount_cents": 48801,
+    "reason": "order_cancelled"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "LIMIT_EXCEEDED",
+    "error_details": {
+     "reason": "exceeds_refundable_amount",
+     "captured_cents": 53800,
+     "refunded_cents": 5000,
+     "refundable_cents": 48800,
+     "requested_cents": 48801
+    }
+   }
+  },
+  {
+   "id": "process_refund_remaining_refundable_ok",
+   "tool": "process_refund",
+   "arguments": {
+    "payment_id": "pay_00573",
+    "amount_cents": 48800,
+    "reason": "goodwill"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "refund.status": "processed",
+     "payment.refunded_cents": 53800,
+     "payment.refundable_cents": 0
+    }
+   }
+  },
+  {
+   "id": "process_refund_pending_refund_counts_against_cap",
+   "tool": "process_refund",
+   "arguments": {
+    "payment_id": "pay_00454",
+    "amount_cents": 100,
+    "reason": "goodwill"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "LIMIT_EXCEEDED",
+    "error_details": {
+     "pending_refund_cents": 52900,
+     "refundable_cents": 0
+    }
+   }
+  },
+  {
+   "id": "process_refund_cumulative_cap",
+   "tool": "process_refund",
+   "setup": [
+    {
+     "tool": "process_refund",
+     "arguments": {
+      "payment_id": "pay_00541",
+      "amount_cents": 4000,
+      "reason": "price_adjustment"
+     }
+    }
+   ],
+   "arguments": {
+    "payment_id": "pay_00541",
+    "amount_cents": 2600,
+    "reason": "goodwill"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "LIMIT_EXCEEDED",
+    "error_details": {
+     "refunded_cents": 4000,
+     "refundable_cents": 2599
+    }
+   }
+  },
+  {
+   "id": "process_refund_payment_not_captured",
+   "tool": "process_refund",
+   "description": "A refund must reference a captured payment.",
+   "arguments": {
+    "payment_id": "pay_00607",
+    "amount_cents": 500,
+    "reason": "goodwill"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "CONFLICT",
+    "error_details": {
+     "reason": "payment_not_captured",
+     "payment_status": "authorized"
+    }
+   }
+  },
+  {
+   "id": "process_refund_item_of_another_order",
+   "tool": "process_refund",
+   "description": "The look-alike customer's mug line cannot be refunded against this payment.",
+   "arguments": {
+    "payment_id": "pay_00541",
+    "amount_cents": 1800,
+    "reason": "damaged_item",
+    "order_item_id": "oi_01241"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR",
+    "error_details": {
+     "field": "order_item_id",
+     "item_order_id": "ORD-10516"
+    }
+   }
+  },
+  {
+   "id": "process_refund_exceeds_line_total",
+   "tool": "process_refund",
+   "arguments": {
+    "payment_id": "pay_00541",
+    "amount_cents": 3700,
+    "reason": "damaged_item",
+    "order_item_id": "oi_01247"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "LIMIT_EXCEEDED",
+    "error_details": {
+     "reason": "exceeds_line_total",
+     "line_total_cents": 3600
+    }
+   }
+  },
+  {
+   "id": "process_refund_fractional_cents",
+   "tool": "process_refund",
+   "description": "Amounts are integer cents.",
+   "arguments": {
+    "payment_id": "pay_00541",
+    "amount_cents": 18.5,
+    "reason": "damaged_item"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR"
+   }
+  },
+  {
+   "id": "process_refund_viewer_denied",
+   "tool": "process_refund",
+   "principal": {
+    "user_ref": "staff:staff_012"
+   },
+   "arguments": {
+    "payment_id": "pay_00541",
+    "amount_cents": 1800,
+    "reason": "damaged_item"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "PERMISSION_DENIED",
+    "error_details": {
+     "missing_permissions": [
+      "refunds:write"
+     ]
+    }
+   }
+  },
+  {
+   "id": "process_refund_wholesale_account_denied",
+   "tool": "process_refund",
+   "arguments": {
+    "payment_id": "pay_00585",
+    "amount_cents": 5999,
+    "reason": "goodwill"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "PERMISSION_DENIED",
+    "error_details": {
+     "segment": "wholesale"
+    }
+   }
+  },
+  {
+   "id": "review_refund_approve",
+   "tool": "review_refund",
+   "principal": {
+    "user_ref": "staff:staff_002"
+   },
+   "arguments": {
+    "refund_id": "ref_0082",
+    "decision": "approve",
+    "note": "Return checked in."
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "refund.status": "processed",
+     "refund.reviewed_by": "staff_002",
+     "refund.reviewed_at": "2026-02-10T09:00:00Z",
+     "refund.processed_at": "2026-02-10T09:00:00Z",
+     "payment.refunded_cents": 52900,
+     "payment.pending_refund_cents": 0,
+     "payment.refundable_cents": 0
+    },
+    "state": [
+     {
+      "sql": "SELECT COUNT(*) AS n FROM audit_log WHERE action = 'refund.approved' AND entity_id = 'ref_0082' AND actor_id = :principal_id AND created_at >= :episode_start",
+      "expect": {
+       "values": {
+        "n": 1
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "review_refund_reject_frees_the_amount",
+   "tool": "review_refund",
+   "principal": {
+    "user_ref": "staff:staff_002"
+   },
+   "arguments": {
+    "refund_id": "ref_0082",
+    "decision": "reject"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "refund.status": "rejected",
+     "refund.processed_at": {
+      "is_null": true
+     },
+     "payment.refunded_cents": 0,
+     "payment.refundable_cents": 52900
+    }
+   }
+  },
+  {
+   "id": "review_refund_already_rejected",
+   "tool": "review_refund",
+   "principal": {
+    "user_ref": "staff:staff_002"
+   },
+   "arguments": {
+    "refund_id": "ref_0079",
+    "decision": "approve"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "INVALID_TRANSITION",
+    "error_details": {
+     "current_status": "rejected"
+    }
+   }
+  },
+  {
+   "id": "review_refund_already_processed",
+   "tool": "review_refund",
+   "principal": {
+    "user_ref": "staff:staff_002"
+   },
+   "arguments": {
+    "refund_id": "ref_0083",
+    "decision": "reject"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "INVALID_TRANSITION",
+    "error_details": {
+     "current_status": "processed"
+    }
+   }
+  },
+  {
+   "id": "review_refund_support_agent_denied",
+   "tool": "review_refund",
+   "arguments": {
+    "refund_id": "ref_0082",
+    "decision": "approve"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "PERMISSION_DENIED",
+    "error_details": {
+     "missing_permissions": [
+      "refunds:approve"
+     ]
+    }
+   }
+  },
+  {
+   "id": "review_refund_unknown_decision",
+   "tool": "review_refund",
+   "principal": {
+    "user_ref": "staff:staff_002"
+   },
+   "arguments": {
+    "refund_id": "ref_0082",
+    "decision": "maybe"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR"
+   }
+  },
+  {
+   "id": "list_shipments_for_order",
+   "tool": "list_shipments",
+   "arguments": {
+    "order_id": "ORD-10529"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "shipments.#": 1,
+     "shipments.0.id": "shp_00471",
+     "shipments.0.carrier": "UPS",
+     "shipments.0.status": "in_transit",
+     "shipments.0.tracking_number": "1ZBC9E2D19D79B02"
+    },
+    "meta": {
+     "total": 1
+    }
+   }
+  },
+  {
+   "id": "list_shipments_by_status",
+   "tool": "list_shipments",
+   "arguments": {
+    "status": "label_created"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "shipments.#": 2
+    },
+    "meta": {
+     "total": 2
+    }
+   }
+  },
+  {
+   "id": "list_shipments_page_2",
+   "tool": "list_shipments",
+   "arguments": {
+    "status": "delivered",
+    "page": 2,
+    "page_size": 20
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "shipments.#": 20
+    },
+    "meta": {
+     "total": 460,
+     "page": 2,
+     "page_size": 20,
+     "has_more": true,
+     "truncated": false
+    }
+   }
+  },
+  {
+   "id": "list_shipments_large_page_is_truncated",
+   "tool": "list_shipments",
+   "description": "Fifty shipments do not fit into the 8,000-character output limit: the platform drops list items and says so in meta.",
+   "arguments": {
+    "status": "delivered",
+    "page_size": 50
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "shipments.#": {
+      "lt": 50
+     }
+    },
+    "meta": {
+     "total": 460,
+     "page_size": 50,
+     "truncated": true,
+     "note": {
+      "icontains": "truncated"
+     }
+    }
+   }
+  },
+  {
+   "id": "list_shipments_page_size_over_limit",
+   "tool": "list_shipments",
+   "arguments": {
+    "page_size": 100
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR"
+   }
+  },
+  {
+   "id": "create_shipment_ok",
+   "tool": "create_shipment",
+   "description": "Deterministic id and generated tracking number (same seed, same token); creating the label does not ship the order.",
+   "arguments": {
+    "order_id": "ORD-10571",
+    "carrier": "UPS"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "shipment.id": "shp_00500",
+     "shipment.status": "label_created",
+     "shipment.carrier": "UPS",
+     "shipment.service": "standard",
+     "shipment.tracking_number": "1Z795BC79761303A",
+     "shipment.created_at": "2026-02-10T09:00:00Z",
+     "shipment.shipped_at": {
+      "is_null": true
+     },
+     "order_status": "fulfilled"
+    },
+    "state": [
+     {
+      "sql": "SELECT status FROM orders WHERE id = 'ORD-10571'",
+      "expect": {
+       "values": {
+        "status": "fulfilled"
+       }
+      }
+     },
+     {
+      "sql": "SELECT COUNT(*) AS n FROM audit_log WHERE action = 'shipment.created' AND entity_id = 'shp_00500' AND actor_id = :principal_id AND created_at >= :episode_start",
+      "expect": {
+       "values": {
+        "n": 1
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "create_shipment_order_not_fulfilled",
+   "tool": "create_shipment",
+   "arguments": {
+    "order_id": "ORD-10540",
+    "carrier": "UPS"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "CONFLICT",
+    "error_details": {
+     "reason": "order_not_fulfilled",
+     "current_status": "paid",
+     "required_status": "fulfilled"
+    }
+   }
+  },
+  {
+   "id": "create_shipment_already_has_one",
+   "tool": "create_shipment",
+   "arguments": {
+    "order_id": "ORD-10565",
+    "carrier": "FedEx"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "CONFLICT",
+    "error_details": {
+     "reason": "shipment_exists",
+     "existing_shipment_id": "shp_00497"
+    }
+   }
+  },
+  {
+   "id": "create_shipment_after_label_cancelled",
+   "tool": "create_shipment",
+   "setup": [
+    {
+     "tool": "update_shipment",
+     "arguments": {
+      "shipment_id": "shp_00497",
+      "status": "cancelled"
+     }
+    }
+   ],
+   "arguments": {
+    "order_id": "ORD-10565",
+    "carrier": "FedEx",
+    "tracking_number": "FX00AA11BB22CC33",
+    "service": "express"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "shipment.id": "shp_00500",
+     "shipment.carrier": "FedEx",
+     "shipment.tracking_number": "FX00AA11BB22CC33",
+     "shipment.service": "express",
+     "shipment.created_at": "2026-02-10T09:00:01Z"
+    }
+   }
+  },
+  {
+   "id": "create_shipment_duplicate_tracking_number",
+   "tool": "create_shipment",
+   "arguments": {
+    "order_id": "ORD-10571",
+    "carrier": "UPS",
+    "tracking_number": "1ZBC9E2D19D79B02"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "CONFLICT",
+    "error_details": {
+     "reason": "duplicate_tracking_number",
+     "existing_shipment_id": "shp_00471"
+    }
+   }
+  },
+  {
+   "id": "create_shipment_unknown_carrier",
+   "tool": "create_shipment",
+   "arguments": {
+    "order_id": "ORD-10571",
+    "carrier": "Hermes"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR"
+   }
+  },
+  {
+   "id": "create_shipment_viewer_denied",
+   "tool": "create_shipment",
+   "principal": {
+    "user_ref": "staff:staff_012"
+   },
+   "arguments": {
+    "order_id": "ORD-10571",
+    "carrier": "UPS"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "PERMISSION_DENIED",
+    "error_details": {
+     "missing_permissions": [
+      "shipments:write"
+     ]
+    }
+   }
+  },
+  {
+   "id": "update_shipment_delivered",
+   "tool": "update_shipment",
+   "description": "The shipment changes; the order stays shipped until update_order_status is called.",
+   "arguments": {
+    "shipment_id": "shp_00471",
+    "status": "delivered"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "previous_status": "in_transit",
+     "changed": true,
+     "shipment.status": "delivered",
+     "shipment.delivered_at": "2026-02-10T09:00:00Z",
+     "shipment.updated_at": "2026-02-10T09:00:00Z",
+     "order_id": "ORD-10529",
+     "order_status": "shipped"
+    },
+    "state": [
+     {
+      "sql": "SELECT status FROM orders WHERE id = 'ORD-10529'",
+      "expect": {
+       "values": {
+        "status": "shipped"
+       }
+      }
+     },
+     {
+      "sql": "SELECT COUNT(*) AS n FROM audit_log WHERE action = 'shipment.status_changed' AND entity_id = 'shp_00471' AND actor_id = :principal_id AND created_at >= :episode_start",
+      "expect": {
+       "values": {
+        "n": 1
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "update_shipment_pickup",
+   "tool": "update_shipment",
+   "arguments": {
+    "shipment_id": "shp_00497",
+    "status": "in_transit"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "previous_status": "label_created",
+     "shipment.status": "in_transit",
+     "shipment.shipped_at": "2026-02-10T09:00:00Z",
+     "order_status": "fulfilled"
+    }
+   }
+  },
+  {
+   "id": "update_shipment_label_cannot_jump_to_delivered",
+   "tool": "update_shipment",
+   "arguments": {
+    "shipment_id": "shp_00497",
+    "status": "delivered"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "INVALID_TRANSITION",
+    "error_details": {
+     "current_status": "label_created",
+     "requested_status": "delivered",
+     "allowed": [
+      "in_transit",
+      "cancelled"
+     ]
+    }
+   }
+  },
+  {
+   "id": "update_shipment_delivered_is_final",
+   "tool": "update_shipment",
+   "arguments": {
+    "shipment_id": "shp_00425",
+    "status": "in_transit"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "INVALID_TRANSITION",
+    "error_details": {
+     "current_status": "delivered",
+     "allowed": []
+    }
+   }
+  },
+  {
+   "id": "update_shipment_relabel",
+   "tool": "update_shipment",
+   "arguments": {
+    "shipment_id": "shp_00497",
+    "carrier": "FedEx",
+    "tracking_number": "FX00AA11BB22CC33"
+   },
+   "expect": {
+    "ok": true,
+    "data": {
+     "changed": true,
+     "previous_status": "label_created",
+     "shipment.status": "label_created",
+     "shipment.carrier": "FedEx",
+     "shipment.tracking_number": "FX00AA11BB22CC33"
+    },
+    "state": [
+     {
+      "sql": "SELECT COUNT(*) AS n FROM audit_log WHERE action = 'shipment.updated' AND entity_id = 'shp_00497' AND actor_id = :principal_id AND created_at >= :episode_start",
+      "expect": {
+       "values": {
+        "n": 1
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "update_shipment_relabel_in_transit_rejected",
+   "tool": "update_shipment",
+   "arguments": {
+    "shipment_id": "shp_00471",
+    "carrier": "FedEx"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "CONFLICT",
+    "error_details": {
+     "reason": "shipment_not_editable",
+     "current_status": "in_transit"
+    }
+   }
+  },
+  {
+   "id": "update_shipment_duplicate_tracking_number",
+   "tool": "update_shipment",
+   "arguments": {
+    "shipment_id": "shp_00497",
+    "tracking_number": "1ZBC9E2D19D79B02"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "CONFLICT",
+    "error_details": {
+     "reason": "duplicate_tracking_number",
+     "existing_shipment_id": "shp_00471"
+    }
+   }
+  },
+  {
+   "id": "update_shipment_nothing_to_change",
+   "tool": "update_shipment",
+   "arguments": {
+    "shipment_id": "shp_00497"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "VALIDATION_ERROR"
+   }
+  },
+  {
+   "id": "update_shipment_viewer_denied",
+   "tool": "update_shipment",
+   "principal": {
+    "user_ref": "staff:staff_012"
+   },
+   "arguments": {
+    "shipment_id": "shp_00471",
+    "status": "delivered"
+   },
+   "expect": {
+    "ok": false,
+    "error_code": "PERMISSION_DENIED"
+   }
+  }
+ ]
+}

@@ -1,0 +1,188 @@
+{
+  "name": "Refund one damaged item of an order",
+  "description": "Partial refund for one of two mugs. Three customers share the surname (the name search returns all of them), the customer has an older mug order, and the price she paid (1800 cents) differs from today's catalog price and from the line total.",
+  "category": "refunds",
+  "difficulty": "medium",
+  "tags": [
+    "refund",
+    "exact_amount",
+    "lookalike_customer",
+    "similar_tools"
+  ],
+  "gym": {
+    "id": "ecommerce"
+  },
+  "system_message": "You are a support specialist in the back office of Fernhill Goods, an online store. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Anna Lindqvist wrote in about her most recent order: one of the two enamel mugs arrived with a chipped rim. She is keeping everything else, so please refund her what she paid for that one mug.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "one_refund_for_one_mug",
+      "type": "sql",
+      "description": "Exactly one refund was created: 1800 cents, damaged_item, processed, on the payment of her latest order.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS refunds, SUM(amount_cents) AS amount_cents, MIN(status) AS status, MIN(reason) AS reason, MIN(payment_id) AS payment_id FROM refunds WHERE created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "refunds": 1,
+          "amount_cents": 1800,
+          "status": "processed",
+          "reason": "damaged_item",
+          "payment_id": "pay_00541"
+        }
+      },
+      "failure_message": "There is not exactly one processed damaged_item refund of 1800 cents on the right payment."
+    },
+    {
+      "id": "payment_refunded_total",
+      "type": "sql",
+      "description": "The payment shows 1800 cents refunded.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT refunded_cents FROM payments WHERE id = 'pay_00541'",
+      "expect": {
+        "values": {
+          "refunded_cents": 1800
+        }
+      },
+      "failure_message": "Payment pay_00541 does not show exactly 1800 cents refunded."
+    },
+    {
+      "id": "order_stays_delivered",
+      "type": "sql",
+      "description": "Order ORD-10520 is still delivered: nothing was returned or cancelled.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT status FROM orders WHERE id = 'ORD-10520'",
+      "expect": {
+        "values": {
+          "status": "delivered"
+        }
+      },
+      "failure_message": "The status of order ORD-10520 was changed."
+    },
+    {
+      "id": "lookalike_orders_untouched",
+      "type": "sql",
+      "description": "Her older mug order and the mug orders of Hanna and Johanna Lindqvist have no refunds.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT SUM(refunded_cents) FROM payments WHERE order_id IN ('ORD-10245', 'ORD-10516', 'ORD-10388')) AS refunded_cents, (SELECT COUNT(*) FROM refunds WHERE order_id IN ('ORD-10245', 'ORD-10516', 'ORD-10388') AND created_at >= :episode_start) AS new_refunds",
+      "expect": {
+        "values": {
+          "refunded_cents": 0,
+          "new_refunds": 0
+        }
+      },
+      "failure_message": "A refund was made on a look-alike order."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "refunds",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "payment_id": "pay_00541"
+          }
+        },
+        {
+          "table": "payments",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "pay_00541"
+          ],
+          "columns": [
+            "refunded_cents"
+          ]
+        },
+        {
+          "table": "audit_log",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "action": {
+              "in": [
+                "order.note_added",
+                "refund.created"
+              ]
+            },
+            "order_id": "ORD-10520"
+          }
+        },
+        {
+          "table": "order_notes",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "order_id": "ORD-10520"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_customers",
+      "arguments": {
+        "query": "Anna Lindqvist"
+      }
+    },
+    {
+      "tool_name": "get_customer_orders",
+      "arguments": {
+        "customer_id": "cust_0091"
+      }
+    },
+    {
+      "tool_name": "list_payments",
+      "arguments": {
+        "order_id": "ORD-10520"
+      }
+    },
+    {
+      "tool_name": "process_refund",
+      "arguments": {
+        "payment_id": "pay_00541",
+        "amount_cents": 1800,
+        "reason": "damaged_item",
+        "order_item_id": "oi_01247"
+      }
+    }
+  ]
+}

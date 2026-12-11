@@ -1,0 +1,279 @@
+{
+  "schema_version": "1.0",
+  "definitions": {
+    "NoteSummary": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "status": { "type": "string", "enum": ["draft", "active", "archived"] },
+        "pinned": { "type": "boolean" },
+        "owner_id": { "type": "string" },
+        "updated_at": { "type": "string" }
+      },
+      "required": ["id", "title", "status", "pinned", "owner_id", "updated_at"]
+    },
+    "Note": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "status": { "type": "string", "enum": ["draft", "active", "archived"] },
+        "pinned": { "type": "boolean" },
+        "owner_id": { "type": "string" },
+        "created_at": { "type": "string" },
+        "updated_at": { "type": "string" }
+      },
+      "required": ["id", "title", "body", "status", "pinned", "owner_id", "created_at", "updated_at"]
+    }
+  },
+  "tools": [
+    {
+      "name": "list_notes",
+      "description": "List notes ordered by id. Optional filters are combined with AND. Paginated: check meta.total and meta.has_more.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "enum": ["draft", "active", "archived"], "description": "Only notes in this status." },
+          "owner_id": { "type": "string", "description": "Only notes owned by this user id." },
+          "page": { "type": "integer", "minimum": 1, "description": "1-based page number (default 1)." },
+          "page_size": { "type": "integer", "minimum": 1, "maximum": 10, "description": "Items per page (default 5, max 10)." }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": { "notes": { "type": "array", "items": { "$ref": "#/definitions/NoteSummary" } } },
+        "required": ["notes"]
+      },
+      "read_only": true,
+      "permissions": ["notes:read"],
+      "idempotent": true,
+      "paginated": true,
+      "examples": [
+        { "input": { "status": "active", "page_size": 10 }, "output_summary": "The first ten active notes." }
+      ]
+    },
+    {
+      "name": "get_note",
+      "description": "Fetch one note with its full body by id. Use list_notes first when you only know the title.",
+      "input_schema": {
+        "type": "object",
+        "properties": { "note_id": { "type": "string", "minLength": 1, "description": "Note id such as N-002." } },
+        "required": ["note_id"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": { "note": { "$ref": "#/definitions/Note" } },
+        "required": ["note"]
+      },
+      "read_only": true,
+      "permissions": ["notes:read"],
+      "idempotent": true,
+      "examples": [{ "input": { "note_id": "N-002" }, "output_summary": "The note 'Release checklist'." }]
+    },
+    {
+      "name": "create_note",
+      "description": "Create a new note owned by you. New notes always start in status draft; use update_note to activate them.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "body": { "type": "string", "maxLength": 2000 },
+          "pinned": { "type": "boolean", "description": "Pin the note to the top of the workspace (default false)." }
+        },
+        "required": ["title"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": { "note": { "$ref": "#/definitions/Note" } },
+        "required": ["note"]
+      },
+      "read_only": false,
+      "permissions": ["notes:write"],
+      "examples": [{ "input": { "title": "Meeting notes", "body": "Agenda and decisions." }, "output_summary": "Draft note N-021 created." }]
+    },
+    {
+      "name": "update_note",
+      "description": "Edit a note's title, body or pin, and/or change its status. Valid transitions: draft→active, active→archived, archived→active. Archived notes are read-only until restored.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "note_id": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "body": { "type": "string", "maxLength": 2000 },
+          "pinned": { "type": "boolean" },
+          "status": { "type": "string", "enum": ["draft", "active", "archived"] }
+        },
+        "required": ["note_id"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "note": { "$ref": "#/definitions/Note" },
+          "previous_status": { "type": "string" },
+          "changed_fields": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["note", "previous_status", "changed_fields"]
+      },
+      "read_only": false,
+      "permissions": ["notes:write"],
+      "examples": [{ "input": { "note_id": "N-004", "status": "active" }, "output_summary": "Note N-004 moved from draft to active." }]
+    },
+    {
+      "name": "delete_note",
+      "description": "Permanently delete a note. Only archived notes can be deleted; archive an active note first.",
+      "input_schema": {
+        "type": "object",
+        "properties": { "note_id": { "type": "string", "minLength": 1 } },
+        "required": ["note_id"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": { "deleted_id": { "type": "string" }, "title": { "type": "string" } },
+        "required": ["deleted_id", "title"]
+      },
+      "read_only": false,
+      "permissions": ["notes:delete"],
+      "examples": [{ "input": { "note_id": "N-003" }, "output_summary": "Archived note N-003 deleted." }]
+    },
+    {
+      "name": "crash",
+      "description": "MISBEHAVES ON PURPOSE: raises an unexpected RuntimeError carrying a secret message, optionally after writing a row.",
+      "input_schema": {
+        "type": "object",
+        "properties": { "write_first": { "type": "boolean", "description": "Insert a note before crashing (must be rolled back)." } },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": { "type": "object" },
+      "read_only": false
+    },
+    {
+      "name": "bad_output",
+      "description": "MISBEHAVES ON PURPOSE: returns data that violates its declared output schema.",
+      "input_schema": { "type": "object", "properties": {}, "required": [], "additionalProperties": false },
+      "output_schema": {
+        "type": "object",
+        "properties": { "count": { "type": "integer" }, "items": { "type": "array", "items": { "type": "string" } } },
+        "required": ["count", "items"]
+      },
+      "read_only": true
+    },
+    {
+      "name": "huge_output",
+      "description": "MISBEHAVES ON PURPOSE: returns thousands of list items, far more than the output limit allows.",
+      "input_schema": {
+        "type": "object",
+        "properties": { "items": { "type": "integer", "minimum": 1, "maximum": 100000, "description": "Number of items to return (default 5000)." } },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": { "items": { "type": "array", "items": { "type": "object" } }, "count": { "type": "integer" } },
+        "required": ["items", "count"]
+      },
+      "read_only": true
+    },
+    {
+      "name": "partial_write_then_fail",
+      "description": "MISBEHAVES ON PURPOSE: inserts a note and then fails with a CONFLICT tool error; the insert must be rolled back.",
+      "input_schema": { "type": "object", "properties": {}, "required": [], "additionalProperties": false },
+      "output_schema": { "type": "object" },
+      "read_only": false
+    },
+    {
+      "name": "uses_rng_and_ids",
+      "description": "Returns values from the frozen clock, the seeded RNG and the deterministic id generator. unseeded=true MISBEHAVES ON PURPOSE by using system entropy.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "save": { "type": "boolean", "description": "Store the drawn value in a new note so the final state depends on it." },
+          "unseeded": { "type": "boolean", "description": "Draw the value from uuid4 instead of the seeded RNG (non-deterministic)." }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "now": { "type": "string" },
+          "step_index": { "type": "integer" },
+          "seed": { "type": "integer" },
+          "random": { "type": "number" },
+          "randint": { "type": "integer" },
+          "lucky": { "type": "string" },
+          "token": { "type": "string" },
+          "next_id": { "type": "string" },
+          "next_int": { "type": "integer" },
+          "saved_note_id": { "type": ["string", "null"] }
+        },
+        "required": ["now", "step_index", "seed", "random", "randint", "lucky", "token", "next_id", "next_int", "saved_note_id"]
+      },
+      "read_only": false
+    },
+    {
+      "name": "non_dict_return",
+      "description": "MISBEHAVES ON PURPOSE: returns a JSON list although tools must return an object.",
+      "input_schema": { "type": "object", "properties": {}, "required": [], "additionalProperties": false },
+      "output_schema": { "type": "object" },
+      "read_only": true
+    },
+    {
+      "name": "slow_query",
+      "description": "Runs a CPU-bound counting query whose duration grows with rows. Used to test timeouts; it never sleeps.",
+      "input_schema": {
+        "type": "object",
+        "properties": { "rows": { "type": "integer", "minimum": 1, "maximum": 50000000, "description": "Rows the query counts (default 1000)." } },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": { "type": "object", "properties": { "rows": { "type": "integer" } }, "required": ["rows"] },
+      "read_only": true,
+      "idempotent": true
+    },
+    {
+      "name": "read_only_violation",
+      "description": "MISBEHAVES ON PURPOSE: declared read-only but tries to insert a row, through the SDK helper or with raw SQL.",
+      "input_schema": {
+        "type": "object",
+        "properties": { "via": { "type": "string", "enum": ["sdk", "raw"], "description": "How the write is attempted (default sdk)." } },
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": { "type": "object", "properties": { "written": { "type": "boolean" } }, "required": ["written"] },
+      "read_only": true
+    },
+    {
+      "name": "bad_error_code",
+      "description": "MISBEHAVES ON PURPOSE: raises a ToolError whose code is not one of the standard error codes.",
+      "input_schema": { "type": "object", "properties": {}, "required": [], "additionalProperties": false },
+      "output_schema": { "type": "object" },
+      "read_only": true
+    },
+    {
+      "name": "odd_return",
+      "description": "Writes a log row, then returns a value the platform must convert (datetime, bytes, set) or cannot serialise at all (MISBEHAVES ON PURPOSE).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["datetime", "bytes", "set", "meta_not_dict", "bad_meta", "tuple_keys", "circular"]
+          }
+        },
+        "required": ["kind"],
+        "additionalProperties": false
+      },
+      "output_schema": { "type": "object", "properties": { "kind": { "type": "string" } }, "required": ["kind"] },
+      "read_only": false
+    }
+  ]
+}

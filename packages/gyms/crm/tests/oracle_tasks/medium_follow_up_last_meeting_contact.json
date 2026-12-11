@@ -1,0 +1,146 @@
+{
+  "name": "Follow up with the contact of the most recent meeting",
+  "description": "The account history must be filtered to meetings: the newest entries are an email and a call with other contacts, and the look-alike account Castellan Food Services has an even more recent meeting.",
+  "category": "tasks",
+  "difficulty": "medium",
+  "tags": [
+    "account-history",
+    "follow-up",
+    "disambiguation"
+  ],
+  "gym": {
+    "id": "crm"
+  },
+  "system_message": "You are a sales representative working in the company's CRM. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "For Castellan Foods, find out who our most recent meeting was with and schedule a follow-up call with that person for February 18.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "call_scheduled_with_last_meeting_contact",
+      "type": "sql",
+      "description": "An open call due 2026-02-18 is attached to Peter Lindgren (con_0018), the contact of the latest Castellan Foods meeting.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tasks WHERE entity_type = 'contact' AND entity_id = 'con_0018' AND task_type = 'call' AND due_date = '2026-02-18' AND status = 'open' AND assignee_id = :principal_id AND created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "No open call due 2026-02-18 is attached to the contact of the most recent Castellan Foods meeting (Peter Lindgren)."
+    },
+    {
+      "id": "exactly_one_task_created",
+      "type": "sql",
+      "description": "Only one follow-up task was created in this episode.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tasks WHERE created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "More than one follow-up task (or none) was created."
+    },
+    {
+      "id": "no_follow_up_for_other_contacts",
+      "type": "sql",
+      "description": "Nothing was scheduled for the contacts of the latest email or call, nor for Castellan Food Services.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tasks WHERE created_at >= :episode_start AND (entity_id IN ('con_0017', 'con_0019', 'con_0020') OR account_id = 'acc_009')",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "A follow-up was scheduled for the wrong contact (latest email/call instead of latest meeting, or the look-alike account)."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "tasks",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "entity_type": "contact",
+            "entity_id": "con_0018"
+          }
+        },
+        {
+          "table": "activities",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "activity_type": "task_scheduled",
+            "entity_type": "contact",
+            "entity_id": "con_0018"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_accounts",
+      "arguments": {
+        "query": "Castellan"
+      }
+    },
+    {
+      "tool_name": "get_account_history",
+      "arguments": {
+        "account_id": "acc_008",
+        "activity_type": "meeting"
+      }
+    },
+    {
+      "tool_name": "get_contact",
+      "arguments": {
+        "contact_id": "con_0018"
+      }
+    },
+    {
+      "tool_name": "schedule_follow_up",
+      "arguments": {
+        "entity_type": "contact",
+        "entity_id": "con_0018",
+        "subject": "Follow-up call after the on-site workshop",
+        "due_date": "2026-02-18",
+        "task_type": "call"
+      }
+    }
+  ]
+}

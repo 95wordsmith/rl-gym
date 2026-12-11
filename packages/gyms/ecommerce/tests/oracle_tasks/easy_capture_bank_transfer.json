@@ -1,0 +1,184 @@
+{
+  "name": "Record an incoming bank transfer",
+  "description": "Capture the authorized bank transfer of an order (not the failed card attempt) and mark the order paid.",
+  "category": "payments",
+  "difficulty": "easy",
+  "tags": [
+    "payment",
+    "order_status"
+  ],
+  "gym": {
+    "id": "ecommerce"
+  },
+  "system_message": "You are a support specialist in the back office of Fernhill Goods, an online store. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Finance confirmed this morning that the bank transfer for order ORD-10541 has arrived. Record the payment as received and mark the order as paid.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "bank_transfer_captured",
+      "type": "sql",
+      "description": "The bank transfer of the order is captured, stamped in this episode.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT status, captured_at >= :episode_start AS captured_now FROM payments WHERE id = 'pay_00563'",
+      "expect": {
+        "values": {
+          "status": "captured",
+          "captured_now": 1
+        }
+      },
+      "failure_message": "Payment pay_00563 (bank transfer) was not captured."
+    },
+    {
+      "id": "order_marked_paid",
+      "type": "sql",
+      "description": "Order ORD-10541 is paid, stamped in this episode.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT status, paid_at >= :episode_start AS paid_now FROM orders WHERE id = 'ORD-10541'",
+      "expect": {
+        "values": {
+          "status": "paid",
+          "paid_now": 1
+        }
+      },
+      "failure_message": "Order ORD-10541 was not marked paid."
+    },
+    {
+      "id": "only_this_payment_captured",
+      "type": "sql",
+      "description": "No other payment was captured in this episode and the failed card attempt is unchanged.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM payments WHERE captured_at >= :episode_start) AS captured_now, (SELECT status FROM payments WHERE id = 'pay_00562') AS card_attempt",
+      "expect": {
+        "values": {
+          "captured_now": 1,
+          "card_attempt": "failed"
+        }
+      },
+      "failure_message": "Another payment was captured or the failed card attempt was changed."
+    },
+    {
+      "id": "lookalike_order_untouched",
+      "type": "sql",
+      "description": "The bank-transfer order of the similarly named customer (ORD-10545) is still waiting for its money.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT o.status AS order_status, p.status AS payment_status FROM orders o JOIN payments p ON p.order_id = o.id WHERE o.id = 'ORD-10545'",
+      "expect": {
+        "values": {
+          "order_status": "pending",
+          "payment_status": "authorized"
+        }
+      },
+      "failure_message": "Order ORD-10545 of a different customer was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "payments",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "pay_00563"
+          ],
+          "columns": [
+            "status",
+            "captured_at"
+          ]
+        },
+        {
+          "table": "orders",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "ORD-10541"
+          ],
+          "columns": [
+            "status",
+            "paid_at",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "audit_log",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "action": {
+              "in": [
+                "order.note_added",
+                "order.status_changed",
+                "payment.captured"
+              ]
+            },
+            "order_id": "ORD-10541"
+          }
+        },
+        {
+          "table": "order_notes",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "order_id": "ORD-10541"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_payments",
+      "arguments": {
+        "order_id": "ORD-10541"
+      }
+    },
+    {
+      "tool_name": "capture_payment",
+      "arguments": {
+        "payment_id": "pay_00563"
+      }
+    },
+    {
+      "tool_name": "update_order_status",
+      "arguments": {
+        "order_id": "ORD-10541",
+        "status": "paid"
+      }
+    }
+  ]
+}

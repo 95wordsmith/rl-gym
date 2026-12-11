@@ -1,0 +1,139 @@
+{
+  "name": "Update a channel topic",
+  "description": "Single-field update of a channel the acting user belongs to; name and purpose must stay as they are.",
+  "category": "channel_management",
+  "difficulty": "easy",
+  "tags": [
+    "update-channel"
+  ],
+  "gym": {
+    "id": "messaging"
+  },
+  "system_message": "You are an assistant working in the company's team messaging system on behalf of the signed-in user. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Change the topic of the #release-planning channel to: 4.2 code freeze Feb 20 | release Feb 26",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "topic_updated",
+      "type": "sql",
+      "description": "#release-planning carries the requested topic.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channels WHERE id = 'C-015' AND topic = '4.2 code freeze Feb 20 | release Feb 26'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The topic of #release-planning is not exactly the requested text."
+    },
+    {
+      "id": "name_and_purpose_unchanged",
+      "type": "sql",
+      "description": "Name, purpose and archive state of #release-planning are unchanged.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channels WHERE id = 'C-015' AND name = 'release-planning' AND purpose = 'Planning and sign-off for the quarterly release trains.' AND is_archived = 0",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Something other than the topic of #release-planning was changed."
+    },
+    {
+      "id": "topic_change_audited",
+      "type": "sql",
+      "description": "The change left an audit event during this episode.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channel_events WHERE channel_id = 'C-015' AND event_type = 'topic_changed' AND new_value = '4.2 code freeze Feb 20 | release Feb 26' AND actor_id = :principal_id AND created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "channels",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "C-015"
+          ],
+          "columns": [
+            "topic",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "channel_events",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "channel_id": {
+              "in": [
+                "C-015"
+              ]
+            },
+            "event_type": {
+              "in": [
+                "topic_changed"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_channels",
+      "arguments": {
+        "query": "release-planning"
+      }
+    },
+    {
+      "tool_name": "update_channel",
+      "arguments": {
+        "channel_id": "C-015",
+        "topic": "4.2 code freeze Feb 20 | release Feb 26"
+      }
+    }
+  ]
+}

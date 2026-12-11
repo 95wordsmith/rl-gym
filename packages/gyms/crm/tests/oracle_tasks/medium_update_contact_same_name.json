@@ -1,0 +1,164 @@
+{
+  "name": "Update the right Daniel Reyes and log the call",
+  "description": "Two contacts and one lead share the name Daniel Reyes; only the one at Orbis Medical Supply may change.",
+  "category": "contacts",
+  "difficulty": "medium",
+  "tags": [
+    "contacts",
+    "disambiguation",
+    "update",
+    "activity-log"
+  ],
+  "gym": {
+    "id": "crm"
+  },
+  "system_message": "You are a sales representative working in the company's CRM. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "I just got off a call with Daniel Reyes at Orbis Medical Supply. He has been promoted to VP of Procurement and has a new direct line, +1 312 555 0199. Update his contact record and log the call.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "title_and_phone_updated",
+      "type": "sql",
+      "description": "Daniel Reyes of Orbis Medical Supply (con_0006) has the new title and the new phone number.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT lower(title) AS title, REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(phone, ''), ' ', ''), '-', ''), '(', ''), ')', ''), '.', '') AS phone FROM contacts WHERE id = 'con_0006'",
+      "expect": {
+        "values": {
+          "title": "vp of procurement",
+          "phone": "+13125550199"
+        }
+      },
+      "failure_message": "The Orbis Medical Supply contact does not have the title VP of Procurement and the phone +1 312 555 0199."
+    },
+    {
+      "id": "call_logged_for_orbis_medical",
+      "type": "sql",
+      "description": "Exactly one call was logged in this episode on the contact (or on the Orbis Medical Supply account).",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM activities WHERE activity_type = 'call' AND account_id = 'acc_003' AND entity_id IN ('con_0006', 'acc_003') AND actor_id = :principal_id AND created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The call with Daniel Reyes of Orbis Medical Supply was not logged exactly once on his contact or account."
+    },
+    {
+      "id": "namesakes_untouched",
+      "type": "sql",
+      "description": "The Daniel Reyes at Corvane Health Partners and the lead of the same name are unchanged.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM contacts WHERE id = 'con_0008' AND title = 'IT Director' AND phone = '+1 303 555 0143' AND updated_at < :episode_start) AS corvane_contact_intact, (SELECT COUNT(*) FROM leads WHERE id = 'lead_0027' AND status = 'contacted' AND updated_at < :episode_start) AS lead_intact, (SELECT COUNT(*) FROM activities WHERE created_at >= :episode_start AND (account_id = 'acc_004' OR entity_id IN ('con_0008', 'lead_0027'))) AS stray_activities",
+      "expect": {
+        "values": {
+          "corvane_contact_intact": 1,
+          "lead_intact": 1,
+          "stray_activities": 0
+        }
+      },
+      "failure_message": "A different Daniel Reyes (Corvane Health Partners contact or the Orbis Diagnostics lead) was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "contacts",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "con_0006"
+          ],
+          "columns": [
+            "title",
+            "phone",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "activities",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "account_id": "acc_003",
+            "activity_type": {
+              "in": [
+                "contact_updated",
+                "call"
+              ]
+            },
+            "entity_id": {
+              "in": [
+                "con_0006",
+                "acc_003"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_contacts",
+      "arguments": {
+        "query": "Daniel Reyes"
+      }
+    },
+    {
+      "tool_name": "get_contact",
+      "arguments": {
+        "contact_id": "con_0006"
+      }
+    },
+    {
+      "tool_name": "update_contact",
+      "arguments": {
+        "contact_id": "con_0006",
+        "title": "VP of Procurement",
+        "phone": "+1 312 555 0199"
+      }
+    },
+    {
+      "tool_name": "log_activity",
+      "arguments": {
+        "entity_type": "contact",
+        "entity_id": "con_0006",
+        "activity_type": "call",
+        "summary": "Daniel confirmed his promotion and shared his new direct line."
+      }
+    }
+  ]
+}

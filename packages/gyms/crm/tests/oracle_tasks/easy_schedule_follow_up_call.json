@@ -1,0 +1,134 @@
+{
+  "name": "Schedule a follow-up call with the right Tomas Varga",
+  "description": "A follow-up task with a relative date (frozen clock) on a contact that has a look-alike (Tomas Varga vs Thomas Vargas).",
+  "category": "tasks",
+  "difficulty": "easy",
+  "tags": [
+    "follow-up",
+    "relative-date",
+    "disambiguation"
+  ],
+  "gym": {
+    "id": "crm"
+  },
+  "system_message": "You are a sales representative working in the company's CRM. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Schedule a follow-up call for me on Tomas Varga's contact record (he is at Kestrel Analytics) for Monday next week, high priority, to go through the migration redlines.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "call_scheduled_for_tomas_varga",
+      "type": "sql",
+      "description": "An open high-priority call for Monday 2026-02-16 is attached to Tomas Varga (con_0014) and assigned to the acting rep.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tasks WHERE entity_type = 'contact' AND entity_id = 'con_0014' AND task_type = 'call' AND due_date = '2026-02-16' AND priority = 'high' AND status = 'open' AND assignee_id = :principal_id AND created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "No open high-priority call due 2026-02-16 is attached to Tomas Varga of Kestrel Analytics."
+    },
+    {
+      "id": "exactly_one_task_created",
+      "type": "sql",
+      "description": "Only one follow-up task was created in this episode.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tasks WHERE created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "More than one follow-up task (or none) was created."
+    },
+    {
+      "id": "nothing_scheduled_for_thomas_vargas",
+      "type": "sql",
+      "description": "Nothing was scheduled for the look-alike contact Thomas Vargas of Kestrel Aviation Group.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tasks WHERE created_at >= :episode_start AND (entity_id = 'con_0016' OR account_id = 'acc_016')",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "A follow-up was scheduled for Thomas Vargas / Kestrel Aviation Group instead of Tomas Varga."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "tasks",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "entity_type": "contact",
+            "entity_id": "con_0014"
+          }
+        },
+        {
+          "table": "activities",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "activity_type": "task_scheduled",
+            "entity_type": "contact",
+            "entity_id": "con_0014"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_contacts",
+      "arguments": {
+        "query": "Tomas Varga"
+      }
+    },
+    {
+      "tool_name": "schedule_follow_up",
+      "arguments": {
+        "entity_type": "contact",
+        "entity_id": "con_0014",
+        "subject": "Go through the migration redlines",
+        "due_date": "2026-02-16",
+        "task_type": "call",
+        "priority": "high"
+      }
+    }
+  ]
+}

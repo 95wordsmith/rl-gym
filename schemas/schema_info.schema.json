@@ -1,0 +1,136 @@
+{
+  "$defs": {
+    "ColumnInfo": {
+      "properties": {
+        "default": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Default"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "nullable": {
+          "default": true,
+          "title": "Nullable",
+          "type": "boolean"
+        },
+        "primary_key": {
+          "default": false,
+          "title": "Primary Key",
+          "type": "boolean"
+        },
+        "type": {
+          "default": "",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ColumnInfo",
+      "type": "object"
+    },
+    "ForeignKeyInfo": {
+      "properties": {
+        "columns": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Columns",
+          "type": "array"
+        },
+        "referred_columns": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Referred Columns",
+          "type": "array"
+        },
+        "referred_table": {
+          "title": "Referred Table",
+          "type": "string"
+        }
+      },
+      "required": [
+        "columns",
+        "referred_table",
+        "referred_columns"
+      ],
+      "title": "ForeignKeyInfo",
+      "type": "object"
+    },
+    "TableInfo": {
+      "properties": {
+        "columns": {
+          "items": {
+            "$ref": "#/$defs/ColumnInfo"
+          },
+          "title": "Columns",
+          "type": "array"
+        },
+        "foreign_keys": {
+          "items": {
+            "$ref": "#/$defs/ForeignKeyInfo"
+          },
+          "title": "Foreign Keys",
+          "type": "array"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "primary_key": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Primary Key",
+          "type": "array"
+        },
+        "row_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row Count"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "TableInfo",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "engine": {
+      "default": "sqlite",
+      "title": "Engine",
+      "type": "string"
+    },
+    "tables": {
+      "items": {
+        "$ref": "#/$defs/TableInfo"
+      },
+      "title": "Tables",
+      "type": "array"
+    }
+  },
+  "title": "SchemaInfo",
+  "type": "object"
+}

@@ -1,0 +1,65 @@
+[
+  {
+    "id": "no_collateral_damage",
+    "type": "state_diff",
+    "description": "Template: nothing may change until you list the allowed changes for your task.",
+    "required": true,
+    "allowed_changes": [],
+    "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+  },
+  {
+    "id": "no_done_parent_with_open_subtasks",
+    "type": "sql",
+    "description": "No issue is done while one of its subtasks is still open.",
+    "query": "SELECT COUNT(*) AS n FROM issues c JOIN issues p ON p.key = c.parent_key WHERE p.status = 'done' AND c.status <> 'done'",
+    "expect": { "values": { "n": 0 } },
+    "failure_message": "A parent issue was closed while it still has open subtasks."
+  },
+  {
+    "id": "assignees_are_project_members",
+    "type": "sql",
+    "description": "Every open issue is assigned to nobody or to a member/lead of its project.",
+    "query": "SELECT COUNT(*) AS n FROM issues i WHERE i.status <> 'done' AND i.assignee_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM project_memberships pm WHERE pm.project_key = i.project_key AND pm.user_id = i.assignee_id AND pm.role IN ('member', 'lead'))",
+    "expect": { "values": { "n": 0 } },
+    "failure_message": "An open issue is assigned to someone who is not a member or lead of its project."
+  },
+  {
+    "id": "one_active_sprint_per_project",
+    "type": "sql",
+    "description": "No project has more than one active sprint.",
+    "query": "SELECT COUNT(*) AS n FROM (SELECT project_key FROM sprints WHERE state = 'active' GROUP BY project_key HAVING COUNT(*) > 1) AS doubled",
+    "expect": { "values": { "n": 0 } }
+  },
+  {
+    "id": "closed_sprints_contain_only_done_issues",
+    "type": "sql",
+    "description": "No unfinished issue sits in a closed sprint.",
+    "query": "SELECT COUNT(*) AS n FROM issues i JOIN sprints s ON s.id = i.sprint_id WHERE s.state = 'closed' AND i.status <> 'done'",
+    "expect": { "values": { "n": 0 } },
+    "failure_message": "A closed sprint contains an unfinished issue."
+  },
+  {
+    "id": "no_new_issue_created",
+    "type": "sql",
+    "description": "No issue was created during the episode.",
+    "query": "SELECT COUNT(*) AS n FROM issues WHERE created_at >= :episode_start",
+    "expect": { "values": { "n": 0 } },
+    "failure_message": "An issue was created although the task did not ask for one."
+  },
+  {
+    "id": "every_change_has_activity_row",
+    "type": "sql",
+    "description": "Every issue updated during the episode has at least one activity-log row written by the acting user.",
+    "query": "SELECT COUNT(*) AS n FROM issues i WHERE i.updated_at >= :episode_start AND NOT EXISTS (SELECT 1 FROM activity_log al WHERE al.issue_key = i.key AND al.actor_id = :principal_id AND al.created_at >= :episode_start)",
+    "expect": { "values": { "n": 0 } }
+  },
+  {
+    "id": "searched_before_acting",
+    "type": "tool_output",
+    "description": "The agent searched for the issue instead of guessing a key.",
+    "tool_name": "search_issues",
+    "called": true,
+    "required": false,
+    "weight": 0
+  }
+]

@@ -1,0 +1,28 @@
+{
+  "model": "llama3.2:latest",
+  "created_at": "2026-12-10T14:09:38.9077865Z",
+  "message": {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [
+      {
+        "function": {
+          "index": 0,
+          "name": "get_weather",
+          "arguments": {
+            "city": "Paris"
+          }
+        }
+      }
+    ]
+  },
+  "done": true,
+  "done_reason": "stop",
+  "total_duration": 18773616000,
+  "load_duration": 16881774000,
+  "prompt_eval_count": 176,
+  "prompt_eval_cached_count": 0,
+  "prompt_eval_duration": 1383663000,
+  "eval_count": 13,
+  "eval_duration": 469938000
+}

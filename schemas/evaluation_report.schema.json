@@ -1,0 +1,340 @@
+{
+  "$defs": {
+    "CollateralFinding": {
+      "properties": {
+        "columns": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Columns",
+          "type": "array"
+        },
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "op": {
+          "title": "Op",
+          "type": "string"
+        },
+        "pk": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pk"
+        },
+        "table": {
+          "title": "Table",
+          "type": "string"
+        },
+        "verifier_id": {
+          "title": "Verifier Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "verifier_id",
+        "table",
+        "op"
+      ],
+      "title": "CollateralFinding",
+      "type": "object"
+    },
+    "StateDiffSummary": {
+      "properties": {
+        "tables": {
+          "additionalProperties": {
+            "$ref": "#/$defs/TableChangeCounts"
+          },
+          "title": "Tables",
+          "type": "object"
+        },
+        "total_changes": {
+          "default": 0,
+          "title": "Total Changes",
+          "type": "integer"
+        }
+      },
+      "title": "StateDiffSummary",
+      "type": "object"
+    },
+    "TableChangeCounts": {
+      "properties": {
+        "deleted": {
+          "default": 0,
+          "title": "Deleted",
+          "type": "integer"
+        },
+        "inserted": {
+          "default": 0,
+          "title": "Inserted",
+          "type": "integer"
+        },
+        "updated": {
+          "default": 0,
+          "title": "Updated",
+          "type": "integer"
+        }
+      },
+      "title": "TableChangeCounts",
+      "type": "object"
+    },
+    "VerifierResult": {
+      "description": "Outcome of one verifier. ``error`` means the verifier itself crashed \u2014 distinct from a fail.",
+      "properties": {
+        "actual": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Actual"
+        },
+        "children": {
+          "items": {
+            "$ref": "#/$defs/VerifierResult"
+          },
+          "title": "Children",
+          "type": "array"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "deterministic": {
+          "default": true,
+          "title": "Deterministic",
+          "type": "boolean"
+        },
+        "duration_ms": {
+          "default": 0.0,
+          "title": "Duration Ms",
+          "type": "number"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "expected": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected"
+        },
+        "explanation": {
+          "default": "",
+          "title": "Explanation",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "score": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Score",
+          "type": "number"
+        },
+        "type": {
+          "default": "",
+          "title": "Type",
+          "type": "string"
+        },
+        "weight": {
+          "default": 1.0,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "passed",
+        "score"
+      ],
+      "title": "VerifierResult",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "collateral_damage": {
+      "items": {
+        "$ref": "#/$defs/CollateralFinding"
+      },
+      "title": "Collateral Damage",
+      "type": "array"
+    },
+    "duration_ms": {
+      "default": 0.0,
+      "title": "Duration Ms",
+      "type": "number"
+    },
+    "estimated_cost": {
+      "default": 0.0,
+      "title": "Estimated Cost",
+      "type": "number"
+    },
+    "final_state_hash": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Final State Hash"
+    },
+    "has_verifier_errors": {
+      "default": false,
+      "title": "Has Verifier Errors",
+      "type": "boolean"
+    },
+    "initial_state_hash": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Initial State Hash"
+    },
+    "judge_score": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Judge Score"
+    },
+    "per_step_shaping": {
+      "items": {
+        "type": "number"
+      },
+      "title": "Per Step Shaping",
+      "type": "array"
+    },
+    "required_passed": {
+      "title": "Required Passed",
+      "type": "boolean"
+    },
+    "score": {
+      "title": "Score",
+      "type": "number"
+    },
+    "shaped_reward": {
+      "title": "Shaped Reward",
+      "type": "number"
+    },
+    "shaping_total": {
+      "default": 0.0,
+      "title": "Shaping Total",
+      "type": "number"
+    },
+    "state_diff_summary": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StateDiffSummary"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "success": {
+      "title": "Success",
+      "type": "boolean"
+    },
+    "success_mode": {
+      "default": "all_required",
+      "title": "Success Mode",
+      "type": "string"
+    },
+    "terminal_reward": {
+      "title": "Terminal Reward",
+      "type": "number"
+    },
+    "threshold": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Threshold"
+    },
+    "tokens_in": {
+      "default": 0,
+      "title": "Tokens In",
+      "type": "integer"
+    },
+    "tokens_out": {
+      "default": 0,
+      "title": "Tokens Out",
+      "type": "integer"
+    },
+    "tool_call_count": {
+      "default": 0,
+      "title": "Tool Call Count",
+      "type": "integer"
+    },
+    "verifier_results": {
+      "items": {
+        "$ref": "#/$defs/VerifierResult"
+      },
+      "title": "Verifier Results",
+      "type": "array"
+    }
+  },
+  "required": [
+    "success",
+    "score",
+    "terminal_reward",
+    "shaped_reward",
+    "required_passed"
+  ],
+  "title": "EvaluationReport",
+  "type": "object"
+}

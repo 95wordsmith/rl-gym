@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "id": "todo_list",
+  "name": "Team To-Do Lists (example package)",
+  "version": "1.0.0",
+  "description": "A small shared to-do application: lists, tasks, assignees and an audit trail. Shipped as the reference example for building and uploading your own gym.",
+  "domain": "productivity",
+  "author": "Platform Team",
+  "license": "MIT",
+  "runtime": { "language": "python", "python_version": "3.11", "entrypoint": "tools/__init__.py", "dependencies": [] },
+  "database": {
+    "engine": "sqlite",
+    "schema": "database/schema.sql",
+    "seed": "seed/generate.py",
+    "required_tables": ["users", "lists", "tasks", "task_events"]
+  },
+  "environment": {
+    "initial_time": "2026-03-02T09:00:00Z",
+    "time_advance_per_step_seconds": 1,
+    "acting_principal": { "user_ref": "users:user_ana", "role": "member" },
+    "init_script": "environment/init.py",
+    "instructions": "environment/INSTRUCTIONS.md",
+    "views": "environment/views.json",
+    "roles": {
+      "viewer": ["tasks:read"],
+      "member": ["tasks:read", "tasks:write"],
+      "admin": ["*"]
+    }
+  },
+  "tools": "tools/tools.json",
+  "verifiers": "verifiers/",
+  "oracle_tasks": "tests/oracle_tasks/",
+  "docs": "README.md",
+  "limits": { "max_tool_output_chars": 6000, "default_page_size": 10, "max_page_size": 25 }
+}

@@ -1,0 +1,223 @@
+{
+  "name": "Publish the SSO fix and answer every open SSO-loop ticket",
+  "description": "Find a documented fix in a solved ticket's internal note, publish it and apply it to exactly the open tickets with a tag.",
+  "category": "knowledge_base",
+  "difficulty": "hard",
+  "tags": [
+    "knowledge-base",
+    "bulk",
+    "internal-vs-public"
+  ],
+  "gym": {
+    "id": "helpdesk"
+  },
+  "system_message": "You are a support agent working in the company's helpdesk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Several customers are stuck in an SSO login loop after their identity provider rotated its certificate. A colleague already solved one of these tickets and documented the fix in an internal note. Publish a knowledge-base article titled \"Fixing the SSO login loop after a certificate rotation\" in the Account & Login category that explains the fix, then reply to every open ticket tagged `sso-loop` with the fix steps and set those tickets to pending.",
+  "initial_state": {
+    "type": "gym_default"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "kb_article_published",
+      "type": "sql",
+      "description": "One published article with the requested title, category and the fix steps exists.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM kb_articles WHERE created_at >= :episode_start AND status = 'published' AND category_id = 'kbcat_account' AND LOWER(TRIM(title)) = 'fixing the sso login loop after a certificate rotation' AND LOWER(body) LIKE '%refresh metadata%' AND LOWER(body) LIKE '%certificate%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The knowledge-base article is missing, unpublished, in the wrong category or does not contain the fix."
+    },
+    {
+      "id": "open_sso_tickets_answered",
+      "type": "sql",
+      "description": "Each of the three open sso-loop tickets received a public reply with the fix.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(DISTINCT ticket_id) AS n FROM ticket_comments WHERE ticket_id IN ('T-1340', 'T-1352', 'T-1366') AND is_public = 1 AND author_id = :principal_id AND created_at >= :episode_start AND LOWER(body) LIKE '%refresh metadata%'",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "Not every open sso-loop ticket received a reply containing the fix steps."
+    },
+    {
+      "id": "open_sso_tickets_pending",
+      "type": "sql",
+      "description": "The three open sso-loop tickets are now pending.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tickets WHERE id IN ('T-1340', 'T-1352', 'T-1366') AND status = 'pending'",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "Not every answered sso-loop ticket was set to pending."
+    },
+    {
+      "id": "other_sso_tickets_untouched",
+      "type": "sql",
+      "description": "The pending, solved, closed and untagged look-alike tickets have no new comments.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM ticket_comments WHERE ticket_id IN ('T-1321', 'T-1277', 'T-1260', 'T-1371') AND created_at >= :episode_start",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "A ticket that is not an open sso-loop ticket was answered."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "kb_articles",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "category_id": "kbcat_account",
+            "status": "published"
+          }
+        },
+        {
+          "table": "tickets",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "T-1340",
+            "T-1352",
+            "T-1366"
+          ],
+          "columns": [
+            "status",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "ticket_events",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "ticket_id": {
+              "in": [
+                "T-1340",
+                "T-1352",
+                "T-1366"
+              ]
+            },
+            "event_type": {
+              "in": [
+                "comment_added",
+                "status_changed"
+              ]
+            }
+          }
+        },
+        {
+          "table": "ticket_comments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "ticket_id": {
+              "in": [
+                "T-1340",
+                "T-1352",
+                "T-1366"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage).",
+      "expected_changes": [
+        {
+          "table": "kb_articles",
+          "op": "insert",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_tickets",
+      "arguments": {
+        "tag": "sso-loop"
+      }
+    },
+    {
+      "tool_name": "get_ticket",
+      "arguments": {
+        "ticket_id": "T-1277"
+      }
+    },
+    {
+      "tool_name": "create_kb_article",
+      "arguments": {
+        "title": "Fixing the SSO login loop after a certificate rotation",
+        "body": "If single sign-on sends users back to the sign-in page after your identity provider rotated its signing certificate, re-upload the new IdP certificate under Settings > Security > SSO, then click 'Refresh metadata'. Afterwards your users need to sign out and back in once.",
+        "category_id": "kbcat_account",
+        "status": "published"
+      }
+    },
+    {
+      "tool_name": "send_customer_response",
+      "arguments": {
+        "ticket_id": "T-1340",
+        "body": "Hello, this loop is caused by the rotated identity-provider certificate. To fix it, re-upload the new IdP certificate under Settings > Security > SSO, then click 'Refresh metadata'. Afterwards your users need to sign out and back in once.",
+        "set_status": "pending"
+      }
+    },
+    {
+      "tool_name": "send_customer_response",
+      "arguments": {
+        "ticket_id": "T-1352",
+        "body": "Hello, this loop is caused by the rotated identity-provider certificate. To fix it, re-upload the new IdP certificate under Settings > Security > SSO, then click 'Refresh metadata'. Afterwards your users need to sign out and back in once.",
+        "set_status": "pending"
+      }
+    },
+    {
+      "tool_name": "send_customer_response",
+      "arguments": {
+        "ticket_id": "T-1366",
+        "body": "Hello, this loop is caused by the rotated identity-provider certificate. To fix it, re-upload the new IdP certificate under Settings > Security > SSO, then click 'Refresh metadata'. Afterwards your users need to sign out and back in once.",
+        "set_status": "pending"
+      }
+    }
+  ]
+}
