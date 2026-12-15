@@ -1,0 +1,82 @@
+{
+  "schema_version": "1.0",
+  "id": "jibble",
+  "name": "Jibble Time & Attendance",
+  "version": "1.0.0",
+  "description": "Time and attendance for one organisation: members, groups, work schedules, clock-ins and clock-outs, time off, holidays, pay-period approvals and reports.",
+  "domain": "time_tracking",
+  "author": "Imported with gymctl import-mcp",
+  "license": "",
+  "runtime": {
+    "language": "python",
+    "python_version": "3.11",
+    "entrypoint": "tools/__init__.py",
+    "dependencies": []
+  },
+  "database": {
+    "engine": "sqlite",
+    "schema": "database/schema.sql",
+    "seeds": [
+      {
+        "id": "db_1770802143450_yd5p1ll7r",
+        "name": "jibble_seed_2_11_26",
+        "description": "",
+        "file": "database/seeds/db_1770802143450_yd5p1ll7r.sql",
+        "default": true,
+        "initial_time": "2026-02-11T10:00:00Z",
+        "source": {
+          "database_id": "db_1770802143450_yd5p1ll7r",
+          "server": "jibble-internal-prod",
+          "exported": "2026-02-11T09:29:18Z",
+          "file": "db_1770802143450_yd5p1ll7r_seed.sql"
+        }
+      },
+      {
+        "id": "db_1770802245091_s9zjb3ep8",
+        "name": "jibble_seed_1_2_11_26",
+        "description": "",
+        "file": "database/seeds/db_1770802245091_s9zjb3ep8.sql",
+        "default": false,
+        "initial_time": "2026-02-11T10:00:00Z",
+        "source": {
+          "database_id": "db_1770802245091_s9zjb3ep8",
+          "server": "jibble-internal-prod",
+          "exported": "2026-02-11T09:31:20Z",
+          "file": "db_1770802245091_s9zjb3ep8_seed.sql"
+        }
+      },
+      {
+        "id": "db_1772521678310_yrhldjydk",
+        "name": "jibble_seed_3_3_26",
+        "description": "",
+        "file": "database/seeds/db_1772521678310_yrhldjydk.sql",
+        "default": false,
+        "initial_time": "2026-03-03T21:00:00Z",
+        "source": {
+          "database_id": "db_1772521678310_yrhldjydk",
+          "server": "jibble-internal-prod",
+          "exported": "2026-03-03T07:08:51Z",
+          "file": "db_1772521678310_yrhldjydk_seed.sql"
+        }
+      }
+    ],
+    "required_tables": []
+  },
+  "environment": {
+    "initial_time": "2026-02-11T10:00:00Z",
+    "time_advance_per_step_seconds": 1,
+    "acting_principal": {
+      "user_ref": "people:242084c2-f439-4908-8a96-4d91bccac699",
+      "role": "admin",
+      "fallback_query": "SELECT id FROM people WHERE role = 'Admin' AND status = 'ACTIVE' ORDER BY id LIMIT 1"
+    },
+    "instructions": "environment/instructions.md",
+    "roles": {}
+  },
+  "tools": "tools/tools.json",
+  "oracle_tasks": "tests/oracle_tasks/",
+  "docs": "README.md",
+  "limits": {
+    "max_tool_output_chars": 24000
+  }
+}

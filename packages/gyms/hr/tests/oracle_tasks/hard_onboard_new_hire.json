@@ -1,0 +1,272 @@
+{
+  "name": "Onboard a new hire end to end",
+  "description": "Four dependent records: user account, HR profile (manager given by name but stored as profile id), group membership and an onboarding case.",
+  "category": "employee_lifecycle",
+  "difficulty": "hard",
+  "tags": [
+    "user",
+    "profile",
+    "group",
+    "case",
+    "multi-record"
+  ],
+  "gym": {
+    "id": "hr"
+  },
+  "system_message": "You are an HR administrator working in the company's HR service desk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "We have a new joiner, Priya Raman. Create her user account (work e-mail priya.raman@servicenow.com, role employee) and her HR profile: personal e-mail priya.raman.home@example.com, tax number 512, full-time Software Engineer working remotely, starting on 2026-08-03 and reporting to Robin Monroe. Add her to the Globex Full-Time Staff group, and open a New Hire Onboarding case for her (COE Talent Management, priority moderate, source email, status ready) assigned to the HR Service Desk group.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1785503108830_w1z19rexz"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "user_created",
+      "type": "sql",
+      "description": "Priya Raman has an employee account.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM user WHERE lower(email) = 'priya.raman@servicenow.com' AND first_name = 'Priya' AND last_name = 'Raman' AND role = 'employee'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The user account for Priya Raman is missing or wrong."
+    },
+    {
+      "id": "profile_created",
+      "type": "sql",
+      "description": "Her HR profile carries the requested details and reports to Robin Monroe.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM hr_profile p JOIN user u ON u.user_id = p.user_id JOIN hr_profile m ON m.hr_profile_id = p.manager JOIN user mu ON mu.user_id = m.user_id WHERE lower(u.email) = 'priya.raman@servicenow.com' AND p.personal_email = 'priya.raman.home@example.com' AND p.national_tax_id LIKE 'TAX-%512' AND p.type = 'full-time' AND p.position = 'Software Engineer' AND p.location_type = 'Remote' AND substr(p.employment_start_date, 1, 10) = '2026-08-03' AND mu.first_name = 'Robin' AND mu.last_name = 'Monroe'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The HR profile is missing or does not match the requested details and manager."
+    },
+    {
+      "id": "group_membership",
+      "type": "sql",
+      "description": "She is a member of Globex Full-Time Staff.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM user_group_member m JOIN user u ON u.user_id = m.user_id JOIN user_group g ON g.group_id = m.group_id WHERE lower(u.email) = 'priya.raman@servicenow.com' AND g.name = 'Globex Full-Time Staff'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Priya Raman is not in the Globex Full-Time Staff group."
+    },
+    {
+      "id": "onboarding_case",
+      "type": "sql",
+      "description": "An onboarding case is open for her with the requested classification and group.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM hr_case c JOIN user u ON u.user_id = c.opened_for JOIN hr_service s ON s.hr_service_id = c.hr_service JOIN user_group g ON g.group_id = c.assignment_group WHERE lower(u.email) = 'priya.raman@servicenow.com' AND s.service_name = 'New Hire Onboarding' AND g.name = 'HR Service Desk' AND c.coe_type = 'Talent Management' AND c.priority = 'moderate' AND c.source = 'email' AND c.status = 'ready'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The onboarding case is missing or does not match what was asked for."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "hr_case",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "assignment_group": {
+              "in": [
+                4
+              ]
+            },
+            "hr_service": {
+              "in": [
+                11
+              ]
+            },
+            "opened_by": {
+              "in": [
+                39
+              ]
+            },
+            "opened_for": {
+              "in": [
+                101
+              ]
+            },
+            "org_id": {
+              "in": [
+                1
+              ]
+            }
+          }
+        },
+        {
+          "table": "hr_profile",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "manager": {
+              "in": [
+                31
+              ]
+            },
+            "org_id": {
+              "in": [
+                1
+              ]
+            },
+            "user_id": {
+              "in": [
+                101
+              ]
+            }
+          }
+        },
+        {
+          "table": "user",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "org_id": {
+              "in": [
+                1
+              ]
+            }
+          }
+        },
+        {
+          "table": "user_group_member",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "group_id": {
+              "in": [
+                13
+              ]
+            },
+            "org_id": {
+              "in": [
+                1
+              ]
+            },
+            "user_id": {
+              "in": [
+                101
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "add_new_user",
+      "arguments": {
+        "first_name": "Priya",
+        "last_name": "Raman",
+        "email": "priya.raman@servicenow.com",
+        "role": "employee"
+      }
+    },
+    {
+      "tool_name": "get_user_using_name",
+      "arguments": {
+        "first_name": "Robin",
+        "last_name": "Monroe"
+      }
+    },
+    {
+      "tool_name": "get_users_hr_profile",
+      "arguments": {
+        "user_id": "31"
+      }
+    },
+    {
+      "tool_name": "onboard_new_hr_profile",
+      "arguments": {
+        "user_id": "101",
+        "personal_email": "priya.raman.home@example.com",
+        "national_tax_id": "512",
+        "type": "full-time",
+        "position": "Software Engineer",
+        "location_type": "Remote",
+        "employment_start_date": "2026-08-03",
+        "manager": "31"
+      }
+    },
+    {
+      "tool_name": "find_group_by_name",
+      "arguments": {
+        "name": "Globex Full-Time Staff"
+      }
+    },
+    {
+      "tool_name": "add_new_group_member",
+      "arguments": {
+        "group_id": "13",
+        "user_id": "101"
+      }
+    },
+    {
+      "tool_name": "get_hr_service_by_name",
+      "arguments": {
+        "service_name": "New Hire Onboarding"
+      }
+    },
+    {
+      "tool_name": "create_new_hr_case",
+      "arguments": {
+        "status": "ready",
+        "hr_service": "11",
+        "opened_for": "Priya Raman",
+        "priority": "moderate",
+        "source": "email",
+        "assignment_group": "HR Service Desk",
+        "short_description": "Onboarding for Priya Raman",
+        "coe_type": "Talent Management"
+      }
+    }
+  ]
+}

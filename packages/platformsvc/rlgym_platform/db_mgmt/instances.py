@@ -82,6 +82,15 @@ async def _with_env(platform: PlatformContext, instance_id: str, task: TaskDefin
         return await asyncio.to_thread(run)
 
 
+def _recorded_start(env: Environment) -> dict[str, Any]:
+    """What the instance's present episode was started with (empty when it was never reset)."""
+    try:
+        status = env.status
+    except EpisodeStateError:
+        return {}
+    return {"initial_state": status.initial_state, "seed": status.seed, "config": status.config}
+
+
 def _episode_config(data: dict[str, Any] | None, task: TaskDefinition | None) -> EpisodeConfig:
     if task is not None and not data:
         from rlgym_agent import episode_config_for
@@ -177,17 +186,38 @@ async def reset_instance(
     initial_state: dict[str, Any] | None = None,
     episode_config: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    """Start the instance's episode again.
+
+    Whatever is not given — starting state, seed, episode settings — stays what the instance was last
+    started with, so a plain reset returns a session to *its own* initial state: the seed database or
+    snapshot it was created from, not whatever the gym's default happens to be now.
+    """
     row = await get_row(session, instance_id)
     _require_user_instance(row)
     task = await _task_for(platform, session, row)
     package = await explorable_package(platform, session, row.gym_id, row.gym_version)
+    recorded: dict[str, Any] = {}
+    if task is None and (initial_state is None or seed is None or episode_config is None):
+        recorded = await _with_env(platform, instance_id, None, _recorded_start)
     if initial_state is None and task is not None:
         ref = task.initial_state
     else:
-        ref, _ = await tasks.resolve_initial_state(platform, session, _initial_ref(initial_state), package)
-    config = _episode_config(episode_config, task)
+        wanted = initial_state if initial_state is not None else recorded.get("initial_state")
+        try:
+            ref, _ = await tasks.resolve_initial_state(platform, session, _initial_ref(wanted), package)
+        except Invalid as exc:
+            if initial_state is not None:
+                raise
+            raise Invalid(
+                f"This instance cannot be reset to its starting state: {exc.message} Choose a starting state for the reset, or create a new instance.",
+                details={"initial_state": wanted},
+            ) from exc
+    if episode_config is None and recorded.get("config") is not None:
+        config = recorded["config"]
+    else:
+        config = _episode_config(episode_config, task)
     if seed is None:
-        seed = task.episode.seed if task is not None else 0
+        seed = task.episode.seed if task is not None else recorded.get("seed", 0)
 
     def work(env: Environment) -> dict[str, Any]:
         observation = env.reset(seed=seed or 0, initial_state=ref, episode_config=config)
@@ -273,6 +303,7 @@ def _episode_info(env: Environment) -> dict[str, Any]:
         "seed": status.seed,
         "termination_reason": status.termination_reason,
         "current_time": env.clock().now().isoformat().replace("+00:00", "Z"),
+        "initial_state": status.initial_state,
         "initial_snapshot_hash": status.initial_snapshot_hash,
         "final_snapshot_hash": status.final_snapshot_hash,
         "principal": env.describe()["principal"],

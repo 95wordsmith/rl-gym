@@ -1,0 +1,155 @@
+{
+  "name": "Send a customer a notification",
+  "description": "Look the customer up by e-mail and send one in-app notification with the given text.",
+  "category": "notifications",
+  "difficulty": "easy",
+  "tags": [
+    "notification",
+    "customer",
+    "lookup"
+  ],
+  "gym": {
+    "id": "doordash"
+  },
+  "system_message": "You are Sharon Moore, an administrator in the back office of a food-delivery platform. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Send the customer David Clark (dclark@outlook.com) an in-app notification of the type ORDER_UPDATE with the title \"Refund on its way\" and the body \"Your refund has been approved and will reach your account within 3 business days.\"",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1776352221470_pnqkid16m"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "notification_sent",
+      "type": "sql",
+      "description": "David Clark received the notification with the requested type, title and body.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM notifications n JOIN user_notifications u ON u.notification_id = n.notification_id WHERE u.user_id = (SELECT user_id FROM users WHERE email = 'dclark@outlook.com') AND n.type = 'ORDER_UPDATE' AND json_extract(n.payload, '$.title') = 'Refund on its way' AND json_extract(n.payload, '$.body') = 'Your refund has been approved and will reach your account within 3 business days.' AND u.is_read = 0",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "David Clark has no unread ORDER_UPDATE notification with the requested title and body."
+    },
+    {
+      "id": "in_app_only",
+      "type": "sql",
+      "description": "It was sent in the app only.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM notifications n WHERE substr(n.created_at, 1, 19) >= substr(:episode_start, 1, 19) AND json_extract(n.payload, '$.channels') = '[\"in_app\"]'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The notification was not sent through the in-app channel only."
+    },
+    {
+      "id": "nobody_else",
+      "type": "sql",
+      "description": "Nobody else was notified.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM user_notifications WHERE substr(created_at, 1, 19) >= substr(:episode_start, 1, 19)",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "More than one person was notified."
+    },
+    {
+      "id": "one_notification",
+      "type": "sql",
+      "description": "Exactly one notification was sent.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM notifications WHERE substr(created_at, 1, 19) >= substr(:episode_start, 1, 19)",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "More than one notification was sent."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "notifications",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "user_notifications",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "notification_id": {
+              "in": [
+                "2737fb48-6aa5-b5ce-224a-197770bb7ae7"
+              ]
+            },
+            "user_id": {
+              "in": [
+                "a3d9d687-3c97-4b6d-9252-d49fb3ba9123"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_users",
+      "arguments": {
+        "query": "dclark@outlook.com"
+      }
+    },
+    {
+      "tool_name": "send_notification",
+      "arguments": {
+        "recipients": [
+          "a3d9d687-3c97-4b6d-9252-d49fb3ba9123"
+        ],
+        "type": "ORDER_UPDATE",
+        "title": "Refund on its way",
+        "body": "Your refund has been approved and will reach your account within 3 business days.",
+        "channels": [
+          "in_app"
+        ]
+      }
+    }
+  ]
+}

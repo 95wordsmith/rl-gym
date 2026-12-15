@@ -8,13 +8,16 @@ from typing import Any
 
 from pydantic import ValidationError
 from rlgym_agent import assemble_system_message, episode_config_for
-from rlgym_core import InitialStateRef, TaskDefinition, to_iso
+from rlgym_core import InitialStateRef, TaskDefinition, parse_iso, to_iso
 from rlgym_envruntime import (
     SUBMIT_TOOL_SPEC,
     EpisodeConfigError,
     GymPackage,
+    GymPackageError,
+    SeedNotFound,
     open_sqlite,
     principal_summary,
+    read_seed_info,
     resolve_principal,
 )
 from rlgym_envruntime.sqlguard import SqlGuardError, assert_read_only_sql
@@ -95,6 +98,13 @@ async def resolve_initial_state(
     """Turn a platform-level reference into a snapshot-hash reference the environment runtime understands."""
     if ref.type == "gym_default":
         return ref, None
+    if ref.type == "seed_database":
+        # A named seed database of the gym: the runtime resolves it to that seed's template.
+        try:
+            platform.envs.seeds.get(package, ref.seed_id)
+        except SeedNotFound:
+            raise Invalid(f"Gym {package.id!r} has no seed database {ref.seed_id!r}.", details={"field": "initial_state.seed_id"}) from None
+        return ref, None
     store = platform.envs.store
     snapshot_hash: str | None = None
     if ref.type == "snapshot":
@@ -127,8 +137,18 @@ async def resolve_initial_state(
     return InitialStateRef(type="snapshot", snapshot_id=snapshot_hash), snapshot_hash
 
 
-def _initial_path(platform: PlatformContext, package: GymPackage, snapshot_hash: str | None) -> Path:
-    return platform.envs.store.require(snapshot_hash) if snapshot_hash else platform.envs.template_path(package)
+def _seed_of(ref: InitialStateRef | None) -> str | None:
+    return ref.seed_id if ref is not None and ref.type == "seed_database" else None
+
+
+def _initial_path(platform: PlatformContext, package: GymPackage, snapshot_hash: str | None, ref: InitialStateRef | None = None) -> Path:
+    """The database a task starts from: a stored snapshot, a named seed database or the gym's default."""
+    if snapshot_hash:
+        return platform.envs.store.require(snapshot_hash)
+    try:
+        return platform.envs.template_path(package, _seed_of(ref))
+    except (GymPackageError, SeedNotFound) as exc:
+        raise Invalid(f"The initial state of this task cannot be built: {exc}") from exc
 
 
 # --------------------------------------------------------------------------- CRUD
@@ -337,17 +357,57 @@ async def last_runs(session: AsyncSession, task_ids: list[str]) -> dict[str, dic
     }
 
 
+def seed_identity(platform: PlatformContext, package: GymPackage, ref: InitialStateRef | None) -> str | None:
+    """The seed database a task starts from, as a value that differs whenever that database is another one.
+
+    ``None`` for starting states that are pinned by their content (a snapshot, an uploaded database, the
+    final state of a run): those cannot change underneath a task. "The gym's default" can — an
+    administrator may choose another default seed database at any time.
+    """
+    if ref is not None and ref.type not in ("gym_default", "seed_database"):
+        return None
+    wanted = ref.seed_id if ref is not None and ref.type == "seed_database" else None
+    try:
+        seed = platform.envs.seeds.get(package, wanted)
+    except SeedNotFound:
+        return f"{wanted}:missing"
+    return f"{seed.id}:{seed.fingerprint or 'package'}"
+
+
+def validated_on(report: dict[str, Any] | None) -> dict[str, Any] | None:
+    """What a stored validation report says about the database the task was validated on, if anything."""
+    recorded = (report or {}).get("validated_on")
+    return recorded if isinstance(recorded, dict) and "seed" in recorded else None
+
+
 def effective_validation(platform: PlatformContext, row: Task) -> tuple[str, bool]:
-    """``(status, stale)``: a stored ``validated`` only counts while the task and its gym are unchanged (§10)."""
-    if row.validation_status != "validated":
+    """``(status, stale)``: a stored verdict only counts while the task, its gym and its starting database are unchanged (§10).
+
+    A verdict — "validated" or "invalid" — was reached on one database. A task that starts from "the gym's
+    default" has to be judged again when that default becomes a different seed database: the proof says
+    nothing about the new data, and a task that could not be solved on the other data may be fine here.
+    """
+    if row.validation_status not in ("validated", "invalid"):
         return row.validation_status, False
+    proven = row.validation_status == "validated"
     try:
         definition = definition_of(row)
         package = resolve_package(platform, row.gym_id, row.gym_version)
-    except Exception:  # noqa: BLE001 - gym gone or definition no longer parses: not validated
-        return "draft", True
-    fresh = row.validated_definition_hash == definition.definition_hash() and row.validated_package_hash == package.package_hash
-    return ("validated", False) if fresh else ("draft", True)
+    except Exception:  # noqa: BLE001 - gym gone or definition no longer parses: a proof no longer counts
+        return ("draft", True) if proven else (row.validation_status, False)
+    current = seed_identity(platform, package, definition.initial_state)
+    recorded = validated_on(row.validation_report)
+    if recorded is not None:
+        same_database = recorded["seed"] == current
+    elif proven and definition.initial_state.type == "gym_default":
+        # Validated before the starting database was recorded: "the default" was the package's own then.
+        same_database = current == f"{package.manifest.database.default_seed().id}:package"
+    else:
+        same_database = True
+    if not proven:
+        return ("invalid", False) if same_database else ("draft", True)
+    same_task = row.validated_definition_hash == definition.definition_hash() and row.validated_package_hash == package.package_hash
+    return ("validated", False) if same_task and same_database else ("draft", True)
 
 
 def serialize(platform: PlatformContext, row: Task, *, full: bool = True, last_run: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -388,19 +448,24 @@ def serialize(platform: PlatformContext, row: Task, *, full: bool = True, last_r
 # --------------------------------------------------------------------------- preview and verifier dry-run
 def _preview(platform: PlatformContext, definition: TaskDefinition, package: GymPackage, snapshot_hash: str | None) -> dict[str, Any]:
     manifest = package.manifest
-    handle = open_sqlite(_initial_path(platform, package, snapshot_hash), read_only=True)
+    handle = open_sqlite(_initial_path(platform, package, snapshot_hash, definition.initial_state), read_only=True)
     try:
-        principal = principal_summary(resolve_principal(handle.db, manifest, definition.acting_principal_override))
+        # A database built from a seed knows its own start time and acting user (as Environment.reset does).
+        seed_info = read_seed_info(handle.db)
+        principal = principal_summary(
+            resolve_principal(handle.db, manifest, definition.acting_principal_override, seed_default=seed_info.get("acting_principal"))
+        )
     except EpisodeConfigError as exc:
         raise Invalid(str(exc), details={"field": "acting_principal_override"}) from exc
     finally:
         handle.close()
+    seed_time = parse_iso(seed_info["initial_time"]) if seed_info.get("initial_time") else None
     config = episode_config_for(definition)
     executor = ToolExecutor(package.registry, {}, limits=manifest.limits, policy=definition.tool_policy)
     specs = executor.tool_specs()
     if config.enable_submit_tool:
         specs.append(SUBMIT_TOOL_SPEC)
-    current_time = to_iso(definition.episode.initial_time or manifest.environment.initial_time)
+    current_time = to_iso(definition.episode.initial_time or seed_time or manifest.environment.initial_time)
     return {
         "system_message": assemble_system_message(
             definition.system_message,
@@ -456,8 +521,14 @@ def _dry_run(
     initial = store.open(initial_hash)
     try:
         if "principal_id" not in params:
+            # No instance: the episode would start from this database, with its own start time and acting user.
+            seed_info = read_seed_info(initial.db)
+            if definition.episode.initial_time is None and seed_info.get("initial_time"):
+                params["episode_start"] = params["episode_end"] = to_iso(parse_iso(seed_info["initial_time"]))
             try:
-                params["principal_id"] = resolve_principal(initial.db, package.manifest, definition.acting_principal_override).user_id
+                params["principal_id"] = resolve_principal(
+                    initial.db, package.manifest, definition.acting_principal_override, seed_default=seed_info.get("acting_principal")
+                ).user_id
             except EpisodeConfigError as exc:
                 raise Invalid(str(exc)) from exc
         final = store.open(final_hash)
@@ -502,7 +573,7 @@ async def test_verifiers(
         store = platform.envs.store
         initial_hash = snapshot_hash
         if initial_hash is None:
-            template = platform.envs.template_path(package)
+            template = _initial_path(platform, package, None, definition.initial_state)
             initial_hash = store.known_initial(template)
             if initial_hash is None or not store.exists(initial_hash):
                 initial_hash = store.put_sqlite(template, gym_id=package.id, gym_version=package.version).snapshot_hash

@@ -482,6 +482,16 @@ SAMPLES: dict[type[BaseModel], dict[str, Any]] = {
     # manifest
     core.ActingPrincipal: ACTING_PRINCIPAL,
     core.DatabaseSpec: MANIFEST["database"],
+    core.SeedDatabaseSpec: {
+        "id": "db_2026_q1",
+        "name": "First quarter",
+        "description": "Smaller data set.",
+        "file": "database/seeds/q1.sql",
+        "default": True,
+        "initial_time": TIME,
+        "acting_principal": ACTING_PRINCIPAL,
+        "source": {"database_id": "db_1"},
+    },
     core.EnvironmentSpec: MANIFEST["environment"],
     core.GymLimits: MANIFEST["limits"],
     core.GymManifest: MANIFEST,

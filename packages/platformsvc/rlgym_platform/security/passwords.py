@@ -9,7 +9,7 @@ _hasher = PasswordHasher()
 #: Verified against when the account does not exist, so timing does not reveal which emails are registered.
 _DUMMY_HASH = _hasher.hash("rlgym-dummy-password")
 
-MIN_PASSWORD_LENGTH = 10
+MIN_PASSWORD_LENGTH = 12
 
 
 def hash_password(password: str) -> str:

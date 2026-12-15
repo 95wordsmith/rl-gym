@@ -1,0 +1,213 @@
+{
+  "name": "Raise an emergency change for a failing switch and park the incident",
+  "description": "The configuration item comes from the incident, the assignee is whoever manages the named group, and three records must end up consistent.",
+  "category": "change_management",
+  "difficulty": "hard",
+  "tags": [
+    "change",
+    "incident",
+    "lookup",
+    "multi-record"
+  ],
+  "gym": {
+    "id": "itsm"
+  },
+  "system_message": "You are an administrator of the company's IT service desk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "The core network switch behind incident INC0000025 has to be replaced. Raise a change request for that configuration item with the short description \"Replace failing core switch SW-UWDX\": category hardware, status new, impact high, risk high, priority critical, and CAB approval required. Assign the change to the Regional Field Technicians group and to that group's manager. Then map the change to the incident and put the incident on hold with the reason \"Awaiting Change\".",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1777567629523_90522egw7"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "change_raised",
+      "type": "sql",
+      "description": "A new change for the switch with the requested values, group and manager.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM change c JOIN configuration_item ci ON ci.configuration_item_id = c.configuration_item JOIN user_group g ON g.group_id = c.assignment_group WHERE substr(c.created_on, 1, 19) >= substr(:episode_start, 1, 19) AND ci.serial_number = 'FOC98A6PF' AND c.category = 'hardware' AND c.status = 'new' AND c.impact = 'high' AND c.risk = 'high' AND c.priority = 'critical' AND c.cab_required = 1 AND g.name = 'Regional Field Technicians' AND c.assigned_to = g.manager_id",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "No new change request matches the configuration item, classification, group and assignee that were asked for."
+    },
+    {
+      "id": "change_mapped",
+      "type": "sql",
+      "description": "The new change is mapped to INC0000025.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM change_request_mapping m JOIN incident i ON i.incident_id = m.incident_id JOIN change c ON c.change_id = m.change_id WHERE i.number = 'INC0000025' AND substr(c.created_on, 1, 19) >= substr(:episode_start, 1, 19)",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The new change is not mapped to INC0000025."
+    },
+    {
+      "id": "incident_parked",
+      "type": "sql",
+      "description": "INC0000025 is on hold awaiting the change.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM incident WHERE number = 'INC0000025' AND status = 'on_hold' AND on_hold_reason = 'Awaiting Change'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "INC0000025 is not on hold with the reason Awaiting Change."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "change",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "assigned_to": {
+              "in": [
+                "cc97f4d6c9f84fd2915b6b0153ee3cca"
+              ]
+            },
+            "assignment_group": {
+              "in": [
+                "3dbdd8b9470d4785a3704d03b34a511f"
+              ]
+            },
+            "configuration_item": {
+              "in": [
+                "45785ed15e114147b9144874a559ce6a"
+              ]
+            },
+            "org_id": {
+              "in": [
+                "05fa9660fab24bf593929499c69f7194"
+              ]
+            },
+            "requested_by": {
+              "in": [
+                "af3880eb438c4e3498fd196bf8a3b120"
+              ]
+            }
+          }
+        },
+        {
+          "table": "change_request_mapping",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "change_id": {
+              "in": [
+                "6f4bda74dd9aa4b325b19aa63062d5e7"
+              ]
+            },
+            "incident_id": {
+              "in": [
+                "9d6ddc982013406e80ec3d20813ecd98"
+              ]
+            },
+            "org_id": {
+              "in": [
+                "05fa9660fab24bf593929499c69f7194"
+              ]
+            }
+          }
+        },
+        {
+          "table": "incident",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "9d6ddc982013406e80ec3d20813ecd98"
+          ],
+          "columns": [
+            "change_request",
+            "change_request_display",
+            "on_hold_reason",
+            "status",
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "find_incident_by_number",
+      "arguments": {
+        "number": "INC0000025"
+      }
+    },
+    {
+      "tool_name": "find_group_by_name",
+      "arguments": {
+        "name": "Regional Field Technicians"
+      }
+    },
+    {
+      "tool_name": "create_change",
+      "arguments": {
+        "short_description": "Replace failing core switch SW-UWDX",
+        "status": "new",
+        "impact": "high",
+        "risk": "high",
+        "priority": "critical",
+        "category": "hardware",
+        "cab_required": true,
+        "configuration_item": "45785ed15e114147b9144874a559ce6a",
+        "assignment_group": "3dbdd8b9470d4785a3704d03b34a511f",
+        "assigned_to": "cc97f4d6c9f84fd2915b6b0153ee3cca"
+      }
+    },
+    {
+      "tool_name": "map_change_request",
+      "arguments": {
+        "change_id": "6f4bda74dd9aa4b325b19aa63062d5e7",
+        "incident_id": "9d6ddc982013406e80ec3d20813ecd98"
+      }
+    },
+    {
+      "tool_name": "update_incident",
+      "arguments": {
+        "incident_id": "9d6ddc982013406e80ec3d20813ecd98",
+        "status": "on_hold",
+        "on_hold_reason": "Awaiting Change",
+        "change_request": "6f4bda74dd9aa4b325b19aa63062d5e7"
+      }
+    }
+  ]
+}

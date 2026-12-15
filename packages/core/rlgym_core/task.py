@@ -13,7 +13,7 @@ from .verifiers import StateDiffVerifier, Verifier, iter_verifiers
 
 Difficulty = Literal["easy", "medium", "hard"]
 ValidationStatus = Literal["draft", "validated", "invalid"]
-InitialStateType = Literal["gym_default", "snapshot", "uploaded_database", "previous_run_final_state"]
+InitialStateType = Literal["gym_default", "seed_database", "snapshot", "uploaded_database", "previous_run_final_state"]
 
 
 class GymRef(Contract):
@@ -23,13 +23,15 @@ class GymRef(Contract):
 
 class InitialStateRef(Contract):
     type: InitialStateType = "gym_default"
+    #: ``seed_database``: one of the gym's named seed databases (built-in or uploaded).
+    seed_id: str | None = None
     snapshot_id: str | None = None
     database_id: str | None = None
     run_id: str | None = None
 
     @model_validator(mode="after")
     def _check(self) -> InitialStateRef:
-        needed = {"snapshot": "snapshot_id", "uploaded_database": "database_id", "previous_run_final_state": "run_id"}
+        needed = {"seed_database": "seed_id", "snapshot": "snapshot_id", "uploaded_database": "database_id", "previous_run_final_state": "run_id"}
         field = needed.get(self.type)
         if field and not getattr(self, field):
             raise ValueError(f"initial_state.type={self.type!r} requires {field!r}")

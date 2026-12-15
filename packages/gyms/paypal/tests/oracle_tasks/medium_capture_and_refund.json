@@ -1,0 +1,239 @@
+{
+  "name": "Capture part of an authorization and refund part of a payment",
+  "description": "Take a partial capture that keeps the authorization open, then refund part of another, fully captured payment.",
+  "category": "payments",
+  "difficulty": "medium",
+  "tags": [
+    "payments",
+    "capture",
+    "refund"
+  ],
+  "gym": {
+    "id": "paypal"
+  },
+  "system_message": "You work for John Anderson's business and operate its PayPal merchant account. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Two things on the payments side. First, half of the order with our invoice number INV-2024-000123 ships today: capture USD 125.00 of its authorization 3H645393CX485670N and keep the authorization open for the rest. Second, a customer returned an accessory from the electronics order: refund USD 150.00 of the captured payment 8RC75493XY567890A with the note to the payer \"Refund for returned accessory\".",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1773823625139_8fp7lqivz"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "partial_capture",
+      "type": "sql",
+      "description": "USD 125.00 was captured from the authorization, not as its final capture.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM authorization_captures WHERE authorization_id = '3H645393CX485670N' AND CAST(amount_value AS REAL) = 125 AND amount_currency_code = 'USD' AND final_capture = 0 AND status = 'COMPLETED'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no completed, non-final capture of USD 125.00 for authorization 3H645393CX485670N."
+    },
+    {
+      "id": "authorization_open",
+      "type": "sql",
+      "description": "The authorization stays open for the rest.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM payment_authorizations WHERE id = '3H645393CX485670N' AND status = 'PARTIALLY_CAPTURED'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Authorization 3H645393CX485670N is not PARTIALLY_CAPTURED."
+    },
+    {
+      "id": "one_capture",
+      "type": "sql",
+      "description": "Only one capture was taken from it.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM authorization_captures WHERE authorization_id = '3H645393CX485670N'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "More than one capture was taken from the authorization."
+    },
+    {
+      "id": "refund_made",
+      "type": "sql",
+      "description": "USD 150.00 was refunded from the captured payment with the requested note.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM capture_refunds WHERE capture_id = '8RC75493XY567890A' AND CAST(amount_value AS REAL) = 150 AND amount_currency_code = 'USD' AND note_to_payer = 'Refund for returned accessory' AND status = 'COMPLETED'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no completed refund of USD 150.00 with the requested note for capture 8RC75493XY567890A."
+    },
+    {
+      "id": "capture_part_refunded",
+      "type": "sql",
+      "description": "The captured payment shows as partially refunded.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM authorization_captures WHERE id = '8RC75493XY567890A' AND status = 'PARTIALLY_REFUNDED'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Capture 8RC75493XY567890A is not PARTIALLY_REFUNDED."
+    },
+    {
+      "id": "one_refund",
+      "type": "sql",
+      "description": "Exactly one refund was made.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM capture_refunds",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "More than one refund was made."
+    },
+    {
+      "id": "no_other_capture",
+      "type": "sql",
+      "description": "No other capture was taken.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM authorization_captures",
+      "expect": {
+        "values": {
+          "n": 4
+        }
+      },
+      "failure_message": "A capture was taken from another authorization."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "authorization_captures",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "authorization_id": {
+              "in": [
+                "3H645393CX485670N"
+              ]
+            }
+          }
+        },
+        {
+          "table": "authorization_captures",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "8RC75493XY567890A"
+          ],
+          "columns": [
+            "status",
+            "update_time"
+          ]
+        },
+        {
+          "table": "capture_refunds",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "capture_id": {
+              "in": [
+                "8RC75493XY567890A"
+              ]
+            }
+          }
+        },
+        {
+          "table": "payment_authorizations",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "3H645393CX485670N"
+          ],
+          "columns": [
+            "status",
+            "update_time"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_authorization",
+      "arguments": {
+        "authorization_id": "3H645393CX485670N"
+      }
+    },
+    {
+      "tool_name": "capture_authorization",
+      "arguments": {
+        "authorization_id": "3H645393CX485670N",
+        "amount": {
+          "currency_code": "USD",
+          "value": "125.00"
+        },
+        "final_capture": false
+      }
+    },
+    {
+      "tool_name": "get_capture_details",
+      "arguments": {
+        "capture_id": "8RC75493XY567890A"
+      }
+    },
+    {
+      "tool_name": "refund_captured_payment",
+      "arguments": {
+        "capture_id": "8RC75493XY567890A",
+        "amount": {
+          "currency_code": "USD",
+          "value": "150.00"
+        },
+        "note_to_payer": "Refund for returned accessory"
+      }
+    }
+  ]
+}

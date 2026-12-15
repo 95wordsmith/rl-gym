@@ -1,0 +1,543 @@
+{
+  "tables": {
+    "oauth_applications": {
+      "label": "REST app",
+      "hide": [
+        "client_secret"
+      ]
+    },
+    "oauth_access_tokens": {
+      "label": "access token",
+      "hide": [
+        "access_token",
+        "nonce"
+      ]
+    },
+    "users": {
+      "label": "account"
+    },
+    "orders": {
+      "label": "order"
+    },
+    "purchase_units": {
+      "label": "purchase unit"
+    },
+    "payment_authorizations": {
+      "label": "authorization"
+    },
+    "authorization_captures": {
+      "label": "capture"
+    },
+    "capture_refunds": {
+      "label": "refund"
+    },
+    "payout_batches": {
+      "label": "payout batch",
+      "plural": "payout batches"
+    },
+    "payout_items": {
+      "label": "payout item"
+    },
+    "billing_plans": {
+      "label": "billing plan"
+    },
+    "subscriptions": {
+      "label": "subscription"
+    },
+    "invoices": {
+      "label": "invoice"
+    },
+    "invoice_templates": {
+      "label": "invoice template"
+    },
+    "disputes": {
+      "label": "dispute"
+    },
+    "shipping_trackers": {
+      "label": "tracker"
+    },
+    "webhooks": {
+      "label": "webhook"
+    },
+    "webhook_events": {
+      "label": "webhook event"
+    },
+    "partner_referrals": {
+      "label": "partner referral"
+    },
+    "products": {
+      "label": "product"
+    },
+    "web_profiles": {
+      "label": "web profile"
+    },
+    "vault_setup_tokens": {
+      "label": "setup token"
+    },
+    "vault_payment_tokens": {
+      "label": "payment token"
+    }
+  },
+  "tools": {
+    "paypal_create_vault_setup_token": {
+      "op": "handler",
+      "area": "Payment method vault"
+    },
+    "get_vault_setup_token": {
+      "op": "handler",
+      "area": "Payment method vault"
+    },
+    "create_vault_payment_token": {
+      "op": "handler",
+      "area": "Payment method vault"
+    },
+    "get_vault_payment_token": {
+      "op": "handler",
+      "area": "Payment method vault"
+    },
+    "list_vault_payment_tokens": {
+      "op": "handler",
+      "area": "Payment method vault"
+    },
+    "delete_vault_payment_token": {
+      "op": "handler",
+      "area": "Payment method vault"
+    },
+    "paypal_create_product": {
+      "op": "handler",
+      "area": "Catalog products"
+    },
+    "paypal_get_product": {
+      "op": "handler",
+      "area": "Catalog products"
+    },
+    "paypal_list_products": {
+      "op": "handler",
+      "area": "Catalog products"
+    },
+    "paypal_update_product": {
+      "op": "handler",
+      "area": "Catalog products"
+    },
+    "create_web_profile": {
+      "op": "handler",
+      "area": "Checkout experience profiles"
+    },
+    "list_web_profiles": {
+      "op": "handler",
+      "area": "Checkout experience profiles"
+    },
+    "get_web_profile": {
+      "op": "handler",
+      "area": "Checkout experience profiles"
+    },
+    "update_web_profile": {
+      "op": "handler",
+      "area": "Checkout experience profiles"
+    },
+    "patch_web_profile": {
+      "op": "handler",
+      "area": "Checkout experience profiles"
+    },
+    "delete_web_profile": {
+      "op": "handler",
+      "area": "Checkout experience profiles"
+    },
+    "create_order": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "get_order": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "update_order": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "confirm_payment_source": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "authorize_order": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "capture_order": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "track_order": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "update_tracker": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "get_authorization": {
+      "op": "handler",
+      "area": "Payments: authorizations, captures and refunds"
+    },
+    "capture_authorization": {
+      "op": "handler",
+      "area": "Payments: authorizations, captures and refunds"
+    },
+    "reauthorize_payment": {
+      "op": "handler",
+      "area": "Payments: authorizations, captures and refunds"
+    },
+    "void_authorization": {
+      "op": "handler",
+      "area": "Payments: authorizations, captures and refunds"
+    },
+    "get_capture_details": {
+      "op": "handler",
+      "area": "Payments: authorizations, captures and refunds"
+    },
+    "refund_captured_payment": {
+      "op": "handler",
+      "area": "Payments: authorizations, captures and refunds"
+    },
+    "get_refund_details": {
+      "op": "handler",
+      "area": "Payments: authorizations, captures and refunds"
+    },
+    "create_payout": {
+      "op": "handler",
+      "area": "Payouts"
+    },
+    "get_payout_batch": {
+      "op": "handler",
+      "area": "Payouts"
+    },
+    "get_payout_item": {
+      "op": "handler",
+      "area": "Payouts"
+    },
+    "cancel_payout_item": {
+      "op": "handler",
+      "area": "Payouts"
+    },
+    "get_referenced_payout_batch": {
+      "op": "handler",
+      "area": "Payouts"
+    },
+    "get_referenced_payout_item": {
+      "op": "handler",
+      "area": "Payouts"
+    },
+    "create_referenced_payout_item": {
+      "op": "handler",
+      "area": "Payouts"
+    },
+    "create_referenced_batch_payout": {
+      "op": "handler",
+      "area": "Payouts"
+    },
+    "create_billing_plan": {
+      "op": "handler",
+      "area": "Subscription plans"
+    },
+    "list_billing_plans": {
+      "op": "handler",
+      "area": "Subscription plans"
+    },
+    "get_billing_plan_by_id": {
+      "op": "handler",
+      "area": "Subscription plans"
+    },
+    "update_billing_plan": {
+      "op": "handler",
+      "area": "Subscription plans"
+    },
+    "activate_billing_plan": {
+      "op": "handler",
+      "area": "Subscription plans"
+    },
+    "deactivate_billing_plan": {
+      "op": "handler",
+      "area": "Subscription plans"
+    },
+    "update_pricing_schemes": {
+      "op": "handler",
+      "area": "Subscription plans"
+    },
+    "create_subscription": {
+      "op": "handler",
+      "area": "Subscriptions"
+    },
+    "get_subscription": {
+      "op": "handler",
+      "area": "Subscriptions"
+    },
+    "activate_subscription": {
+      "op": "handler",
+      "area": "Subscriptions"
+    },
+    "suspend_subscription": {
+      "op": "handler",
+      "area": "Subscriptions"
+    },
+    "cancel_subscription": {
+      "op": "handler",
+      "area": "Subscriptions"
+    },
+    "list_subscription_transactions": {
+      "op": "handler",
+      "area": "Subscriptions"
+    },
+    "capture_subscription": {
+      "op": "handler",
+      "area": "Subscriptions"
+    },
+    "revise_subscription": {
+      "op": "handler",
+      "area": "Subscriptions"
+    },
+    "patch_subscription": {
+      "op": "handler",
+      "area": "Subscriptions"
+    },
+    "generate_invoice_number": {
+      "op": "handler",
+      "area": "Invoices"
+    },
+    "create_invoice": {
+      "op": "handler",
+      "area": "Invoices"
+    },
+    "list_invoices": {
+      "op": "handler",
+      "area": "Invoices"
+    },
+    "get_invoice_details": {
+      "op": "handler",
+      "area": "Invoices"
+    },
+    "update_invoice": {
+      "op": "handler",
+      "area": "Invoices"
+    },
+    "delete_invoice": {
+      "op": "handler",
+      "area": "Invoices"
+    },
+    "send_invoice": {
+      "op": "handler",
+      "area": "Invoices"
+    },
+    "remind_invoice": {
+      "op": "handler",
+      "area": "Invoices"
+    },
+    "cancel_invoice": {
+      "op": "handler",
+      "area": "Invoices"
+    },
+    "record_payment": {
+      "op": "handler",
+      "area": "Invoices"
+    },
+    "delete_invoice_payment": {
+      "op": "handler",
+      "area": "Invoices"
+    },
+    "record_invoice_refund": {
+      "op": "handler",
+      "area": "Invoices"
+    },
+    "delete_invoice_refund": {
+      "op": "handler",
+      "area": "Invoices"
+    },
+    "generate_invoice_qr_code": {
+      "op": "handler",
+      "area": "Invoices"
+    },
+    "search_invoices": {
+      "op": "handler",
+      "area": "Invoices"
+    },
+    "create_invoice_template": {
+      "op": "handler",
+      "area": "Invoice templates"
+    },
+    "list_invoice_templates": {
+      "op": "handler",
+      "area": "Invoice templates"
+    },
+    "get_invoice_template": {
+      "op": "handler",
+      "area": "Invoice templates"
+    },
+    "update_invoice_template": {
+      "op": "handler",
+      "area": "Invoice templates"
+    },
+    "delete_invoice_template": {
+      "op": "handler",
+      "area": "Invoice templates"
+    },
+    "list_transactions": {
+      "op": "handler",
+      "area": "Reports"
+    },
+    "list_balances": {
+      "op": "handler",
+      "area": "Reports"
+    },
+    "add_shipping_tracker": {
+      "op": "handler",
+      "area": "Shipment tracking"
+    },
+    "list_shipping_trackers": {
+      "op": "handler",
+      "area": "Shipment tracking"
+    },
+    "update_shipping_tracker": {
+      "op": "handler",
+      "area": "Shipment tracking"
+    },
+    "get_shipping_tracker": {
+      "op": "handler",
+      "area": "Shipment tracking"
+    },
+    "add_shipping_trackers_batch": {
+      "op": "handler",
+      "area": "Shipment tracking"
+    },
+    "list_customer_disputes": {
+      "op": "handler",
+      "area": "Disputes"
+    },
+    "get_customer_dispute": {
+      "op": "handler",
+      "area": "Disputes"
+    },
+    "update_customer_dispute": {
+      "op": "handler",
+      "area": "Disputes"
+    },
+    "send_dispute_message": {
+      "op": "handler",
+      "area": "Disputes"
+    },
+    "provide_dispute_evidence": {
+      "op": "handler",
+      "area": "Disputes"
+    },
+    "provide_dispute_supporting_info": {
+      "op": "handler",
+      "area": "Disputes"
+    },
+    "update_dispute_lifecycle": {
+      "op": "handler",
+      "area": "Disputes"
+    },
+    "make_dispute_offer": {
+      "op": "handler",
+      "area": "Disputes"
+    },
+    "accept_dispute_offer": {
+      "op": "handler",
+      "area": "Disputes"
+    },
+    "deny_dispute_offer": {
+      "op": "handler",
+      "area": "Disputes"
+    },
+    "escalate_dispute": {
+      "op": "handler",
+      "area": "Disputes"
+    },
+    "appeal_dispute": {
+      "op": "handler",
+      "area": "Disputes"
+    },
+    "accept_dispute_claim": {
+      "op": "handler",
+      "area": "Disputes"
+    },
+    "acknowledge_dispute_return_item": {
+      "op": "handler",
+      "area": "Disputes"
+    },
+    "adjudicate_dispute": {
+      "op": "handler",
+      "area": "Disputes"
+    },
+    "list_webhook_event_types": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "create_webhook": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "list_webhooks": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "show_webhook": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "update_webhook": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "delete_webhook": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "list_webhook_event_subscriptions": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "verify_webhook_signature": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "list_webhook_events": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "show_webhook_event_details": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "resend_webhook_event": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "create_webhook_lookup": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "list_webhook_lookups": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "delete_webhook_lookup": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "get_webhook_lookup": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "simulate_webhook_event": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "create_partner_referral": {
+      "op": "handler",
+      "area": "Partner referrals"
+    },
+    "get_partner_referral": {
+      "op": "handler",
+      "area": "Partner referrals"
+    }
+  }
+}

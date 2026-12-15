@@ -1,0 +1,221 @@
+{
+  "name": "Complete and submit a colleague's expense report",
+  "description": "Find a colleague's draft expense report and her draft expense entry, add the entry to the report and submit the report.",
+  "category": "expenses",
+  "difficulty": "medium",
+  "tags": [
+    "expenses",
+    "report",
+    "submit"
+  ],
+  "gym": {
+    "id": "workday"
+  },
+  "system_message": "You are John Smith (worker WRK_001), an administrator in TechCorp's Workday tenant. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Lisa Chen is travelling and asked me to finish her draft expense report \"July Business Development\". Add her draft Equipment expense of 499.95 (the Best Buy monitor) to that report as a new line, then submit the report.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1772163273743_6w9st8dgs"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "line_added",
+      "type": "sql",
+      "description": "The monitor expense is a line of the report.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM expense_report_lines WHERE report_id = 'afbc7bb069b3f30e7ecf541331783de1' AND entry_id = '24dd3ae15f1ba2f82261fc5e60235865' AND ABS(line_amount - 499.95) < 0.005",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Lisa Chen's 499.95 Equipment expense is not a line of the report 'July Business Development'."
+    },
+    {
+      "id": "four_lines",
+      "type": "sql",
+      "description": "The report has exactly four lines now.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM expense_report_lines WHERE report_id = 'afbc7bb069b3f30e7ecf541331783de1'",
+      "expect": {
+        "values": {
+          "n": 4
+        }
+      },
+      "failure_message": "The report does not have exactly four lines."
+    },
+    {
+      "id": "report_submitted",
+      "type": "sql",
+      "description": "The report is submitted with a total of 806.44.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM expense_reports WHERE report_id = 'afbc7bb069b3f30e7ecf541331783de1' AND status = 'Submitted' AND ABS(total_amount - 806.44) < 0.005 AND submitted_at IS NOT NULL",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The report 'July Business Development' is not Submitted with a total of 806.44."
+    },
+    {
+      "id": "entry_submitted",
+      "type": "sql",
+      "description": "The monitor expense went in with the report and kept its amount.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM expense_entries WHERE entry_id = '24dd3ae15f1ba2f82261fc5e60235865' AND status = 'Submitted' AND ABS(amount - 499.95) < 0.005",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The monitor expense is not Submitted, or its amount was changed."
+    },
+    {
+      "id": "approved_lines_kept",
+      "type": "sql",
+      "description": "The two lines that were already approved stay approved.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM expense_entries WHERE entry_id IN ('8c2cf28d1c73823c3f59ff896bc05b48', '78bcecf0ef0d9547305109c765b05b5a') AND status = 'Approved'",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "An expense that was already approved changed its status."
+    },
+    {
+      "id": "no_entry_added",
+      "type": "sql",
+      "description": "No expense entry was created or deleted.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM expense_entries",
+      "expect": {
+        "values": {
+          "n": 22
+        }
+      },
+      "failure_message": "An expense entry was created or deleted."
+    },
+    {
+      "id": "other_reports_untouched",
+      "type": "sql",
+      "description": "No other report was submitted.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM expense_reports WHERE status = 'Submitted'",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "Another expense report changed its status."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "expense_entries",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "24dd3ae15f1ba2f82261fc5e60235865"
+          ],
+          "columns": [
+            "status",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "expense_report_lines",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "entry_id": {
+              "in": [
+                "24dd3ae15f1ba2f82261fc5e60235865"
+              ]
+            },
+            "report_id": {
+              "in": [
+                "afbc7bb069b3f30e7ecf541331783de1"
+              ]
+            }
+          }
+        },
+        {
+          "table": "expense_reports",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "afbc7bb069b3f30e7ecf541331783de1"
+          ],
+          "columns": [
+            "status",
+            "submitted_at",
+            "total_amount",
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_expense_entries",
+      "arguments": {}
+    },
+    {
+      "tool_name": "create_expense_report_lines",
+      "arguments": {
+        "ID": "afbc7bb069b3f30e7ecf541331783de1",
+        "quickExpense": {
+          "id": "24dd3ae15f1ba2f82261fc5e60235865"
+        }
+      }
+    },
+    {
+      "tool_name": "submit_expense_report",
+      "arguments": {
+        "ID": "afbc7bb069b3f30e7ecf541331783de1",
+        "expenseReport": {
+          "id": "afbc7bb069b3f30e7ecf541331783de1"
+        }
+      }
+    }
+  ]
+}

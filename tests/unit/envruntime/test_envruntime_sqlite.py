@@ -230,7 +230,8 @@ def test_foreign_key_violations_are_listed(db_file):
     raw.close()
     problems = integrity_problems(db_file)
     assert len(problems) == 1
-    assert problems[0].startswith("foreign key violation in table 'notes' (rowid ") and problems[0].endswith("→ 'users'")
+    assert problems[0].startswith("foreign key violation in table 'notes' (rowid ")
+    assert problems[0].endswith("): owner_id = 'ghost' has no matching row in 'users'")
 
 
 def test_many_foreign_key_violations_are_capped(db_file):
@@ -255,9 +256,9 @@ def test_integrity_check_does_not_modify_or_lock_the_file(db_file):
 def test_template_contains_schema_seed_and_internal_tables(template):
     with sqlite_session(template, read_only=True) as db:
         assert db.table_names() == ["note_log", "notes", "users"]
-        assert db.table_names(include_internal=True) == ["_rlgym_meta", "_rlgym_sequences", "_rlgym_steps", "note_log", "notes", "users"]
+        assert db.table_names(include_internal=True) == ["_rlgym_meta", "_rlgym_seed", "_rlgym_sequences", "_rlgym_steps", "note_log", "notes", "users"]
         counts = {table.name: table.row_count for table in describe_schema(db, include_internal=True, with_counts=True).tables}
-    assert counts == {"_rlgym_meta": 0, "_rlgym_sequences": 0, "_rlgym_steps": 0, "note_log": 6, "notes": 20, "users": 4}
+    assert counts == {"_rlgym_meta": 0, "_rlgym_seed": 5, "_rlgym_sequences": 0, "_rlgym_steps": 0, "note_log": 6, "notes": 20, "users": 4}
     assert integrity_problems(template) == []
 
 
@@ -429,7 +430,7 @@ def test_generator_that_violates_integrity_is_rejected(gym_copy, tmp_path):
     use_generator(gym_copy, code)
     assert build_problems(gym_copy, tmp_path) == [
         "seeded database failed integrity checks",
-        "foreign key violation in table 'note_log' (rowid 1) → 'users'",
+        "foreign key violation in table 'note_log' (rowid 1): actor_id = 'ghost' has no matching row in 'users'",
     ]
 
 

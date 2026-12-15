@@ -6,7 +6,16 @@
     python -m rlgym_platform.cli schema-check             fail when the database differs from the models
     python -m rlgym_platform.cli create-admin EMAIL       create / promote an administrator (password: env or prompt)
     python -m rlgym_platform.cli seed [--validate]        register built-in gyms, tasks and defaults
-    python -m rlgym_platform.cli reset-gyms [GYM ...]     rebuild gym template databases from their seed
+    python -m rlgym_platform.cli reset-gyms [GYM ...] [--database SEED]
+                                                          reset seed databases: rebuild them from their seed files
+    python -m rlgym_platform.cli list-seeds [GYM ...]     seed databases of every gym
+    python -m rlgym_platform.cli add-seed GYM FILE [--id ID] [--name NAME] [--default]
+                                                          add a seed database (.sql script or SQLite file)
+    python -m rlgym_platform.cli set-default-seed GYM [SEED]
+                                                          choose a gym's default seed database (no SEED = the package's own)
+    python -m rlgym_platform.cli remove-seed GYM SEED     delete an uploaded seed database
+    python -m rlgym_platform.cli test-tools [GYM ...] [--database SEED | --all-databases] [--tool NAME ...]
+                                                          run tools against their databases using the gyms' tool test cases
     python -m rlgym_platform.cli cleanup [--dry-run]      run the retention clean-up now
     python -m rlgym_platform.cli export-schemas [DIR]     write the JSON Schemas of all contracts
 """
@@ -24,6 +33,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import REPO_ROOT, Settings, get_settings
+from .security.passwords import MIN_PASSWORD_LENGTH
 
 
 def _print(data: Any) -> None:
@@ -96,7 +106,7 @@ def cmd_create_admin(args: argparse.Namespace) -> int:
         if not sys.stdin.isatty():
             print("Set RLGYM_ADMIN_PASSWORD or run this command in a terminal to be prompted.", file=sys.stderr)
             return 2
-        password = getpass.getpass("Password (min. 10 characters): ")
+        password = getpass.getpass(f"Password (min. {MIN_PASSWORD_LENGTH} characters): ")
         if password != getpass.getpass("Repeat password: "):
             print("The passwords do not match.", file=sys.stderr)
             return 2
@@ -146,32 +156,187 @@ def cmd_seed(args: argparse.Namespace) -> int:
     return asyncio.run(_with_platform(work))
 
 
-def cmd_reset_gyms(args: argparse.Namespace) -> int:
-    async def work(platform: Any) -> int:
-        from .bootstrap import ensure_schema
-        from .db_mgmt import snapshots
-        from .gym_mgmt.sync import sync_builtin_gyms
+async def _active_gyms(platform: Any, session: Any, wanted: list[str]) -> list[Any]:
+    """Gyms with an active version, optionally narrowed to ``wanted`` ids (unknown ids are an error)."""
+    from sqlalchemy import select
 
-        await ensure_schema(platform)
-        await sync_builtin_gyms(platform)
+    from .bootstrap import ensure_schema
+    from .gym_mgmt.sync import sync_builtin_gyms
+    from .models import Gym
+
+    await ensure_schema(platform)
+    await sync_builtin_gyms(platform)
+    gyms = [gym for gym in (await session.scalars(select(Gym).order_by(Gym.id))).all() if gym.active_version is not None]
+    unknown = sorted(set(wanted) - {gym.id for gym in gyms})
+    if unknown:
+        raise SystemExit(f"unknown gym(s) or no active version: {', '.join(unknown)} (known: {', '.join(gym.id for gym in gyms)})")
+    return [gym for gym in gyms if not wanted or gym.id in wanted]
+
+
+def _message(exc: BaseException) -> str:
+    details = getattr(exc, "details", None) or {}
+    problems = details.get("problems") or []
+    text = getattr(exc, "message", None) or str(exc)
+    if not problems:
+        return text
+    # The message already strings the first problems together; as a list they are easier to read.
+    headline = text.split(": ", 1)[0] if str(problems[0]) in text else text
+    more = f"\n  ... and {len(problems) - 20} more" if len(problems) > 20 else ""
+    return headline + ":" + "".join(f"\n  - {problem}" for problem in problems[:20]) + more
+
+
+async def _note_stale_tasks(platform: Any, session: Any, gym_id: str) -> None:
+    """After the default database changed: say how many tasks have to be validated again, and how."""
+    from .task_mgmt.validation import stale_task_ids
+
+    waiting = await stale_task_ids(platform, session, gym_id=gym_id)
+    if waiting:
+        print(
+            f"note: {len(waiting)} task(s) of {gym_id} need to be validated again (tasks that start from the gym's default were proven on other data).\n"
+            "      They are validated when the platform next starts, or now with: python -m rlgym_platform.cli seed --validate"
+        )
+
+
+def cmd_reset_gyms(args: argparse.Namespace) -> int:
+    """Reset seed databases. Running episodes keep their private copies and are not affected."""
+
+    async def work(platform: Any) -> int:
+        from .db_mgmt import seeds
+
         results = []
         async with platform.session() as session:
-            from sqlalchemy import select
-
-            from .models import Gym
-
-            gyms = (await session.scalars(select(Gym).order_by(Gym.id))).all()
-            for gym in gyms:
-                if args.gyms and gym.id not in args.gyms:
-                    continue
-                if gym.active_version is None:
-                    continue
+            for gym in await _active_gyms(platform, session, args.gyms):
                 try:
-                    results.append(await snapshots.reset_template(platform, session, gym.id, gym.active_version))
+                    results.append(await seeds.reset(platform, session, gym.id, gym.active_version, seed_id=args.database, all_seeds=args.database is None))
                 except Exception as exc:  # noqa: BLE001
-                    results.append({"gym_id": gym.id, "error": getattr(exc, "message", None) or str(exc)})
+                    results.append({"gym_id": gym.id, "error": _message(exc)})
         _print(results)
-        return 1 if any("error" in item for item in results) else 0
+        return 1 if any("error" in item or item.get("failed") for item in results) else 0
+
+    return asyncio.run(_with_platform(work))
+
+
+def cmd_list_seeds(args: argparse.Namespace) -> int:
+    async def work(platform: Any) -> int:
+        from .db_mgmt import seeds
+
+        async with platform.session() as session:
+            for gym in await _active_gyms(platform, session, args.gyms):
+                listing = await seeds.list_seeds(platform, session, gym.id, gym.active_version)
+                print(f"\n{gym.id}@{listing['version']}")
+                for item in listing["items"]:
+                    facts = item["template"]
+                    size = f"{facts['table_count']} tables, {facts['total_rows']} rows" if facts.get("available") else f"NOT AVAILABLE: {facts.get('reason')}"
+                    mark = "*" if item["default"] else " "
+                    print(f"  {mark} {item['id']:<34} {item['origin']:<9} {size:<28} {item['name']}")
+        print("\n* = the gym's default seed database")
+        return 0
+
+    return asyncio.run(_with_platform(work))
+
+
+def cmd_add_seed(args: argparse.Namespace) -> int:
+    async def work(platform: Any) -> int:
+        from .db_mgmt import seeds
+        from .errors import DomainError
+
+        source = Path(args.file)
+        if not source.is_file():
+            raise SystemExit(f"no such file: {source}")
+        async with platform.session() as session:
+            await _active_gyms(platform, session, [args.gym])
+            try:
+                result = await seeds.upload_seed(
+                    platform, session, None, args.gym, None, uploaded=source, filename=source.name, seed_id=args.id, name=args.name or "",
+                    description=args.description or "", initial_time=args.initial_time, acting_user_ref=args.acting_user, acting_role=args.acting_role,
+                )
+                if args.default:
+                    await seeds.set_default(platform, session, args.gym, result["id"])
+            except DomainError as exc:
+                print(f"Rejected: {_message(exc)}", file=sys.stderr)
+                return 1
+            facts = result["template"]
+            print(f"added seed database {result['id']!r} to {args.gym}: {facts.get('table_count')} tables, {facts.get('total_rows')} rows" + (" (now the default)" if args.default else ""))
+            for note in result["check"].get("notes", [])[:20]:
+                print(f"  note: {note}")
+            if args.default:
+                await _note_stale_tasks(platform, session, args.gym)
+        return 0
+
+    return asyncio.run(_with_platform(work))
+
+
+def cmd_set_default_seed(args: argparse.Namespace) -> int:
+    async def work(platform: Any) -> int:
+        from .db_mgmt import seeds
+        from .errors import DomainError
+
+        async with platform.session() as session:
+            await _active_gyms(platform, session, [args.gym])
+            try:
+                result = await seeds.set_default(platform, session, args.gym, args.seed)
+            except DomainError as exc:
+                print(_message(exc), file=sys.stderr)
+                return 1
+            print(f"default seed database of {args.gym} is now {result['default_seed_id']!r}")
+            await _note_stale_tasks(platform, session, args.gym)
+        return 0
+
+    return asyncio.run(_with_platform(work))
+
+
+def cmd_remove_seed(args: argparse.Namespace) -> int:
+    async def work(platform: Any) -> int:
+        from .db_mgmt import seeds
+        from .errors import DomainError
+
+        async with platform.session() as session:
+            await _active_gyms(platform, session, [args.gym])
+            try:
+                removed = await seeds.delete_seed(platform, session, args.gym, args.seed)
+            except DomainError as exc:
+                print(_message(exc), file=sys.stderr)
+                return 1
+            print(f"removed seed database {args.seed!r} from {args.gym}" + (" (the gym is back on its own default database)" if removed["was_default"] else ""))
+            if removed["was_default"]:
+                await _note_stale_tasks(platform, session, args.gym)
+        return 0
+
+    return asyncio.run(_with_platform(work))
+
+
+def cmd_test_tools(args: argparse.Namespace) -> int:
+    """Run the tools of gyms against their seed databases, using each gym's tool test cases."""
+
+    async def work(platform: Any) -> int:
+        from .errors import DomainError
+        from .gym_mgmt import tooltests
+
+        failed = False
+        async with platform.session() as session:
+            for gym in await _active_gyms(platform, session, args.gyms):
+                try:
+                    result = await tooltests.run(
+                        platform, session, None, gym.id, gym.active_version, seed_id=args.database, all_seeds=args.all_databases, tools=args.tool or None
+                    )
+                except DomainError as exc:
+                    print(f"{gym.id}: {_message(exc)}", file=sys.stderr)
+                    failed = True
+                    continue
+                for report in result["reports"]:
+                    totals = report["totals"]
+                    state = "ok    " if report["ok"] else "FAILED"
+                    print(
+                        f"{state} {gym.id}@{result['version']} on database {report['seed_id']}: {totals['passed']} passed, {totals['failed']} failed, "
+                        f"{totals['skipped']} skipped - {totals['tools_passed']}/{totals['tools']} tools pass ({report['duration_ms'] / 1000:.1f}s)"
+                    )
+                    if report.get("error"):
+                        print(f"       {report['error']}")
+                    for case in report.get("cases", []):
+                        if not case["passed"]:
+                            print(f"       FAILED {case['id']}: " + "; ".join(case["problems"])[:600])
+                failed = failed or not result["ok"]
+        return 1 if failed else 0
 
     return asyncio.run(_with_platform(work))
 
@@ -218,9 +383,38 @@ def main(argv: list[str] | None = None) -> int:
     seed = commands.add_parser("seed", help="register built-in gyms, their oracle tasks and defaults")
     seed.add_argument("--validate", action="store_true", help="also run oracle validation of every task that needs it")
     seed.set_defaults(run=cmd_seed)
-    reset = commands.add_parser("reset-gyms", help="rebuild gym template databases from their seed")
-    reset.add_argument("gyms", nargs="*")
+    reset = commands.add_parser("reset-gyms", help="reset seed databases: rebuild them from their seed files")
+    reset.add_argument("gyms", nargs="*", help="gym ids (default: every gym)")
+    reset.add_argument("--database", metavar="SEED", help="only this seed database (default: every seed database of each gym)")
     reset.set_defaults(run=cmd_reset_gyms)
+    list_seeds = commands.add_parser("list-seeds", help="list the seed databases of gyms")
+    list_seeds.add_argument("gyms", nargs="*", help="gym ids (default: every gym)")
+    list_seeds.set_defaults(run=cmd_list_seeds)
+    add_seed = commands.add_parser("add-seed", help="add a seed database to a gym from a .sql script or a SQLite file")
+    add_seed.add_argument("gym")
+    add_seed.add_argument("file")
+    add_seed.add_argument("--id", help="short id of the new seed database (default: derived from the name or file name)")
+    add_seed.add_argument("--name")
+    add_seed.add_argument("--description")
+    add_seed.add_argument("--initial-time", help="start time of episodes on this database, ISO 8601 (default: the gym's)")
+    add_seed.add_argument("--acting-user", help="user the agent acts as, <table>:<primary key> (default: the gym's rule)")
+    add_seed.add_argument("--acting-role")
+    add_seed.add_argument("--default", action="store_true", help="make it the gym's default seed database")
+    add_seed.set_defaults(run=cmd_add_seed)
+    default_seed = commands.add_parser("set-default-seed", help="choose a gym's default seed database")
+    default_seed.add_argument("gym")
+    default_seed.add_argument("seed", nargs="?", help="seed id (leave out to go back to the package's own default)")
+    default_seed.set_defaults(run=cmd_set_default_seed)
+    remove_seed = commands.add_parser("remove-seed", help="delete an uploaded seed database")
+    remove_seed.add_argument("gym")
+    remove_seed.add_argument("seed")
+    remove_seed.set_defaults(run=cmd_remove_seed)
+    tests = commands.add_parser("test-tools", help="run tools against their databases using the gyms' tool test cases")
+    tests.add_argument("gyms", nargs="*", help="gym ids (default: every gym)")
+    tests.add_argument("--database", metavar="SEED", help="test against this seed database (default: each gym's default)")
+    tests.add_argument("--all-databases", action="store_true", help="test against every seed database of each gym")
+    tests.add_argument("--tool", action="append", help="only test this tool (repeatable)")
+    tests.set_defaults(run=cmd_test_tools)
     cleanup = commands.add_parser("cleanup", help="garbage-collect expired run databases")
     cleanup.add_argument("--dry-run", action="store_true")
     cleanup.add_argument("--retention-days", type=int, default=None)

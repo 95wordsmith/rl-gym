@@ -1,0 +1,135 @@
+{
+  "name": "Suspend a subscription with a reason",
+  "description": "Suspend one active subscription and record why.",
+  "category": "subscriptions",
+  "difficulty": "easy",
+  "tags": [
+    "subscription",
+    "suspend"
+  ],
+  "gym": {
+    "id": "paypal"
+  },
+  "system_message": "You work for John Anderson's business and operate its PayPal merchant account. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "The card behind the subscription I-NETFLIX4K789 (our reference STREAM-PREMIUM-001) has expired. Suspend the subscription with the reason \"Card expired - waiting for new payment details\".",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1773823625139_8fp7lqivz"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "subscription_suspended",
+      "type": "sql",
+      "description": "The subscription is suspended.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM subscriptions WHERE id = 'I-NETFLIX4K789' AND status = 'SUSPENDED'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The subscription I-NETFLIX4K789 is not SUSPENDED."
+    },
+    {
+      "id": "reason_recorded",
+      "type": "sql",
+      "description": "The reason was recorded.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM subscription_events WHERE subscription_id = 'I-NETFLIX4K789' AND note = 'Card expired - waiting for new payment details'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The suspension was not recorded with the requested reason."
+    },
+    {
+      "id": "others_untouched",
+      "type": "sql",
+      "description": "No other subscription changed its status.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM subscriptions WHERE (status = 'ACTIVE' AND id != 'I-NETFLIX4K789') OR (status = 'SUSPENDED' AND id = 'I-CLOUD500GB')",
+      "expect": {
+        "values": {
+          "n": 8
+        }
+      },
+      "failure_message": "Another subscription's status was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "subscription_events",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "subscription_id": {
+              "in": [
+                "I-NETFLIX4K789"
+              ]
+            }
+          }
+        },
+        {
+          "table": "subscriptions",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "I-NETFLIX4K789"
+          ],
+          "columns": [
+            "status",
+            "status_update_time"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_subscription",
+      "arguments": {
+        "id": "I-NETFLIX4K789"
+      }
+    },
+    {
+      "tool_name": "suspend_subscription",
+      "arguments": {
+        "subscription_id": "I-NETFLIX4K789",
+        "reason": "Card expired - waiting for new payment details"
+      }
+    }
+  ]
+}

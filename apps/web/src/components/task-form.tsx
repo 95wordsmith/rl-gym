@@ -346,9 +346,10 @@ export function TaskForm({ initial, taskId, initialModelId }: { initial: any; ta
       </SectionCard>
 
       <SectionCard letter="F" title="Initial state" description="The database every episode of this task starts from. Each run gets its own isolated copy.">
-        <div className="grid gap-2 md:grid-cols-4">
+        <div className="grid gap-2 md:grid-cols-3 xl:grid-cols-5">
           {[
-            ["gym_default", "Gym default seed", "The gym's template database."],
+            ["gym_default", "Gym default database", "Whichever seed database is the gym's default."],
+            ["seed_database", "A named seed database", "One specific starting database of this gym."],
             ["snapshot", "Saved snapshot", "A snapshot of a template, an environment or a run."],
             ["uploaded_database", "Uploaded database", "A SQLite database registered under Databases."],
             ["previous_run_final_state", "Final state of a run", "Continue from where an earlier run ended."],
@@ -362,6 +363,20 @@ export function TaskForm({ initial, taskId, initialModelId }: { initial: any; ta
             </label>
           ))}
         </div>
+        {initialType === "seed_database" && (
+          <Field label="Seed database" required error={errors["initial_state.seed_id"] ?? errors["definition.initial_state"]} hint="The task keeps using this database even when the gym's default changes.">
+            <Select value={definition.initial_state.seed_id ?? ""} onChange={(event) => set({ initial_state: { type: "seed_database", seed_id: event.target.value || null } })}>
+              <option value="">{gym.data ? "Choose a seed database…" : "Loading…"}</option>
+              {(gym.data?.database?.seeds ?? []).map((seed: any) => (
+                <option key={seed.id} value={seed.id}>
+                  {seed.name || seed.id}
+                  {seed.default ? " (default)" : ""}
+                  {seed.origin === "uploaded" ? " · uploaded" : ""}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
         {initialType === "snapshot" && (
           <Field label="Snapshot" required error={errors["definition.initial_state"]}>
             <Select value={definition.initial_state.snapshot_id ?? ""} onChange={(event) => set({ initial_state: { type: "snapshot", snapshot_id: event.target.value || null } })}>

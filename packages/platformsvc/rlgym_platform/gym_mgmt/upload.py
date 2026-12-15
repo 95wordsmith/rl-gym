@@ -121,7 +121,7 @@ async def register_upload(
                 shutil.rmtree(final.parent)
             final.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(staging), str(final))
-            platform.envs.template_dest(staged).unlink(missing_ok=True)
+            platform.envs.package_template_dest(staged).unlink(missing_ok=True)
 
         await asyncio.to_thread(install)
     except Exception:
@@ -240,7 +240,7 @@ async def use_database(platform: PlatformContext, session: AsyncSession, gym_id:
     if row.status not in EDITABLE_STATUSES:
         raise Conflict(f"Gym {gym_id}@{version} is {row.status}; its database can no longer be changed.")
     package = service.resolve_package(platform, gym_id, version)
-    dest = platform.envs.template_dest(package)
+    dest = platform.envs.package_template_dest(package)
     if database_id is None:
         await asyncio.to_thread(dest.unlink, True)
         choice: dict[str, Any] = {"source": "package_seed"}
@@ -319,7 +319,7 @@ async def delete_version(platform: PlatformContext, session: AsyncSession, gym_i
         raise Conflict("Runs reference this version.")
     try:
         package = service.resolve_package(platform, gym_id, version)
-        await asyncio.to_thread(platform.envs.template_dest(package).unlink, True)
+        await asyncio.to_thread(platform.envs.package_template_dest(package).unlink, True)
     except NotFound:
         pass
     directory = platform.settings.installed_gyms_dir / gym_id / version

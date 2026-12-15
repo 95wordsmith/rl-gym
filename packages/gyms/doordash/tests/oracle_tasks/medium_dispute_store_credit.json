@@ -1,0 +1,173 @@
+{
+  "name": "Settle a dispute with a store credit",
+  "description": "Find the customer's dispute among those in review and resolve it with a partial store credit.",
+  "category": "disputes",
+  "difficulty": "medium",
+  "tags": [
+    "dispute",
+    "store credit",
+    "lookup"
+  ],
+  "gym": {
+    "id": "doordash"
+  },
+  "system_message": "You are Sharon Moore, an administrator in the back office of a food-delivery platform. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Emma Rodriguez (emmarodriguez@comcast.net) disputed her Sushi Sensation order because she received the wrong items, and the dispute is in review. Settle it with a store credit of $31.01, half of the disputed amount, and add the note \"Wrong items delivered - 50% store credit agreed with the customer\".",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1776352221470_pnqkid16m"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "dispute_resolved",
+      "type": "sql",
+      "description": "The dispute is resolved as a store credit by the acting administrator, with the note.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM disputes WHERE dispute_id = (SELECT dispute_id FROM disputes WHERE user_id = (SELECT user_id FROM users WHERE email = 'emmarodriguez@comcast.net')) AND status = 'RESOLVED' AND resolution = 'STORE_CREDIT' AND resolved_by = :principal_id AND notes = 'Wrong items delivered - 50% store credit agreed with the customer'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Emma Rodriguez's dispute is not resolved as a store credit with the requested note."
+    },
+    {
+      "id": "credit_issued",
+      "type": "sql",
+      "description": "A store credit of $31.01 was issued for the dispute.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM refunds WHERE dispute_id = (SELECT dispute_id FROM disputes WHERE user_id = (SELECT user_id FROM users WHERE email = 'emmarodriguez@comcast.net')) AND amount_cents = 3101 AND refund_method = 'STORE_CREDIT' AND status = 'SUCCESS'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "No $31.01 store credit was issued for the dispute."
+    },
+    {
+      "id": "one_refund",
+      "type": "sql",
+      "description": "Nothing else was refunded.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM refunds WHERE substr(created_at, 1, 19) >= substr(:episode_start, 1, 19)",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "More than one refund or credit was issued."
+    },
+    {
+      "id": "one_dispute",
+      "type": "sql",
+      "description": "No other dispute was settled.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM disputes WHERE substr(resolved_at, 1, 19) >= substr(:episode_start, 1, 19)",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "More than one dispute was settled."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "disputes",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "cebe7cfe-e8eb-4df7-8691-002bafd7e29a"
+          ],
+          "columns": [
+            "notes",
+            "resolution",
+            "resolved_at",
+            "resolved_by",
+            "status",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "refunds",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "dispute_id": {
+              "in": [
+                "cebe7cfe-e8eb-4df7-8691-002bafd7e29a"
+              ]
+            },
+            "order_id": {
+              "in": [
+                "9ca4b788-4849-5bab-87a5-b49282c56da9"
+              ]
+            },
+            "payment_authorization_id": {
+              "in": [
+                "088b3b57-409c-409e-9041-253cd9711266"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_users",
+      "arguments": {
+        "query": "emmarodriguez@comcast.net"
+      }
+    },
+    {
+      "tool_name": "list_disputes",
+      "arguments": {
+        "status": "IN_REVIEW",
+        "limit": 100
+      }
+    },
+    {
+      "tool_name": "resolve_dispute",
+      "arguments": {
+        "dispute_id": "cebe7cfe-e8eb-4df7-8691-002bafd7e29a",
+        "resolution": "STORE_CREDIT",
+        "amount_cents": 3101,
+        "notes": "Wrong items delivered - 50% store credit agreed with the customer"
+      }
+    }
+  ]
+}

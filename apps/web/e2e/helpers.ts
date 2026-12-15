@@ -18,8 +18,25 @@ export async function signIn(page: Page, role: Role = "researcher"): Promise<voi
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 }
 
+/** The Helpdesk gym's own data without its knowledge base, as an uploadable seed file (scripts/e2e_server.py). */
+export const SEED_FILE = join(__dirname, ".seed-helpdesk.sql");
+
 export const EASY_TASK = "Raise the priority of an outage ticket";
 export const SCRIPTED_MODEL = "Scripted oracle replay (testing only)";
+
+/**
+ * Replace the text of the first code editor on the page.
+ *
+ * The text arrives as one input event. Typed key by key it can be garbled on a busy machine: the editor is a
+ * controlled component, and a late re-render can put back the text of a few keystrokes ago.
+ */
+export async function setEditorText(page: Page, text: string): Promise<void> {
+  const editor = page.locator(".monaco-editor").first();
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText(text);
+  await expect(editor.locator(".view-lines")).toContainText(text.slice(0, 12));
+}
 
 /** Screenshots for reviewing layout by eye (test-results/screens). */
 export async function snap(page: Page, name: string): Promise<void> {

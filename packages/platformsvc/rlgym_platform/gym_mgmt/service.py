@@ -10,10 +10,13 @@ from rlgym_envruntime import (
     EpisodeConfigError,
     GymNotFound,
     GymPackage,
+    GymPackageError,
+    SeedNotFound,
     UntrustedPackageError,
     describe_schema,
     open_sqlite,
     principal_summary,
+    read_seed_info,
     resolve_principal,
 )
 from sqlalchemy import func, select
@@ -169,21 +172,34 @@ def list_tools(package: GymPackage) -> list[dict[str, Any]]:
     return [serialize_tool(package, name) for name in package.registry.names()]
 
 
-def _template_facts(platform: PlatformContext, package: GymPackage) -> dict[str, Any]:
-    """Schema and principal read from the template database (never runs gym code for untrusted packages)."""
+def _template_facts(platform: PlatformContext, package: GymPackage, seed_id: str | None = None) -> dict[str, Any]:
+    """Schema and principal read from the template of one seed database (default: the gym's default seed).
+
+    Never runs gym code for untrusted packages.
+    """
     try:
-        path = platform.envs.template_path(package)
+        seed = platform.envs.seeds.get(package, seed_id)
+    except SeedNotFound:
+        raise NotFound(f"Gym {package.id!r} has no seed database {seed_id!r}.") from None
+    try:
+        path = platform.envs.template_path(package, seed.id)
     except UntrustedPackageError:
-        return {"available": False, "reason": "The database template is built during validation in the sandbox."}
+        return {"available": False, "seed_id": seed.id, "reason": "The database template is built during validation in the sandbox."}
+    except GymPackageError as exc:
+        return {"available": False, "seed_id": seed.id, "reason": f"Seed database {seed.id!r} could not be built: {exc}"}
     handle = open_sqlite(path, read_only=True)
     try:
         schema: SchemaInfo = describe_schema(handle.db, with_counts=True)
+        info = read_seed_info(handle.db)
         try:
-            principal = principal_summary(resolve_principal(handle.db, package.manifest))
+            principal = principal_summary(resolve_principal(handle.db, package.manifest, seed_default=info.get("acting_principal")))
         except EpisodeConfigError as exc:
             principal = {"error": str(exc)}
         return {
             "available": True,
+            "seed_id": seed.id,
+            "seed_name": seed.name,
+            "initial_time": info.get("initial_time") or to_iso(package.manifest.environment.initial_time),
             "schema": schema.model_dump(),
             "principal": principal,
             "size_bytes": path.stat().st_size,
@@ -193,8 +209,13 @@ def _template_facts(platform: PlatformContext, package: GymPackage) -> dict[str,
         handle.close()
 
 
-async def template_facts(platform: PlatformContext, package: GymPackage) -> dict[str, Any]:
-    return await asyncio.to_thread(_template_facts, platform, package)
+async def template_facts(platform: PlatformContext, package: GymPackage, seed_id: str | None = None) -> dict[str, Any]:
+    return await asyncio.to_thread(_template_facts, platform, package, seed_id)
+
+
+def seed_summaries(platform: PlatformContext, package: GymPackage) -> list[dict[str, Any]]:
+    """The gym's seed databases (package seeds and uploads) without opening any of them."""
+    return [seed.summary() for seed in platform.envs.seeds.list(package)]
 
 
 def _tasks_summary(package: GymPackage) -> list[dict[str, Any]]:
@@ -241,6 +262,7 @@ async def documentation(platform: PlatformContext, package: GymPackage) -> dict[
         "database": {
             "engine": manifest.database.engine,
             "required_tables": manifest.database.required_tables,
+            "seeds": await asyncio.to_thread(seed_summaries, platform, package),
             "template": {key: value for key, value in facts.items() if key not in ("schema", "principal")},
             "schema": facts.get("schema"),
         },

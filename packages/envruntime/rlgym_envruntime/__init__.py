@@ -14,17 +14,24 @@ from .environment import (
 from .manager import EnvManager, InstanceInfo, InstanceNotFound
 from .package import GymPackage, GymPackageError, UntrustedPackageError, compute_package_hash
 from .registry import GymNotFound, GymRegistry, version_key
+from .seeds import SeedCatalog, SeedCheck, SeedNotFound, SeedRejected, check_seed, slugify_seed_id
+from .seedsql import SeedSqlError, freeze_time, run_script, split_statements
 from .snapshots import SnapshotNotFound, SnapshotStore
 from .sqlguard import SqlGuardError, assert_read_only_sql
 from .sqlite_backend import (
+    SEED_INFO_TABLE,
     DbHandle,
+    SeedSource,
     backup_database,
     build_template,
     copy_database,
     ensure_template,
     integrity_problems,
     open_sqlite,
+    package_default_seed,
+    read_seed_info,
     sqlite_session,
+    template_file,
 )
 
 __all__ = [name for name in dir() if not name.startswith("_")]

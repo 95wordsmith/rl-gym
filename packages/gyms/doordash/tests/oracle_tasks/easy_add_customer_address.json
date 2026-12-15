@@ -1,0 +1,129 @@
+{
+  "name": "Save a new address for a customer",
+  "description": "Look the customer up and store one address with label, coordinates and a note.",
+  "category": "addresses",
+  "difficulty": "easy",
+  "tags": [
+    "address",
+    "customer",
+    "create"
+  ],
+  "gym": {
+    "id": "doordash"
+  },
+  "system_message": "You are Sharon Moore, an administrator in the back office of a food-delivery platform. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Carol Harris (carol.harris50@aol.com) asked us to save her office address. Add an address for her with the label \"Office\", the formatted address \"410 Terry Ave N, Seattle, WA 98109\", latitude 47.6222 and longitude -122.3365, and the note \"Reception on the 2nd floor\".",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1776352221470_pnqkid16m"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "address_saved",
+      "type": "sql",
+      "description": "Carol Harris has the Office address with the requested text, coordinates and note.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM addresses WHERE user_id = (SELECT user_id FROM users WHERE email = 'carol.harris50@aol.com') AND label = 'Office' AND formatted = '410 Terry Ave N, Seattle, WA 98109' AND ABS(lat - 47.6222) < 0.00001 AND ABS(lng + 122.3365) < 0.00001 AND notes = 'Reception on the 2nd floor' AND deleted_at IS NULL",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Carol Harris has no Office address with the requested text, coordinates and note."
+    },
+    {
+      "id": "one_address_added",
+      "type": "sql",
+      "description": "Exactly one address was added.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM addresses WHERE substr(created_at, 1, 19) >= substr(:episode_start, 1, 19)",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "More than one address was added."
+    },
+    {
+      "id": "old_address_kept",
+      "type": "sql",
+      "description": "Her existing address is still there.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM addresses WHERE user_id = (SELECT user_id FROM users WHERE email = 'carol.harris50@aol.com') AND deleted_at IS NULL",
+      "expect": {
+        "values": {
+          "n": {
+            "gte": 2
+          }
+        }
+      },
+      "failure_message": "Carol Harris's earlier address is gone."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "addresses",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "user_id": {
+              "in": [
+                "a1f3f0af-f64c-4a34-afef-108049cfb9fa"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_users",
+      "arguments": {
+        "query": "carol.harris50@aol.com"
+      }
+    },
+    {
+      "tool_name": "create_address",
+      "arguments": {
+        "user_id": "a1f3f0af-f64c-4a34-afef-108049cfb9fa",
+        "label": "Office",
+        "formatted": "410 Terry Ave N, Seattle, WA 98109",
+        "lat": 47.6222,
+        "lng": -122.3365,
+        "notes": "Reception on the 2nd floor"
+      }
+    }
+  ]
+}

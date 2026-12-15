@@ -1,0 +1,70 @@
+{
+  "schema_version": "1.0",
+  "id": "itsm",
+  "name": "IT Service Management",
+  "version": "1.0.0",
+  "description": "ServiceNow-style IT service desk: incidents, problems, changes, configuration items, SLAs, knowledge articles, users, groups and roles across several organisations.",
+  "domain": "it_service_management",
+  "author": "Imported with gymctl import-mcp",
+  "license": "",
+  "runtime": {
+    "language": "python",
+    "python_version": "3.11",
+    "entrypoint": "tools/__init__.py",
+    "dependencies": []
+  },
+  "database": {
+    "engine": "sqlite",
+    "schema": "database/schema.sql",
+    "seeds": [
+      {
+        "id": "db_1777567629523_90522egw7",
+        "name": "sn_itsm_seed_30_04_2026",
+        "description": "",
+        "file": "database/seeds/db_1777567629523_90522egw7.sql",
+        "default": true,
+        "initial_time": "2026-04-30T23:00:00Z",
+        "source": {
+          "database_id": "db_1777567629523_90522egw7",
+          "server": "sn-itsm-internal",
+          "exported": "2026-04-30T16:47:46Z",
+          "file": "db_1777567629523_90522egw7_seed.sql"
+        }
+      },
+      {
+        "id": "db_1778512872902_to708hy33",
+        "name": "blaise-sn-itsm-seed-2026-05-11",
+        "description": "",
+        "file": "database/seeds/db_1778512872902_to708hy33.sql",
+        "default": false,
+        "initial_time": "2026-05-11T16:00:00Z",
+        "source": {
+          "database_id": "db_1778512872902_to708hy33",
+          "server": "sn-itsm-internal",
+          "exported": "2026-05-11T15:21:30Z",
+          "file": "db_1778512872902_to708hy33_seed.sql"
+        }
+      }
+    ],
+    "required_tables": []
+  },
+  "environment": {
+    "initial_time": "2026-04-30T23:00:00Z",
+    "time_advance_per_step_seconds": 1,
+    "acting_principal": {
+      "user_ref": "users:af3880eb438c4e3498fd196bf8a3b120",
+      "role": "admin",
+      "fallback_query": "SELECT user_id FROM users WHERE role = 'admin' AND active = 1 ORDER BY user_name, user_id LIMIT 1"
+    },
+    "instructions": "environment/instructions.md",
+    "roles": {}
+  },
+  "tools": "tools/tools.json",
+  "oracle_tasks": "tests/oracle_tasks/",
+  "docs": "README.md",
+  "limits": {
+    "max_tool_output_chars": 12000,
+    "default_page_size": 20,
+    "max_page_size": 100
+  }
+}

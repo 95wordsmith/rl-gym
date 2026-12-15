@@ -1,0 +1,284 @@
+{
+  "name": "Clear the dispute queue by reason",
+  "description": "Find the six inquiry-stage disputes waiting for the merchant and handle each by its reason: accept the claim, offer half, or escalate.",
+  "category": "disputes",
+  "difficulty": "hard",
+  "tags": [
+    "disputes",
+    "rules",
+    "sweep"
+  ],
+  "gym": {
+    "id": "paypal"
+  },
+  "system_message": "You work for John Anderson's business and operate its PayPal merchant account. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Please clear our dispute queue. Look at every dispute that is still in the inquiry stage and is waiting for us, that is, its status is OPEN or WAITING_FOR_SELLER_RESPONSE, and handle each one by its reason:\n- Duplicate transaction, or credit not processed: these are our mistakes. Accept the claim with a full refund and the note \"Refund issued - our error\".\n- Merchandise or service not as described: offer a refund of exactly half the disputed amount, in the dispute's own currency, with the note \"We can refund 50% and you keep the item\".\n- Unauthorised: do not negotiate. Escalate the dispute to a PayPal claim with the note \"Possible account takeover - please review\".\nLeave every other dispute exactly as it is.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1773823625139_8fp7lqivz"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "claims_accepted",
+      "type": "sql",
+      "description": "The three disputes caused by our own mistakes were accepted with a full refund and the requested note.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM dispute_outcomes o JOIN disputes d ON d.dispute_id = o.dispute_id WHERE o.dispute_id IN ('PP-D-46075', 'PP-D-68543', 'PP-D-91504') AND o.outcome_code = 'RESOLVED_BUYER_FAVOUR' AND o.decided_by = 'SELLER' AND o.note = 'Refund issued - our error' AND CAST(o.amount_refunded_value AS REAL) = d.dispute_amount_value AND o.amount_refunded_currency = d.dispute_amount_currency AND d.status = 'RESOLVED'",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "The duplicate-transaction and credit-not-processed disputes waiting for us were not all accepted with a full refund and the requested note."
+    },
+    {
+      "id": "half_offered",
+      "type": "sql",
+      "description": "The two not-as-described disputes got an offer of half the disputed amount in their own currency.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM dispute_offers WHERE offer_type = 'REFUND' AND status = 'PENDING' AND note = 'We can refund 50% and you keep the item' AND ((dispute_id = 'PP-D-69919' AND offer_amount_currency = 'AUD' AND CAST(offer_amount_value AS REAL) = 98.0) OR (dispute_id = 'PP-D-72534' AND offer_amount_currency = 'GBP' AND CAST(offer_amount_value AS REAL) = 241.0))",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "The not-as-described disputes waiting for us did not both get a pending refund offer of half their amount with the requested note."
+    },
+    {
+      "id": "fraud_escalated",
+      "type": "sql",
+      "description": "The unauthorised dispute was escalated to a claim.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM disputes WHERE dispute_id = 'PP-D-48A9E31F' AND dispute_life_cycle_stage = 'CHARGEBACK' AND status = 'UNDER_REVIEW'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The unauthorised dispute waiting for us was not escalated to a claim."
+    },
+    {
+      "id": "escalation_note",
+      "type": "sql",
+      "description": "The escalation carries the requested note.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM dispute_messages WHERE dispute_id = 'PP-D-48A9E31F' AND content = 'Possible account takeover - please review'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The escalation was not made with the requested note."
+    },
+    {
+      "id": "only_three_outcomes",
+      "type": "sql",
+      "description": "No other dispute was closed.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM dispute_outcomes",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "A dispute outside the three was closed."
+    },
+    {
+      "id": "only_two_offers",
+      "type": "sql",
+      "description": "No other offer was made.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM dispute_offers",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "An offer was made on a dispute that should not get one."
+    },
+    {
+      "id": "buyer_side_untouched",
+      "type": "sql",
+      "description": "Disputes waiting for the buyer were left alone.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM disputes WHERE dispute_id IN ('PP-D-35203', 'PP-D-50560', 'PP-D-77270', 'PP-D-89360') AND status = 'WAITING_FOR_BUYER_RESPONSE' AND dispute_life_cycle_stage = 'INQUIRY'",
+      "expect": {
+        "values": {
+          "n": 4
+        }
+      },
+      "failure_message": "A dispute that was waiting for the buyer was changed."
+    },
+    {
+      "id": "reviews_untouched",
+      "type": "sql",
+      "description": "Disputes already under review were left alone.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM disputes WHERE dispute_id IN ('PP-D-11270', 'PP-D-13926', 'PP-D-42942', 'PP-D-44600', 'PP-D-96624') AND status = 'UNDER_REVIEW'",
+      "expect": {
+        "values": {
+          "n": 5
+        }
+      },
+      "failure_message": "A dispute that was already under review was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "dispute_messages",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "dispute_id": {
+              "in": [
+                "PP-D-48A9E31F"
+              ]
+            }
+          }
+        },
+        {
+          "table": "dispute_offers",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "dispute_id": {
+              "in": [
+                "PP-D-69919",
+                "PP-D-72534"
+              ]
+            }
+          }
+        },
+        {
+          "table": "dispute_outcomes",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "dispute_id": {
+              "in": [
+                "PP-D-46075",
+                "PP-D-68543",
+                "PP-D-91504"
+              ]
+            }
+          }
+        },
+        {
+          "table": "disputes",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "PP-D-46075",
+            "PP-D-48A9E31F",
+            "PP-D-68543",
+            "PP-D-69919",
+            "PP-D-72534",
+            "PP-D-91504"
+          ],
+          "columns": [
+            "dispute_life_cycle_stage",
+            "dispute_state",
+            "resolved_time",
+            "status",
+            "update_time"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_customer_disputes",
+      "arguments": {
+        "page_size": 50
+      }
+    },
+    {
+      "tool_name": "accept_dispute_claim",
+      "arguments": {
+        "id": "PP-D-46075",
+        "note": "Refund issued - our error"
+      }
+    },
+    {
+      "tool_name": "accept_dispute_claim",
+      "arguments": {
+        "id": "PP-D-68543",
+        "note": "Refund issued - our error"
+      }
+    },
+    {
+      "tool_name": "accept_dispute_claim",
+      "arguments": {
+        "id": "PP-D-91504",
+        "note": "Refund issued - our error"
+      }
+    },
+    {
+      "tool_name": "make_dispute_offer",
+      "arguments": {
+        "dispute_id": "PP-D-69919",
+        "note": "We can refund 50% and you keep the item",
+        "offer_type": "REFUND",
+        "offer_amount_currency": "AUD",
+        "offer_amount_value": "98.00"
+      }
+    },
+    {
+      "tool_name": "make_dispute_offer",
+      "arguments": {
+        "dispute_id": "PP-D-72534",
+        "note": "We can refund 50% and you keep the item",
+        "offer_type": "REFUND",
+        "offer_amount_currency": "GBP",
+        "offer_amount_value": "241.00"
+      }
+    },
+    {
+      "tool_name": "escalate_dispute",
+      "arguments": {
+        "dispute_id": "PP-D-48A9E31F",
+        "note": "Possible account takeover - please review"
+      }
+    }
+  ]
+}

@@ -13,7 +13,7 @@ from collections import Counter
 from collections.abc import Callable
 from typing import Any
 
-from rlgym_core import GymValidationReport, ValidationCheck
+from rlgym_core import GymValidationReport, InitialStateRef, ValidationCheck
 from rlgym_envruntime import (
     EnvManager,
     EpisodeConfigError,
@@ -23,7 +23,7 @@ from rlgym_envruntime import (
     integrity_problems,
     sqlite_session,
 )
-from rlgym_envruntime.testing import coverage_problems, run_tool_cases
+from rlgym_envruntime.testing import coverage_problems, run_tool_cases, run_tool_suite
 from rlgym_evaluation import PythonVerifierRunner
 
 from .validation import validate_task
@@ -206,13 +206,19 @@ async def validate_gym(
             cleanup=lambda instance: manager.delete(instance.instance_id) if instance.instance_id else None,
         )
         report.tool_case_results = [
-            {"id": r.case_id, "tool": r.tool, "passed": r.passed, "problems": r.problems, "duration_ms": r.duration_ms} for r in results
+            {"id": r.case_id, "tool": r.tool, "passed": r.passed, "skipped": r.skipped, "reason": r.reason, "problems": r.problems, "duration_ms": r.duration_ms}
+            for r in results
         ]
         stats["tool_cases"] = len(results)
+        skipped = sum(1 for r in results if r.skipped)
+        stats["tool_cases_skipped"] = skipped
         failed = [str(r) for r in results if not r.passed]
         if not results:
             failed = ["tests/tool_cases.json contains no cases"]
-        report.checks.append(_check("tool_cases", "Tool unit tests pass", failed, ok_detail=f"{len(results)} case(s) passed."))
+        elif skipped == len(results):
+            failed = ["every tool case was skipped: the data they look up is not in the default seed database"]
+        passed_detail = f"{len(results) - skipped} case(s) passed." + (f" {skipped} skipped (the data they look up is not in this database)." if skipped else "")
+        report.checks.append(_check("tool_cases", "Tool unit tests pass", failed, ok_detail=passed_detail))
         report.checks.append(
             _check(
                 "tool_case_coverage",
@@ -224,6 +230,42 @@ async def validate_gym(
         )
     except GymPackageError as exc:
         report.checks.append(_check("tool_cases", "Tool unit tests pass", exc.problems))
+
+    # ------------------------------------------------------------------ tool cases on the other seed databases
+    # Every seed database of a gym shares its schema, so the tools must behave on each of them.
+    default_seed = package.manifest.database.default_seed().id
+    others = [seed for seed in package.manifest.database.seed_databases() if seed.id != default_seed]
+    if others and package.tool_cases():
+        problems: list[str] = []
+        summaries: list[str] = []
+        per_seed: dict[str, dict[str, int]] = {}
+        for seed in others:
+            notify("tool_cases", f"Running the tool test cases on seed database {seed.id}")
+            try:
+                suite = run_tool_suite(
+                    package,
+                    lambda: manager.create(package.id, package.version, kind="validation"),
+                    seed_id=seed.id,
+                    initial_state=InitialStateRef(type="seed_database", seed_id=seed.id),
+                    cleanup=lambda instance: manager.delete(instance.instance_id) if instance.instance_id else None,
+                )
+            except (GymPackageError, EpisodeConfigError) as exc:
+                problems.append(f"{seed.id}: the database could not be built: {exc}")
+                continue
+            per_seed[seed.id] = {"passed": suite.passed, "failed": suite.failed, "skipped": suite.skipped}
+            summaries.append(f"{seed.id}: {suite.passed} passed" + (f", {suite.skipped} skipped" if suite.skipped else ""))
+            problems += [f"{seed.id}: {result}" for result in suite.results if not result.passed]
+        stats["tool_cases_other_seeds"] = per_seed
+        report.checks.append(
+            _check(
+                "tool_cases_other_seeds",
+                "Tool unit tests pass on every other seed database",
+                problems,
+                ok_detail="; ".join(summaries) + ".",
+                blocking=strict,
+                data={"seeds": per_seed},
+            )
+        )
 
     # ------------------------------------------------------------------ oracle tasks
     try:

@@ -13,6 +13,18 @@ GYM_IDS = sorted(PACKAGES)
 
 #: The five gyms the platform must ship (spec §8).
 REQUIRED_GYMS = ["messaging", "crm", "projects", "ecommerce", "helpdesk"]
+#: Gyms built from published tool definitions and exported databases with ``gymctl import-mcp``.
+IMPORTED_GYMS = ["itsm", "hr", "freshdesk", "jibble", "doordash", "paypal", "workday"]
+
+
+def seed_params() -> list[tuple[str, str]]:
+    """Every seed database of every built-in gym: ``(gym id, seed id)``."""
+    return [(gym_id, seed.id) for gym_id in GYM_IDS for seed in PACKAGES[gym_id].manifest.database.seed_databases()]
+
+
+def extra_seed_params() -> list[tuple[str, str]]:
+    """Seed databases other than a gym's default one."""
+    return [(gym_id, seed_id) for gym_id, seed_id in seed_params() if seed_id != PACKAGES[gym_id].manifest.database.default_seed().id]
 
 
 def tool_case_params() -> list[tuple[str, str]]:

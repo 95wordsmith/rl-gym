@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "id": "paypal",
+  "name": "PayPal Merchant Platform",
+  "version": "1.0.0",
+  "description": "A merchant's PayPal account: orders and payments, payouts, subscriptions, invoices, disputes, shipment tracking, webhooks and reports.",
+  "domain": "payments",
+  "author": "Imported with gymctl import-mcp",
+  "license": "",
+  "runtime": {
+    "language": "python",
+    "python_version": "3.11",
+    "entrypoint": "tools/__init__.py",
+    "dependencies": []
+  },
+  "database": {
+    "engine": "sqlite",
+    "schema": "database/schema.sql",
+    "seeds": [
+      {
+        "id": "db_1773823625139_8fp7lqivz",
+        "name": "paypal_v4_db",
+        "description": "",
+        "file": "database/seeds/db_1773823625139_8fp7lqivz.sql",
+        "default": true,
+        "initial_time": "2026-03-18T17:00:00Z",
+        "source": {
+          "database_id": "db_1773823625139_8fp7lqivz",
+          "server": "paypal_v4",
+          "exported": "2026-03-18T08:47:17Z",
+          "file": "db_1773823625139_8fp7lqivz_seed.sql"
+        }
+      }
+    ],
+    "required_tables": []
+  },
+  "environment": {
+    "initial_time": "2026-03-18T17:00:00Z",
+    "time_advance_per_step_seconds": 1,
+    "acting_principal": {
+      "user_ref": "users:user-001",
+      "role": "merchant",
+      "fallback_query": "SELECT id FROM users WHERE account_status = 'ACTIVE' ORDER BY id LIMIT 1"
+    },
+    "instructions": "environment/instructions.md",
+    "roles": {}
+  },
+  "tools": "tools/tools.json",
+  "oracle_tasks": "tests/oracle_tasks/",
+  "docs": "README.md",
+  "limits": {
+    "max_tool_output_chars": 80000,
+    "default_page_size": 20,
+    "max_page_size": 100
+  }
+}

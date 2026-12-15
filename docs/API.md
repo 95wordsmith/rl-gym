@@ -84,7 +84,7 @@ with `n ≥ k`. A rate with no counted run is `null`.
 | | |
 |---|---|
 | `GET /api/gyms` · `/gyms/{id}` · `/gyms/{id}/tools` · `GET /api/tools` | gyms, documentation data, tool definitions; all tools across gyms |
-| `GET /api/gyms/{id}/database` · `…/tables/{table}` · `POST …/query` · `POST …/reset` (admin) | template schema, rows, read-only SQL, rebuild from seed |
+| `GET /api/gyms/{id}/database` · `…/tables/{table}` · `POST …/query` · `POST …/reset` (admin) | schema, rows and read-only SQL of one seed database (`?seed_id=`, default: the gym's default one); `reset` rebuilds it from its seed (`?all_seeds=true` for every one) |
 | `POST /api/gyms/upload` → `…/versions/{v}/tools` → `…/database` (+ `/check`, `PUT`) → `POST …/validate` → `POST …/activate` (admin) | the registration flow of an uploaded package |
 | `GET /api/gyms/example-package` | the example gym as a ZIP |
 | `GET|POST /api/models`, `PATCH|DELETE /api/models/{id}`, `POST /api/models/test`, `POST /api/models/{id}/test`, `GET /api/models/ollama/local` | model registry; connection tests make one real provider call; credentials are write-only |
@@ -92,6 +92,35 @@ with `n ≥ k`. A rate with no counted run is `null`.
 | `GET|POST /api/templates`, `PUT|DELETE /api/templates/{id}` | system-message templates |
 | `GET /api/databases`, `POST /api/databases/upload|import|connect`, `GET …/{id}`, `…/tables/{t}`, `POST …/query|test|snapshot`, `GET …/compatibility?gym_id=` | registered databases |
 | `GET /api/snapshots`, `GET …/{id}`, `GET /api/snapshots/compare?a=&b=`, `POST …/{id}/restore`, `DELETE …/{id}` | snapshots: browse, diff, open as a new instance |
+
+## Seed databases and tool tests
+
+A gym has one schema and any number of seed databases. Wherever an initial state is accepted
+(`POST /envs`, `…/reset`, a task's `initial_state`) it is one of `{"type": "gym_default"}`,
+`{"type": "seed_database", "seed_id": "…"}`, `{"type": "snapshot", "snapshot_id": "…"}`,
+`{"type": "uploaded_database", "database_id": "…"}` or `{"type": "previous_run_final_state", "run_id": "…"}`.
+
+| | |
+|---|---|
+| `GET /api/gyms/{id}/seeds` | every seed database: id, name, origin (`package` / `uploaded`), default flag, start time, acting user, table and row counts |
+| `GET /api/gyms/{id}/seeds/{seed}` | one seed database with its tables and the tasks that start from it |
+| `POST /api/gyms/{id}/seeds/check` | multipart `file` (+ optional `initial_time`, `acting_user_ref`, `acting_role`) → `{fits, problems[], notes[], tables[]}`; nothing is stored |
+| `POST /api/gyms/{id}/seeds` | multipart `file` (`.sql` of `INSERT` statements, or `.sqlite` / `.sqlite3` / `.db`), `seed_id?`, `name`, `description`, `initial_time?`, `acting_user_ref?`, `acting_role?`, `make_default?` (admin) → `201` with the new seed; `422` with the reasons when the file does not fit |
+| `PUT /api/gyms/{id}/default-seed` (admin) | `{"seed_id": "…"}`, or `null` for the package's own default → `{default_seed_id, tasks_queued_for_validation}` |
+| `POST /api/gyms/{id}/seeds/{seed}/reset` · `POST /api/gyms/{id}/seeds/reset` (admin) | rebuild one / every seed database from its seed file; instances and runs keep their own copies |
+| `DELETE /api/gyms/{id}/seeds/{seed}` (admin) | delete an uploaded seed; `409` while tasks start from it, or for a seed that ships with the package |
+| `GET /api/gyms/{id}/tool-tests` | number of test cases per tool and the last stored result for every seed database |
+| `POST /api/gyms/{id}/tool-tests` | `{seed_id?, all_seeds?, tools?[], case_ids?[]}` → per seed: cases passed / failed / skipped, per-tool summary and every failing case with its problems. Only a complete run (no filter) is stored as that seed's report |
+| `GET /api/gyms/{id}/tool-tests/report?seed_id=` | the full stored report of the last complete run |
+
+Changing the default seed makes the validation of every task on "the gym's default" stale: those tasks are
+queued for validation on the new data (`tasks_queued_for_validation`), and a task's validation report says
+which data it was obtained on (`validated_on.seed`).
+
+`POST /envs/{id}/reset` with an empty body returns the instance to **its own** starting state — the same
+seed database or snapshot, episode seed and configuration; pass `initial_state` to move it to other data.
+The episode object carries `initial_state`: what it was started from, with `gym_default` already replaced
+by the seed database that was the default at that moment.
 
 ## Platform
 

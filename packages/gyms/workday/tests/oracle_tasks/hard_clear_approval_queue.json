@@ -1,0 +1,269 @@
+{
+  "name": "Clear three items from the approval queues",
+  "description": "Work several business processes in the right order: complete a questionnaire before the approval that follows it, deny one request and approve another, each with its comment, and leave a fourth process alone.",
+  "category": "business_processes",
+  "difficulty": "hard",
+  "tags": [
+    "inbox",
+    "approval",
+    "business-process",
+    "multi-step"
+  ],
+  "gym": {
+    "id": "workday"
+  },
+  "system_message": "You are John Smith (worker WRK_001), an administrator in TechCorp's Workday tenant. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Please clear three items from the approval queues today. First, my own Performance Review questionnaire: answer \"Yes\" to each of its three questions and submit it. Sarah Johnson is out this week, so once the questionnaire is in, approve the review's approval step on her behalf with the comment \"Approved on behalf of Sarah Johnson\". Second, Sarah Johnson's Time Off Request is waiting for Robert Williams: deny it with the comment \"Team coverage gap in July\". Third, Lisa Chen's Expense Approval: approve it with the comment \"Receipts verified\". Leave the Change Management process alone.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1772163273743_6w9st8dgs"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "questionnaire_answered",
+      "type": "sql",
+      "description": "All three questions are answered Yes.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM questionnaires WHERE step_id = 'ed1bdd33446e6ca2e9857895a5943ea1' AND response_text = 'Yes'",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "The three Performance Review questions are not all answered 'Yes'."
+    },
+    {
+      "id": "review_completed",
+      "type": "sql",
+      "description": "The questionnaire is completed, the approval is approved and the Performance Review is completed.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE e.event_id = 'd671eaa37c0d9b1f3e634864c09e6b74' AND e.status = 'Completed' AND ((s.step_id = 'ed1bdd33446e6ca2e9857895a5943ea1' AND s.status = 'Completed') OR (s.step_id = 'a95c33e1d0df7a7e99227548acfe2a2d' AND s.status = 'Approved'))",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "The Performance Review is not Completed with its questionnaire completed and its approval approved."
+    },
+    {
+      "id": "review_comment",
+      "type": "sql",
+      "description": "The review approval carries its comment.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM event_steps WHERE step_id = 'a95c33e1d0df7a7e99227548acfe2a2d' AND comments LIKE '%Approved on behalf of Sarah Johnson%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The review's approval step does not carry the comment 'Approved on behalf of Sarah Johnson'."
+    },
+    {
+      "id": "time_off_denied",
+      "type": "sql",
+      "description": "The Time Off Request approval is denied with its comment, and so is the process.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE s.step_id = '9f568510c80746acda3c308ff1989eec' AND s.status = 'Denied' AND e.status = 'Denied' AND s.comments LIKE '%Team coverage gap in July%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Sarah Johnson's Time Off Request was not denied with the comment 'Team coverage gap in July'."
+    },
+    {
+      "id": "expense_approved",
+      "type": "sql",
+      "description": "The Expense Approval step is approved with its comment and the process is completed.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE s.step_id = '8ad3ee41944427e29c2de069b694eef3' AND s.status = 'Approved' AND e.status = 'Completed' AND s.comments LIKE '%Receipts verified%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Lisa Chen's Expense Approval was not approved with the comment 'Receipts verified'."
+    },
+    {
+      "id": "change_management_untouched",
+      "type": "sql",
+      "description": "Both Change Management steps are still pending and the process is still in progress.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE e.event_id = '5a52b451bd8a92eedfc69658c8bd8414' AND e.status = 'In_Progress' AND s.status = 'Pending'",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "The Change Management process was touched."
+    },
+    {
+      "id": "nothing_else_pending_changed",
+      "type": "sql",
+      "description": "Only the four requested steps were worked.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM event_steps WHERE status = 'Pending'",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "The number of pending steps is not what the request leaves behind."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "business_process_events",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "2c26a24d7aa520e67678d88d8f840eb9",
+            "c976370c611cbf74ef31f2bdaf32c348",
+            "d671eaa37c0d9b1f3e634864c09e6b74"
+          ],
+          "columns": [
+            "completed_at",
+            "status",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "event_steps",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "8ad3ee41944427e29c2de069b694eef3",
+            "9f568510c80746acda3c308ff1989eec",
+            "a95c33e1d0df7a7e99227548acfe2a2d",
+            "ed1bdd33446e6ca2e9857895a5943ea1"
+          ],
+          "columns": [
+            "comments",
+            "completed_at",
+            "status",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "questionnaires",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7",
+            "b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6",
+            "f6e7d8c9e0f1a2b3c4d5e6f7a8b9c0d1"
+          ],
+          "columns": [
+            "responded_at",
+            "response_text",
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_event_steps",
+      "arguments": {}
+    },
+    {
+      "tool_name": "get_event_step_by_id",
+      "arguments": {
+        "ID": "ed1bdd33446e6ca2e9857895a5943ea1"
+      }
+    },
+    {
+      "tool_name": "complete_questionnaire_event_step",
+      "arguments": {
+        "ID": "ed1bdd33446e6ca2e9857895a5943ea1",
+        "stepAction": {
+          "id": "133d5c88baa64136aab041c1d2e9ed53"
+        },
+        "questionnaireResponse": {
+          "questionnaireAnswers": [
+            {
+              "questionItem": {
+                "id": "b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6",
+                "descriptor": "Are you familiar with the company safety protocols?"
+              },
+              "answerText": "Yes"
+            },
+            {
+              "questionItem": {
+                "id": "f6e7d8c9e0f1a2b3c4d5e6f7a8b9c0d1",
+                "descriptor": "Have you completed the mandatory compliance training?"
+              },
+              "answerText": "Yes"
+            },
+            {
+              "questionItem": {
+                "id": "a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7",
+                "descriptor": "Do you understand the project timeline and deliverables?"
+              },
+              "answerText": "Yes"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool_name": "approve_event_step",
+      "arguments": {
+        "ID": "a95c33e1d0df7a7e99227548acfe2a2d",
+        "comment": "Approved on behalf of Sarah Johnson"
+      }
+    },
+    {
+      "tool_name": "deny_event_step",
+      "arguments": {
+        "ID": "9f568510c80746acda3c308ff1989eec",
+        "comment": "Team coverage gap in July"
+      }
+    },
+    {
+      "tool_name": "approve_event_step",
+      "arguments": {
+        "ID": "8ad3ee41944427e29c2de069b694eef3",
+        "comment": "Receipts verified"
+      }
+    }
+  ]
+}

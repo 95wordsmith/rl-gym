@@ -1,0 +1,401 @@
+{
+  "outputs": "published",
+  "tables": {
+    "support_ticket_messages": {
+      "auto": {
+        "message_number": {
+          "prefix": "msg_",
+          "width": 0,
+          "detect": true
+        }
+      }
+    },
+    "support_tickets": {
+      "auto": {
+        "ticket_number": {
+          "prefix": "tk_",
+          "width": 13,
+          "detect": true
+        }
+      },
+      "label": "support ticket"
+    },
+    "users": {
+      "label": "user",
+      "hide": [
+        "password_hash",
+        "static_token"
+      ]
+    },
+    "payment_methods": {
+      "label": "payment method",
+      "hide": [
+        "payment_token"
+      ]
+    },
+    "password_reset_tokens": {
+      "label": "password reset token",
+      "hide": [
+        "reset_token"
+      ]
+    },
+    "webhook_subscriptions": {
+      "label": "webhook subscription",
+      "hide": [
+        "secret"
+      ]
+    },
+    "stores": {
+      "label": "store"
+    },
+    "menu_items": {
+      "label": "menu item"
+    },
+    "item_modifiers": {
+      "label": "modifier"
+    },
+    "carts": {
+      "label": "cart"
+    },
+    "cart_items": {
+      "label": "cart line"
+    },
+    "checkouts": {
+      "label": "checkout"
+    },
+    "orders": {
+      "label": "order"
+    },
+    "payment_authorizations": {
+      "label": "payment authorization"
+    },
+    "report_exports": {
+      "label": "report export"
+    },
+    "webhook_events": {
+      "label": "webhook event"
+    }
+  },
+  "tools": {
+    "search_stores": {
+      "op": "handler",
+      "area": "Stores and onboarding"
+    },
+    "get_store": {
+      "op": "handler",
+      "area": "Stores and onboarding"
+    },
+    "get_store_images": {
+      "op": "handler",
+      "area": "Stores and onboarding"
+    },
+    "get_store_hours": {
+      "op": "handler",
+      "area": "Stores and onboarding"
+    },
+    "check_store_serviceability": {
+      "op": "handler",
+      "area": "Stores and onboarding"
+    },
+    "create_store": {
+      "op": "handler",
+      "area": "Stores and onboarding"
+    },
+    "update_store": {
+      "op": "handler",
+      "area": "Stores and onboarding"
+    },
+    "delete_store": {
+      "op": "handler",
+      "area": "Stores and onboarding"
+    },
+    "update_store_hours": {
+      "op": "handler",
+      "area": "Stores and onboarding"
+    },
+    "create_persona": {
+      "op": "handler",
+      "area": "Customers, profiles and addresses"
+    },
+    "get_personas": {
+      "op": "handler",
+      "area": "Customers, profiles and addresses"
+    },
+    "update_persona": {
+      "op": "handler",
+      "area": "Customers, profiles and addresses"
+    },
+    "delete_persona": {
+      "op": "handler",
+      "area": "Customers, profiles and addresses"
+    },
+    "validate_address": {
+      "op": "handler",
+      "area": "Customers, profiles and addresses"
+    },
+    "create_address": {
+      "op": "handler",
+      "area": "Customers, profiles and addresses"
+    },
+    "get_address": {
+      "op": "handler",
+      "area": "Customers, profiles and addresses"
+    },
+    "search_addresses": {
+      "op": "handler",
+      "area": "Customers, profiles and addresses"
+    },
+    "delete_address": {
+      "op": "handler",
+      "area": "Customers, profiles and addresses"
+    },
+    "list_addresses": {
+      "op": "handler",
+      "area": "Customers, profiles and addresses"
+    },
+    "get_store_menu": {
+      "op": "handler",
+      "area": "Menus"
+    },
+    "get_menu_item": {
+      "op": "handler",
+      "area": "Menus"
+    },
+    "search_menu_items": {
+      "op": "handler",
+      "area": "Menus"
+    },
+    "upload_store_menu": {
+      "op": "handler",
+      "area": "Menus"
+    },
+    "update_menu_item": {
+      "op": "handler",
+      "area": "Menus"
+    },
+    "get_store_reviews": {
+      "op": "handler",
+      "area": "Reviews"
+    },
+    "get_user_reviews": {
+      "op": "handler",
+      "area": "Reviews"
+    },
+    "get_store_ratings": {
+      "op": "handler",
+      "area": "Reviews"
+    },
+    "submit_review": {
+      "op": "handler",
+      "area": "Reviews"
+    },
+    "create_cart": {
+      "op": "handler",
+      "area": "Carts and coupons"
+    },
+    "get_cart": {
+      "op": "handler",
+      "area": "Carts and coupons"
+    },
+    "update_cart_items": {
+      "op": "handler",
+      "area": "Carts and coupons"
+    },
+    "update_cart": {
+      "op": "handler",
+      "area": "Carts and coupons"
+    },
+    "delete_cart": {
+      "op": "handler",
+      "area": "Carts and coupons"
+    },
+    "create_checkout": {
+      "op": "handler",
+      "area": "Checkout and payments"
+    },
+    "get_checkout": {
+      "op": "handler",
+      "area": "Checkout and payments"
+    },
+    "list_carts": {
+      "op": "handler",
+      "area": "Carts and coupons"
+    },
+    "tokenize_payment_method": {
+      "op": "handler",
+      "area": "Checkout and payments"
+    },
+    "get_payment_method": {
+      "op": "handler",
+      "area": "Checkout and payments"
+    },
+    "charge_payment": {
+      "op": "handler",
+      "area": "Checkout and payments"
+    },
+    "refund_payment": {
+      "op": "handler",
+      "area": "Checkout and payments"
+    },
+    "validate_coupon": {
+      "op": "handler",
+      "area": "Carts and coupons"
+    },
+    "apply_coupon": {
+      "op": "handler",
+      "area": "Carts and coupons"
+    },
+    "place_order": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "get_order": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "cancel_order": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "reorder": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "list_orders": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "search_orders": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "get_order_details": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "list_store_onboarding": {
+      "op": "handler",
+      "area": "Stores and onboarding"
+    },
+    "process_refund": {
+      "op": "handler",
+      "area": "Checkout and payments"
+    },
+    "update_store_onboarding": {
+      "op": "handler",
+      "area": "Stores and onboarding"
+    },
+    "get_admin_metrics": {
+      "op": "handler",
+      "area": "Reports and settings"
+    },
+    "export_reports": {
+      "op": "handler",
+      "area": "Reports and settings"
+    },
+    "get_export_report_status": {
+      "op": "handler",
+      "area": "Reports and settings"
+    },
+    "get_order_audit": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "list_disputes": {
+      "op": "handler",
+      "area": "Disputes"
+    },
+    "resolve_dispute": {
+      "op": "handler",
+      "area": "Disputes"
+    },
+    "reconcile_payments": {
+      "op": "handler",
+      "area": "Checkout and payments"
+    },
+    "search_users": {
+      "op": "handler",
+      "area": "Customers, profiles and addresses"
+    },
+    "broadcast_notification": {
+      "op": "handler",
+      "area": "Notifications"
+    },
+    "get_config": {
+      "op": "handler",
+      "area": "Reports and settings"
+    },
+    "create_support_ticket": {
+      "op": "handler",
+      "area": "Support and help"
+    },
+    "get_support_ticket": {
+      "op": "handler",
+      "area": "Support and help"
+    },
+    "update_support_ticket": {
+      "op": "handler",
+      "area": "Support and help"
+    },
+    "submit_feedback": {
+      "op": "handler",
+      "area": "Support and help"
+    },
+    "get_faq": {
+      "op": "handler",
+      "area": "Support and help"
+    },
+    "get_documentation": {
+      "op": "handler",
+      "area": "Support and help"
+    },
+    "receive_order_webhook": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "receive_menu_webhook": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "create_webhook_subscription": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "get_webhook_subscription": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "update_webhook_subscription": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "delete_webhook_subscription": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "list_webhook_events": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "replay_webhook_event": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "send_notification": {
+      "op": "handler",
+      "area": "Notifications"
+    },
+    "get_notifications": {
+      "op": "handler",
+      "area": "Notifications"
+    },
+    "mark_notification_read": {
+      "op": "handler",
+      "area": "Notifications"
+    },
+    "get_lat_and_lng": {
+      "op": "handler",
+      "area": "Customers, profiles and addresses"
+    }
+  }
+}

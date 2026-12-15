@@ -1,0 +1,154 @@
+{
+  "name": "Add a checklist task to an onboarding case",
+  "description": "Create a task under a case (assignee by name) and two checklist items under the new task.",
+  "category": "case_tasks",
+  "difficulty": "medium",
+  "tags": [
+    "task",
+    "checklist",
+    "create"
+  ],
+  "gym": {
+    "id": "hr"
+  },
+  "system_message": "You are an HR administrator working in the company's HR service desk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "On HR case HRC0000721, add a task \"Collect signed offer letter\" of type checklist with status ready, assigned to Teresa Gibson. Give the task two checklist items: \"Offer letter signed\" and \"ID documents verified\".",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1785503108830_w1z19rexz"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "task_created",
+      "type": "sql",
+      "description": "The checklist task exists under HRC0000721 and is assigned to Teresa Gibson.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM hr_case_task t JOIN hr_case c ON c.hr_case_id = t.parent_case JOIN user u ON u.user_id = t.assigned_to WHERE c.number = 'HRC0000721' AND t.short_description = 'Collect signed offer letter' AND t.task_type = 'checklist' AND t.status = 'ready' AND u.first_name = 'Teresa' AND u.last_name = 'Gibson'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The task was not created under HRC0000721 with the requested type, status and assignee."
+    },
+    {
+      "id": "checklist_items",
+      "type": "sql",
+      "description": "Both checklist items hang under the new task.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(DISTINCT k.checklist_item_description) AS n FROM checklist k JOIN hr_case_task t ON t.hr_case_task_id = k.case_task_id WHERE t.short_description = 'Collect signed offer letter' AND k.checklist_item_description IN ('Offer letter signed', 'ID documents verified')",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "The two checklist items are not both attached to the new task."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "checklist",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "case_task_id": {
+              "in": [
+                150
+              ]
+            },
+            "org_id": {
+              "in": [
+                1
+              ]
+            }
+          }
+        },
+        {
+          "table": "hr_case_task",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "assigned_to": {
+              "in": [
+                54
+              ]
+            },
+            "org_id": {
+              "in": [
+                1
+              ]
+            },
+            "parent_case": {
+              "in": [
+                11
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "find_hr_case_by_number",
+      "arguments": {
+        "number": "HRC0000721"
+      }
+    },
+    {
+      "tool_name": "create_hr_case_task",
+      "arguments": {
+        "status": "ready",
+        "short_description": "Collect signed offer letter",
+        "assigned_to": "Teresa Gibson",
+        "task_type": "checklist",
+        "parent_case": "11"
+      }
+    },
+    {
+      "tool_name": "create_checklist",
+      "arguments": {
+        "checklist_item_description": "Offer letter signed",
+        "case_task_id": 150
+      }
+    },
+    {
+      "tool_name": "create_checklist",
+      "arguments": {
+        "checklist_item_description": "ID documents verified",
+        "case_task_id": 150
+      }
+    }
+  ]
+}

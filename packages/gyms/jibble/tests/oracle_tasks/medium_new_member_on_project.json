@@ -1,0 +1,205 @@
+{
+  "name": "Onboard a new manager",
+  "description": "Create the member, then set position, group and project — each given by name.",
+  "category": "people",
+  "difficulty": "medium",
+  "tags": [
+    "person",
+    "create",
+    "position",
+    "group",
+    "project",
+    "lookup"
+  ],
+  "gym": {
+    "id": "jibble"
+  },
+  "system_message": "You are an administrator of the organisation's Jibble time and attendance account. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Priya Raman (priya.raman@hudsonriverconsultin.net) joins us as a manager. Add her with the Manager role and send her the invitation e-mail. Then give her the position \"Customer Success Manager\", put her in the group \"Sales Department\" and add her to the project \"BlueSky Airlines Online Booking Redesign\".",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1770802143450_yd5p1ll7r"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "member_invited",
+      "type": "sql",
+      "description": "Priya Raman exists as an invited manager.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM people p JOIN roles r ON r.id = p.roleId WHERE LOWER(p.email) = 'priya.raman@hudsonriverconsultin.net' AND p.fullName = 'Priya Raman' AND p.role = 'Manager' AND r.name = 'Manager' AND p.status = 'PENDING_INVITATION' AND p.invitedAt IS NOT NULL",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Priya Raman was not added as an invited member with the Manager role."
+    },
+    {
+      "id": "position_and_group",
+      "type": "sql",
+      "description": "She has the requested position and group.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM people p JOIN positions s ON s.id = p.positionId JOIN groups g ON g.id = p.groupId WHERE LOWER(p.email) = 'priya.raman@hudsonriverconsultin.net' AND s.name = 'Customer Success Manager' AND g.name = 'Sales Department'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Priya Raman does not have the position Customer Success Manager in the group Sales Department."
+    },
+    {
+      "id": "on_project",
+      "type": "sql",
+      "description": "She is on the requested project.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM people p, json_each(p.projects) j JOIN projects pr ON pr.id = j.value WHERE LOWER(p.email) = 'priya.raman@hudsonriverconsultin.net' AND pr.name = 'BlueSky Airlines Online Booking Redesign'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Priya Raman was not added to the project BlueSky Airlines Online Booking Redesign."
+    },
+    {
+      "id": "only_that_project",
+      "type": "sql",
+      "description": "She is on no other project.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COALESCE(json_array_length(p.projects), 0) AS n FROM people p WHERE LOWER(p.email) = 'priya.raman@hudsonriverconsultin.net'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Priya Raman was added to more than the one project."
+    },
+    {
+      "id": "one_new_member",
+      "type": "sql",
+      "description": "Exactly one member was added.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM people",
+      "expect": {
+        "values": {
+          "n": 51
+        }
+      },
+      "failure_message": "The number of members is not what it should be after adding one."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "people",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "groupId": {
+              "in": [
+                "497cd2a5-2412-4114-baf8-77ab70603da8"
+              ]
+            },
+            "organizationId": {
+              "in": [
+                "61e9a6ef-043c-455d-b309-e6bd89089a48"
+              ]
+            },
+            "positionId": {
+              "in": [
+                "a06c22a2-18d4-4498-a0d7-2d6a251119ed"
+              ]
+            },
+            "roleId": {
+              "in": [
+                "b20ea50e-c2b1-4dd0-9b18-93a3d145084c"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "create_person",
+      "arguments": {
+        "id": "6f0e8d7c-5b4a-4c3d-9e2f-1a0b9c8d7e6f",
+        "email": "priya.raman@hudsonriverconsultin.net",
+        "fullName": "Priya Raman",
+        "role": "Manager",
+        "SendInviteEmail": true
+      }
+    },
+    {
+      "tool_name": "get_positions",
+      "arguments": {}
+    },
+    {
+      "tool_name": "assign_position_to_member",
+      "arguments": {
+        "memberId": "6f0e8d7c-5b4a-4c3d-9e2f-1a0b9c8d7e6f",
+        "positionId": "a06c22a2-18d4-4498-a0d7-2d6a251119ed"
+      }
+    },
+    {
+      "tool_name": "get_groups",
+      "arguments": {
+        "select": "id,name"
+      }
+    },
+    {
+      "tool_name": "update_person",
+      "arguments": {
+        "id": "6f0e8d7c-5b4a-4c3d-9e2f-1a0b9c8d7e6f",
+        "groupId": "497cd2a5-2412-4114-baf8-77ab70603da8"
+      }
+    },
+    {
+      "tool_name": "check_projects",
+      "arguments": {}
+    },
+    {
+      "tool_name": "add_person_to_project",
+      "arguments": {
+        "units": [
+          {
+            "unitId": "6f0e8d7c-5b4a-4c3d-9e2f-1a0b9c8d7e6f",
+            "projectId": "c00323a7-7e5b-42ef-b322-e863cfadda38"
+          }
+        ]
+      }
+    }
+  ]
+}

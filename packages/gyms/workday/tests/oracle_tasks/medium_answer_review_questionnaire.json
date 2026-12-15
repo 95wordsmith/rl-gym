@@ -1,0 +1,185 @@
+{
+  "name": "Answer and submit an inbox questionnaire",
+  "description": "Find the questionnaire step waiting for the acting user, answer its three questions and submit it without touching the step that follows.",
+  "category": "business_processes",
+  "difficulty": "medium",
+  "tags": [
+    "inbox",
+    "questionnaire",
+    "business-process"
+  ],
+  "gym": {
+    "id": "workday"
+  },
+  "system_message": "You are John Smith (worker WRK_001), an administrator in TechCorp's Workday tenant. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "There is a questionnaire waiting in my inbox, part of the Performance Review that Robert Williams started. Answer its three questions and submit it: for the safety protocols question \"Yes, reviewed in January\"; for the compliance training question \"Yes, completed on 15 January\"; for the project timeline question \"Yes, the timeline is clear\". The approval that follows is Sarah Johnson's to give, so leave it open.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1772163273743_6w9st8dgs"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "answers_recorded",
+      "type": "sql",
+      "description": "Each of the three questions has the answer given for it.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM questionnaires WHERE step_id = 'ed1bdd33446e6ca2e9857895a5943ea1' AND ((questionnaire_id = 'b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6' AND response_text = 'Yes, reviewed in January') OR (questionnaire_id = 'f6e7d8c9e0f1a2b3c4d5e6f7a8b9c0d1' AND response_text = 'Yes, completed on 15 January') OR (questionnaire_id = 'a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7' AND response_text = 'Yes, the timeline is clear'))",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "The three questions do not each carry the requested answer."
+    },
+    {
+      "id": "questionnaire_submitted",
+      "type": "sql",
+      "description": "The questionnaire step is completed.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM event_steps WHERE step_id = 'ed1bdd33446e6ca2e9857895a5943ea1' AND status = 'Completed'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The questionnaire step was not submitted (its status is not Completed)."
+    },
+    {
+      "id": "approval_left_open",
+      "type": "sql",
+      "description": "The review's approval step is still pending and the review is still in progress.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE s.step_id = 'a95c33e1d0df7a7e99227548acfe2a2d' AND s.status = 'Pending' AND e.status = 'In_Progress'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The approval step that belongs to Sarah Johnson was acted on, or the review is no longer in progress."
+    },
+    {
+      "id": "other_steps_untouched",
+      "type": "sql",
+      "description": "No other inbox step was worked.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM event_steps WHERE status = 'Pending'",
+      "expect": {
+        "values": {
+          "n": 5
+        }
+      },
+      "failure_message": "Another pending step was worked."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "event_steps",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "ed1bdd33446e6ca2e9857895a5943ea1"
+          ],
+          "columns": [
+            "completed_at",
+            "status",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "questionnaires",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7",
+            "b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6",
+            "f6e7d8c9e0f1a2b3c4d5e6f7a8b9c0d1"
+          ],
+          "columns": [
+            "responded_at",
+            "response_text",
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_event_steps",
+      "arguments": {}
+    },
+    {
+      "tool_name": "get_event_step_by_id",
+      "arguments": {
+        "ID": "ed1bdd33446e6ca2e9857895a5943ea1"
+      }
+    },
+    {
+      "tool_name": "complete_questionnaire_event_step",
+      "arguments": {
+        "ID": "ed1bdd33446e6ca2e9857895a5943ea1",
+        "stepAction": {
+          "id": "133d5c88baa64136aab041c1d2e9ed53"
+        },
+        "questionnaireResponse": {
+          "questionnaireAnswers": [
+            {
+              "questionItem": {
+                "id": "b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6",
+                "descriptor": "Are you familiar with the company safety protocols?"
+              },
+              "answerText": "Yes, reviewed in January"
+            },
+            {
+              "questionItem": {
+                "id": "f6e7d8c9e0f1a2b3c4d5e6f7a8b9c0d1",
+                "descriptor": "Have you completed the mandatory compliance training?"
+              },
+              "answerText": "Yes, completed on 15 January"
+            },
+            {
+              "questionItem": {
+                "id": "a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7",
+                "descriptor": "Do you understand the project timeline and deliverables?"
+              },
+              "answerText": "Yes, the timeline is clear"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

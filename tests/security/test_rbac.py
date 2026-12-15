@@ -9,7 +9,7 @@ itself (must get past authorization).
 from __future__ import annotations
 
 import pytest
-from platform_fixtures import ACCOUNTS, EASY_TASK
+from platform_fixtures import ACCOUNTS, EASY_TASK, sql_dump
 
 ROLES = ("anonymous", "viewer", "researcher", "admin")
 
@@ -39,6 +39,10 @@ PERMISSIONS: dict[str, str] = {
     "GET /api/gyms/{gym_id}/tools": "viewer",
     "GET /api/gyms/{gym_id}/database": "viewer",
     "GET /api/gyms/{gym_id}/database/tables/{table}": "viewer",
+    "GET /api/gyms/{gym_id}/seeds": "viewer",
+    "GET /api/gyms/{gym_id}/seeds/{seed_id}": "viewer",
+    "GET /api/gyms/{gym_id}/tool-tests": "viewer",
+    "GET /api/gyms/{gym_id}/tool-tests/report": "viewer",
     "GET /api/gyms/{gym_id}/versions/{version}": "viewer",
     "GET /api/gyms/{gym_id}/versions/{version}/tools": "viewer",
     "GET /api/gyms/{gym_id}/versions/{version}/database": "viewer",
@@ -81,6 +85,9 @@ PERMISSIONS: dict[str, str] = {
     # --- researcher: build tasks, run models, work with databases, register gyms ------------------------
     "POST /api/gyms/{gym_id}/database/query": "researcher",
     "POST /api/gyms/{gym_id}/snapshots": "researcher",
+    "POST /api/gyms/{gym_id}/seeds/check": "researcher",
+    "POST /api/gyms/{gym_id}/seeds": "researcher",  # adding one; making it the gym's default needs an admin (tested below)
+    "POST /api/gyms/{gym_id}/tool-tests": "researcher",
     "POST /api/gyms/upload": "researcher",
     "POST /api/gyms/{gym_id}/versions/{version}/database/check": "researcher",
     "PUT /api/gyms/{gym_id}/versions/{version}/database": "researcher",
@@ -132,6 +139,10 @@ PERMISSIONS: dict[str, str] = {
     "PATCH /api/settings": "admin",
     "POST /api/system/cleanup": "admin",
     "POST /api/gyms/{gym_id}/database/reset": "admin",
+    "POST /api/gyms/{gym_id}/seeds/reset": "admin",
+    "POST /api/gyms/{gym_id}/seeds/{seed_id}/reset": "admin",
+    "DELETE /api/gyms/{gym_id}/seeds/{seed_id}": "admin",
+    "PUT /api/gyms/{gym_id}/default-seed": "admin",
     "POST /api/gyms/{gym_id}/versions/{version}/activate": "admin",
     "POST /api/gyms/{gym_id}/versions/{version}/archive": "admin",
     "DELETE /api/gyms/{gym_id}/versions/{version}": "admin",
@@ -143,6 +154,7 @@ PLACEHOLDERS = {
     "gym_id": "no-such-gym",
     "version": "9.9.9",
     "table": "no_such_table",
+    "seed_id": "no_such_seed",
     "database_id": "missing",
     "snapshot_id": "missing",
     "model_id": "missing",
@@ -228,6 +240,48 @@ async def test_viewers_can_read_but_change_nothing(viewer, platform, scripted_mo
     assert refused.status_code == 403
     assert (await viewer.post("/api/gyms/helpdesk/database/query", json={"sql": "select 1"})).status_code == 403
     assert (await viewer.get("/api/runs")).json()["total"] == 0  # nothing was created
+
+
+async def test_seed_databases_follow_the_same_ladder(viewer, researcher, admin, platform):
+    """Everyone may look, researchers may add and test, only administrators reset, delete or change the default."""
+    listing = await viewer.get("/api/gyms/helpdesk/seeds")
+    assert listing.status_code == 200 and [seed["id"] for seed in listing.json()["items"]] == ["default"]
+    assert (await viewer.get("/api/gyms/helpdesk/seeds/default")).status_code == 200
+    assert (await viewer.get("/api/gyms/helpdesk/tool-tests")).status_code == 200
+
+    # A real seed for the gym: its own default data, exported as INSERT statements.
+    dump = sql_dump(platform.envs.template_path(platform.registry.get("helpdesk")))
+    upload = {"file": ("copy.sql", dump.encode("utf-8"), "text/plain")}
+
+    assert (await viewer.post("/api/gyms/helpdesk/seeds/check", files=upload)).status_code == 403
+    assert (await viewer.post("/api/gyms/helpdesk/seeds", files=upload, data={"seed_id": "copy"})).status_code == 403
+    assert (await viewer.post("/api/gyms/helpdesk/tool-tests", json={"tools": ["list_groups"]})).status_code == 403
+
+    assert (await researcher.post("/api/gyms/helpdesk/seeds/check", files=upload)).json()["compatible"] is True
+    # A researcher cannot smuggle "make it the default" in with an upload.
+    smuggled = await researcher.post("/api/gyms/helpdesk/seeds", files=upload, data={"seed_id": "copy", "make_default": "true"})
+    assert smuggled.status_code == 403 and smuggled.json()["error"]["details"]["required_role"] == "admin"
+    assert [seed["id"] for seed in (await viewer.get("/api/gyms/helpdesk/seeds")).json()["items"]] == ["default"]  # and nothing was stored
+
+    added = await researcher.post("/api/gyms/helpdesk/seeds", files=upload, data={"seed_id": "copy"})
+    assert added.status_code == 201, added.text
+    tested = await researcher.post("/api/gyms/helpdesk/tool-tests", json={"seed_id": "copy", "tools": ["list_groups"]})
+    assert tested.status_code == 200 and tested.json()["ok"] is True
+
+    for refused in (
+        await researcher.put("/api/gyms/helpdesk/default-seed", json={"seed_id": "copy"}),
+        await researcher.post("/api/gyms/helpdesk/seeds/copy/reset"),
+        await researcher.post("/api/gyms/helpdesk/seeds/reset"),
+        await researcher.post("/api/gyms/helpdesk/database/reset"),
+        await researcher.delete("/api/gyms/helpdesk/seeds/copy"),
+    ):
+        assert refused.status_code == 403 and refused.json()["error"]["details"]["required_role"] == "admin"
+    assert (await viewer.get("/api/gyms/helpdesk/seeds")).json()["default_seed_id"] == "default"
+
+    assert (await admin.put("/api/gyms/helpdesk/default-seed", json={"seed_id": "copy"})).status_code == 200
+    assert (await admin.post("/api/gyms/helpdesk/seeds/copy/reset")).status_code == 200
+    assert (await admin.put("/api/gyms/helpdesk/default-seed", json={"seed_id": None})).status_code == 200
+    assert (await admin.delete("/api/gyms/helpdesk/seeds/copy")).status_code == 200
 
 
 async def test_api_keys_carry_the_role_of_their_owner(viewer, anon, scripted_model_id):

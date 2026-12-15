@@ -1,14 +1,14 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, Camera, ListPlus, RotateCcw, Trash2, Wrench } from "lucide-react";
+import { Archive, ListPlus, Trash2, Wrench } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
 
 import { CodeBlock, DifficultyBadge, Empty, ErrorState, JsonPanel, KeyValue, Loading, Markdown, PageHeader, ValidationBadge } from "@/components/common";
-import { DbBrowser, type DbSource } from "@/components/db-browser";
+import { GymDatabases, ToolTests } from "@/components/gym-databases";
 import { ConfirmDialog, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/overlay";
 import { Badge, Button, Card, CardBody, CardHeader, Mono } from "@/components/ui/primitives";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
@@ -21,24 +21,19 @@ export default function GymPage() {
   const requestedTab = useSearchParams().get("tab");
   const can = useCan();
   const queryClient = useQueryClient();
-  const [confirm, setConfirm] = React.useState<null | { kind: "reset" } | { kind: "archive" | "delete"; version: string }>(null);
+  const [confirm, setConfirm] = React.useState<null | { kind: "archive" | "delete"; version: string }>(null);
   const query = useQuery({ queryKey: ["gym", id], queryFn: () => api(`/gyms/${id}`) });
   const gym = query.data;
 
   const act = useMutation({
     mutationFn: (action: NonNullable<typeof confirm>) =>
-      action.kind === "reset" ? api(`/gyms/${id}/database/reset`, { method: "POST" }) : action.kind === "archive" ? api(`/gyms/${id}/versions/${action.version}/archive`, { method: "POST" }) : api(`/gyms/${id}/versions/${action.version}`, { method: "DELETE" }),
+      action.kind === "archive" ? api(`/gyms/${id}/versions/${action.version}/archive`, { method: "POST" }) : api(`/gyms/${id}/versions/${action.version}`, { method: "DELETE" }),
     onSuccess: (_, action) => {
-      toast.success(action.kind === "reset" ? "Template database rebuilt from the seed" : action.kind === "archive" ? "Version archived" : "Version deleted");
+      toast.success(action.kind === "archive" ? "Version archived" : "Version deleted");
       setConfirm(null);
       queryClient.invalidateQueries({ queryKey: ["gym", id] });
       queryClient.invalidateQueries({ queryKey: ["gyms"] });
     },
-    onError: (error) => toast.error(errorMessage(error)),
-  });
-  const snapshot = useMutation({
-    mutationFn: () => api(`/gyms/${id}/snapshots`, { body: { label: `${gym?.name} template` } }),
-    onSuccess: () => toast.success("Snapshot of the template saved (Databases → Snapshots)"),
     onError: (error) => toast.error(errorMessage(error)),
   });
 
@@ -47,12 +42,7 @@ export default function GymPage() {
 
   const environment = gym.environment ?? {};
   const tables = gym.database?.schema?.tables ?? [];
-  const source: DbSource = {
-    key: ["gym-db", id, gym.version],
-    tables,
-    rows: (target, page, pageSize) => ({ path: `/gyms/${id}/database/tables/${target.table}`, params: { page, page_size: pageSize } }),
-    queryPath: can.write ? `/gyms/${id}/database/query` : undefined,
-  };
+  const seeds: any[] = gym.database?.seeds ?? [];
   const readTools = gym.tools.filter((tool: any) => tool.read_only);
   const writeTools = gym.tools.filter((tool: any) => !tool.read_only);
 
@@ -87,13 +77,16 @@ export default function GymPage() {
         }
       />
 
-      <Tabs defaultValue={["overview", "tools", "database", "tasks", "readme", "versions"].includes(requestedTab ?? "") ? requestedTab! : "overview"}>
+      <Tabs defaultValue={["overview", "tools", "database", "tests", "tasks", "readme", "versions"].includes(requestedTab ?? "") ? requestedTab! : "overview"}>
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="tools">
             Tools <Badge tone="neutral">{gym.tools.length}</Badge>
           </TabsTrigger>
-          <TabsTrigger value="database">Database</TabsTrigger>
+          <TabsTrigger value="database">
+            Databases <Badge tone="neutral">{seeds.length}</Badge>
+          </TabsTrigger>
+          <TabsTrigger value="tests">Tool tests</TabsTrigger>
           <TabsTrigger value="tasks">
             Oracle tasks <Badge tone="neutral">{gym.oracle_tasks.length}</Badge>
           </TabsTrigger>
@@ -177,6 +170,7 @@ export default function GymPage() {
                       ["Frozen start time", environment.initial_time],
                       ["Clock advance per step", `${environment.time_advance_per_step_seconds}s`],
                       ["Database", `${gym.database.engine} · ${tables.length} tables · ${num(gym.database.template?.total_rows)} rows · ${bytes(gym.database.template?.size_bytes)}`],
+                      ["Seed databases", seeds.length > 1 ? `${seeds.length}: ${seeds.map((seed) => seed.name || seed.id).join(", ")}` : "1"],
                       ["Tool output limit", `${num(gym.limits?.max_tool_output_chars)} characters`],
                       ["Pagination", `default ${gym.limits?.default_page_size}, max ${gym.limits?.max_page_size} per page`],
                       ["Package hash", <Mono key="hash">{shortHash(gym.package_hash, 16)}</Mono>],
@@ -264,22 +258,11 @@ export default function GymPage() {
         </TabsContent>
 
         <TabsContent value="database">
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <p className="mr-auto text-xs text-muted">
-              The template database: every run and environment instance starts from its own copy. Required tables: {gym.database.required_tables.join(", ")}.
-            </p>
-            {can.write && (
-              <Button size="sm" onClick={() => snapshot.mutate()} loading={snapshot.isPending}>
-                <Camera /> Snapshot template
-              </Button>
-            )}
-            {can.admin && (
-              <Button size="sm" onClick={() => setConfirm({ kind: "reset" })}>
-                <RotateCcw /> Reset to seed
-              </Button>
-            )}
-          </div>
-          {gym.database.template?.available ? <DbBrowser source={source} /> : <Card><Empty title="The template database has not been built yet" description="It is built from the package's schema and seed the first time it is needed." /></Card>}
+          <GymDatabases gymId={id} gym={gym} />
+        </TabsContent>
+
+        <TabsContent value="tests">
+          <ToolTests gymId={id} gym={gym} />
         </TabsContent>
 
         <TabsContent value="tasks">
@@ -390,15 +373,13 @@ export default function GymPage() {
       <ConfirmDialog
         open={confirm !== null}
         onOpenChange={(open) => !open && setConfirm(null)}
-        title={confirm?.kind === "reset" ? "Rebuild the template database from the seed?" : confirm?.kind === "archive" ? `Archive version ${(confirm as any).version}?` : `Delete version ${(confirm as any)?.version}?`}
+        title={confirm?.kind === "archive" ? `Archive version ${confirm.version}?` : `Delete version ${confirm?.version}?`}
         description={
-          confirm?.kind === "reset"
-            ? "The template is rebuilt from the package's schema and seed. Existing runs and instances keep their own copies; new ones start from the rebuilt template."
-            : confirm?.kind === "archive"
-              ? "New tasks and runs can no longer use this version. Existing runs remain readable."
-              : "The version's package and template are removed. This cannot be undone. Versions that runs refer to cannot be deleted."
+          confirm?.kind === "archive"
+            ? "New tasks and runs can no longer use this version. Existing runs remain readable."
+            : "The version's package and template are removed. This cannot be undone. Versions that runs refer to cannot be deleted."
         }
-        confirmLabel={confirm?.kind === "reset" ? "Rebuild template" : confirm?.kind === "archive" ? "Archive" : "Delete version"}
+        confirmLabel={confirm?.kind === "archive" ? "Archive" : "Delete version"}
         danger={confirm?.kind === "delete"}
         loading={act.isPending}
         onConfirm={() => confirm && act.mutate(confirm)}

@@ -1,0 +1,118 @@
+{
+  "name": "Log time spent on a ticket",
+  "description": "Find the agent by e-mail and record a finished, billable time entry.",
+  "category": "time_tracking",
+  "difficulty": "easy",
+  "tags": [
+    "ticket",
+    "time entry",
+    "lookup"
+  ],
+  "gym": {
+    "id": "freshdesk"
+  },
+  "system_message": "You are a support administrator working in the company's Freshdesk helpdesk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Karen Sanchez (ksanchez@att.net) spent 45 minutes on ticket 289 looking into the refund. Log that as billable time for her with the note \"Refund investigation\". The work is finished, so no timer should be left running.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1774940792871_o9fw8qexo"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "time_logged",
+      "type": "sql",
+      "description": "45 billable minutes are logged for Karen Sanchez on ticket 289.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM time_entries e JOIN agents a ON a.id = e.agent_id JOIN contacts c ON c.id = a.contact_id JOIN users u ON u.id = c.user_id WHERE e.ticket_id = 289 AND LOWER(u.email) = 'ksanchez@att.net' AND e.time_spent = '00:45' AND e.billable = 1 AND e.timer_running = 0 AND e.note = 'Refund investigation' AND replace(substr(e.created_at, 1, 19), 'T', ' ') >= replace(substr(:episode_start, 1, 19), 'T', ' ')",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "No finished, billable 00:45 time entry with the requested note exists for Karen Sanchez on ticket 289."
+    },
+    {
+      "id": "only_one_entry",
+      "type": "sql",
+      "description": "Exactly one time entry was added.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM time_entries e WHERE replace(substr(e.created_at, 1, 19), 'T', ' ') >= replace(substr(:episode_start, 1, 19), 'T', ' ')",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "More than one time entry was added."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "time_entries",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "agent_id": {
+              "in": [
+                51
+              ]
+            },
+            "ticket_id": {
+              "in": [
+                289
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_agents",
+      "arguments": {
+        "email": "ksanchez@att.net"
+      }
+    },
+    {
+      "tool_name": "create_time_entry_for_ticket",
+      "arguments": {
+        "ticket_id": 289,
+        "agent_id": 51,
+        "time_spent": "00:45",
+        "billable": true,
+        "timer_running": false,
+        "note": "Refund investigation"
+      }
+    }
+  ]
+}

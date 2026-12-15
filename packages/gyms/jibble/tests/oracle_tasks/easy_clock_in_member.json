@@ -1,0 +1,180 @@
+{
+  "name": "Clock a member in on a project",
+  "description": "The member, the project and the activity are given by name.",
+  "category": "time_tracking",
+  "difficulty": "easy",
+  "tags": [
+    "clock in",
+    "time entry",
+    "lookup"
+  ],
+  "gym": {
+    "id": "jibble"
+  },
+  "system_message": "You are an administrator of the organisation's Jibble time and attendance account. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Kevin Davis forgot to clock in this morning. Clock him in now (from the web) on the project \"BlueOcean Shipping Route Optimization\" with the activity \"Administrative Tasks\".",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1770802143450_yd5p1ll7r"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "clocked_in",
+      "type": "sql",
+      "description": "Kevin Davis has a new clock-in on the requested project and activity.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM time_entry e JOIN people p ON p.id = e.personId JOIN projects pr ON pr.id = e.projectId JOIN activities a ON a.id = e.activityId WHERE p.fullName = 'Kevin Davis' AND pr.name = 'BlueOcean Shipping Route Optimization' AND a.name = 'Administrative Tasks' AND e.type = 'In' AND e.status = 'ACTIVE' AND replace(substr(e.time, 1, 19), 'T', ' ') >= replace(substr(:episode_start, 1, 19), 'T', ' ')",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Kevin Davis has no new clock-in on the project BlueOcean Shipping Route Optimization with the activity Administrative Tasks."
+    },
+    {
+      "id": "is_clocked_in",
+      "type": "sql",
+      "description": "His newest time entry is that clock-in.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT CASE WHEN (SELECT e.type FROM time_entry e JOIN people p ON p.id = e.personId WHERE p.fullName = 'Kevin Davis' AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1) = 'In' THEN 1 ELSE 0 END AS n",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Kevin Davis is not clocked in at the end."
+    },
+    {
+      "id": "only_one_entry",
+      "type": "sql",
+      "description": "Exactly one time entry was added.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM time_entry e WHERE replace(substr(e.time, 1, 19), 'T', ' ') >= replace(substr(:episode_start, 1, 19), 'T', ' ')",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "More than one time entry was added."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "people",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "c919d0ce-0743-4d1c-9fee-167f6618d348"
+          ],
+          "columns": [
+            "latestTimeEntryTime"
+          ]
+        },
+        {
+          "table": "time_entry",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "activityId": {
+              "in": [
+                "ac33c60c-043e-4340-90bb-969cb932d27c"
+              ]
+            },
+            "clientId": {
+              "in": [
+                "9b013b52-8b82-41c1-9c0d-73b5b0d5275c"
+              ]
+            },
+            "groupId": {
+              "in": [
+                "d1c437f2-f1b6-47b7-9cb5-28dedeaa7217"
+              ]
+            },
+            "organizationId": {
+              "in": [
+                "61e9a6ef-043c-455d-b309-e6bd89089a48"
+              ]
+            },
+            "personId": {
+              "in": [
+                "c919d0ce-0743-4d1c-9fee-167f6618d348"
+              ]
+            },
+            "projectId": {
+              "in": [
+                "ceddceda-a185-40de-bf41-a72d1bce4e3b"
+              ]
+            },
+            "scheduleId": {
+              "in": [
+                "60ee09e1-a3bb-4fd7-b676-708e63f1a901"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_people",
+      "arguments": {
+        "filter": "fullName eq 'Kevin Davis'",
+        "select": "id,fullName,status"
+      }
+    },
+    {
+      "tool_name": "check_projects",
+      "arguments": {}
+    },
+    {
+      "tool_name": "get_activities",
+      "arguments": {
+        "filter_param": "name eq 'Administrative Tasks'"
+      }
+    },
+    {
+      "tool_name": "clock_in_basic",
+      "arguments": {
+        "id": "5b1f0c9e-7a3d-4e2b-9c4f-1d2e3a4b5c61",
+        "personId": "c919d0ce-0743-4d1c-9fee-167f6618d348",
+        "type": "In",
+        "clientType": "Web",
+        "projectId": "ceddceda-a185-40de-bf41-a72d1bce4e3b",
+        "activityId": "ac33c60c-043e-4340-90bb-969cb932d27c"
+      }
+    }
+  ]
+}

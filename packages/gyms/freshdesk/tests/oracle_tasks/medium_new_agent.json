@@ -1,0 +1,193 @@
+{
+  "name": "Set up a new support agent",
+  "description": "The role and the groups are given by name and must be looked up.",
+  "category": "agent_administration",
+  "difficulty": "medium",
+  "tags": [
+    "agent",
+    "create",
+    "roles",
+    "groups",
+    "lookup"
+  ],
+  "gym": {
+    "id": "freshdesk"
+  },
+  "system_message": "You are a support administrator working in the company's Freshdesk helpdesk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "A new colleague is joining the support team. Create a full-time support agent for priya.nair@helpdesk.example with global ticket access, the Supervisor role, and membership of the Billing Support and Escalations groups. The signature should be \"<p>Priya Nair, Support</p>\".",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1774940792871_o9fw8qexo"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "agent_created",
+      "type": "sql",
+      "description": "The agent exists as a full-time support agent with global access and the signature.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM agents a JOIN contacts c ON c.id = a.contact_id JOIN users u ON u.id = c.user_id WHERE LOWER(u.email) = 'priya.nair@helpdesk.example' AND a.occasional = 0 AND a.ticket_scope = 1 AND a.type = 'support_agent' AND a.signature LIKE '%Priya Nair, Support%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "No full-time support agent with global access and the requested signature exists for priya.nair@helpdesk.example."
+    },
+    {
+      "id": "role_supervisor",
+      "type": "sql",
+      "description": "Supervisor is the agent's only role.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT CASE WHEN COUNT(*) = 1 THEN SUM(r.name = 'Supervisor') ELSE -1 END AS n FROM agent_roles ar JOIN roles r ON r.id = ar.role_id JOIN agents a ON a.id = ar.agent_id JOIN contacts c ON c.id = a.contact_id JOIN users u ON u.id = c.user_id WHERE LOWER(u.email) = 'priya.nair@helpdesk.example'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The agent's roles are not exactly: Supervisor."
+    },
+    {
+      "id": "two_groups",
+      "type": "sql",
+      "description": "The agent belongs to exactly the two requested groups.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT CASE WHEN COUNT(*) = 2 THEN SUM(g.name IN ('Billing Support', 'Escalations')) ELSE -1 END AS n FROM agent_groups ag JOIN groups g ON g.id = ag.group_id JOIN agents a ON a.id = ag.agent_id JOIN contacts c ON c.id = a.contact_id JOIN users u ON u.id = c.user_id WHERE LOWER(u.email) = 'priya.nair@helpdesk.example'",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "The agent's groups are not exactly: Billing Support and Escalations."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "agent_groups",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "agent_id": {
+              "in": [
+                83
+              ]
+            },
+            "group_id": {
+              "in": [
+                3,
+                5
+              ]
+            }
+          }
+        },
+        {
+          "table": "agent_roles",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "agent_id": {
+              "in": [
+                83
+              ]
+            },
+            "role_id": {
+              "in": [
+                3
+              ]
+            }
+          }
+        },
+        {
+          "table": "agents",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "contact_id": {
+              "in": [
+                101
+              ]
+            }
+          }
+        },
+        {
+          "table": "contacts",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "user_id": {
+              "in": [
+                101
+              ]
+            }
+          }
+        },
+        {
+          "table": "users",
+          "ops": [
+            "insert"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_roles",
+      "arguments": {}
+    },
+    {
+      "tool_name": "list_all_groups",
+      "arguments": {}
+    },
+    {
+      "tool_name": "create_agent",
+      "arguments": {
+        "email": "priya.nair@helpdesk.example",
+        "ticket_scope": 1,
+        "occasional": false,
+        "agent_type": 1,
+        "signature": "<p>Priya Nair, Support</p>",
+        "role_ids": [
+          3
+        ],
+        "group_ids": [
+          3,
+          5
+        ]
+      }
+    }
+  ]
+}

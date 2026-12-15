@@ -1,0 +1,2306 @@
+{
+  "id": "jibble",
+  "name": "Jibble Time & Attendance",
+  "version": "1.0.0",
+  "domain": "time_tracking",
+  "description": "Time and attendance for one organisation: members, groups, work schedules, clock-ins and clock-outs, time off, holidays, pay-period approvals and reports.",
+  "about": "Each seed database holds one organisation with about fifty members. Members clock in and out against a project and an activity; every clock-in is paired with the clock-out that ends it, and the clock-in carries the length of the session (`durationSeconds`) and what it is worth (`billableAmount`). Tracked time in reports, timesheets and pay periods is the sum of those session lengths for entries that are not archived. Identifiers are UUIDs. States are stored in capitals (`ACTIVE`, `FULL_DAY`, `APPROVED`); tools accept them in any spelling (`Active`, `FullDay`, `approved`).",
+  "instructions": "You are an administrator of the organisation's Jibble account. People, projects, activities, locations and the other records are identified by UUIDs: look them up with the list tools (most accept OData options such as filter=\"fullName eq 'Jane Doe'\" or filter=\"contains(name,'Office')\") instead of guessing. Dates are written YYYY-MM-DD and times in ISO 8601.",
+  "rules": [
+    "A member must clock out before clocking in again, and can only clock out while clocked in.",
+    "Removed members cannot clock in, and inactive projects or activities cannot be clocked into.",
+    "Deleting a time entry archives it; deleting a member removes the member together with their time entries, time off and pay periods — archive a member to keep the history.",
+    "A time-off request can be edited only while it is pending.",
+    "New identifiers passed to a tool (for example the id of a clock-in) must be UUIDs that are not in use yet."
+  ],
+  "principal": {
+    "user_ref": "people:242084c2-f439-4908-8a96-4d91bccac699",
+    "role": "admin",
+    "fallback_query": "SELECT id FROM people WHERE role = 'Admin' AND status = 'ACTIVE' ORDER BY id LIMIT 1"
+  },
+  "create_defaults": {
+    "organizationId": "$principal.organizationId"
+  },
+  "tables": {
+    "people": {
+      "label": "person",
+      "plural": "people",
+      "hide": [
+        "IFaceDataSettings_Embeddings",
+        "nfcToken",
+        "odata_etag",
+        "static_token"
+      ],
+      "order": "fullName",
+      "display": "fullName",
+      "search": [
+        "fullName",
+        "email"
+      ],
+      "vocab": {
+        "status": "auto",
+        "role": "auto"
+      }
+    },
+    "roles": {
+      "order": "name"
+    },
+    "locations": {
+      "order": "name",
+      "vocab": {
+        "status": "auto",
+        "geoFenceUnits": "auto"
+      },
+      "hide": [
+        "odata_etag"
+      ]
+    },
+    "activities": {
+      "order": "name",
+      "vocab": {
+        "status": "auto"
+      },
+      "hide": [
+        "odata_etag"
+      ]
+    },
+    "groups": {
+      "order": "name",
+      "vocab": {
+        "status": "auto"
+      },
+      "hide": [
+        "odata_etag"
+      ]
+    },
+    "positions": {
+      "order": "name",
+      "vocab": {
+        "status": "auto"
+      },
+      "hide": [
+        "odata_etag"
+      ]
+    },
+    "projects": {
+      "order": "name",
+      "vocab": {
+        "status": "auto"
+      }
+    },
+    "clients": {
+      "order": "name"
+    },
+    "calendars": {
+      "order": "name"
+    },
+    "schedules": {
+      "order": "name",
+      "vocab": {
+        "workArrangement": "auto",
+        "breaksType": "auto"
+      }
+    },
+    "kiosks": {
+      "order": "name",
+      "hide": [
+        "odata_etag"
+      ]
+    },
+    "holidays": {
+      "order": "date"
+    },
+    "time_entry": {
+      "label": "time entry",
+      "plural": "time_entries",
+      "order": "time DESC",
+      "vocab": {
+        "status": "auto",
+        "type": [
+          "In",
+          "Out"
+        ],
+        "clientType": "auto"
+      }
+    },
+    "hour_entries": {
+      "label": "hour entry",
+      "plural": "hour_entries",
+      "order": "date DESC",
+      "vocab": {
+        "status": "auto"
+      }
+    },
+    "time_off_intervals": {
+      "label": "time off request",
+      "plural": "time_offs",
+      "order": "startDate DESC",
+      "vocab": {
+        "kind": "auto",
+        "status": "auto"
+      },
+      "hide": [
+        "odata_etag"
+      ]
+    },
+    "time_off_policies": {
+      "label": "time off policy",
+      "plural": "time_off_policies",
+      "order": "name",
+      "vocab": {
+        "kind": "auto",
+        "status": "auto",
+        "compensation": "auto"
+      },
+      "hide": [
+        "odata_etag"
+      ]
+    },
+    "pay_period_summaries": {
+      "label": "pay period",
+      "plural": "pay_periods",
+      "order": "startDate DESC",
+      "vocab": {
+        "status": "auto"
+      }
+    },
+    "pay_period_definitions": {
+      "label": "approval configuration",
+      "plural": "approval_configurations",
+      "order": "name"
+    },
+    "export_logs": {
+      "label": "export",
+      "plural": "exports",
+      "order": "createdOn DESC",
+      "vocab": {
+        "status": {
+          "values": "auto",
+          "add": [
+            "InProgress",
+            "Completed",
+            "Failed"
+          ]
+        }
+      }
+    },
+    "organizations": {
+      "hide": [
+        "odata_etag"
+      ]
+    }
+  },
+  "tools": {
+    "get_roles": {
+      "op": "list",
+      "table": "roles"
+    },
+    "change_users_role": {
+      "op": "handler"
+    },
+    "get_people": {
+      "op": "list",
+      "table": "people"
+    },
+    "create_person": {
+      "op": "handler",
+      "generic": {
+        "op": "create",
+        "table": "people",
+        "ignore": [
+          "SendInviteEmail"
+        ],
+        "unique": [
+          "email"
+        ]
+      }
+    },
+    "update_person": {
+      "op": "handler",
+      "generic": {
+        "op": "update",
+        "table": "people",
+        "key": [
+          "id"
+        ],
+        "ignore": [
+          "locations"
+        ],
+        "unique": [
+          "email"
+        ]
+      }
+    },
+    "archive_person": {
+      "op": "handler",
+      "generic": {
+        "op": "action",
+        "table": "people",
+        "key": [
+          "id"
+        ],
+        "ignore": [
+          "status"
+        ],
+        "set": {
+          "status": "REMOVED",
+          "removedAt": "$now"
+        },
+        "when": {
+          "status": [
+            "ACTIVE",
+            "PENDING_INVITATION"
+          ]
+        },
+        "when_message": "This person is already removed.",
+        "exact": true
+      }
+    },
+    "delete_person": {
+      "op": "handler",
+      "generic": {
+        "op": "delete",
+        "table": "people",
+        "key": [
+          "id"
+        ],
+        "cascade": [
+          "kiosk_people.person_id",
+          "time_entry.personId",
+          "hour_entries.personId",
+          "time_off_intervals.personId",
+          "pay_period_summaries.personId",
+          "export_logs.personId"
+        ],
+        "exact": true
+      }
+    },
+    "add_project": {
+      "defaults": {
+        "status": "ACTIVE"
+      }
+    },
+    "check_projects": {
+      "op": "list",
+      "table": "projects"
+    },
+    "check_projects_with_client_and_location_details": {
+      "op": "list",
+      "table": "projects"
+    },
+    "change_project_client_to_null": {
+      "op": "action",
+      "table": "projects",
+      "key": [
+        "projectId",
+        "clientId"
+      ],
+      "args": {
+        "projectId": {
+          "role": "key",
+          "column": "id"
+        },
+        "clientId": {
+          "role": "key",
+          "column": "clientId"
+        }
+      },
+      "set": {
+        "clientId": "$null"
+      },
+      "exact": true
+    },
+    "add_person_to_project": {
+      "op": "handler"
+    },
+    "list_time_entries": {
+      "op": "list",
+      "table": "time_entry"
+    },
+    "list_hour_entries": {
+      "op": "list",
+      "table": "hour_entries"
+    },
+    "clock_in_basic": {
+      "op": "handler"
+    },
+    "clock_in_with_location": {
+      "op": "handler"
+    },
+    "clock_in_with_auto_out": {
+      "op": "handler"
+    },
+    "clock_out": {
+      "op": "handler"
+    },
+    "update_time_entry": {
+      "op": "update",
+      "table": "time_entry",
+      "key": [
+        "timeEntryId"
+      ],
+      "args": {
+        "timeEntryId": {
+          "role": "key",
+          "column": "id"
+        }
+      },
+      "when": {
+        "status": "ACTIVE"
+      },
+      "when_message": "An archived time entry cannot be changed."
+    },
+    "delete_time_entry": {
+      "op": "handler",
+      "generic": {
+        "op": "action",
+        "table": "time_entry",
+        "key": [
+          "timeEntryId"
+        ],
+        "args": {
+          "timeEntryId": {
+            "role": "key",
+            "column": "id"
+          }
+        },
+        "ignore": [
+          "status"
+        ],
+        "set": {
+          "status": "ARCHIVED"
+        },
+        "when": {
+          "status": "ACTIVE"
+        },
+        "when_message": "This time entry is already archived.",
+        "exact": true
+      }
+    },
+    "get_current_totals": {
+      "op": "handler"
+    },
+    "get_latest_time_entry": {
+      "op": "handler"
+    },
+    "get_recent_activities": {
+      "op": "handler"
+    },
+    "get_recent_projects": {
+      "op": "handler"
+    },
+    "list_people_with_recent_activities": {
+      "op": "handler"
+    },
+    "list_people_clocked_in": {
+      "op": "handler",
+      "generic": {
+        "op": "list",
+        "table": "people",
+        "odata": true,
+        "where_sql": "(SELECT e.type FROM time_entry e WHERE e.personId = people.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1) = 'In'",
+        "args": {
+          "filter": {
+            "role": "odata_filter",
+            "computed": {
+              "isActive": {
+                "sql": "(SELECT e.type FROM time_entry e WHERE e.personId = people.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1) = 'In'",
+                "kind": "bool"
+              }
+            }
+          }
+        }
+      }
+    },
+    "get_locations": {
+      "op": "list",
+      "table": "locations"
+    },
+    "create_location": {
+      "op": "create",
+      "table": "locations",
+      "args": {
+        "geoFence": {
+          "fields": {
+            "radius": "geoFenceRadius",
+            "units": "geoFenceUnits"
+          }
+        }
+      },
+      "defaults": {
+        "status": "ACTIVE"
+      },
+      "require_any": [
+        [
+          "name"
+        ]
+      ]
+    },
+    "update_location": {
+      "op": "update",
+      "table": "locations",
+      "key": [
+        "location_id"
+      ],
+      "args": {
+        "location_id": {
+          "role": "key",
+          "column": "id"
+        },
+        "geoFence": {
+          "fields": {
+            "radius": "geoFenceRadius",
+            "units": "geoFenceUnits"
+          }
+        }
+      }
+    },
+    "create_position": {
+      "defaults": {
+        "status": "ACTIVE"
+      }
+    },
+    "assign_position_to_member": {
+      "op": "action",
+      "table": "people",
+      "key": [
+        "memberId"
+      ],
+      "args": {
+        "memberId": {
+          "role": "key",
+          "column": "id"
+        },
+        "positionId": {
+          "role": "set",
+          "column": "positionId"
+        }
+      },
+      "exact": true
+    },
+    "get_activities": {
+      "op": "list",
+      "table": "activities",
+      "odata": true
+    },
+    "create_activity": {
+      "unique": [
+        "name"
+      ],
+      "defaults": {
+        "status": "ACTIVE"
+      }
+    },
+    "update_activity": {
+      "unique": [
+        "name"
+      ]
+    },
+    "create_group": {
+      "unique": [
+        "name"
+      ],
+      "defaults": {
+        "status": "ACTIVE"
+      }
+    },
+    "update_group": {
+      "unique": [
+        "name"
+      ]
+    },
+    "create_client": {
+      "unique": [
+        "name"
+      ]
+    },
+    "get_kiosk": {
+      "op": "get",
+      "table": "kiosks",
+      "include": {
+        "people": {
+          "table": "kiosk_people",
+          "fk": "kiosk_id",
+          "value": "person_id"
+        }
+      }
+    },
+    "create_kiosk": {
+      "op": "handler",
+      "generic": {
+        "op": "create",
+        "table": "kiosks",
+        "args": {
+          "people": {
+            "children": {
+              "table": "kiosk_people",
+              "parent": "kiosk_id",
+              "fields": {
+                "personId": "person_id"
+              }
+            }
+          }
+        },
+        "include": {
+          "people": {
+            "table": "kiosk_people",
+            "fk": "kiosk_id",
+            "value": "person_id"
+          }
+        }
+      }
+    },
+    "get_holidays_from_calendar": {
+      "op": "list",
+      "table": "holidays",
+      "odata": true
+    },
+    "remove_holiday": {
+      "op": "delete",
+      "table": "holidays",
+      "key": [
+        "holiday_id"
+      ],
+      "args": {
+        "holiday_id": {
+          "role": "key",
+          "column": "id"
+        }
+      }
+    },
+    "get_time_off_policies": {
+      "op": "list",
+      "table": "time_off_policies"
+    },
+    "get_time_offs": {
+      "op": "list",
+      "table": "time_off_intervals"
+    },
+    "create_time_off_request": {
+      "op": "handler",
+      "generic": {
+        "op": "create",
+        "table": "time_off_intervals",
+        "defaults": {
+          "status": "PENDING"
+        }
+      }
+    },
+    "edit_time_off_request": {
+      "op": "handler",
+      "generic": {
+        "op": "update",
+        "table": "time_off_intervals",
+        "key": [
+          "time_off_id"
+        ],
+        "args": {
+          "time_off_id": {
+            "role": "key",
+            "column": "id"
+          }
+        }
+      }
+    },
+    "approve_reject_cancel_time_off_request": {
+      "op": "action",
+      "table": "time_off_intervals",
+      "key": [
+        "time_off_id"
+      ],
+      "args": {
+        "time_off_id": {
+          "role": "key",
+          "column": "id"
+        },
+        "status": {
+          "role": "set",
+          "column": "status"
+        }
+      },
+      "transitions": {
+        "status": {
+          "PENDING": [
+            "APPROVED",
+            "REJECTED",
+            "CANCELLED"
+          ],
+          "APPROVED": [
+            "CANCELLED",
+            "PENDING"
+          ],
+          "REJECTED": [
+            "PENDING"
+          ],
+          "CANCELLED": [
+            "PENDING"
+          ]
+        }
+      },
+      "exact": true,
+      "same_state": "reject"
+    },
+    "get_tracked_time_report": {
+      "op": "handler"
+    },
+    "start_attendance_report_export": {
+      "op": "handler"
+    },
+    "get_approval_configurations": {
+      "op": "list",
+      "table": "pay_period_definitions"
+    },
+    "get_pay_period_summary": {
+      "op": "list",
+      "table": "pay_period_summaries"
+    },
+    "get_pay_period_details": {
+      "op": "handler"
+    },
+    "change_pay_period_status": {
+      "op": "handler"
+    },
+    "get_timesheets": {
+      "op": "handler"
+    },
+    "get_timesheets_summary": {
+      "op": "handler"
+    },
+    "create_schedule": {
+      "op": "handler",
+      "generic": {
+        "op": "create",
+        "table": "schedules",
+        "unique": [
+          "name"
+        ],
+        "defaults": {
+          "default": false,
+          "excludeEarlyClockIn": 0
+        }
+      }
+    },
+    "update_schedule": {
+      "op": "handler",
+      "generic": {
+        "op": "update",
+        "table": "schedules",
+        "key": [
+          "schedule_id"
+        ],
+        "args": {
+          "schedule_id": {
+            "role": "key",
+            "column": "id"
+          }
+        },
+        "unique": [
+          "name"
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "get_current_totals": {
+      "read_only": true
+    },
+    "get_latest_time_entry": {
+      "read_only": true
+    },
+    "get_recent_activities": {
+      "read_only": true
+    },
+    "get_recent_projects": {
+      "read_only": true
+    },
+    "list_people_with_recent_activities": {
+      "read_only": true
+    },
+    "list_people_clocked_in": {
+      "read_only": true
+    },
+    "get_tracked_time_report": {
+      "read_only": true
+    },
+    "get_pay_period_details": {
+      "read_only": true
+    },
+    "get_timesheets": {
+      "read_only": true
+    },
+    "get_timesheets_summary": {
+      "read_only": true
+    }
+  },
+  "cases": {
+    "arguments": {
+      "create_location": {
+        "name": "Riverside Depot",
+        "code": "LOC-RIV",
+        "address": "12 Quay Street, Albany, NY 12207, USA",
+        "geoFence": {
+          "radius": 0.25,
+          "units": "Kilometers"
+        },
+        "coordinates": {
+          "latitude": 42.6526,
+          "longitude": -73.7562
+        }
+      },
+      "create_kiosk": {
+        "locationId": {
+          "$sql": "SELECT id FROM locations ORDER BY name LIMIT 1"
+        },
+        "name": "Loading Bay Terminal",
+        "masterPinCode": "4821",
+        "people": [
+          {
+            "personId": {
+              "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' ORDER BY fullName LIMIT 1"
+            }
+          }
+        ]
+      },
+      "create_time_off_request": {
+        "kind": "FullDay",
+        "personId": {
+          "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' ORDER BY fullName LIMIT 1"
+        },
+        "policyId": {
+          "$sql": "SELECT id FROM time_off_policies WHERE status = 'ACTIVE' AND kind = 'FULL_DAY' ORDER BY name LIMIT 1"
+        },
+        "startDate": "2026-06-01",
+        "endDate": "2026-06-03",
+        "note": "Family visit"
+      },
+      "edit_time_off_request": {
+        "time_off_id": {
+          "$sql": "SELECT i.id FROM time_off_intervals i JOIN time_off_policies p ON p.id = i.policyId WHERE i.status = 'PENDING' AND p.status = 'ACTIVE' AND p.kind = i.kind AND i.kind = 'FULL_DAY' ORDER BY i.id LIMIT 1"
+        },
+        "note": "Dates confirmed with the team lead"
+      },
+      "approve_reject_cancel_time_off_request": {
+        "time_off_id": {
+          "$sql": "SELECT id FROM time_off_intervals WHERE status = 'PENDING' ORDER BY id LIMIT 1"
+        },
+        "status": "Approved"
+      },
+      "change_users_role": {
+        "userRoles": [
+          {
+            "userId": {
+              "$sql": "SELECT id FROM people WHERE role = 'Member' AND status = 'ACTIVE' ORDER BY fullName, id LIMIT 1"
+            },
+            "roleId": {
+              "$sql": "SELECT id FROM roles WHERE name = 'Manager'"
+            }
+          }
+        ]
+      },
+      "delete_person": {
+        "id": {
+          "$sql": "SELECT id FROM people WHERE status = 'REMOVED' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+        }
+      },
+      "add_person_to_project": {
+        "units": [
+          {
+            "unitId": {
+              "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE(p.projects, '') NOT LIKE '%' || (SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1) || '%' ORDER BY p.fullName, p.id LIMIT 1"
+            },
+            "projectId": {
+              "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+            }
+          }
+        ]
+      },
+      "clock_in_basic": {
+        "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e01",
+        "personId": {
+          "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+        },
+        "activityId": {
+          "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "projectId": {
+          "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        }
+      },
+      "clock_in_with_location": {
+        "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e02",
+        "personId": {
+          "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+        },
+        "activityId": {
+          "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "projectId": {
+          "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "locationId": {
+          "$sql": "SELECT id FROM locations WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        }
+      },
+      "clock_in_with_auto_out": {
+        "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e03",
+        "personId": {
+          "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+        },
+        "activityId": {
+          "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "projectId": {
+          "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "autoClockOutTime": "2027-06-30T18:00:00Z"
+      },
+      "clock_out": {
+        "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e05",
+        "personId": {
+          "$sql": "SELECT personId FROM time_entry WHERE id = '0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e04'"
+        }
+      },
+      "get_latest_time_entry": {
+        "personId": {
+          "$sql": "SELECT personId FROM time_entry WHERE status = 'ACTIVE' GROUP BY personId ORDER BY COUNT(*) DESC, personId LIMIT 1"
+        }
+      },
+      "get_recent_activities": {
+        "personId": {
+          "$sql": "SELECT personId FROM time_entry WHERE status = 'ACTIVE' GROUP BY personId ORDER BY COUNT(*) DESC, personId LIMIT 1"
+        },
+        "count": 3
+      },
+      "get_recent_projects": {
+        "personId": {
+          "$sql": "SELECT personId FROM time_entry WHERE status = 'ACTIVE' GROUP BY personId ORDER BY COUNT(*) DESC, personId LIMIT 1"
+        },
+        "count": 3
+      },
+      "delete_location": {
+        "location_id": {
+          "$sql": "SELECT id FROM locations WHERE name = 'Tool Test Depot'"
+        }
+      },
+      "get_tracked_time_report": {
+        "from_date": "2026-01-01T00:00:00Z",
+        "to_date": "2026-12-31T23:59:59Z",
+        "groupBy": "Member",
+        "subGroupBy": "Project"
+      },
+      "start_attendance_report_export": {
+        "fileFormat": "Xlsx",
+        "from_date": "2026-01-01",
+        "to_date": "2026-01-31",
+        "doIncludeSummaryByDate": true
+      },
+      "get_pay_period_details": {
+        "payPeriodId": {
+          "$sql": "SELECT id FROM pay_period_summaries ORDER BY id LIMIT 1"
+        }
+      },
+      "change_pay_period_status": {
+        "payPeriodId": {
+          "$sql": "SELECT id FROM pay_period_summaries WHERE status = 'OPEN' ORDER BY id LIMIT 1"
+        },
+        "newStatus": "Approved"
+      },
+      "get_timesheets": {
+        "date": "2026-01-14",
+        "period": "Week",
+        "top": 5,
+        "count": true
+      },
+      "get_timesheets_summary": {
+        "period": "Month",
+        "date": "2026-01-14"
+      }
+    },
+    "expect": {
+      "create_location": {
+        "unchanged": false
+      },
+      "create_kiosk": {
+        "unchanged": false
+      },
+      "create_time_off_request": {
+        "unchanged": false
+      },
+      "edit_time_off_request": {
+        "unchanged": false
+      },
+      "approve_reject_cancel_time_off_request": {
+        "unchanged": false
+      },
+      "change_users_role": {
+        "unchanged": false,
+        "data": {
+          "updated": 1
+        }
+      },
+      "delete_person": {
+        "unchanged": false,
+        "data": {
+          "deleted": true
+        }
+      },
+      "add_person_to_project": {
+        "unchanged": false,
+        "data": {
+          "added": 1
+        }
+      },
+      "clock_in_basic": {
+        "unchanged": false,
+        "data": {
+          "time_entry.type": "In",
+          "time_entry.status": "ACTIVE"
+        }
+      },
+      "clock_in_with_location": {
+        "unchanged": false
+      },
+      "clock_in_with_auto_out": {
+        "unchanged": false,
+        "data": {
+          "time_entry.autoClockOutTime": "2027-06-30T18:00:00.000000"
+        }
+      },
+      "clock_out": {
+        "unchanged": false,
+        "data": {
+          "time_entry.type": "Out",
+          "session.clockInId": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e04"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM time_entry WHERE id = '0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e04' AND durationSeconds IS NOT NULL",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      },
+      "delete_location": {
+        "unchanged": false,
+        "data": {
+          "deleted": true
+        }
+      },
+      "start_attendance_report_export": {
+        "unchanged": false,
+        "data": {
+          "export.status": "InProgress"
+        }
+      },
+      "change_pay_period_status": {
+        "unchanged": false,
+        "data": {
+          "pay_period.status": "APPROVED",
+          "pay_period.locked": true
+        }
+      },
+      "get_timesheets": {
+        "data": {
+          "from": "2026-01-12",
+          "to": "2026-01-18"
+        }
+      },
+      "get_timesheets_summary": {
+        "data": {
+          "from": "2026-01-01",
+          "to": "2026-01-31"
+        }
+      }
+    },
+    "setup": {
+      "clock_out": [
+        {
+          "tool": "clock_in_basic",
+          "arguments": {
+            "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e04",
+            "personId": {
+              "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+            },
+            "activityId": {
+              "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+            },
+            "projectId": {
+              "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+            }
+          }
+        }
+      ],
+      "delete_location": [
+        {
+          "tool": "create_location",
+          "arguments": {
+            "name": "Tool Test Depot",
+            "address": "1 Test Way, Albany, NY 12207, USA"
+          }
+        }
+      ]
+    },
+    "extra": [
+      {
+        "id": "clock_in_basic__already_clocked_in",
+        "tool": "clock_in_basic",
+        "description": "A member who is clocked in cannot clock in again.",
+        "arguments": {
+          "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e11",
+          "personId": {
+            "$sql": "SELECT personId FROM time_entry WHERE id = '0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e10'"
+          },
+          "activityId": {
+            "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+          },
+          "projectId": {
+            "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+          }
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "INVALID_TRANSITION",
+          "error_message_contains": "already clocked in"
+        },
+        "setup": [
+          {
+            "tool": "clock_in_basic",
+            "arguments": {
+              "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e10",
+              "personId": {
+                "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+              },
+              "activityId": {
+                "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+              },
+              "projectId": {
+                "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "clock_in_with_location__already_clocked_in",
+        "tool": "clock_in_with_location",
+        "description": "A member who is clocked in cannot clock in again at a location.",
+        "arguments": {
+          "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e12",
+          "personId": {
+            "$sql": "SELECT personId FROM time_entry WHERE id = '0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e10'"
+          },
+          "activityId": {
+            "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+          },
+          "projectId": {
+            "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+          },
+          "locationId": {
+            "$sql": "SELECT id FROM locations WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+          }
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "INVALID_TRANSITION"
+        },
+        "setup": [
+          {
+            "tool": "clock_in_basic",
+            "arguments": {
+              "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e10",
+              "personId": {
+                "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+              },
+              "activityId": {
+                "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+              },
+              "projectId": {
+                "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "clock_in_with_auto_out__already_clocked_in",
+        "tool": "clock_in_with_auto_out",
+        "description": "A member who is clocked in cannot clock in again with an automatic clock-out.",
+        "arguments": {
+          "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e13",
+          "personId": {
+            "$sql": "SELECT personId FROM time_entry WHERE id = '0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e10'"
+          },
+          "activityId": {
+            "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+          },
+          "projectId": {
+            "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+          },
+          "autoClockOutTime": "2027-06-30T18:00:00Z"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "INVALID_TRANSITION"
+        },
+        "setup": [
+          {
+            "tool": "clock_in_basic",
+            "arguments": {
+              "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e10",
+              "personId": {
+                "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+              },
+              "activityId": {
+                "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+              },
+              "projectId": {
+                "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "clock_in_basic__removed_member",
+        "tool": "clock_in_basic",
+        "description": "A removed member cannot clock in.",
+        "arguments": {
+          "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e14",
+          "personId": {
+            "$sql": "SELECT id FROM people WHERE status = 'REMOVED' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+          },
+          "activityId": {
+            "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+          },
+          "projectId": {
+            "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+          }
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "INVALID_TRANSITION",
+          "error_message_contains": "removed"
+        }
+      },
+      {
+        "id": "clock_in_basic__inactive_project",
+        "tool": "clock_in_basic",
+        "description": "An inactive project cannot be clocked into.",
+        "arguments": {
+          "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e15",
+          "personId": {
+            "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+          },
+          "activityId": {
+            "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+          },
+          "projectId": {
+            "$sql": "SELECT id FROM projects WHERE status = 'INACTIVE' ORDER BY name, id LIMIT 1"
+          }
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR",
+          "error_message_contains": "inactive"
+        }
+      },
+      {
+        "id": "clock_in_basic__id_not_a_uuid",
+        "tool": "clock_in_basic",
+        "description": "The id of a new time entry must be a UUID.",
+        "arguments": {
+          "id": "entry-1",
+          "personId": {
+            "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+          },
+          "activityId": {
+            "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+          },
+          "projectId": {
+            "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+          }
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR"
+        }
+      },
+      {
+        "id": "clock_in_basic__id_in_use",
+        "tool": "clock_in_basic",
+        "description": "The id of a new time entry must not be in use.",
+        "arguments": {
+          "id": {
+            "$sql": "SELECT id FROM time_entry ORDER BY id LIMIT 1"
+          },
+          "personId": {
+            "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+          },
+          "activityId": {
+            "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+          },
+          "projectId": {
+            "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+          }
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "CONFLICT"
+        }
+      },
+      {
+        "id": "clock_in_basic__wrong_type",
+        "tool": "clock_in_basic",
+        "description": "A clock-in must have the type In.",
+        "arguments": {
+          "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e18",
+          "personId": {
+            "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+          },
+          "activityId": {
+            "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+          },
+          "projectId": {
+            "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+          },
+          "type": "Out"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR"
+        }
+      },
+      {
+        "id": "clock_in_with_location__unknown_location",
+        "tool": "clock_in_with_location",
+        "description": "The location must exist.",
+        "arguments": {
+          "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e19",
+          "personId": {
+            "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+          },
+          "activityId": {
+            "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+          },
+          "projectId": {
+            "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+          },
+          "locationId": "00000000-0000-4000-8000-000000000000"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "NOT_FOUND"
+        }
+      },
+      {
+        "id": "clock_in_with_auto_out__time_in_the_past",
+        "tool": "clock_in_with_auto_out",
+        "description": "The automatic clock-out must lie in the future.",
+        "arguments": {
+          "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e20",
+          "personId": {
+            "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+          },
+          "activityId": {
+            "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+          },
+          "projectId": {
+            "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+          },
+          "autoClockOutTime": "2020-01-01T18:00:00Z"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR"
+        }
+      },
+      {
+        "id": "clock_out__not_clocked_in",
+        "tool": "clock_out",
+        "description": "Only a member who is clocked in can clock out.",
+        "arguments": {
+          "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e21",
+          "personId": {
+            "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+          }
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "INVALID_TRANSITION",
+          "error_message_contains": "not clocked in"
+        }
+      },
+      {
+        "id": "clock_out__unknown_person",
+        "tool": "clock_out",
+        "description": "The member must exist.",
+        "arguments": {
+          "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e22",
+          "personId": "00000000-0000-4000-8000-000000000000"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "NOT_FOUND"
+        }
+      },
+      {
+        "id": "list_people_clocked_in__after_clock_in",
+        "tool": "list_people_clocked_in",
+        "description": "A member who just clocked in is listed as clocked in.",
+        "arguments": {
+          "filter": "isActive eq true",
+          "select": "id,fullName"
+        },
+        "expect": {
+          "ok": true,
+          "data": {
+            "total": {
+              "gte": 1
+            }
+          }
+        },
+        "setup": [
+          {
+            "tool": "clock_in_basic",
+            "arguments": {
+              "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e10",
+              "personId": {
+                "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+              },
+              "activityId": {
+                "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+              },
+              "projectId": {
+                "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "get_current_totals__everyone",
+        "tool": "get_current_totals",
+        "description": "After one clock-in at least one member is counted as in.",
+        "arguments": {
+          "scope": "everyone"
+        },
+        "expect": {
+          "ok": true,
+          "data": {
+            "in": {
+              "gte": 1
+            },
+            "break": 0
+          }
+        },
+        "setup": [
+          {
+            "tool": "clock_in_basic",
+            "arguments": {
+              "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e10",
+              "personId": {
+                "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+              },
+              "activityId": {
+                "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+              },
+              "projectId": {
+                "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "get_current_totals__unknown_group",
+        "tool": "get_current_totals",
+        "description": "A filter on a group that does not exist is reported.",
+        "arguments": {
+          "groupId": "00000000-0000-4000-8000-000000000000"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "NOT_FOUND"
+        }
+      },
+      {
+        "id": "change_pay_period_status__already_approved",
+        "tool": "change_pay_period_status",
+        "description": "An approved pay period cannot be approved again.",
+        "arguments": {
+          "payPeriodId": {
+            "$sql": "SELECT id FROM pay_period_summaries WHERE status = 'APPROVED' ORDER BY id LIMIT 1"
+          },
+          "newStatus": "Approved"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "INVALID_TRANSITION"
+        }
+      },
+      {
+        "id": "change_pay_period_status__reject_needs_submitted",
+        "tool": "change_pay_period_status",
+        "description": "Only a submitted pay period can be rejected.",
+        "arguments": {
+          "payPeriodId": {
+            "$sql": "SELECT id FROM pay_period_summaries WHERE status = 'OPEN' ORDER BY id LIMIT 1"
+          },
+          "newStatus": "Rejected"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "INVALID_TRANSITION"
+        }
+      },
+      {
+        "id": "change_pay_period_status__reopen_approved",
+        "tool": "change_pay_period_status",
+        "description": "Reopening an approved pay period unlocks it.",
+        "arguments": {
+          "payPeriodId": {
+            "$sql": "SELECT id FROM pay_period_summaries WHERE status = 'APPROVED' ORDER BY id LIMIT 1"
+          },
+          "newStatus": "Reopened"
+        },
+        "expect": {
+          "ok": true,
+          "unchanged": false,
+          "data": {
+            "pay_period.status": "REOPENED",
+            "pay_period.locked": false
+          }
+        }
+      },
+      {
+        "id": "change_pay_period_status__not_found",
+        "tool": "change_pay_period_status",
+        "description": "The pay period must exist.",
+        "arguments": {
+          "payPeriodId": "00000000-0000-4000-8000-000000000000",
+          "newStatus": "Approved"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "NOT_FOUND"
+        }
+      },
+      {
+        "id": "get_pay_period_details__unknown_field",
+        "tool": "get_pay_period_details",
+        "description": "select may only name fields the pay period has.",
+        "arguments": {
+          "payPeriodId": {
+            "$sql": "SELECT id FROM pay_period_summaries ORDER BY id LIMIT 1"
+          },
+          "select": "id,salary"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR"
+        }
+      },
+      {
+        "id": "get_pay_period_details__not_found",
+        "tool": "get_pay_period_details",
+        "description": "The pay period must exist.",
+        "arguments": {
+          "payPeriodId": "00000000-0000-4000-8000-000000000000"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "NOT_FOUND"
+        }
+      },
+      {
+        "id": "approve_reject_cancel_time_off_request__already_approved",
+        "tool": "approve_reject_cancel_time_off_request",
+        "description": "A request cannot be moved to the status it already has.",
+        "arguments": {
+          "time_off_id": {
+            "$sql": "SELECT id FROM time_off_intervals WHERE status = 'APPROVED' ORDER BY id LIMIT 1"
+          },
+          "status": "Approved"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "INVALID_TRANSITION"
+        }
+      },
+      {
+        "id": "approve_reject_cancel_time_off_request__rejected_cannot_be_approved",
+        "tool": "approve_reject_cancel_time_off_request",
+        "description": "A rejected request has to go back to pending before it can be approved.",
+        "arguments": {
+          "time_off_id": {
+            "$sql": "SELECT id FROM time_off_intervals WHERE status = 'REJECTED' ORDER BY id LIMIT 1"
+          },
+          "status": "Approved"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "INVALID_TRANSITION"
+        }
+      },
+      {
+        "id": "approve_reject_cancel_time_off_request__cancel_approved",
+        "tool": "approve_reject_cancel_time_off_request",
+        "description": "An approved request can be cancelled.",
+        "arguments": {
+          "time_off_id": {
+            "$sql": "SELECT id FROM time_off_intervals WHERE status = 'APPROVED' ORDER BY id LIMIT 1"
+          },
+          "status": "Cancelled"
+        },
+        "expect": {
+          "ok": true,
+          "unchanged": false,
+          "data": {
+            "time_off_request.status": "CANCELLED"
+          }
+        }
+      },
+      {
+        "id": "edit_time_off_request__not_pending",
+        "tool": "edit_time_off_request",
+        "description": "Only pending requests can be edited.",
+        "arguments": {
+          "time_off_id": {
+            "$sql": "SELECT id FROM time_off_intervals WHERE status = 'APPROVED' ORDER BY id LIMIT 1"
+          },
+          "note": "Moved by a day"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "INVALID_TRANSITION"
+        }
+      },
+      {
+        "id": "create_time_off_request__inactive_policy",
+        "tool": "create_time_off_request",
+        "description": "Time off cannot be requested under an inactive policy.",
+        "arguments": {
+          "kind": "FullDay",
+          "personId": {
+            "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+          },
+          "policyId": {
+            "$sql": "SELECT id FROM time_off_policies WHERE status = 'INACTIVE' AND kind = 'FULL_DAY' ORDER BY name, id LIMIT 1"
+          },
+          "startDate": "2026-06-01"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR",
+          "error_message_contains": "inactive"
+        }
+      },
+      {
+        "id": "create_time_off_request__kind_does_not_match_policy",
+        "tool": "create_time_off_request",
+        "description": "The kind of the request must match the policy.",
+        "arguments": {
+          "kind": "FullDay",
+          "personId": {
+            "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+          },
+          "policyId": {
+            "$sql": "SELECT id FROM time_off_policies WHERE status = 'ACTIVE' AND kind = 'HOURS' ORDER BY name, id LIMIT 1"
+          },
+          "startDate": "2026-06-01"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR"
+        }
+      },
+      {
+        "id": "create_time_off_request__hours_need_times",
+        "tool": "create_time_off_request",
+        "description": "Time off in hours needs a start and an end time.",
+        "arguments": {
+          "kind": "Hours",
+          "personId": {
+            "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+          },
+          "policyId": {
+            "$sql": "SELECT id FROM time_off_policies WHERE status = 'ACTIVE' AND kind = 'HOURS' ORDER BY name, id LIMIT 1"
+          },
+          "startDate": "2026-06-01"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR"
+        }
+      },
+      {
+        "id": "create_time_off_request__hours",
+        "tool": "create_time_off_request",
+        "description": "Time off in hours is stored with its times.",
+        "arguments": {
+          "kind": "Hours",
+          "personId": {
+            "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+          },
+          "policyId": {
+            "$sql": "SELECT id FROM time_off_policies WHERE status = 'ACTIVE' AND kind = 'HOURS' ORDER BY name, id LIMIT 1"
+          },
+          "startDate": "2026-06-01",
+          "startTime": "09:00",
+          "endTime": "12:30"
+        },
+        "expect": {
+          "ok": true,
+          "unchanged": false,
+          "data": {
+            "time_off_request.kind": "HOURS",
+            "time_off_request.status": "PENDING",
+            "time_off_request.startTime": "09:00:00",
+            "time_off_request.endTime": "12:30:00",
+            "time_off_request.duration": 1
+          }
+        }
+      },
+      {
+        "id": "create_time_off_request__end_before_start",
+        "tool": "create_time_off_request",
+        "description": "The end date cannot be before the start date.",
+        "arguments": {
+          "kind": "FullDay",
+          "personId": {
+            "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+          },
+          "policyId": {
+            "$sql": "SELECT id FROM time_off_policies WHERE status = 'ACTIVE' AND kind = 'FULL_DAY' ORDER BY name, id LIMIT 1"
+          },
+          "startDate": "2026-06-05",
+          "endDate": "2026-06-01"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR"
+        }
+      },
+      {
+        "id": "create_person__duplicate_email",
+        "tool": "create_person",
+        "description": "Two members cannot share an email address.",
+        "arguments": {
+          "email": {
+            "$sql": "SELECT email FROM people ORDER BY fullName, id LIMIT 1"
+          },
+          "fullName": "Second Account"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "CONFLICT"
+        }
+      },
+      {
+        "id": "create_person__unknown_role",
+        "tool": "create_person",
+        "description": "The role must be one of the organisation's roles.",
+        "arguments": {
+          "email": "owner.candidate@example.org",
+          "fullName": "Owner Candidate",
+          "role": "Owner"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR"
+        }
+      },
+      {
+        "id": "create_person__invited_manager",
+        "tool": "create_person",
+        "description": "A new member starts as invited, with the role asked for in any spelling.",
+        "arguments": {
+          "email": "ines.duarte@example.org",
+          "fullName": "Ines Duarte",
+          "role": "manager",
+          "SendInviteEmail": true
+        },
+        "expect": {
+          "ok": true,
+          "unchanged": false,
+          "data": {
+            "person.role": "Manager",
+            "person.status": "PENDING_INVITATION",
+            "person.fullName": "Ines Duarte"
+          }
+        }
+      },
+      {
+        "id": "update_person__removed_sets_removal_time",
+        "tool": "update_person",
+        "description": "Setting the status to Removed records when the member was removed.",
+        "arguments": {
+          "id": {
+            "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+          },
+          "status": "Removed"
+        },
+        "expect": {
+          "ok": true,
+          "unchanged": false,
+          "data": {
+            "person.status": "REMOVED"
+          },
+          "state": [
+            {
+              "sql": "SELECT COUNT(*) AS n FROM people WHERE status = 'REMOVED' AND removedAt IS NULL",
+              "expect": {
+                "values": {
+                  "n": 0
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "update_person__unknown_status",
+        "tool": "update_person",
+        "description": "A status outside the known ones is refused.",
+        "arguments": {
+          "id": {
+            "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+          },
+          "status": "Sleeping"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR"
+        }
+      },
+      {
+        "id": "archive_person__status_must_be_removed",
+        "tool": "archive_person",
+        "description": "Archiving only accepts the status Removed.",
+        "arguments": {
+          "id": {
+            "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+          },
+          "status": "Active"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR"
+        }
+      },
+      {
+        "id": "delete_person__own_account",
+        "tool": "delete_person",
+        "description": "The signed-in administrator cannot delete their own account.",
+        "arguments": {
+          "id": {
+            "$principal": "id"
+          }
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR"
+        }
+      },
+      {
+        "id": "delete_person__not_found",
+        "tool": "delete_person",
+        "description": "The member must exist.",
+        "arguments": {
+          "id": "00000000-0000-4000-8000-000000000000"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "NOT_FOUND"
+        }
+      },
+      {
+        "id": "delete_person__history_goes_too",
+        "tool": "delete_person",
+        "description": "Deleting a member also deletes their time entries.",
+        "arguments": {
+          "id": {
+            "$sql": "SELECT p.id FROM people p WHERE p.id != :principal_id AND EXISTS (SELECT 1 FROM time_entry e WHERE e.personId = p.id) ORDER BY p.fullName, p.id LIMIT 1"
+          }
+        },
+        "expect": {
+          "ok": true,
+          "unchanged": false,
+          "state": [
+            {
+              "sql": "SELECT COUNT(*) AS n FROM time_entry e WHERE NOT EXISTS (SELECT 1 FROM people p WHERE p.id = e.personId)",
+              "expect": {
+                "values": {
+                  "n": 0
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "change_users_role__unknown_role",
+        "tool": "change_users_role",
+        "description": "The role must exist.",
+        "arguments": {
+          "userRoles": [
+            {
+              "userId": {
+                "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+              },
+              "roleId": "00000000-0000-4000-8000-000000000000"
+            }
+          ]
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "NOT_FOUND"
+        }
+      },
+      {
+        "id": "change_users_role__empty",
+        "tool": "change_users_role",
+        "description": "At least one assignment is needed.",
+        "arguments": {
+          "userRoles": []
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR"
+        }
+      },
+      {
+        "id": "add_person_to_project__unknown_unit",
+        "tool": "add_person_to_project",
+        "description": "The unit must be a member or a group.",
+        "arguments": {
+          "units": [
+            {
+              "unitId": "00000000-0000-4000-8000-000000000000",
+              "projectId": {
+                "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+              }
+            }
+          ]
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "NOT_FOUND"
+        }
+      },
+      {
+        "id": "add_person_to_project__group",
+        "tool": "add_person_to_project",
+        "description": "A whole group can be put on a project.",
+        "arguments": {
+          "units": [
+            {
+              "unitId": {
+                "$sql": "SELECT g.id FROM groups g WHERE COALESCE(g.projects, '') NOT LIKE '%' || (SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1) || '%' ORDER BY g.name, g.id LIMIT 1"
+              },
+              "projectId": {
+                "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+              }
+            }
+          ]
+        },
+        "expect": {
+          "ok": true,
+          "unchanged": false,
+          "data": {
+            "added": 1
+          }
+        }
+      },
+      {
+        "id": "get_tracked_time_report__same_grouping",
+        "tool": "get_tracked_time_report",
+        "description": "The nested grouping must differ from the main grouping.",
+        "arguments": {
+          "from_date": "2026-01-01T00:00:00Z",
+          "to_date": "2026-01-31T23:59:59Z",
+          "groupBy": "Date",
+          "subGroupBy": "Date"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR"
+        }
+      },
+      {
+        "id": "get_tracked_time_report__reversed_range",
+        "tool": "get_tracked_time_report",
+        "description": "The range must not end before it starts.",
+        "arguments": {
+          "from_date": "2026-02-01T00:00:00Z",
+          "to_date": "2026-01-01T00:00:00Z",
+          "groupBy": "Date",
+          "subGroupBy": "None"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR"
+        }
+      },
+      {
+        "id": "get_tracked_time_report__matches_entries",
+        "tool": "get_tracked_time_report",
+        "description": "The report total equals the tracked seconds of the clock-ins in the range.",
+        "arguments": {
+          "from_date": "2026-01-01T00:00:00Z",
+          "to_date": "2026-12-31T23:59:59Z",
+          "groupBy": "Date",
+          "subGroupBy": "None"
+        },
+        "expect": {
+          "ok": true,
+          "data": {
+            "trackedTimeSeconds": {
+              "$sql": "SELECT CAST(SUM(COALESCE(durationSeconds, 0)) AS INTEGER) FROM time_entry WHERE status = 'ACTIVE' AND type = 'In' AND time >= '2026-01-01' AND time < '2027-01-01'",
+              "as": "integer"
+            }
+          }
+        }
+      },
+      {
+        "id": "get_timesheets_summary__custom_too_long",
+        "tool": "get_timesheets_summary",
+        "description": "A custom period covers at most 30 days.",
+        "arguments": {
+          "period": "Custom",
+          "date": "2026-01-01",
+          "endDate": "2026-03-15"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR"
+        }
+      },
+      {
+        "id": "get_timesheets_summary__custom_needs_end",
+        "tool": "get_timesheets_summary",
+        "description": "A custom period needs an end date.",
+        "arguments": {
+          "period": "Custom",
+          "date": "2026-01-01"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR"
+        }
+      },
+      {
+        "id": "get_timesheets_summary__custom",
+        "tool": "get_timesheets_summary",
+        "description": "A custom period runs from the start date to the end date.",
+        "arguments": {
+          "period": "Custom",
+          "date": "2026-01-12",
+          "endDate": "2026-01-15",
+          "personIds": [
+            {
+              "$sql": "SELECT personId FROM time_entry WHERE status = 'ACTIVE' GROUP BY personId ORDER BY COUNT(*) DESC, personId LIMIT 1"
+            }
+          ]
+        },
+        "expect": {
+          "ok": true,
+          "data": {
+            "from": "2026-01-12",
+            "to": "2026-01-15"
+          }
+        }
+      },
+      {
+        "id": "get_timesheets__bad_date",
+        "tool": "get_timesheets",
+        "description": "The date must be written YYYY-MM-DD.",
+        "arguments": {
+          "date": "14 January",
+          "period": "Day"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR"
+        }
+      },
+      {
+        "id": "get_timesheets__search",
+        "tool": "get_timesheets",
+        "description": "Timesheets can be narrowed to members by name.",
+        "arguments": {
+          "date": "2026-01-14",
+          "period": "Day",
+          "searchTerm": "a",
+          "top": 3,
+          "expand": "person"
+        },
+        "expect": {
+          "ok": true
+        }
+      },
+      {
+        "id": "create_schedule__duplicate_name",
+        "tool": "create_schedule",
+        "description": "Schedule names are unique.",
+        "arguments": {
+          "name": {
+            "$sql": "SELECT name FROM schedules ORDER BY name LIMIT 1"
+          },
+          "workArrangement": "Fixed",
+          "breaksType": "Paid"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "CONFLICT"
+        }
+      },
+      {
+        "id": "create_schedule__day_ends_before_it_starts",
+        "tool": "create_schedule",
+        "description": "A working day must end after it starts.",
+        "arguments": {
+          "name": "Night Owls",
+          "workArrangement": "Fixed",
+          "breaksType": "Unpaid",
+          "daySchedules": [
+            {
+              "day": "Monday",
+              "from_": "18:00:00",
+              "to": "08:00:00"
+            }
+          ]
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR"
+        }
+      },
+      {
+        "id": "create_schedule__weekly_hours",
+        "tool": "create_schedule",
+        "description": "Weekly hours are worked out from the days.",
+        "arguments": {
+          "name": "Four Tens",
+          "workArrangement": "Fixed",
+          "breaksType": "Unpaid",
+          "daySchedules": [
+            {
+              "day": "Monday",
+              "from_": "08:00:00",
+              "to": "18:00:00"
+            },
+            {
+              "day": "Tuesday",
+              "from_": "08:00:00",
+              "to": "18:00:00"
+            },
+            {
+              "day": "Wednesday",
+              "from_": "08:00:00",
+              "to": "18:00:00"
+            },
+            {
+              "day": "Thursday",
+              "from_": "08:00:00",
+              "to": "18:00:00"
+            }
+          ]
+        },
+        "expect": {
+          "ok": true,
+          "unchanged": false,
+          "data": {
+            "schedule.weeklyHours": 40.0,
+            "schedule.workArrangement": "FIXED"
+          }
+        }
+      },
+      {
+        "id": "update_schedule__arrangement_needs_days",
+        "tool": "update_schedule",
+        "description": "Switching the work arrangement needs new day settings.",
+        "arguments": {
+          "schedule_id": {
+            "$sql": "SELECT id FROM schedules WHERE workArrangement = 'FLEXIBLE' ORDER BY name LIMIT 1"
+          },
+          "workArrangement": "Fixed"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR"
+        }
+      },
+      {
+        "id": "create_kiosk__unknown_person",
+        "tool": "create_kiosk",
+        "description": "Everyone given access to a kiosk must exist.",
+        "arguments": {
+          "locationId": {
+            "$sql": "SELECT id FROM locations WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+          },
+          "name": "Side Door Terminal",
+          "masterPinCode": "1357",
+          "people": [
+            {
+              "personId": "00000000-0000-4000-8000-000000000000"
+            }
+          ]
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "NOT_FOUND"
+        }
+      },
+      {
+        "id": "create_kiosk__access_is_recorded",
+        "tool": "create_kiosk",
+        "description": "Members given access are linked to the kiosk.",
+        "arguments": {
+          "locationId": {
+            "$sql": "SELECT id FROM locations WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+          },
+          "name": "Reception Terminal",
+          "masterPinCode": "2468",
+          "people": [
+            {
+              "personId": {
+                "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+              }
+            }
+          ]
+        },
+        "expect": {
+          "ok": true,
+          "unchanged": false,
+          "state": [
+            {
+              "sql": "SELECT COUNT(*) AS n FROM kiosk_people k JOIN kiosks x ON x.id = k.kiosk_id WHERE x.name = 'Reception Terminal'",
+              "expect": {
+                "values": {
+                  "n": 1
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "create_activity__duplicate_name",
+        "tool": "create_activity",
+        "description": "Activity names are unique.",
+        "arguments": {
+          "name": {
+            "$sql": "SELECT name FROM activities ORDER BY name LIMIT 1"
+          }
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "CONFLICT"
+        }
+      },
+      {
+        "id": "delete_location__in_use",
+        "tool": "delete_location",
+        "description": "A location that projects or time entries refer to cannot be deleted.",
+        "arguments": {
+          "location_id": {
+            "$sql": "SELECT locationId FROM projects WHERE locationId IS NOT NULL ORDER BY locationId LIMIT 1"
+          }
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "CONFLICT"
+        }
+      },
+      {
+        "id": "get_people__status_in_any_spelling",
+        "tool": "get_people",
+        "description": "A status can be written the way the tool descriptions do (Active) although it is stored in capitals.",
+        "arguments": {
+          "filter": "status eq 'Active'",
+          "top": 5,
+          "count": true
+        },
+        "expect": {
+          "ok": true,
+          "data": {
+            "total": {
+              "gte": 1
+            }
+          }
+        }
+      },
+      {
+        "id": "get_people__unknown_status",
+        "tool": "get_people",
+        "description": "A status that does not exist is reported instead of matching nothing.",
+        "arguments": {
+          "filter": "status eq 'Sleeping'"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR"
+        }
+      },
+      {
+        "id": "start_attendance_report_export__reversed_range",
+        "tool": "start_attendance_report_export",
+        "description": "The export range must not end before it starts.",
+        "arguments": {
+          "fileFormat": "Xlsx",
+          "from_date": "2026-02-01",
+          "to_date": "2026-01-01"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR"
+        }
+      },
+      {
+        "id": "delete_time_entry__keeps_the_row",
+        "tool": "delete_time_entry",
+        "description": "Deleting a time entry archives it.",
+        "arguments": {
+          "timeEntryId": {
+            "$sql": "SELECT id FROM time_entry WHERE status = 'ACTIVE' ORDER BY id LIMIT 1"
+          }
+        },
+        "expect": {
+          "ok": true,
+          "unchanged": false,
+          "data": {
+            "time_entry.status": "ARCHIVED"
+          },
+          "state": [
+            {
+              "sql": "SELECT COUNT(*) AS n FROM time_entry WHERE status = 'ARCHIVED' AND durationSeconds IS NOT NULL",
+              "expect": {
+                "values": {
+                  "n": {
+                    "gte": 0
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "state_machine_tools": [
+      "clock_in_basic",
+      "clock_in_with_location",
+      "clock_in_with_auto_out",
+      "clock_out",
+      "change_pay_period_status",
+      "approve_reject_cancel_time_off_request",
+      "edit_time_off_request"
+    ]
+  },
+  "limits": {
+    "max_tool_output_chars": 24000
+  }
+}

@@ -1,0 +1,164 @@
+{
+  "name": "Submit outstanding interview feedback",
+  "description": "Find the interview that waits for the acting user's feedback and submit a rating with a comment.",
+  "category": "recruiting",
+  "difficulty": "easy",
+  "tags": [
+    "recruiting",
+    "interview",
+    "feedback"
+  ],
+  "gym": {
+    "id": "workday"
+  },
+  "system_message": "You are John Smith (worker WRK_001), an administrator in TechCorp's Workday tenant. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "I interviewed David Lee for the Software Engineer position and still owe my feedback. Submit it now: overall rating 4 out of 5 with the comment \"Structured thinker, good fit for the platform team\".",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1772163273743_6w9st8dgs"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "feedback_submitted",
+      "type": "sql",
+      "description": "John Smith's feedback on the David Lee interview has rating 4 and the comment given.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM interview_feedback WHERE interview_id = 'e7d373042f9fc23083af965f2df4c5db' AND interviewer_id IN ('54e9a7bd77269efeb66fbedbb60274fe', '9f2c1a4e7b8d44e2a1c0b7e6d5f4a001') AND rating = 4 AND comments = 'Structured thinker, good fit for the platform team'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no feedback by John Smith on the David Lee interview with rating 4 and the requested comment."
+    },
+    {
+      "id": "interview_completed",
+      "type": "sql",
+      "description": "With the last feedback in, the interview is completed with an overall rating of 4.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM interviews WHERE interview_id = 'e7d373042f9fc23083af965f2df4c5db' AND status = 'Completed' AND CAST(overall_rating AS INTEGER) = 4",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The David Lee interview is not Completed with an overall rating of 4."
+    },
+    {
+      "id": "one_feedback_added",
+      "type": "sql",
+      "description": "Exactly one feedback was added.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM interview_feedback",
+      "expect": {
+        "values": {
+          "n": 5
+        }
+      },
+      "failure_message": "The number of interview feedback records is not exactly one more than before."
+    },
+    {
+      "id": "other_interviews_untouched",
+      "type": "sql",
+      "description": "The other open interviews are as they were.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM interviews WHERE (interview_id = 'a7d2f7ca514a9cef70f668ad3d40863b' AND status = 'Pending') OR (interview_id = '00d1741e8d3fefadca76a1f16db4046f' AND status = 'No_Show')",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "Another interview was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "interview_feedback",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "interview_id": {
+              "in": [
+                "e7d373042f9fc23083af965f2df4c5db"
+              ]
+            },
+            "interviewer_id": {
+              "in": [
+                "54e9a7bd77269efeb66fbedbb60274fe"
+              ]
+            }
+          }
+        },
+        {
+          "table": "interviews",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "e7d373042f9fc23083af965f2df4c5db"
+          ],
+          "columns": [
+            "interview_statuses",
+            "overall_comment",
+            "overall_rating",
+            "status",
+            "updated_at",
+            "workers_pending_feedback"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_interviews",
+      "arguments": {
+        "interviewStatus": [
+          "AWAITING_ME"
+        ]
+      }
+    },
+    {
+      "tool_name": "create_interview_feedback",
+      "arguments": {
+        "ID": "e7d373042f9fc23083af965f2df4c5db",
+        "overallRating": {
+          "id": "4"
+        },
+        "comment": "Structured thinker, good fit for the platform team"
+      }
+    }
+  ]
+}

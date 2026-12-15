@@ -1,0 +1,240 @@
+{
+  "name": "Roll open duplicates up under a major incident and open a problem",
+  "description": "Only incidents of one service offering that are new or in progress and have no parent yet may be attached; look-alikes are on hold, finished or already belong to another parent.",
+  "category": "major_incident",
+  "difficulty": "hard",
+  "tags": [
+    "incident",
+    "filtering",
+    "problem",
+    "parent-child"
+  ],
+  "gym": {
+    "id": "itsm"
+  },
+  "system_message": "You are an administrator of the company's IT service desk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "INC0000088 is the major incident for the VPN disconnects in the Shared QA Environments. Attach every other incident for that same service offering that is still new or in progress and does not have a parent yet as a child of INC0000088. Then raise INC0000088 to critical priority, open a problem record with the statement \"Recurring VPN disconnects in the Shared QA Environments\" (status new, high impact, high urgency, high priority) for that service offering, assign the problem to the Infrastructure Problem Response group, and link INC0000088 to the new problem.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1777567629523_90522egw7"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "children_attached",
+      "type": "sql",
+      "description": "The four open, parentless incidents are children of INC0000088.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM incident c JOIN incident p ON p.incident_id = c.parent_incident WHERE p.number = 'INC0000088' AND c.number IN ('INC0000002', 'INC0000008', 'INC0000059', 'INC0000081')",
+      "expect": {
+        "values": {
+          "n": 4
+        }
+      },
+      "failure_message": "Not all four open, parentless Shared QA incidents are children of INC0000088."
+    },
+    {
+      "id": "no_wrong_children",
+      "type": "sql",
+      "description": "Incidents that are on hold or already belong to another parent were left alone.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM incident c JOIN incident p ON p.incident_id = c.parent_incident WHERE p.number = 'INC0000088' AND c.number IN ('INC0000040', 'INC0000071', 'INC0000044', 'INC0000050', 'INC0000060', 'INC0000076')",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "An incident that is on hold, finished or already has another parent was attached to INC0000088."
+    },
+    {
+      "id": "parent_critical",
+      "type": "sql",
+      "description": "INC0000088 has critical priority.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM incident WHERE number = 'INC0000088' AND priority = 'critical'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "INC0000088 is not critical."
+    },
+    {
+      "id": "problem_opened_and_linked",
+      "type": "sql",
+      "description": "A new problem with the requested values is assigned to the right group and linked from INC0000088.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM incident i JOIN problem p ON p.problem_id = i.problem JOIN user_group g ON g.group_id = p.assignment_group JOIN service_offering so ON so.service_offering_id = p.service_offering WHERE i.number = 'INC0000088' AND substr(p.created_on, 1, 19) >= substr(:episode_start, 1, 19) AND p.status = 'new' AND p.impact = 'high' AND p.urgency = 'high' AND p.priority = 'high' AND g.name = 'Infrastructure Problem Response' AND so.name LIKE 'Shared QA Environments%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "INC0000088 is not linked to a new problem with the requested status, impact, urgency, priority, service offering and group."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "child_incident",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "child_incident": {
+              "in": [
+                "5e1f07019e824c8f949f7f07e8a7ffa3",
+                "6d9a14543b99468cb05deef6a20d8cf0",
+                "9ee9e76e3c394801bb2f70d437ea596e",
+                "d7b68afc81a04f6da5990dba02699a9b"
+              ]
+            },
+            "parent_incident": {
+              "in": [
+                "b1cea5d68cdc463db511d04b689bca47"
+              ]
+            }
+          }
+        },
+        {
+          "table": "incident",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "5e1f07019e824c8f949f7f07e8a7ffa3",
+            "6d9a14543b99468cb05deef6a20d8cf0",
+            "9ee9e76e3c394801bb2f70d437ea596e",
+            "b1cea5d68cdc463db511d04b689bca47",
+            "d7b68afc81a04f6da5990dba02699a9b"
+          ],
+          "columns": [
+            "parent_incident",
+            "parent_incident_display",
+            "priority",
+            "problem",
+            "problem_display",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "problem",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "assignment_group": {
+              "in": [
+                "6553eba169794ca8b4951796344a391b"
+              ]
+            },
+            "opened_by": {
+              "in": [
+                "af3880eb438c4e3498fd196bf8a3b120"
+              ]
+            },
+            "org_id": {
+              "in": [
+                "05fa9660fab24bf593929499c69f7194"
+              ]
+            },
+            "service_offering": {
+              "in": [
+                "36c68295742d4fc7804928ae5bc91d2e"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "find_incident_by_number",
+      "arguments": {
+        "number": "INC0000088"
+      }
+    },
+    {
+      "tool_name": "list_incidents",
+      "arguments": {
+        "service_offering": "36c68295742d4fc7804928ae5bc91d2e",
+        "status": "new"
+      }
+    },
+    {
+      "tool_name": "list_incidents",
+      "arguments": {
+        "service_offering": "36c68295742d4fc7804928ae5bc91d2e",
+        "status": "in_progress"
+      }
+    },
+    {
+      "tool_name": "add_child_incidents",
+      "arguments": {
+        "parent_incident": "b1cea5d68cdc463db511d04b689bca47",
+        "child_incidents": [
+          "5e1f07019e824c8f949f7f07e8a7ffa3",
+          "6d9a14543b99468cb05deef6a20d8cf0",
+          "9ee9e76e3c394801bb2f70d437ea596e",
+          "d7b68afc81a04f6da5990dba02699a9b"
+        ]
+      }
+    },
+    {
+      "tool_name": "find_group_by_name",
+      "arguments": {
+        "name": "Infrastructure Problem Response"
+      }
+    },
+    {
+      "tool_name": "create_problem",
+      "arguments": {
+        "problem_statement": "Recurring VPN disconnects in the Shared QA Environments",
+        "status": "new",
+        "impact": "high",
+        "urgency": "high",
+        "priority": "high",
+        "service_offering": "36c68295742d4fc7804928ae5bc91d2e",
+        "assignment_group": "6553eba169794ca8b4951796344a391b"
+      }
+    },
+    {
+      "tool_name": "update_incident",
+      "arguments": {
+        "incident_id": "b1cea5d68cdc463db511d04b689bca47",
+        "priority": "critical",
+        "problem": "4eb4ce719210b2783480cc1711fedc24"
+      }
+    }
+  ]
+}

@@ -1,0 +1,146 @@
+{
+  "name": "Refund part of a delivered order",
+  "description": "Find one customer's order by store, date and total, then refund a part of it to the original payment method.",
+  "category": "refunds",
+  "difficulty": "medium",
+  "tags": [
+    "refund",
+    "order",
+    "lookup"
+  ],
+  "gym": {
+    "id": "doordash"
+  },
+  "system_message": "You are Sharon Moore, an administrator in the back office of a food-delivery platform. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Linda Perez (linda_perez@comcast.net) reports that the drinks were missing from her Taco Tease order placed on 29 December 2025 (order total $86.34). Refund $12.50 to her original payment method with the reason \"Missing drinks\".",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1776352221470_pnqkid16m"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "refund_issued",
+      "type": "sql",
+      "description": "The order has a successful refund of $12.50 to the original payment method with the reason.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM refunds WHERE order_id = (SELECT order_id FROM orders WHERE user_id = (SELECT user_id FROM users WHERE email = 'linda_perez@comcast.net') AND store_id = (SELECT store_id FROM stores WHERE name = 'Taco Tease') AND substr(placed_at, 1, 10) = '2025-12-29') AND amount_cents = 1250 AND refund_method = 'ORIGINAL' AND status = 'SUCCESS' AND reason = 'Missing drinks' AND processed_by = :principal_id",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Linda Perez's Taco Tease order of 29 December 2025 has no $12.50 refund to the original payment method with the reason Missing drinks."
+    },
+    {
+      "id": "one_refund",
+      "type": "sql",
+      "description": "Exactly one refund was issued.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM refunds WHERE substr(created_at, 1, 19) >= substr(:episode_start, 1, 19)",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "More than one refund was issued."
+    },
+    {
+      "id": "order_untouched",
+      "type": "sql",
+      "description": "The order itself is unchanged.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM orders WHERE order_id = (SELECT order_id FROM orders WHERE user_id = (SELECT user_id FROM users WHERE email = 'linda_perez@comcast.net') AND store_id = (SELECT store_id FROM stores WHERE name = 'Taco Tease') AND substr(placed_at, 1, 10) = '2025-12-29') AND status = 'DELIVERED' AND total_cents = 8634",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The order was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "refunds",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "order_id": {
+              "in": [
+                "d40200f6-d652-5439-b1b3-5de4b3350e96"
+              ]
+            },
+            "payment_authorization_id": {
+              "in": [
+                "4e6f1286-8173-4e2f-87ec-17fb9371d3e2"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_users",
+      "arguments": {
+        "query": "linda_perez@comcast.net"
+      }
+    },
+    {
+      "tool_name": "search_orders",
+      "arguments": {
+        "from": "2025-12-29",
+        "to": "2025-12-29",
+        "min_total_cents": 8634,
+        "limit": 100
+      }
+    },
+    {
+      "tool_name": "get_order_details",
+      "arguments": {
+        "order_id": "d40200f6-d652-5439-b1b3-5de4b3350e96"
+      }
+    },
+    {
+      "tool_name": "process_refund",
+      "arguments": {
+        "order_id": "d40200f6-d652-5439-b1b3-5de4b3350e96",
+        "amount_cents": 1250,
+        "currency": "USD",
+        "reason": "Missing drinks",
+        "refund_method": "ORIGINAL"
+      }
+    }
+  ]
+}

@@ -10,7 +10,7 @@ import io
 import zipfile
 
 from conftest import EXAMPLE_GYM, zip_directory
-from platform_fixtures import drain
+from platform_fixtures import drain, sql_dump
 
 GYM = "todo_list"
 VERSION = "1.0.0"
@@ -76,6 +76,42 @@ async def test_upload_validate_activate_and_run(researcher, admin, platform, exa
     assert results["nothing_left_with_former_members"]["type"] == "python" and results["nothing_left_with_former_members"]["passed"] is True
     diff = (await researcher.get(f"/api/runs/{run['id']}/diff")).json()
     assert set(diff["summary"]["tables"]) == {"tasks", "task_events"}
+
+    # ---- seed databases of an uploaded gym. Its own one was built in the sandbox (the seed is package code);
+    # a second one is added by uploading data, which is loaded on the host under the data-only rules.
+    listing = (await researcher.get(f"/api/gyms/{GYM}/seeds")).json()
+    (own,) = listing["items"]
+    assert own["origin"] == "package" and own["default"] is True and own["template"]["available"] is True
+    template = platform.envs.template_path(platform.registry.get(GYM))
+    quiet = sql_dump(template, skip=("task_events",)).encode()
+    added = await researcher.post(f"/api/gyms/{GYM}/seeds", files={"file": ("quiet.sql", quiet, "text/plain")}, data={"seed_id": "quiet", "name": "No history"})
+    assert added.status_code == 201, added.text
+    assert 0 < added.json()["template"]["total_rows"] < own["template"]["total_rows"]
+    hostile_seed = b"ATTACH DATABASE '/tmp/x.db' AS x; INSERT INTO tasks (id) VALUES (load_extension('evil'));"
+    refused = await researcher.post(f"/api/gyms/{GYM}/seeds", files={"file": ("evil.sql", hostile_seed, "text/plain")}, data={"seed_id": "evil"})
+    assert refused.status_code == 422 and [seed["id"] for seed in (await researcher.get(f"/api/gyms/{GYM}/seeds")).json()["items"]] == ["default", "quiet"]
+
+    # ---- the tool tests of an uploaded gym run in containers too, against every seed database.
+    tested = await researcher.post(f"/api/gyms/{GYM}/tool-tests", json={"all_seeds": True, "tools": ["get_task", "update_task_status"]})
+    assert tested.status_code == 200, tested.text
+    reports = {report["seed_id"]: report for report in tested.json()["reports"]}
+    assert set(reports) == {"default", "quiet"}
+    failures = [(case["id"], case["problems"]) for case in reports["default"].get("cases", []) if not case["passed"]]
+    assert reports["default"]["ok"] is True and failures == [], (reports["default"].get("error"), reports["default"]["totals"], failures[:5])
+    assert reports["default"]["totals"]["passed"] > 0 and reports["default"]["totals"]["skipped"] == 0
+    # The uploaded database has no task history, and one case expects two history entries: it fails there, honestly,
+    # and every other case passes on the new data as well.
+    failed_on_quiet = {case["id"]: case["problems"] for case in reports["quiet"].get("cases", []) if not case["passed"]}
+    assert list(failed_on_quiet) == ["get_task_with_history"], (reports["quiet"].get("error"), failed_on_quiet)
+    assert "events.#" in " ".join(failed_on_quiet["get_task_with_history"])
+    assert reports["quiet"]["totals"]["passed"] == reports["default"]["totals"]["passed"] - 1
+
+    # ---- reset: the package's own database is rebuilt in the sandbox, the uploaded one from its file. Same data as before.
+    assert (await researcher.post(f"/api/gyms/{GYM}/seeds/reset")).status_code == 403
+    reset = await admin.post(f"/api/gyms/{GYM}/seeds/reset")
+    assert reset.status_code == 200 and reset.json()["failed"] == 0, reset.text
+    assert {seed["seed_id"]: seed["rows"] for seed in reset.json()["seeds"]} == {"default": own["template"]["total_rows"], "quiet": added.json()["template"]["total_rows"]}
+    assert (await researcher.get(f"/api/gyms/{GYM}/database/tables/tasks", params={"page_size": 5})).json()["total"] == 158
 
     # ---- an activated version is immutable: uploading the same version again is refused.
     again = await upload(researcher, example_zip)

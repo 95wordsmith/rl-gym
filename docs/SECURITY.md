@@ -95,6 +95,30 @@ operation that is not listed, so a new endpoint cannot ship with an undecided pe
 
 [`tests/sandbox/test_upload_flow.py::test_malicious_archives_are_rejected_before_anything_runs`]
 
+### Seed databases uploaded for a gym
+
+A seed is data, and it is treated as untrusted data.
+
+- A **`.sql` script** is executed statement by statement under a SQLite authorizer that allows inserting
+  into the gym's own tables and reading them, and nothing else: no `CREATE` / `ALTER` / `DROP`, no `DELETE`
+  or `UPDATE`, no `ATTACH`, no pragmas, no `load_extension` or other unsafe functions. The first refused
+  statement aborts the load and nothing is stored.
+- A **SQLite file** is never used as a database of the platform. It is opened read-only with
+  `trusted_schema = OFF`, it is not attached to another connection, and its rows are copied table by table
+  into a database built from the gym's own schema. Views, triggers and virtual tables of the uploaded file
+  therefore never run.
+- Limits: the upload size limit (`max_database_upload_mb`), 50 MB for SQL text, and 180 s for the load.
+- The result must be consistent: all foreign keys hold, and a user to act as exists.
+- Uploading and checking need the researcher role; choosing the default, resetting and deleting need admin.
+- Look-up queries inside tool test cases (`{"$sql": …}`) pass the same read-only SQL guard as the console.
+
+[`tests/unit/envruntime/test_envruntime_seedsql.py`, `tests/integration/test_seeds_api.py`,
+`tests/sandbox/test_upload_flow.py` (a hostile seed is refused for a sandboxed gym as well)]
+
+**Residual risk:** a seed script can make the server do work for up to the load time limit and can occupy
+temporary disk space up to the size its statements produce within that time; both are bounded by the limits
+above and by the per-user rate limit on uploads, not eliminated.
+
 ## 8. Sandbox for untrusted code
 
 Code from uploaded gym packages (tools, seed, init hooks) and every Python verifier runs **only** in

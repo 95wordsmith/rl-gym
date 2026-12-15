@@ -4,11 +4,15 @@
 
 Without Docker every test in this directory is skipped with the reason shown; they are never reported as
 passed. Build the image with ``docker build -f sandbox/image/Dockerfile -t rlgym-sandbox:latest .``.
+
+``RLGYM_TEST_SANDBOX_IMAGE`` names another image to test, so the current code can be checked under its own
+tag without replacing the image a running installation uses.
 """
 
 from __future__ import annotations
 
 import io
+import os
 import sqlite3
 import zipfile
 from pathlib import Path
@@ -18,7 +22,7 @@ from platform_fixtures import *  # noqa: F401,F403 - shared platform fixtures
 from platform_fixtures import REPO_ROOT
 from rlgym_sandbox_runner import DockerSandbox
 
-IMAGE = "rlgym-sandbox:latest"
+IMAGE = os.environ.get("RLGYM_TEST_SANDBOX_IMAGE") or "rlgym-sandbox:latest"
 EXAMPLE_GYM = REPO_ROOT / "examples" / "gym-package" / "todo_list"
 
 
@@ -35,7 +39,7 @@ _STATUS = _sandbox_status()
 def pytest_collection_modifyitems(config, items):
     if _STATUS.get("docker") and _STATUS.get("image_present"):
         return
-    reason = "sandbox unavailable: " + (_STATUS.get("detail") or ("image rlgym-sandbox:latest is not built" if _STATUS.get("docker") else "Docker is not running"))
+    reason = "sandbox unavailable: " + (_STATUS.get("detail") or (f"image {IMAGE} is not built" if _STATUS.get("docker") else "Docker is not running"))
     for item in items:
         if "tests/sandbox" in item.nodeid.replace("\\", "/"):
             item.add_marker(pytest.mark.skip(reason=reason))
@@ -48,7 +52,7 @@ def sandbox() -> DockerSandbox:
 
 @pytest.fixture
 def settings_overrides() -> dict:
-    return {"sandbox_local_docker": True}
+    return {"sandbox_local_docker": True, "sandbox_image": IMAGE}
 
 
 @pytest.fixture(scope="session")

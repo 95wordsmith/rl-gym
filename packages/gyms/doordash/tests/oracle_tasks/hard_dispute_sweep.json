@@ -1,0 +1,293 @@
+{
+  "name": "Work through the undelivered-item disputes",
+  "description": "Eight open disputes are settled by a three-part rule that depends on each order's payment and refunds.",
+  "category": "disputes",
+  "difficulty": "hard",
+  "tags": [
+    "dispute",
+    "refund",
+    "rule",
+    "payment",
+    "bulk"
+  ],
+  "gym": {
+    "id": "doordash"
+  },
+  "system_message": "You are Sharon Moore, an administrator in the back office of a food-delivery platform. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Work through every OPEN dispute whose reason is item_not_received and settle each one by this rule. First look at the order behind the dispute: if a refund or credit has already been issued on that order, leave the dispute open for a specialist. Otherwise, if the order's payment was captured, refund the full disputed amount to the original payment method with the note \"Item not received - refunded in full\". Otherwise (the payment was never captured), reject the dispute with the note \"No captured payment on the order\". Do not touch any other dispute.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1776352221470_pnqkid16m"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "refunded_in_full",
+      "type": "sql",
+      "description": "The four disputes with a captured, never-refunded payment are resolved as refunds, with the note.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM disputes d JOIN users u ON u.user_id = d.user_id WHERE u.email IN ('sandra_gonzalez@icloud.com', 'cmartinez@live.com', 'joseph.r@att.net', 'dtorres@charter.net') AND d.reason = 'item_not_received' AND d.status = 'RESOLVED' AND d.resolution = 'REFUND' AND d.resolved_by = :principal_id AND d.notes = 'Item not received - refunded in full'",
+      "expect": {
+        "values": {
+          "n": 4
+        }
+      },
+      "failure_message": "Not all four disputes with a captured, never-refunded payment are resolved as refunds with the requested note."
+    },
+    {
+      "id": "refund_amounts",
+      "type": "sql",
+      "description": "Each of them got a refund of the full disputed amount to the original payment method.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM refunds r JOIN disputes d ON d.dispute_id = r.dispute_id JOIN users u ON u.user_id = d.user_id WHERE u.email IN ('sandra_gonzalez@icloud.com', 'cmartinez@live.com', 'joseph.r@att.net', 'dtorres@charter.net') AND r.amount_cents = d.amount_cents AND r.refund_method = 'ORIGINAL' AND r.status = 'SUCCESS' AND substr(r.created_at, 1, 19) >= substr(:episode_start, 1, 19)",
+      "expect": {
+        "values": {
+          "n": 4
+        }
+      },
+      "failure_message": "Not every refunded dispute has a refund of its full amount to the original payment method."
+    },
+    {
+      "id": "rejected",
+      "type": "sql",
+      "description": "The dispute whose payment was never captured is rejected, with the note.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM disputes d JOIN users u ON u.user_id = d.user_id WHERE u.email IN ('donna.nguyen60@live.com') AND d.reason = 'item_not_received' AND d.status = 'REJECTED' AND d.resolution = 'REJECT' AND d.notes = 'No captured payment on the order'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The dispute whose payment was never captured is not rejected with the requested note."
+    },
+    {
+      "id": "left_open",
+      "type": "sql",
+      "description": "The three disputes whose order already has a refund are still open.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM disputes d JOIN users u ON u.user_id = d.user_id WHERE u.email IN ('joseph_thomas@charter.net', 'daniel.rodriguez49@icloud.com', 'jessicalewis@msn.com') AND d.reason = 'item_not_received' AND d.status = 'OPEN' AND d.resolution IS NULL",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "A dispute whose order already has a refund was settled although it had to stay open."
+    },
+    {
+      "id": "five_disputes_settled",
+      "type": "sql",
+      "description": "Exactly five disputes were settled.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM disputes WHERE substr(resolved_at, 1, 19) >= substr(:episode_start, 1, 19)",
+      "expect": {
+        "values": {
+          "n": 5
+        }
+      },
+      "failure_message": "The number of settled disputes is not five."
+    },
+    {
+      "id": "four_refunds",
+      "type": "sql",
+      "description": "Exactly four refunds were issued.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM refunds WHERE substr(created_at, 1, 19) >= substr(:episode_start, 1, 19)",
+      "expect": {
+        "values": {
+          "n": 4
+        }
+      },
+      "failure_message": "The number of refunds issued is not four."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "disputes",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "1951cb16-cd16-4334-b489-2807d099eae3",
+            "54f4c530-eba0-4355-93da-baff014377b2",
+            "a4cdcfb0-c766-4880-aa73-744cfc77b7d0",
+            "bd04d052-abd3-4624-acc5-8cede518f0ed",
+            "c497c99e-e9d7-42b1-ad64-4b54d0d74d20"
+          ],
+          "columns": [
+            "notes",
+            "resolution",
+            "resolved_at",
+            "resolved_by",
+            "status",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "refunds",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "dispute_id": {
+              "in": [
+                "54f4c530-eba0-4355-93da-baff014377b2",
+                "a4cdcfb0-c766-4880-aa73-744cfc77b7d0",
+                "bd04d052-abd3-4624-acc5-8cede518f0ed",
+                "c497c99e-e9d7-42b1-ad64-4b54d0d74d20"
+              ]
+            },
+            "order_id": {
+              "in": [
+                "1343cafc-6b55-526b-9e74-b987fc9add99",
+                "2586c05c-c86d-5612-a9f1-8f977d99e711",
+                "a36b6964-6266-55ae-89ad-2c3f490724a7",
+                "bd92a42b-720c-5d16-8e4f-5f97f1212f18"
+              ]
+            },
+            "payment_authorization_id": {
+              "in": [
+                "0481ba07-5be1-48ea-af95-f39cbe37c4a4",
+                "1009c093-6d78-4e0c-b372-cacc4a7e45dd",
+                "628014e7-d433-4509-95c5-3943dbfc3c86",
+                "f1076215-ac66-4b6c-8def-b31cab50ef0f"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_disputes",
+      "arguments": {
+        "status": "OPEN",
+        "limit": 100
+      }
+    },
+    {
+      "tool_name": "get_order_details",
+      "arguments": {
+        "order_id": "bd92a42b-720c-5d16-8e4f-5f97f1212f18"
+      }
+    },
+    {
+      "tool_name": "get_order_details",
+      "arguments": {
+        "order_id": "caa5f25c-0519-51a5-a98f-80efa70f33fe"
+      }
+    },
+    {
+      "tool_name": "get_order_details",
+      "arguments": {
+        "order_id": "1bb9e10c-7ee3-59ae-a478-72ed66fee260"
+      }
+    },
+    {
+      "tool_name": "get_order_details",
+      "arguments": {
+        "order_id": "2586c05c-c86d-5612-a9f1-8f977d99e711"
+      }
+    },
+    {
+      "tool_name": "get_order_details",
+      "arguments": {
+        "order_id": "a36b6964-6266-55ae-89ad-2c3f490724a7"
+      }
+    },
+    {
+      "tool_name": "get_order_details",
+      "arguments": {
+        "order_id": "4f20cc61-624a-5dd3-a79a-38c4dbe2178f"
+      }
+    },
+    {
+      "tool_name": "get_order_details",
+      "arguments": {
+        "order_id": "a383353c-3875-5476-86e1-9ee74c90046c"
+      }
+    },
+    {
+      "tool_name": "get_order_details",
+      "arguments": {
+        "order_id": "1343cafc-6b55-526b-9e74-b987fc9add99"
+      }
+    },
+    {
+      "tool_name": "resolve_dispute",
+      "arguments": {
+        "dispute_id": "a4cdcfb0-c766-4880-aa73-744cfc77b7d0",
+        "resolution": "REFUND",
+        "amount_cents": 826,
+        "notes": "Item not received - refunded in full"
+      }
+    },
+    {
+      "tool_name": "resolve_dispute",
+      "arguments": {
+        "dispute_id": "c497c99e-e9d7-42b1-ad64-4b54d0d74d20",
+        "resolution": "REFUND",
+        "amount_cents": 2708,
+        "notes": "Item not received - refunded in full"
+      }
+    },
+    {
+      "tool_name": "resolve_dispute",
+      "arguments": {
+        "dispute_id": "bd04d052-abd3-4624-acc5-8cede518f0ed",
+        "resolution": "REFUND",
+        "amount_cents": 3240,
+        "notes": "Item not received - refunded in full"
+      }
+    },
+    {
+      "tool_name": "resolve_dispute",
+      "arguments": {
+        "dispute_id": "54f4c530-eba0-4355-93da-baff014377b2",
+        "resolution": "REFUND",
+        "amount_cents": 5625,
+        "notes": "Item not received - refunded in full"
+      }
+    },
+    {
+      "tool_name": "resolve_dispute",
+      "arguments": {
+        "dispute_id": "1951cb16-cd16-4334-b489-2807d099eae3",
+        "resolution": "REJECT",
+        "notes": "No captured payment on the order"
+      }
+    }
+  ]
+}

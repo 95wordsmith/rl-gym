@@ -1,0 +1,126 @@
+{
+  "name": "Approve a store that passed review",
+  "description": "Find one store by name among those waiting for approval and approve it with a note.",
+  "category": "store_onboarding",
+  "difficulty": "easy",
+  "tags": [
+    "store",
+    "onboarding",
+    "lookup"
+  ],
+  "gym": {
+    "id": "doordash"
+  },
+  "system_message": "You are Sharon Moore, an administrator in the back office of a food-delivery platform. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "The menu of the store Belgian Bites has been validated and the store passed its final review. Approve it: set its onboarding status to APPROVED and record the note \"All documents verified. Approved for launch.\"",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1776352221470_pnqkid16m"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "store_approved",
+      "type": "sql",
+      "description": "Belgian Bites is approved and carries the note.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM stores WHERE name = 'Belgian Bites' AND onboarding_status = 'APPROVED' AND status_note = 'All documents verified. Approved for launch.'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Belgian Bites is not APPROVED with the requested note."
+    },
+    {
+      "id": "no_other_store_approved",
+      "type": "sql",
+      "description": "No other store was approved.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM stores WHERE onboarding_status = 'APPROVED'",
+      "expect": {
+        "values": {
+          "n": 20
+        }
+      },
+      "failure_message": "The number of approved stores is not what it should be after approving one."
+    },
+    {
+      "id": "only_one_store_changed",
+      "type": "sql",
+      "description": "Exactly one store was changed.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM stores WHERE substr(updated_at, 1, 19) >= substr(:episode_start, 1, 19)",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "More than one store was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "stores",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "54e67381-db07-486f-8d5c-d3b3ecd0222a"
+          ],
+          "columns": [
+            "onboarding_status",
+            "status_note",
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_store_onboarding",
+      "arguments": {
+        "onboarding_status": "MENU_VALIDATED",
+        "limit": 100
+      }
+    },
+    {
+      "tool_name": "update_store_onboarding",
+      "arguments": {
+        "store_id": "54e67381-db07-486f-8d5c-d3b3ecd0222a",
+        "onboarding_status": "APPROVED",
+        "notes": "All documents verified. Approved for launch."
+      }
+    }
+  ]
+}

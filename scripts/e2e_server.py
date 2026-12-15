@@ -8,7 +8,9 @@ no model is called.
 
     uv run python scripts/e2e_server.py            # API on http://localhost:8010 for a UI on http://localhost:3100
 
-The fixture accounts are written to ``apps/web/e2e/.accounts.json`` (git-ignored) for the Playwright tests.
+The fixture accounts are written to ``apps/web/e2e/.accounts.json`` and a seed file that fits the Helpdesk gym
+(its own data without the knowledge base) to ``apps/web/e2e/.seed-helpdesk.sql`` - both git-ignored - for the
+Playwright tests.
 """
 
 from __future__ import annotations
@@ -41,6 +43,8 @@ def main() -> None:
     target = ROOT / "apps" / "web" / "e2e" / ".accounts.json"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(accounts, indent=2), encoding="utf-8")
+    (template,) = (workdir / "data" / "templates" / "helpdesk").glob("*.sqlite")
+    (target.parent / ".seed-helpdesk.sql").write_text(fixtures.sql_dump(template, skip=("kb_articles",)), encoding="utf-8")
 
     print(f"[e2e] isolated test platform in {workdir} · API http://localhost:{port} · UI origin {web_origin}", flush=True)
     try:

@@ -154,3 +154,21 @@ class TestRateLimits:
         researcher = await client_factory("researcher")
         statuses = [(await researcher.post("/api/runs", json={"task_id": "missing", "model_id": "missing"})).status_code for _ in range(4)]
         assert statuses[:2] == [404, 404] and statuses[2:] == [429, 429]
+
+
+async def test_a_first_administrator_whose_password_breaks_the_rules_does_not_stop_the_start(platform, caplog):
+    """A too-short RLGYM_ADMIN_PASSWORD is reported with what to do; it must not put the service in a restart loop."""
+    from rlgym_platform.bootstrap import ensure_admin
+    from rlgym_platform.platform_mgmt import users
+
+    platform.settings.admin_email = "first.admin@example.test"
+    platform.settings.admin_password = "x" * 11  # one short of the minimum
+    with caplog.at_level("ERROR"):
+        assert await ensure_admin(platform) is None
+    assert "was NOT created" in caplog.text and "at least 12 characters" in caplog.text and "create-admin" in caplog.text
+    async with platform.session() as session:
+        assert await users.find_by_email(session, "first.admin@example.test") is None
+
+    platform.settings.admin_password = "x" * 12
+    assert await ensure_admin(platform) == "first.admin@example.test"
+    assert await ensure_admin(platform) is None  # idempotent: the account exists, nothing is created or changed

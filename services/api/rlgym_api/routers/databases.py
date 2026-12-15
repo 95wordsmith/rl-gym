@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
-import uuid
-from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
@@ -18,8 +15,7 @@ from rlgym_platform.models import User
 from rlgym_platform.platform_mgmt import settings as platform_settings
 
 from ..deps import admin, get_platform, limited, log_action, researcher, viewer
-from ..middleware import PayloadTooLarge
-from .gyms import SqlBody, read_capped
+from .gyms import SqlBody, read_capped, save_upload
 
 router = APIRouter()
 
@@ -44,29 +40,14 @@ class SnapshotBody(Payload):
     label: str | None = Field(None, max_length=160)
     gym_id: str | None = None
     version: str | None = None
+    #: Snapshot this seed database of the gym (default: the gym's default one).
+    seed_id: str | None = Field(None, max_length=80)
 
 
 class RestoreBody(Payload):
     label: str | None = Field(None, max_length=160)
     #: Reset this existing Tool Explorer / API instance to the snapshot instead of creating a new one.
     instance_id: str | None = None
-
-
-async def _save_upload(platform: PlatformContext, file: UploadFile, limit: int) -> Path:
-    """Stream an upload to the data volume, refusing anything above ``limit`` bytes."""
-    target = platform.settings.uploads_dir / f"db-{uuid.uuid4().hex}.upload"
-    total = 0
-    try:
-        with target.open("wb") as out:
-            while chunk := await file.read(1024 * 1024):
-                total += len(chunk)
-                if total > limit:
-                    raise PayloadTooLarge(f"The file is larger than the {limit // (1024 * 1024)} MB limit.", details={"limit_bytes": limit})
-                await asyncio.to_thread(out.write, chunk)
-    except BaseException:
-        target.unlink(missing_ok=True)
-        raise
-    return target
 
 
 # --------------------------------------------------------------------------- registered databases
@@ -86,7 +67,7 @@ async def upload_database(
 ) -> dict[str, Any]:
     async with platform.session() as session:
         max_bytes = int(await platform_settings.get_value(session, platform.settings, "max_database_upload_mb")) * 1024 * 1024
-    uploaded = await _save_upload(platform, file, max_bytes)
+    uploaded = await save_upload(platform, file, max_bytes)
     try:
         async with platform.session() as session:
             row = await databases.register_sqlite_upload(platform, session, actor, name=name, uploaded=uploaded, max_bytes=max_bytes)
@@ -229,7 +210,7 @@ async def compare_snapshots(a: str, b: str, max_rows: int = Query(500, ge=1, le=
 async def snapshot_template(gym_id: str, request: Request, body: SnapshotBody | None = None, actor: User = Depends(researcher), platform: PlatformContext = Depends(get_platform)) -> dict[str, Any]:
     body = body or SnapshotBody()
     async with platform.session() as session:
-        row = await snapshots.snapshot_template(platform, session, actor, gym_id, body.version, body.label)
+        row = await snapshots.snapshot_template(platform, session, actor, gym_id, body.version, body.label, body.seed_id)
         await log_action(session, request, "snapshot.created", actor=actor, target_type="snapshot", target_id=row.id, detail={"source": "gym_template", "gym_id": gym_id})
         return snapshots.serialize(platform, row)
 

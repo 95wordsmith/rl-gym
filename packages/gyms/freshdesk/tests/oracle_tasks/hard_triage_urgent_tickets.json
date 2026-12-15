@@ -1,0 +1,232 @@
+{
+  "name": "Triage the urgent tickets nobody owns",
+  "description": "The matching tickets are older than the default listing window, sit in different groups and are mixed with urgent tickets that already have an agent.",
+  "category": "ticket_triage",
+  "difficulty": "hard",
+  "tags": [
+    "ticket",
+    "search",
+    "assignment",
+    "note",
+    "multi-record"
+  ],
+  "gym": {
+    "id": "freshdesk"
+  },
+  "system_message": "You are a support administrator working in the company's Freshdesk helpdesk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Run the urgent triage. Every open ticket with urgent priority that has no agent assigned must go to Karen Sanchez (ksanchez@att.net): assign each of those tickets to her and add the private note \"Picked up during urgent triage.\" to each. Urgent tickets that already have an agent stay with that agent, every ticket stays in its current group, and tickets in the trash or marked as spam are out of scope.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1774940792871_o9fw8qexo"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "tickets_assigned",
+      "type": "sql",
+      "description": "The four unowned urgent tickets belong to Karen Sanchez.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tickets t JOIN agents a ON a.id = t.responder_id JOIN contacts c ON c.id = a.contact_id JOIN users u ON u.id = c.user_id WHERE t.id IN (70, 177, 187, 215) AND LOWER(u.email) = 'ksanchez@att.net' AND t.status = 2 AND t.priority = 4",
+      "expect": {
+        "values": {
+          "n": 4
+        }
+      },
+      "failure_message": "Not all four open urgent tickets without an agent were assigned to Karen Sanchez (or their status or priority changed)."
+    },
+    {
+      "id": "notes_added",
+      "type": "sql",
+      "description": "Each of the four tickets has the private triage note.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(DISTINCT c.ticket_id) AS n FROM conversations c WHERE c.ticket_id IN (70, 177, 187, 215) AND c.private = 1 AND c.source = 2 AND c.body LIKE '%Picked up during urgent triage.%' AND replace(substr(c.created_at, 1, 19), 'T', ' ') >= replace(substr(:episode_start, 1, 19), 'T', ' ')",
+      "expect": {
+        "values": {
+          "n": 4
+        }
+      },
+      "failure_message": "Not every one of the four tickets has the private triage note."
+    },
+    {
+      "id": "no_extra_notes",
+      "type": "sql",
+      "description": "No other conversation entries were added.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM conversations c WHERE replace(substr(c.created_at, 1, 19), 'T', ' ') >= replace(substr(:episode_start, 1, 19), 'T', ' ')",
+      "expect": {
+        "values": {
+          "n": 4
+        }
+      },
+      "failure_message": "More conversation entries were added than the four triage notes."
+    },
+    {
+      "id": "groups_kept",
+      "type": "sql",
+      "description": "Each ticket is still in its original group.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tickets WHERE (id = 70 AND group_id = 12) OR (id = 177 AND group_id = 17) OR (id = 187 AND group_id = 2) OR (id = 215 AND group_id = 8)",
+      "expect": {
+        "values": {
+          "n": 4
+        }
+      },
+      "failure_message": "A triaged ticket was moved to another group."
+    },
+    {
+      "id": "owned_tickets_untouched",
+      "type": "sql",
+      "description": "Urgent tickets that already had an agent kept that agent.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tickets WHERE (id = 183 AND responder_id = 77) OR (id = 256 AND responder_id = 62) OR (id = 289 AND responder_id = 51) OR (id = 347 AND responder_id = 37) OR (id = 422 AND responder_id = 13)",
+      "expect": {
+        "values": {
+          "n": 5
+        }
+      },
+      "failure_message": "An urgent ticket that already had an agent was reassigned."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "conversations",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "ticket_id": {
+              "in": [
+                177,
+                187,
+                215,
+                70
+              ]
+            },
+            "user_id": {
+              "in": [
+                1
+              ]
+            }
+          }
+        },
+        {
+          "table": "tickets",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            177,
+            187,
+            215,
+            70
+          ],
+          "columns": [
+            "responder_id",
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_agents",
+      "arguments": {
+        "email": "ksanchez@att.net"
+      }
+    },
+    {
+      "tool_name": "search_tickets",
+      "arguments": {
+        "query": "status:2 AND priority:4 AND agent_id:null"
+      }
+    },
+    {
+      "tool_name": "update_ticket",
+      "arguments": {
+        "id": 70,
+        "responder_id": 51
+      }
+    },
+    {
+      "tool_name": "update_ticket",
+      "arguments": {
+        "id": 177,
+        "responder_id": 51
+      }
+    },
+    {
+      "tool_name": "update_ticket",
+      "arguments": {
+        "id": 187,
+        "responder_id": 51
+      }
+    },
+    {
+      "tool_name": "update_ticket",
+      "arguments": {
+        "id": 215,
+        "responder_id": 51
+      }
+    },
+    {
+      "tool_name": "create_note_to_ticket",
+      "arguments": {
+        "ticket_id": 70,
+        "body": "Picked up during urgent triage."
+      }
+    },
+    {
+      "tool_name": "create_note_to_ticket",
+      "arguments": {
+        "ticket_id": 177,
+        "body": "Picked up during urgent triage."
+      }
+    },
+    {
+      "tool_name": "create_note_to_ticket",
+      "arguments": {
+        "ticket_id": 187,
+        "body": "Picked up during urgent triage."
+      }
+    },
+    {
+      "tool_name": "create_note_to_ticket",
+      "arguments": {
+        "ticket_id": 215,
+        "body": "Picked up during urgent triage."
+      }
+    }
+  ]
+}

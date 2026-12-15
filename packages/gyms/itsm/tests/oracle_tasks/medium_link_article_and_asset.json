@@ -1,0 +1,162 @@
+{
+  "name": "Attach a knowledge article and an affected asset to an incident",
+  "description": "Three look-ups (incident number, article number, serial number) and two link records.",
+  "category": "incident_enrichment",
+  "difficulty": "medium",
+  "tags": [
+    "incident",
+    "knowledge",
+    "cmdb"
+  ],
+  "gym": {
+    "id": "itsm"
+  },
+  "system_message": "You are an administrator of the company's IT service desk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "For incident INC0000009, link knowledge article KB0000003 as a suggested article, and record the laptop with serial number 3WJ2THX as an affected configuration item.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1777567629523_90522egw7"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "article_linked",
+      "type": "sql",
+      "description": "KB0000003 is linked to INC0000009 as suggested.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM incident_knowledge ik JOIN incident i ON i.incident_id = ik.incident_id JOIN knowledge k ON k.knowledge_id = ik.knowledge_id WHERE i.number = 'INC0000009' AND k.kb_number = 'KB0000003' AND ik.used_as = 'suggested'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "KB0000003 is not linked to INC0000009 as a suggested article."
+    },
+    {
+      "id": "asset_linked",
+      "type": "sql",
+      "description": "The laptop 3WJ2THX is an affected CI of INC0000009.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM incident_affected_cis a JOIN incident i ON i.incident_id = a.incident_id JOIN configuration_item c ON c.configuration_item_id = a.configuration_item WHERE i.number = 'INC0000009' AND c.serial_number = '3WJ2THX'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The laptop is not recorded as an affected configuration item of INC0000009."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "incident_affected_cis",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "configuration_item": {
+              "in": [
+                "5160425742de4a568c567c60ec25cc29"
+              ]
+            },
+            "incident_id": {
+              "in": [
+                "fa24073844cc4ebfafa54285dbf0c0aa"
+              ]
+            },
+            "org_id": {
+              "in": [
+                "05fa9660fab24bf593929499c69f7194"
+              ]
+            }
+          }
+        },
+        {
+          "table": "incident_knowledge",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "incident_id": {
+              "in": [
+                "fa24073844cc4ebfafa54285dbf0c0aa"
+              ]
+            },
+            "knowledge_id": {
+              "in": [
+                "3f1244c63e1c4024b786cc585c25e8ab"
+              ]
+            },
+            "org_id": {
+              "in": [
+                "05fa9660fab24bf593929499c69f7194"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "find_incident_by_number",
+      "arguments": {
+        "number": "INC0000009"
+      }
+    },
+    {
+      "tool_name": "retrieve_knowledge_articles",
+      "arguments": {
+        "kb_number": "KB0000003"
+      }
+    },
+    {
+      "tool_name": "find_configuration_item_by_serial_number",
+      "arguments": {
+        "serial_number": "3WJ2THX"
+      }
+    },
+    {
+      "tool_name": "link_knowledge_to_incident",
+      "arguments": {
+        "incident_id": "fa24073844cc4ebfafa54285dbf0c0aa",
+        "knowledge_id": "3f1244c63e1c4024b786cc585c25e8ab",
+        "used_as": "suggested"
+      }
+    },
+    {
+      "tool_name": "link_affected_ci_to_incident",
+      "arguments": {
+        "configuration_item": "5160425742de4a568c567c60ec25cc29",
+        "incident_id": "fa24073844cc4ebfafa54285dbf0c0aa"
+      }
+    }
+  ]
+}

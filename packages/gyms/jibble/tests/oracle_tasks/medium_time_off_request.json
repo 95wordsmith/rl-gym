@@ -1,0 +1,153 @@
+{
+  "name": "Enter and approve annual leave",
+  "description": "Two policies share the name; only the active one accepts requests.",
+  "category": "time_off",
+  "difficulty": "medium",
+  "tags": [
+    "time off",
+    "create",
+    "approval",
+    "policy",
+    "lookup"
+  ],
+  "gym": {
+    "id": "jibble"
+  },
+  "system_message": "You are an administrator of the organisation's Jibble time and attendance account. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Kenneth Williams will be on Annual Leave from 2 March 2026 to 6 March 2026 (full days). Enter the request for him with the note \"Family trip\" and approve it straight away.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1770802143450_yd5p1ll7r"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "leave_approved",
+      "type": "sql",
+      "description": "The approved full-day Annual Leave request exists for 2 to 6 March 2026.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM time_off_intervals i JOIN people p ON p.id = i.personId JOIN time_off_policies pol ON pol.id = i.policyId WHERE p.fullName = 'Kenneth Williams' AND pol.name = 'Annual Leave' AND pol.status = 'ACTIVE' AND i.kind = 'FULL_DAY' AND i.startDate = '2026-03-02' AND i.endDate = '2026-03-06' AND i.status = 'APPROVED' AND i.note = 'Family trip'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Kenneth Williams has no approved full-day Annual Leave request for 2 to 6 March 2026 with the note Family trip under the active policy."
+    },
+    {
+      "id": "five_days",
+      "type": "sql",
+      "description": "The request covers five days.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COALESCE(MAX(i.duration), 0) AS n FROM time_off_intervals i JOIN people p ON p.id = i.personId WHERE p.fullName = 'Kenneth Williams' AND i.startDate = '2026-03-02' AND i.note = 'Family trip'",
+      "expect": {
+        "values": {
+          "n": 5
+        }
+      },
+      "failure_message": "The request does not cover five days."
+    },
+    {
+      "id": "only_one_request",
+      "type": "sql",
+      "description": "Exactly one time off request was added.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM time_off_intervals",
+      "expect": {
+        "values": {
+          "n": 752
+        }
+      },
+      "failure_message": "The number of time off requests is not what it should be after adding one."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "time_off_intervals",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "organizationId": {
+              "in": [
+                "61e9a6ef-043c-455d-b309-e6bd89089a48"
+              ]
+            },
+            "personId": {
+              "in": [
+                "0039eaed-1397-44ca-8ef0-27d79bb16a84"
+              ]
+            },
+            "policyId": {
+              "in": [
+                "c653331a-e7a0-4338-a0d2-2f2fe2700ca2"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_people",
+      "arguments": {
+        "filter": "fullName eq 'Kenneth Williams'",
+        "select": "id,fullName"
+      }
+    },
+    {
+      "tool_name": "get_time_off_policies",
+      "arguments": {
+        "filter": "name eq 'Annual Leave'"
+      }
+    },
+    {
+      "tool_name": "create_time_off_request",
+      "arguments": {
+        "kind": "FullDay",
+        "personId": "0039eaed-1397-44ca-8ef0-27d79bb16a84",
+        "policyId": "c653331a-e7a0-4338-a0d2-2f2fe2700ca2",
+        "startDate": "2026-03-02",
+        "endDate": "2026-03-06",
+        "note": "Family trip"
+      }
+    },
+    {
+      "tool_name": "approve_reject_cancel_time_off_request",
+      "arguments": {
+        "time_off_id": "7ec31a91-2558-d4ab-8966-e1d600d51185",
+        "status": "Approved"
+      }
+    }
+  ]
+}

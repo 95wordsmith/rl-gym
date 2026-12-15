@@ -1,0 +1,151 @@
+{
+  "name": "Resolve an incident and tell the caller",
+  "description": "Resolve with code and notes, credit the assignee, and e-mail the caller (address must be looked up).",
+  "category": "incident_resolution",
+  "difficulty": "medium",
+  "tags": [
+    "incident",
+    "notification",
+    "lookup"
+  ],
+  "gym": {
+    "id": "itsm"
+  },
+  "system_message": "You are an administrator of the company's IT service desk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Incident INC0000002 is fixed: the VPN client profile was re-issued. Resolve it with the resolution code \"Solution Provided\", mention the re-issued profile in the resolution notes, record its current assignee as the person who resolved it, and send the caller an update notification by e-mail saying the incident has been resolved.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1777567629523_90522egw7"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "incident_resolved",
+      "type": "sql",
+      "description": "INC0000002 is resolved with code, notes and resolver.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM incident WHERE number = 'INC0000002' AND status = 'resolved' AND resolution_code = 'Solution Provided' AND resolution_notes LIKE '%profile%' AND resolved_by = assigned_to",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "INC0000002 is not resolved with the requested code, notes and resolver."
+    },
+    {
+      "id": "caller_notified",
+      "type": "sql",
+      "description": "An update notification for INC0000002 went to the caller's address.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM notification n JOIN incident i ON i.incident_id = n.incident_id JOIN users u ON u.user_id = i.caller_id WHERE i.number = 'INC0000002' AND lower(n.email) = lower(u.email) AND n.type = 'update' AND substr(n.created_on, 1, 19) >= substr(:episode_start, 1, 19)",
+      "expect": {
+        "values": {
+          "n": {
+            "gte": 1
+          }
+        }
+      },
+      "failure_message": "No update notification was sent to the caller of INC0000002."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "incident",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "5e1f07019e824c8f949f7f07e8a7ffa3"
+          ],
+          "columns": [
+            "resolution_code",
+            "resolution_notes",
+            "resolved_by",
+            "status",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "notification",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "incident_id": {
+              "in": [
+                "5e1f07019e824c8f949f7f07e8a7ffa3"
+              ]
+            },
+            "org_id": {
+              "in": [
+                "05fa9660fab24bf593929499c69f7194"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "find_incident_by_number",
+      "arguments": {
+        "number": "INC0000002"
+      }
+    },
+    {
+      "tool_name": "get_user",
+      "arguments": {
+        "user_id": "9507aa2a89d242348f54bc816fb33b81"
+      }
+    },
+    {
+      "tool_name": "update_incident",
+      "arguments": {
+        "incident_id": "5e1f07019e824c8f949f7f07e8a7ffa3",
+        "status": "resolved",
+        "resolution_code": "Solution Provided",
+        "resolution_notes": "The VPN client profile was re-issued and the connection is stable again.",
+        "resolved_by": "53f18c98714c4965a2e3f52281dd25b2"
+      }
+    },
+    {
+      "tool_name": "send_notification",
+      "arguments": {
+        "incident_id": "5e1f07019e824c8f949f7f07e8a7ffa3",
+        "email": "martinprice@evergreeninnovation.com",
+        "type": "update",
+        "subject": "INC0000002 has been resolved",
+        "message": "Your incident INC0000002 has been resolved: the VPN client profile was re-issued."
+      }
+    }
+  ]
+}

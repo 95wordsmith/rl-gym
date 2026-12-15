@@ -28,20 +28,35 @@ A gym ships ``tests/tool_cases.json``::
 
 The same cases run in pytest for built-in gyms, in ``gymctl validate`` and inside the sandbox for
 uploaded gyms. A failing call must leave the logical state hash untouched (no partial writes).
+
+**Look-ups** make a case independent of one particular database. Anywhere inside ``arguments``,
+``setup[].arguments``, ``expect.data``, ``expect.meta`` and ``expect.error_details`` a value may be::
+
+    {"$sql": "SELECT id FROM tickets WHERE status = 'open' ORDER BY id LIMIT 1"}   # first column of the first row
+    {"$sql": "...", "as": "string"}        # converted: string | integer | number | boolean | json
+    {"$sql": "... LIMIT 200", "matches": "^HRC\\d{7}$"}   # first row whose value has the shape the tool accepts
+    {"$principal": "id"}                   # the acting user's id (or any field of their record)
+
+A look-up query may use ``:principal_id`` for the acting user's id.
+
+Look-ups are read-only queries, run against the database the case is being run on, right before
+the call. When one finds no row the case is *skipped* on that database (reported, not failed), so
+a gym's cases can be run against every seed database it has — see :func:`run_tool_suite`.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from rlgym_core import ActingPrincipal, EpisodeConfig, Limits, SqlExpect, ToolPolicy, to_iso
+from rlgym_core import ActingPrincipal, EpisodeConfig, InitialStateRef, Limits, SqlExpect, ToolPolicy, to_iso
 from rlgym_core.matching import evaluate_sql_expect, match_fields
 
-from .diff import state_hash
+from .diff import ChangeTracker, table_hashes
 from .environment import Environment
 from .package import GymPackage
 from .sqlguard import SqlGuardError, assert_read_only_sql
@@ -58,14 +73,91 @@ class CaseResult:
     passed: bool
     problems: list[str] = field(default_factory=list)
     duration_ms: float = 0.0
+    #: The case could not be run on this database (a look-up found no row). Not a failure.
+    skipped: bool = False
+    reason: str = ""
+    #: ``ok`` / error code the call returned, and the arguments it was called with (after look-ups).
+    outcome: str = ""
+    arguments: dict[str, Any] | None = None
+
+    @property
+    def status(self) -> str:
+        return "skipped" if self.skipped else ("passed" if self.passed else "failed")
 
     def __str__(self) -> str:
+        if self.skipped:
+            return f"{self.case_id} [{self.tool}] skipped: {self.reason}"
         status = "ok" if self.passed else "FAILED"
         return f"{self.case_id} [{self.tool}] {status}" + ("" if self.passed else ": " + "; ".join(self.problems))
 
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.case_id,
+            "tool": self.tool,
+            "status": self.status,
+            "passed": self.passed,
+            "skipped": self.skipped,
+            "reason": self.reason,
+            "problems": self.problems,
+            "outcome": self.outcome,
+            "arguments": self.arguments,
+            "duration_ms": self.duration_ms,
+        }
 
-def run_tool_case(env: Environment, case: dict[str, Any]) -> CaseResult:
-    """Run one case on a fresh (not yet reset) environment instance."""
+
+class LookupUnresolved(Exception):
+    """A ``$sql`` look-up of a case found no row in the database at hand."""
+
+
+def _convert_lookup(value: Any, kind: str | None) -> Any:
+    if kind is None or value is None:
+        return value
+    if kind == "string":
+        return str(value)
+    if kind == "integer":
+        return int(value)
+    if kind == "number":
+        return float(value)
+    if kind == "boolean":
+        return bool(value) if not isinstance(value, str) else value.strip().lower() in ("1", "true", "yes", "y", "on")
+    if kind == "json":
+        return json.loads(value) if isinstance(value, str) else value
+    raise ValueError(f"unknown look-up conversion {kind!r} (expected string, integer, number, boolean or json)")
+
+
+def resolve_lookups(value: Any, env: Environment) -> Any:
+    """Replace every ``{"$sql": …}`` / ``{"$principal": …}`` inside ``value`` with what it finds."""
+    if isinstance(value, list):
+        return [resolve_lookups(item, env) for item in value]
+    if not isinstance(value, dict):
+        return value
+    if "$sql" in value and set(value) <= {"$sql", "as", "default", "matches"}:
+        sql = str(value["$sql"])
+        assert_read_only_sql(sql, env.db.dialect)
+        known = {"principal_id": env.principal.user_id}
+        rows = env.db.query(sql, {name: known[name] for name in set(_BIND.findall(sql)) if name in known})
+        if value.get("matches"):
+            # The tool only accepts values of a certain shape (its input schema's pattern): take the
+            # first row that has one. A database without such a value cannot exercise this case.
+            pattern = re.compile(str(value["matches"]))
+            rows = [row for row in rows if (found := next(iter(row.values()))) is not None and pattern.search(str(found))]
+        if not rows:
+            if "default" in value:
+                return value["default"]
+            raise LookupUnresolved(f"no {'value of the shape the tool accepts' if value.get('matches') else 'row'} for: {sql}")
+        return _convert_lookup(next(iter(rows[0].values())), value.get("as"))
+    if "$principal" in value and set(value) <= {"$principal", "as"}:
+        field_name = str(value["$principal"])
+        found = env.principal.user_id if field_name == "id" else env.principal.record.get(field_name)
+        return _convert_lookup(found, value.get("as"))
+    return {key: resolve_lookups(item, env) for key, item in value.items()}
+
+
+def run_tool_case(env: Environment, case: dict[str, Any], *, initial_state: InitialStateRef | None = None) -> CaseResult:
+    """Run one case on a fresh (not yet reset) environment instance.
+
+    ``initial_state`` picks the database the case runs against (default: the gym's default seed).
+    """
     started = time.perf_counter()
     case_id = str(case.get("id", "?"))
     tool = str(case.get("tool", "?"))
@@ -88,19 +180,29 @@ def run_tool_case(env: Environment, case: dict[str, Any]) -> CaseResult:
             validate_outputs=True,
             step_diff=False,
         )
-        env.reset(seed=int(case.get("seed", 0)), episode_config=config)
-        for index, step in enumerate(case.get("setup") or []):
-            result = env.step({"tool_name": step["tool"], "arguments": step.get("arguments") or {}})
-            wire = result.observation.data or {}
-            if not wire.get("ok") and not step.get("allow_error"):
-                problems.append(f"setup[{index}] {step['tool']} failed: {wire.get('error')}")
-        if problems:
-            return CaseResult(case_id, tool, False, problems, _elapsed(started))
+        env.reset(seed=int(case.get("seed", 0)), initial_state=initial_state, episode_config=config)
+        try:
+            for index, step in enumerate(case.get("setup") or []):
+                result = env.step({"tool_name": step["tool"], "arguments": resolve_lookups(step.get("arguments") or {}, env)})
+                wire = result.observation.data or {}
+                if not wire.get("ok") and not step.get("allow_error"):
+                    problems.append(f"setup[{index}] {step['tool']} failed: {wire.get('error')}")
+            if problems:
+                return CaseResult(case_id, tool, False, problems, _elapsed(started))
+            arguments = resolve_lookups(case.get("arguments") or {}, env)
+            expect = {**expect, **{key: resolve_lookups(expect[key], env) for key in ("data", "meta", "error_details") if expect.get(key)}}
+        except LookupUnresolved as exc:
+            return CaseResult(case_id, tool, True, [], _elapsed(started), skipped=True, reason=str(exc))
 
-        before = state_hash(env.db)
-        result = env.step({"tool_name": tool, "arguments": case.get("arguments") or {}})
+        definition = env.package.registry.get(tool)
+        # "Did the call change anything?" is answered from the tables it wrote to, not by hashing the
+        # whole database twice. A freshly reset episode shares its starting hashes with every other
+        # episode started from the same initial state.
+        before = _hashes_before(env, fresh=not case.get("setup"))
+        tracker = ChangeTracker(env.db)
+        result = env.step({"tool_name": tool, "arguments": arguments})
         wire = result.observation.data or {}
-        after = state_hash(env.db)
+        changed = tracker.changed(before, env.db)
 
         if bool(wire.get("ok")) != bool(expect["ok"]):
             problems.append(f"expected ok={expect['ok']}, got {_brief(wire)}")
@@ -115,12 +217,11 @@ def run_tool_case(env: Environment, case: dict[str, Any]) -> CaseResult:
         if result.info.gym_bugs:
             problems += [f"gym bug: {bug}" for bug in result.info.gym_bugs]
 
-        definition = env.package.registry.get(tool)
         default_unchanged = (not expect["ok"]) or bool(definition and definition.read_only)
-        if expect.get("unchanged", default_unchanged) and before != after:
+        if expect.get("unchanged", default_unchanged) and changed:
             summary = env.diff_summary().model_dump()
             problems.append(f"state changed although it must not (diff vs. initial state: {summary})")
-        if expect.get("unchanged") is False and before == after:
+        if expect.get("unchanged") is False and not changed:
             problems.append("state did not change although expect.unchanged is false")
 
         status = env.status
@@ -139,7 +240,25 @@ def run_tool_case(env: Environment, case: dict[str, Any]) -> CaseResult:
                 problems.append(f"state[{index}] {explanation} (actual: {actual})")
     except Exception as exc:  # noqa: BLE001 - a crashing case is a failing case
         problems.append(f"case crashed: {type(exc).__name__}: {exc}")
-    return CaseResult(case_id, tool, not problems, problems, _elapsed(started))
+        return CaseResult(case_id, tool, False, problems, _elapsed(started))
+    outcome = "ok" if wire.get("ok") else str((wire.get("error") or {}).get("code") or "error")
+    return CaseResult(case_id, tool, not problems, problems, _elapsed(started), outcome=outcome, arguments=arguments)
+
+
+#: Per-table hashes of initial states already seen, keyed by the state's own content hash.
+_INITIAL_HASHES: dict[str, dict[str, str]] = {}
+
+
+def _hashes_before(env: Environment, *, fresh: bool) -> dict[str, str]:
+    key = env.status.initial_snapshot_hash if fresh else None
+    if key and key in _INITIAL_HASHES:
+        return _INITIAL_HASHES[key]
+    hashes = table_hashes(env.db)
+    if key:
+        if len(_INITIAL_HASHES) >= 16:
+            _INITIAL_HASHES.pop(next(iter(_INITIAL_HASHES)))
+        _INITIAL_HASHES[key] = hashes
+    return hashes
 
 
 def _elapsed(started: float) -> float:
@@ -159,6 +278,7 @@ def run_tool_cases(
     *,
     cleanup: Callable[[Environment], None] | None = None,
     only: set[str] | None = None,
+    initial_state: InitialStateRef | None = None,
 ) -> list[CaseResult]:
     """Run every case of ``package`` (each on its own fresh instance)."""
     results: list[CaseResult] = []
@@ -167,7 +287,7 @@ def run_tool_cases(
             continue
         env = env_factory()
         try:
-            results.append(run_tool_case(env, case))
+            results.append(run_tool_case(env, case, initial_state=initial_state))
         finally:
             try:
                 env.close()
@@ -175,6 +295,114 @@ def run_tool_cases(
                 if cleanup is not None:
                     cleanup(env)
     return results
+
+
+@dataclass
+class SuiteReport:
+    """Result of running a gym's tool cases against one database."""
+
+    gym_id: str
+    gym_version: str
+    seed_id: str | None
+    results: list[CaseResult] = field(default_factory=list)
+    duration_ms: float = 0.0
+    error: str | None = None
+
+    @property
+    def passed(self) -> int:
+        return sum(1 for result in self.results if result.passed and not result.skipped)
+
+    @property
+    def failed(self) -> int:
+        return sum(1 for result in self.results if not result.passed)
+
+    @property
+    def skipped(self) -> int:
+        return sum(1 for result in self.results if result.skipped)
+
+    @property
+    def ok(self) -> bool:
+        return self.error is None and self.failed == 0
+
+    def by_tool(self) -> list[dict[str, Any]]:
+        tools: dict[str, dict[str, Any]] = {}
+        for result in self.results:
+            entry = tools.setdefault(result.tool, {"tool": result.tool, "passed": 0, "failed": 0, "skipped": 0, "status": "passed"})
+            entry[result.status] += 1
+        for entry in tools.values():
+            entry["status"] = "failed" if entry["failed"] else ("passed" if entry["passed"] else "skipped")
+        return sorted(tools.values(), key=lambda entry: entry["tool"])
+
+    def to_dict(self, *, cases: bool = True) -> dict[str, Any]:
+        tools = self.by_tool()
+        data: dict[str, Any] = {
+            "gym_id": self.gym_id,
+            "gym_version": self.gym_version,
+            "seed_id": self.seed_id,
+            "ok": self.ok,
+            "error": self.error,
+            "totals": {
+                "cases": len(self.results),
+                "passed": self.passed,
+                "failed": self.failed,
+                "skipped": self.skipped,
+                "tools": len(tools),
+                "tools_passed": sum(1 for entry in tools if entry["status"] == "passed"),
+                "tools_failed": sum(1 for entry in tools if entry["status"] == "failed"),
+                "tools_untested": sum(1 for entry in tools if entry["status"] == "skipped"),
+            },
+            "tools": tools,
+            "duration_ms": self.duration_ms,
+        }
+        if cases:
+            data["cases"] = [result.to_dict() for result in self.results]
+        return data
+
+
+def select_cases(package: GymPackage, *, tools: set[str] | None = None, only: set[str] | None = None) -> list[dict[str, Any]]:
+    """The package's tool cases, optionally limited to some tools or case ids."""
+    return [
+        case
+        for case in package.tool_cases()
+        if (tools is None or case.get("tool") in tools) and (only is None or case.get("id") in only)
+    ]
+
+
+def run_tool_suite(
+    package: GymPackage,
+    env_factory: Callable[[], Environment],
+    *,
+    seed_id: str | None = None,
+    initial_state: InitialStateRef | None = None,
+    cleanup: Callable[[Environment], None] | None = None,
+    tools: set[str] | None = None,
+    only: set[str] | None = None,
+    progress: Callable[[int, int, CaseResult], None] | None = None,
+) -> SuiteReport:
+    """Run the gym's tool cases against one database and summarise them per tool.
+
+    The database is ``initial_state`` when given (for example
+    ``InitialStateRef(type="seed_database", seed_id="europe")``), otherwise the gym's default seed.
+    ``seed_id`` is what the report calls that database.
+    """
+    started = time.perf_counter()
+    report = SuiteReport(gym_id=package.id, gym_version=package.version, seed_id=seed_id)
+    cases = select_cases(package, tools=tools, only=only)
+    for index, case in enumerate(cases, start=1):
+        env = env_factory()
+        try:
+            result = run_tool_case(env, case, initial_state=initial_state)
+        finally:
+            try:
+                env.close()
+            finally:
+                if cleanup is not None:
+                    cleanup(env)
+        report.results.append(result)
+        if progress is not None:
+            progress(index, len(cases), result)
+    report.duration_ms = _elapsed(started)
+    return report
 
 
 def coverage_problems(package: GymPackage) -> list[str]:

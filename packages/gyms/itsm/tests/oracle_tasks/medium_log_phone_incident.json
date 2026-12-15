@@ -1,0 +1,143 @@
+{
+  "name": "Log an incident reported by phone",
+  "description": "Three look-ups by name (caller, service offering, group) feed one new incident.",
+  "category": "incident_creation",
+  "difficulty": "medium",
+  "tags": [
+    "incident",
+    "lookup",
+    "create"
+  ],
+  "gym": {
+    "id": "itsm"
+  },
+  "system_message": "You are an administrator of the company's IT service desk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Kimberly Collins just phoned the service desk: since this morning her Outlook search returns no results. Log an incident for her against the Messaging Compliance service offering with category software, impact medium and urgency high, and assign it to the Service Desk Operations group.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1777567629523_90522egw7"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "incident_logged",
+      "type": "sql",
+      "description": "One new phone incident for Kimberly Collins with the requested classification and routing.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM incident i JOIN users u ON u.user_id = i.caller_id JOIN service_offering so ON so.service_offering_id = i.service_offering JOIN user_group g ON g.group_id = i.assignment_group WHERE substr(i.created_at, 1, 19) >= substr(:episode_start, 1, 19) AND u.user_name = 'kimberly.collins' AND so.name = 'Messaging Compliance' AND g.name = 'Service Desk Operations' AND i.channel = 'phone' AND i.category = 'software' AND i.impact = 'medium' AND i.urgency = 'high'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "No new incident matches the caller, service offering, group, channel, category, impact and urgency that were asked for."
+    },
+    {
+      "id": "only_one_incident",
+      "type": "sql",
+      "description": "Exactly one incident was created.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM incident i WHERE substr(i.created_at, 1, 19) >= substr(:episode_start, 1, 19)",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "More than one incident was created."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "incident",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "assignment_group": {
+              "in": [
+                "d22106a5d839498d920b44c2a7c95f21"
+              ]
+            },
+            "caller_id": {
+              "in": [
+                "103644fa466d45d2bcfb1492bd39a04d"
+              ]
+            },
+            "org_id": {
+              "in": [
+                "05fa9660fab24bf593929499c69f7194"
+              ]
+            },
+            "service_offering": {
+              "in": [
+                "9ae4b90a238f49649dd38b059a89f280"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_user_using_name",
+      "arguments": {
+        "first_name": "Kimberly",
+        "last_name": "Collins"
+      }
+    },
+    {
+      "tool_name": "find_service_offering_by_name",
+      "arguments": {
+        "name": "Messaging Compliance"
+      }
+    },
+    {
+      "tool_name": "find_group_by_name",
+      "arguments": {
+        "name": "Service Desk Operations"
+      }
+    },
+    {
+      "tool_name": "create_incident",
+      "arguments": {
+        "caller_id": "103644fa466d45d2bcfb1492bd39a04d",
+        "channel": "phone",
+        "category": "software",
+        "short_description": "Outlook search returns no results",
+        "impact": "medium",
+        "urgency": "high",
+        "service_offering": "9ae4b90a238f49649dd38b059a89f280",
+        "assignment_group": "d22106a5d839498d920b44c2a7c95f21"
+      }
+    }
+  ]
+}

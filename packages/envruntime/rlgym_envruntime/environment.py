@@ -6,8 +6,10 @@ in that database (D-06), so a second process can ``attach`` to the same instance
 
 from __future__ import annotations
 
+import functools
 import json
 import logging
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -34,6 +36,7 @@ from rlgym_core import (
     ToolDefinition,
     ToolSpec,
     parse_action,
+    parse_iso,
     summarize_changes,
     to_iso,
 )
@@ -52,7 +55,8 @@ from sqlalchemy import inspect
 from .diff import TableDump, diff_dumps, dump_database
 from .package import GymPackage
 from .snapshots import SnapshotStore
-from .sqlite_backend import DbHandle, copy_database, open_sqlite
+from .sqlguard import SqlGuardError, assert_read_only_sql
+from .sqlite_backend import DbHandle, copy_database, open_sqlite, read_seed_info
 
 logger = logging.getLogger("rlgym.envruntime")
 
@@ -99,13 +103,40 @@ EpisodeEvaluator = Callable[[EpisodeView], EvaluationReport | None]
 SourceResolver = Callable[[GymPackage, InitialStateRef], Path]
 
 
-def resolve_principal(db: GymDatabase, manifest: GymManifest, override: ActingPrincipal | None = None) -> Principal:
-    default = manifest.environment.acting_principal
-    spec = override or default
+def _principal_row(db: GymDatabase, spec: ActingPrincipal) -> dict[str, Any] | None:
     if not db.has_table(spec.table):
         raise EpisodeConfigError(f"acting principal table {spec.table!r} does not exist")
     pk = inspect(db.connection).get_pk_constraint(spec.table).get("constrained_columns") or ["id"]
-    row = db.get(spec.table, spec.user_id, column=pk[0])
+    return db.get(spec.table, spec.user_id, column=pk[0])
+
+
+def resolve_principal(
+    db: GymDatabase,
+    manifest: GymManifest,
+    override: ActingPrincipal | None = None,
+    *,
+    seed_default: ActingPrincipal | None = None,
+) -> Principal:
+    """The user the agent acts as.
+
+    Order: the episode's override → the seed database's own user → the gym's default user → the
+    gym's ``fallback_query`` (for databases in which the default user does not exist).
+    """
+    default = manifest.environment.acting_principal
+    spec = override or seed_default or default
+    row = _principal_row(db, spec)
+    if row is None and override is None and seed_default is not None:
+        spec = default
+        row = _principal_row(db, spec)
+    if row is None and override is None and default.fallback_query:
+        try:
+            assert_read_only_sql(default.fallback_query, db.dialect)
+            found = db.scalar(default.fallback_query)
+        except (SqlGuardError, Exception) as exc:  # noqa: BLE001 - reported as a configuration problem
+            raise EpisodeConfigError(f"acting_principal.fallback_query failed: {type(exc).__name__}: {exc}") from exc
+        if found is not None:
+            spec = ActingPrincipal(user_ref=f"{default.table}:{found}", role=default.role)
+            row = _principal_row(db, spec)
     if row is None:
         raise EpisodeConfigError(f"acting principal {spec.user_ref!r} was not found in the initial state")
     role = spec.role or row.get("role") or (default.role if spec.user_ref == default.user_ref else None)
@@ -122,8 +153,26 @@ def resolve_principal(db: GymDatabase, manifest: GymManifest, override: ActingPr
     )
 
 
+def _serialized(method: Callable[..., Any]) -> Callable[..., Any]:
+    """Let one operation at a time run on an environment (see ``Environment._lock``)."""
+
+    @functools.wraps(method)
+    def wrapper(self: Environment, *args: Any, **kwargs: Any) -> Any:
+        with self._lock:
+            return method(self, *args, **kwargs)
+
+    return wrapper
+
+
 class Environment:
-    """In-process environment for one gym instance backed by a SQLite file."""
+    """In-process environment for one gym instance backed by a SQLite file.
+
+    Operations take turns. Callers run them on worker threads (``asyncio.to_thread``); when the coroutine
+    that is waiting for a ``step`` is cancelled, the thread keeps running and the clean-up (``abort``,
+    ``close``) arrives on another thread. Closing a SQLite connection while a statement runs on it takes
+    the whole process down, so ``close`` waits for the operation in flight. The lock is re-entrant: an
+    evaluator called at the end of an episode reads the diff of the environment that is calling it.
+    """
 
     def __init__(
         self,
@@ -147,6 +196,7 @@ class Environment:
         self._executor: ToolExecutor | None = None
         self._initial_dump: dict[str, TableDump] | None = None
         self._last_summary: StateDiffSummary | None = None
+        self._lock = threading.RLock()
 
     # ------------------------------------------------------------------ plumbing
     @property
@@ -157,6 +207,7 @@ class Environment:
             self._handle = open_sqlite(self.db_path)
         return self._handle.db
 
+    @_serialized
     def release(self) -> None:
         """Close the database connection (the instance stays on disk)."""
         if self._handle is not None:
@@ -180,6 +231,7 @@ class Environment:
             if db.execute(f"UPDATE {META_TABLE} SET value = :v WHERE key = :k", v=payload, k=STATUS_KEY) == 0:
                 db.insert(META_TABLE, {"key": STATUS_KEY, "value": payload})
 
+    @_serialized
     def attach(self) -> Environment:
         """Load the persisted episode state of an existing instance."""
         self._status = self._load_status()
@@ -238,6 +290,7 @@ class Environment:
         return specs
 
     # ------------------------------------------------------------------ reset
+    @_serialized
     def reset(self, *, seed: int = 0, initial_state: InitialStateRef | None = None, episode_config: EpisodeConfig | None = None) -> Observation:
         initial_state = initial_state or InitialStateRef()
         config = episode_config or EpisodeConfig()
@@ -261,10 +314,20 @@ class Environment:
         if missing:
             raise EpisodeConfigError(f"initial state is missing required tables: {', '.join(missing)}")
 
-        self._principal = resolve_principal(db, manifest, config.acting_principal_override)
+        # A database built from one of the gym's seeds knows its own start time and acting user.
+        seed_info = read_seed_info(db)
+        self._principal = resolve_principal(
+            db, manifest, config.acting_principal_override, seed_default=seed_info.get("acting_principal")
+        )
+        seed_time = parse_iso(seed_info["initial_time"]) if seed_info.get("initial_time") else None
+        started_from = initial_state.model_dump(mode="json", exclude_none=True)
+        if initial_state.type == "gym_default" and seed_info.get("seed_id"):
+            # "The default" may be another seed database tomorrow; this episode started from this one.
+            started_from = {"type": "seed_database", "seed_id": seed_info["seed_id"]}
         self._status = EpisodeStatus(
             seed=seed,
-            initial_time=config.initial_time or manifest.environment.initial_time,
+            initial_state=started_from,
+            initial_time=config.initial_time or seed_time or manifest.environment.initial_time,
             time_advance_per_step_seconds=manifest.environment.time_advance_per_step_seconds,
             principal=self._principal.to_dict(),
             config=config,
@@ -311,6 +374,7 @@ class Environment:
             raise EpisodeConfigError(f"environment init script failed: {type(exc).__name__}: {exc}") from exc
         return result if isinstance(result, dict) else {}
 
+    @_serialized
     def describe(self) -> dict[str, Any]:
         """Environment info for the initial observation and the agent's instructions."""
         status = self.status
@@ -327,6 +391,7 @@ class Environment:
             "writes_allowed": status.config.tool_policy.allow_writes,
         }
 
+    @_serialized
     def initial_observation(self, extra: dict[str, Any] | None = None) -> Observation:
         info = self.describe()
         if extra:
@@ -354,6 +419,7 @@ class Environment:
             )
         return status
 
+    @_serialized
     def step(self, action: Action | dict[str, Any]) -> StepResult:
         action = parse_action(action)
         status = self._require_active()
@@ -446,6 +512,7 @@ class Environment:
             )
             db.execute(f"UPDATE {META_TABLE} SET value = :v WHERE key = :k", v=payload, k=STATUS_KEY)
 
+    @_serialized
     def trajectory(self) -> list[dict[str, Any]]:
         """The observable tool-call log of this episode (env-level; independent of any agent)."""
         rows = self.db.query(f"SELECT * FROM {STEPS_TABLE} ORDER BY step_index")
@@ -468,11 +535,13 @@ class Environment:
         ]
 
     # ------------------------------------------------------------------ episode end
+    @_serialized
     def truncate(self, reason: str) -> StepResult:
         """End the episode because a limit was hit (the episode is still evaluated)."""
         self._require_active()
         return self._finish("truncated", reason)
 
+    @_serialized
     def abort(self, reason: str) -> StepResult:
         """End the episode without evaluation (cancellation, fatal error)."""
         self._require_active()
@@ -523,6 +592,7 @@ class Environment:
             info=info,
         )
 
+    @_serialized
     def episode_view(self) -> EpisodeView:
         status = self.status
         if not status.initial_snapshot_hash or not status.final_snapshot_hash:
@@ -538,6 +608,7 @@ class Environment:
         )
 
     # ------------------------------------------------------------------ state
+    @_serialized
     def state_snapshot(self) -> SnapshotRef:
         """Content-addressed snapshot of the current state."""
         _ = self.db
@@ -555,6 +626,7 @@ class Environment:
                 handle.close()
         return self._initial_dump
 
+    @_serialized
     def diff(self, *, max_rows: int | None = None) -> StateDiff:
         """Row-level diff of the current state against the episode's initial snapshot."""
         changes = diff_dumps(self._initial(), dump_database(self.db, for_hash=True))
@@ -564,9 +636,11 @@ class Environment:
             diff.truncated = True
         return diff
 
+    @_serialized
     def diff_summary(self) -> StateDiffSummary:
         return summarize_changes(diff_dumps(self._initial(), dump_database(self.db, for_hash=True)))
 
+    @_serialized
     def close(self) -> None:
         """End the episode if it is still running (no evaluation, no final snapshot) and release the database."""
         try:

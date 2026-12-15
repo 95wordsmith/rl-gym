@@ -18,7 +18,7 @@ from ..errors import Conflict, Invalid, NotFound
 from ..gym_mgmt.service import explorable_package, resolve_package
 from ..models import Run, Snapshot, Task, User
 from ..paging import Page, paginate
-from . import browse, instances
+from . import browse, instances, seeds
 from . import service as databases
 
 SOURCES = ("manual", "run_final", "gym_template", "database", "instance")
@@ -127,13 +127,20 @@ async def snapshot_instance(platform: PlatformContext, session: AsyncSession, ac
 
 
 async def snapshot_template(
-    platform: PlatformContext, session: AsyncSession, actor: User | None, gym_id: str, version: str | None = None, label: str | None = None
+    platform: PlatformContext,
+    session: AsyncSession,
+    actor: User | None,
+    gym_id: str,
+    version: str | None = None,
+    label: str | None = None,
+    seed_id: str | None = None,
 ) -> Snapshot:
-    """Snapshot a gym's seed state (its template)."""
+    """Snapshot a gym's seed state: the template of one seed database (default: the gym's default seed)."""
     package = await explorable_package(platform, session, gym_id, version)
+    seed = seeds.get_seed(platform, package, seed_id)
 
     def work() -> Any:
-        return platform.envs.store.put_sqlite(platform.envs.template_path(package), gym_id=package.id, gym_version=package.version)
+        return platform.envs.store.put_sqlite(seeds.template_path(platform, package, seed), gym_id=package.id, gym_version=package.version)
 
     ref = await asyncio.to_thread(work)
     return await record(
@@ -141,7 +148,7 @@ async def snapshot_template(
         snapshot_hash=ref.snapshot_hash,
         gym_id=package.id,
         gym_version=package.version,
-        label=_label(label, f"{package.manifest.name} {package.version} — seed"),
+        label=_label(label, f"{package.manifest.name} {package.version} — seed" + ("" if seed.default else f" {seed.name or seed.id}")),
         source="gym_template",
         size_bytes=ref.size_bytes,
         actor=actor,
@@ -305,35 +312,24 @@ async def compare_hashes(platform: PlatformContext, initial_hash: str, final_has
 
 
 # --------------------------------------------------------------------------- gym templates
-async def reset_template(platform: PlatformContext, session: AsyncSession, gym_id: str, version: str | None = None) -> dict[str, Any]:
-    """Rebuild a gym's template database from its schema and seed (spec §19).
+async def reset_template(
+    platform: PlatformContext,
+    session: AsyncSession,
+    gym_id: str,
+    version: str | None = None,
+    *,
+    seed_id: str | None = None,
+    all_seeds: bool = False,
+) -> dict[str, Any]:
+    """Rebuild a gym's template database(s) from schema and seed (spec §19).
 
+    One seed database (default: the gym's default seed) or, with ``all_seeds``, every one of them.
     Running instances are unaffected: every instance is a private copy made at reset time.
     """
-    package = await explorable_package(platform, session, gym_id, version)
-    if not package.trusted:
-        if platform.sandbox is None:
-            raise Conflict("Uploaded gyms are built in the sandbox, and no sandbox runner is configured.")
-        path = await platform.sandbox.build_template(platform.envs, package, force=True)
-    else:
-        path = await asyncio.to_thread(platform.envs.rebuild_template, package)
-
-    def facts() -> dict[str, Any]:
-        from rlgym_envruntime import open_sqlite
-
-        opened = open_sqlite(path, read_only=True)
-        try:
-            schema = browse.schema(opened.db)
-        finally:
-            opened.close()
-        return {"tables": len(schema["tables"]), "rows": sum(table["row_count"] or 0 for table in schema["tables"]), "size_bytes": path.stat().st_size}
-
-    return {"gym_id": package.id, "version": package.version, **(await asyncio.to_thread(facts))}
+    return await seeds.reset(platform, session, gym_id, version, seed_id=seed_id, all_seeds=all_seeds)
 
 
-def template_handle(platform: PlatformContext, gym_id: str, version: str | None = None) -> DbHandle:
-    """Read-only handle on a gym's template. Blocking."""
-    from rlgym_envruntime import open_sqlite
-
+def template_handle(platform: PlatformContext, gym_id: str, version: str | None = None, seed_id: str | None = None) -> DbHandle:
+    """Read-only handle on the template of one seed database of a gym. Blocking."""
     package = resolve_package(platform, gym_id, version)
-    return open_sqlite(platform.envs.template_path(package), read_only=True)
+    return seeds.seed_handle(platform, package, seed_id)

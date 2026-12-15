@@ -1,0 +1,269 @@
+{
+  "name": "Write, send and part-settle an invoice",
+  "description": "Create an invoice with a taxed and an untaxed item, send it, and record a deposit that was already paid.",
+  "category": "invoicing",
+  "difficulty": "medium",
+  "tags": [
+    "invoice",
+    "payment",
+    "multi-step"
+  ],
+  "gym": {
+    "id": "paypal"
+  },
+  "system_message": "You work for John Anderson's business and operate its PayPal merchant account. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Please bill Sarah Mitchell of Mitchell Home Goods (sarah.mitchell@shopify-store.com) for last week's shoot. Create an invoice in USD dated 18 March 2026 with payment terms of net 30 and two items: 3 x \"Product photography session\" at 180.00 each with 8% tax (tax name \"Sales tax\"), and 1 x \"Image retouching package\" at 95.00 without tax. Send the invoice to her. She already paid a deposit of 200.00 by bank transfer on 18 March 2026: record that payment on the invoice.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1773823625139_8fp7lqivz"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "invoice_total",
+      "type": "sql",
+      "description": "The invoice to Sarah Mitchell totals 678.20 USD, is dated 18 March 2026 and has net-30 terms.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM invoices WHERE id = (SELECT id FROM invoices WHERE json_extract(primary_recipients, '$[0].billing_info.email_address') = 'sarah.mitchell@shopify-store.com') AND json_extract(amount, '$.value') = '678.20' AND json_extract(detail, '$.currency_code') = 'USD' AND json_extract(detail, '$.invoice_date') = '2026-03-18' AND json_extract(detail, '$.payment_term.term_type') = 'NET_30'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no invoice to sarah.mitchell@shopify-store.com over 678.20 USD dated 2026-03-18 with NET_30 terms."
+    },
+    {
+      "id": "invoice_items",
+      "type": "sql",
+      "description": "It has the two requested items, the first with 8% tax.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM invoice_items WHERE invoice_id = (SELECT id FROM invoices WHERE json_extract(primary_recipients, '$[0].billing_info.email_address') = 'sarah.mitchell@shopify-store.com') AND ((name = 'Product photography session' AND CAST(quantity AS REAL) = 3 AND CAST(unit_amount_value AS REAL) = 180 AND CAST(tax_percent AS REAL) = 8) OR (name = 'Image retouching package' AND CAST(quantity AS REAL) = 1 AND CAST(unit_amount_value AS REAL) = 95 AND tax_percent IS NULL))",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "The invoice does not have exactly the two requested items with their quantities, prices and tax."
+    },
+    {
+      "id": "no_extra_items",
+      "type": "sql",
+      "description": "It has no other items.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM invoice_items WHERE invoice_id = (SELECT id FROM invoices WHERE json_extract(primary_recipients, '$[0].billing_info.email_address') = 'sarah.mitchell@shopify-store.com')",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "The invoice has more or fewer than two items."
+    },
+    {
+      "id": "sent_and_part_paid",
+      "type": "sql",
+      "description": "The invoice was sent and shows 478.20 still due.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM invoices WHERE id = (SELECT id FROM invoices WHERE json_extract(primary_recipients, '$[0].billing_info.email_address') = 'sarah.mitchell@shopify-store.com') AND status = 'PARTIALLY_PAID' AND json_extract(due_amount, '$.value') = '478.20'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The invoice is not PARTIALLY_PAID with 478.20 due."
+    },
+    {
+      "id": "invoice_sent",
+      "type": "sql",
+      "description": "Sending it was recorded.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM invoice_notifications WHERE invoice_id = (SELECT id FROM invoices WHERE json_extract(primary_recipients, '$[0].billing_info.email_address') = 'sarah.mitchell@shopify-store.com') AND kind = 'SEND'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The invoice was not sent exactly once."
+    },
+    {
+      "id": "deposit_recorded",
+      "type": "sql",
+      "description": "The 200.00 bank transfer of 18 March 2026 is on the invoice.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM invoice_payments WHERE invoice_id = (SELECT id FROM invoices WHERE json_extract(primary_recipients, '$[0].billing_info.email_address') = 'sarah.mitchell@shopify-store.com') AND payment_type = 'PAYMENT' AND payment_method = 'BANK_TRANSFER' AND CAST(amount_value AS REAL) = 200 AND payment_date = '2026-03-18'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The invoice has no bank-transfer payment of 200.00 dated 2026-03-18."
+    },
+    {
+      "id": "one_payment",
+      "type": "sql",
+      "description": "Only one payment was recorded on it.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM invoice_payments WHERE invoice_id = (SELECT id FROM invoices WHERE json_extract(primary_recipients, '$[0].billing_info.email_address') = 'sarah.mitchell@shopify-store.com')",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "More than one payment or refund was recorded on the invoice."
+    },
+    {
+      "id": "one_invoice_added",
+      "type": "sql",
+      "description": "Exactly one invoice was added.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM invoices",
+      "expect": {
+        "values": {
+          "n": 6
+        }
+      },
+      "failure_message": "More than one invoice was created."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "invoice_items",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "invoice_id": {
+              "in": [
+                "INV2-7W5H-JA01-LBT7-Z7H5"
+              ]
+            }
+          }
+        },
+        {
+          "table": "invoice_notifications",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "invoice_id": {
+              "in": [
+                "INV2-7W5H-JA01-LBT7-Z7H5"
+              ]
+            }
+          }
+        },
+        {
+          "table": "invoice_payments",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "invoices",
+          "ops": [
+            "insert"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "create_invoice",
+      "arguments": {
+        "detail": {
+          "currency_code": "USD",
+          "invoice_date": "2026-03-18",
+          "payment_term": {
+            "term_type": "NET_30"
+          }
+        },
+        "primary_recipients": [
+          {
+            "billing_info": {
+              "name": {
+                "given_name": "Sarah",
+                "surname": "Mitchell"
+              },
+              "business_name": "Mitchell Home Goods",
+              "email_address": "sarah.mitchell@shopify-store.com"
+            }
+          }
+        ],
+        "items": [
+          {
+            "name": "Product photography session",
+            "quantity": "3",
+            "unit_amount": {
+              "currency_code": "USD",
+              "value": "180.00"
+            },
+            "tax": {
+              "name": "Sales tax",
+              "percent": "8"
+            }
+          },
+          {
+            "name": "Image retouching package",
+            "quantity": "1",
+            "unit_amount": {
+              "currency_code": "USD",
+              "value": "95.00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "tool_name": "send_invoice",
+      "arguments": {
+        "invoice_id": "INV2-7W5H-JA01-LBT7-Z7H5"
+      }
+    },
+    {
+      "tool_name": "record_payment",
+      "arguments": {
+        "invoice_id": "INV2-7W5H-JA01-LBT7-Z7H5",
+        "method": "BANK_TRANSFER",
+        "amount": {
+          "currency_code": "USD",
+          "value": "200.00"
+        },
+        "payment_date": "2026-03-18"
+      }
+    }
+  ]
+}

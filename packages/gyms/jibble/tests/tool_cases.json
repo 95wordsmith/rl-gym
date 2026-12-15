@@ -1,0 +1,3212 @@
+{
+  "state_machine_tools": [
+    "clock_in_basic",
+    "clock_in_with_location",
+    "clock_in_with_auto_out",
+    "clock_out",
+    "change_pay_period_status",
+    "approve_reject_cancel_time_off_request",
+    "edit_time_off_request",
+    "archive_person",
+    "update_time_entry",
+    "delete_time_entry"
+  ],
+  "cases": [
+    {
+      "id": "get_roles__ok",
+      "tool": "get_roles",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_roles__invalid",
+      "tool": "get_roles",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "change_users_role__ok",
+      "tool": "change_users_role",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "userRoles": [
+          {
+            "userId": {
+              "$sql": "SELECT id FROM people WHERE role = 'Member' AND status = 'ACTIVE' ORDER BY fullName, id LIMIT 1"
+            },
+            "roleId": {
+              "$sql": "SELECT id FROM roles WHERE name = 'Manager'"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "data": {
+          "updated": 1
+        }
+      }
+    },
+    {
+      "id": "change_users_role__invalid",
+      "tool": "change_users_role",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_organizations__ok",
+      "tool": "get_organizations",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_organizations__invalid",
+      "tool": "get_organizations",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_people__ok",
+      "tool": "get_people",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_people__invalid",
+      "tool": "get_people",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_person__ok",
+      "tool": "create_person",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "email": "tooltest.create_person@example.com",
+        "fullName": "Tool test create_person"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_person__invalid",
+      "tool": "create_person",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_person__ok",
+      "tool": "update_person",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"people\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        },
+        "fullName": "Tool test update_person"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_person__invalid",
+      "tool": "update_person",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_person__not_found",
+      "tool": "update_person",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": "no-such-record-zzz",
+        "fullName": "Tool test update_person"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "archive_person__ok",
+      "tool": "archive_person",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"people\" WHERE \"status\" IN ('ACTIVE', 'PENDING_INVITATION') AND \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "archive_person__invalid",
+      "tool": "archive_person",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "archive_person__not_found",
+      "tool": "archive_person",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": "no-such-record-zzz"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "archive_person__wrong_state",
+      "tool": "archive_person",
+      "description": "Generated: refused when status is not ACTIVE / PENDING_INVITATION.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"people\" WHERE \"status\" NOT IN ('ACTIVE', 'PENDING_INVITATION') AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "delete_person__ok",
+      "tool": "delete_person",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT id FROM people WHERE status = 'REMOVED' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "data": {
+          "deleted": true
+        }
+      }
+    },
+    {
+      "id": "delete_person__invalid",
+      "tool": "delete_person",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "add_project__ok",
+      "tool": "add_project",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "Tool test add_project",
+        "clientId": {
+          "$sql": "SELECT \"clientId\" FROM \"projects\" WHERE \"clientId\" IS NOT NULL AND \"clientId\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        },
+        "locationId": {
+          "$sql": "SELECT \"locationId\" FROM \"projects\" WHERE \"locationId\" IS NOT NULL AND \"locationId\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "add_project__invalid",
+      "tool": "add_project",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "check_projects__ok",
+      "tool": "check_projects",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "check_projects__invalid",
+      "tool": "check_projects",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "check_projects_with_client_and_location_details__ok",
+      "tool": "check_projects_with_client_and_location_details",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "check_projects_with_client_and_location_details__invalid",
+      "tool": "check_projects_with_client_and_location_details",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "change_project_client_to_null__ok",
+      "tool": "change_project_client_to_null",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "projectId": {
+          "$sql": "SELECT \"id\" FROM \"projects\" WHERE \"id\" IS NOT NULL AND \"clientId\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        },
+        "clientId": {
+          "$sql": "SELECT \"clientId\" FROM \"projects\" WHERE \"id\" IS NOT NULL AND \"clientId\" IS NOT NULL AND \"clientId\" IS NOT NULL AND \"clientId\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "change_project_client_to_null__invalid",
+      "tool": "change_project_client_to_null",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "change_project_client_to_null__not_found",
+      "tool": "change_project_client_to_null",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "projectId": "no-such-record-zzz",
+        "clientId": "no-such-record-zzz"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "add_person_to_project__ok",
+      "tool": "add_person_to_project",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "units": [
+          {
+            "unitId": {
+              "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE(p.projects, '') NOT LIKE '%' || (SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1) || '%' ORDER BY p.fullName, p.id LIMIT 1"
+            },
+            "projectId": {
+              "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "data": {
+          "added": 1
+        }
+      }
+    },
+    {
+      "id": "add_person_to_project__invalid",
+      "tool": "add_person_to_project",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_time_entries__ok",
+      "tool": "list_time_entries",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_time_entries__invalid",
+      "tool": "list_time_entries",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_hour_entries__ok",
+      "tool": "list_hour_entries",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_hour_entries__invalid",
+      "tool": "list_hour_entries",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "clock_in_basic__ok",
+      "tool": "clock_in_basic",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e01",
+        "personId": {
+          "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+        },
+        "activityId": {
+          "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "projectId": {
+          "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "data": {
+          "time_entry.type": "In",
+          "time_entry.status": "ACTIVE"
+        }
+      }
+    },
+    {
+      "id": "clock_in_basic__invalid",
+      "tool": "clock_in_basic",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "clock_in_with_location__ok",
+      "tool": "clock_in_with_location",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e02",
+        "personId": {
+          "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+        },
+        "activityId": {
+          "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "projectId": {
+          "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "locationId": {
+          "$sql": "SELECT id FROM locations WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "clock_in_with_location__invalid",
+      "tool": "clock_in_with_location",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "clock_in_with_auto_out__ok",
+      "tool": "clock_in_with_auto_out",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e03",
+        "personId": {
+          "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+        },
+        "activityId": {
+          "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "projectId": {
+          "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "autoClockOutTime": "2027-06-30T18:00:00Z"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "data": {
+          "time_entry.autoClockOutTime": "2027-06-30T18:00:00.000000"
+        }
+      }
+    },
+    {
+      "id": "clock_in_with_auto_out__invalid",
+      "tool": "clock_in_with_auto_out",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "clock_out__ok",
+      "tool": "clock_out",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e05",
+        "personId": {
+          "$sql": "SELECT personId FROM time_entry WHERE id = '0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e04'"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "data": {
+          "time_entry.type": "Out",
+          "session.clockInId": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e04"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM time_entry WHERE id = '0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e04' AND durationSeconds IS NOT NULL",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      },
+      "setup": [
+        {
+          "tool": "clock_in_basic",
+          "arguments": {
+            "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e04",
+            "personId": {
+              "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+            },
+            "activityId": {
+              "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+            },
+            "projectId": {
+              "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "clock_out__invalid",
+      "tool": "clock_out",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_time_entry__ok",
+      "tool": "update_time_entry",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "timeEntryId": {
+          "$sql": "SELECT \"id\" FROM \"time_entry\" WHERE \"status\" IN ('ACTIVE') AND \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        },
+        "note": "Tool test update_time_entry"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_time_entry__invalid",
+      "tool": "update_time_entry",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_time_entry__not_found",
+      "tool": "update_time_entry",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "timeEntryId": "no-such-record-zzz",
+        "note": "Tool test update_time_entry"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "update_time_entry__wrong_state",
+      "tool": "update_time_entry",
+      "description": "Generated: refused when status is not ACTIVE.",
+      "arguments": {
+        "timeEntryId": {
+          "$sql": "SELECT \"id\" FROM \"time_entry\" WHERE \"status\" NOT IN ('ACTIVE') AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        },
+        "note": "Tool test update_time_entry"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "delete_time_entry__ok",
+      "tool": "delete_time_entry",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "timeEntryId": {
+          "$sql": "SELECT \"id\" FROM \"time_entry\" WHERE \"status\" IN ('ACTIVE') AND \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "delete_time_entry__invalid",
+      "tool": "delete_time_entry",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "delete_time_entry__not_found",
+      "tool": "delete_time_entry",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "timeEntryId": "no-such-record-zzz"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "delete_time_entry__wrong_state",
+      "tool": "delete_time_entry",
+      "description": "Generated: refused when status is not ACTIVE.",
+      "arguments": {
+        "timeEntryId": {
+          "$sql": "SELECT \"id\" FROM \"time_entry\" WHERE \"status\" NOT IN ('ACTIVE') AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "get_current_totals__ok",
+      "tool": "get_current_totals",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_current_totals__invalid",
+      "tool": "get_current_totals",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_latest_time_entry__ok",
+      "tool": "get_latest_time_entry",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "personId": {
+          "$sql": "SELECT personId FROM time_entry WHERE status = 'ACTIVE' GROUP BY personId ORDER BY COUNT(*) DESC, personId LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_latest_time_entry__invalid",
+      "tool": "get_latest_time_entry",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_recent_activities__ok",
+      "tool": "get_recent_activities",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "personId": {
+          "$sql": "SELECT personId FROM time_entry WHERE status = 'ACTIVE' GROUP BY personId ORDER BY COUNT(*) DESC, personId LIMIT 1"
+        },
+        "count": 3
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_recent_activities__invalid",
+      "tool": "get_recent_activities",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_recent_projects__ok",
+      "tool": "get_recent_projects",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "personId": {
+          "$sql": "SELECT personId FROM time_entry WHERE status = 'ACTIVE' GROUP BY personId ORDER BY COUNT(*) DESC, personId LIMIT 1"
+        },
+        "count": 3
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_recent_projects__invalid",
+      "tool": "get_recent_projects",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_people_with_recent_activities__ok",
+      "tool": "list_people_with_recent_activities",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_people_with_recent_activities__invalid",
+      "tool": "list_people_with_recent_activities",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_people_clocked_in__ok",
+      "tool": "list_people_clocked_in",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_people_clocked_in__invalid",
+      "tool": "list_people_clocked_in",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_locations__ok",
+      "tool": "get_locations",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_locations__invalid",
+      "tool": "get_locations",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_location__ok",
+      "tool": "create_location",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "Riverside Depot",
+        "code": "LOC-RIV",
+        "address": "12 Quay Street, Albany, NY 12207, USA",
+        "geoFence": {
+          "radius": 0.25,
+          "units": "Kilometers"
+        },
+        "coordinates": {
+          "latitude": 42.6526,
+          "longitude": -73.7562
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_location__invalid",
+      "tool": "create_location",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_location__ok",
+      "tool": "update_location",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "location_id": {
+          "$sql": "SELECT \"id\" FROM \"locations\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        },
+        "name": "Tool test update_location"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_location__invalid",
+      "tool": "update_location",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_location__not_found",
+      "tool": "update_location",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "location_id": "no-such-record-zzz",
+        "name": "Tool test update_location"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "delete_location__ok",
+      "tool": "delete_location",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "location_id": {
+          "$sql": "SELECT id FROM locations WHERE name = 'Tool Test Depot'"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "data": {
+          "deleted": true
+        }
+      },
+      "setup": [
+        {
+          "tool": "create_location",
+          "arguments": {
+            "name": "Tool Test Depot",
+            "address": "1 Test Way, Albany, NY 12207, USA"
+          }
+        }
+      ]
+    },
+    {
+      "id": "delete_location__invalid",
+      "tool": "delete_location",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_positions__ok",
+      "tool": "get_positions",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_positions__invalid",
+      "tool": "get_positions",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_position__ok",
+      "tool": "create_position",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "Tool test create_position"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_position__invalid",
+      "tool": "create_position",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "edit_position__ok",
+      "tool": "edit_position",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "positionId": {
+          "$sql": "SELECT \"id\" FROM \"positions\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        },
+        "name": "Tool test edit_position"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "edit_position__invalid",
+      "tool": "edit_position",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "edit_position__not_found",
+      "tool": "edit_position",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "positionId": "no-such-record-zzz",
+        "name": "Tool test edit_position"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "assign_position_to_member__ok",
+      "tool": "assign_position_to_member",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "memberId": {
+          "$sql": "SELECT \"id\" FROM \"people\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        },
+        "positionId": {
+          "$sql": "SELECT \"positionId\" FROM \"people\" WHERE \"positionId\" IS NOT NULL AND \"positionId\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "assign_position_to_member__invalid",
+      "tool": "assign_position_to_member",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "assign_position_to_member__not_found",
+      "tool": "assign_position_to_member",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "memberId": "no-such-record-zzz",
+        "positionId": {
+          "$sql": "SELECT \"positionId\" FROM \"people\" WHERE \"positionId\" IS NOT NULL AND \"positionId\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_activities__ok",
+      "tool": "get_activities",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_activities__invalid",
+      "tool": "get_activities",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_activity__ok",
+      "tool": "create_activity",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "Tool test create_activity"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_activity__invalid",
+      "tool": "create_activity",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_activity__ok",
+      "tool": "update_activity",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "activityId": {
+          "$sql": "SELECT \"id\" FROM \"activities\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        },
+        "name": "Tool test update_activity"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_activity__invalid",
+      "tool": "update_activity",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_activity__not_found",
+      "tool": "update_activity",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "activityId": "no-such-record-zzz",
+        "name": "Tool test update_activity"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_groups__ok",
+      "tool": "get_groups",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_groups__invalid",
+      "tool": "get_groups",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_group__ok",
+      "tool": "create_group",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "Tool test create_group"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_group__invalid",
+      "tool": "create_group",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_group__ok",
+      "tool": "update_group",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "group_id": {
+          "$sql": "SELECT \"id\" FROM \"groups\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        },
+        "name": "Tool test update_group"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_group__invalid",
+      "tool": "update_group",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_group__not_found",
+      "tool": "update_group",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "group_id": "no-such-record-zzz",
+        "name": "Tool test update_group"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_clients__ok",
+      "tool": "get_clients",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_clients__invalid",
+      "tool": "get_clients",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_client__ok",
+      "tool": "create_client",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "Tool test create_client"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_client__invalid",
+      "tool": "create_client",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_kiosk__ok",
+      "tool": "get_kiosk",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "kiosk_id": {
+          "$sql": "SELECT \"id\" FROM \"kiosks\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_kiosk__invalid",
+      "tool": "get_kiosk",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_kiosk__not_found",
+      "tool": "get_kiosk",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "kiosk_id": "no-such-record-zzz"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "create_kiosk__ok",
+      "tool": "create_kiosk",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "locationId": {
+          "$sql": "SELECT id FROM locations ORDER BY name LIMIT 1"
+        },
+        "name": "Loading Bay Terminal",
+        "masterPinCode": "4821",
+        "people": [
+          {
+            "personId": {
+              "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' ORDER BY fullName LIMIT 1"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_kiosk__invalid",
+      "tool": "create_kiosk",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_calendars__ok",
+      "tool": "get_calendars",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_calendars__invalid",
+      "tool": "get_calendars",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_holidays_from_calendar__ok",
+      "tool": "get_holidays_from_calendar",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_holidays_from_calendar__invalid",
+      "tool": "get_holidays_from_calendar",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "add_holiday__ok",
+      "tool": "add_holiday",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "Tool test add_holiday",
+        "date": {
+          "$sql": "SELECT \"date\" FROM \"holidays\" WHERE \"date\" IS NOT NULL AND \"date\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        },
+        "calendarId": {
+          "$sql": "SELECT \"calendarId\" FROM \"holidays\" WHERE \"calendarId\" IS NOT NULL AND \"calendarId\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "add_holiday__invalid",
+      "tool": "add_holiday",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "remove_holiday__ok",
+      "tool": "remove_holiday",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "holiday_id": {
+          "$sql": "SELECT \"id\" FROM \"holidays\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "remove_holiday__invalid",
+      "tool": "remove_holiday",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "remove_holiday__not_found",
+      "tool": "remove_holiday",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "holiday_id": "no-such-record-zzz"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_time_off_policies__ok",
+      "tool": "get_time_off_policies",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_time_off_policies__invalid",
+      "tool": "get_time_off_policies",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_time_offs__ok",
+      "tool": "get_time_offs",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_time_offs__invalid",
+      "tool": "get_time_offs",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_time_off_request__ok",
+      "tool": "create_time_off_request",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "kind": "FullDay",
+        "personId": {
+          "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' ORDER BY fullName LIMIT 1"
+        },
+        "policyId": {
+          "$sql": "SELECT id FROM time_off_policies WHERE status = 'ACTIVE' AND kind = 'FULL_DAY' ORDER BY name LIMIT 1"
+        },
+        "startDate": "2026-06-01",
+        "endDate": "2026-06-03",
+        "note": "Family visit"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_time_off_request__invalid",
+      "tool": "create_time_off_request",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "edit_time_off_request__ok",
+      "tool": "edit_time_off_request",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "time_off_id": {
+          "$sql": "SELECT i.id FROM time_off_intervals i JOIN time_off_policies p ON p.id = i.policyId WHERE i.status = 'PENDING' AND p.status = 'ACTIVE' AND p.kind = i.kind AND i.kind = 'FULL_DAY' ORDER BY i.id LIMIT 1"
+        },
+        "note": "Dates confirmed with the team lead"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "edit_time_off_request__invalid",
+      "tool": "edit_time_off_request",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "approve_reject_cancel_time_off_request__ok",
+      "tool": "approve_reject_cancel_time_off_request",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "time_off_id": {
+          "$sql": "SELECT id FROM time_off_intervals WHERE status = 'PENDING' ORDER BY id LIMIT 1"
+        },
+        "status": "Approved"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "approve_reject_cancel_time_off_request__invalid",
+      "tool": "approve_reject_cancel_time_off_request",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_tracked_time_report__ok",
+      "tool": "get_tracked_time_report",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "from_date": "2026-01-01T00:00:00Z",
+        "to_date": "2026-12-31T23:59:59Z",
+        "groupBy": "Member",
+        "subGroupBy": "Project"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_tracked_time_report__invalid",
+      "tool": "get_tracked_time_report",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "start_attendance_report_export__ok",
+      "tool": "start_attendance_report_export",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "fileFormat": "Xlsx",
+        "from_date": "2026-01-01",
+        "to_date": "2026-01-31",
+        "doIncludeSummaryByDate": true
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "data": {
+          "export.status": "InProgress"
+        }
+      }
+    },
+    {
+      "id": "start_attendance_report_export__invalid",
+      "tool": "start_attendance_report_export",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_approval_configurations__ok",
+      "tool": "get_approval_configurations",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_approval_configurations__invalid",
+      "tool": "get_approval_configurations",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_pay_period_summary__ok",
+      "tool": "get_pay_period_summary",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_pay_period_summary__invalid",
+      "tool": "get_pay_period_summary",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_pay_period_details__ok",
+      "tool": "get_pay_period_details",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "payPeriodId": {
+          "$sql": "SELECT id FROM pay_period_summaries ORDER BY id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_pay_period_details__invalid",
+      "tool": "get_pay_period_details",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "change_pay_period_status__ok",
+      "tool": "change_pay_period_status",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "payPeriodId": {
+          "$sql": "SELECT id FROM pay_period_summaries WHERE status = 'OPEN' ORDER BY id LIMIT 1"
+        },
+        "newStatus": "Approved"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "data": {
+          "pay_period.status": "APPROVED",
+          "pay_period.locked": true
+        }
+      }
+    },
+    {
+      "id": "change_pay_period_status__invalid",
+      "tool": "change_pay_period_status",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_timesheets__ok",
+      "tool": "get_timesheets",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "date": "2026-01-14",
+        "period": "Week",
+        "top": 5,
+        "count": true
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "from": "2026-01-12",
+          "to": "2026-01-18"
+        }
+      }
+    },
+    {
+      "id": "get_timesheets__invalid",
+      "tool": "get_timesheets",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_timesheets_summary__ok",
+      "tool": "get_timesheets_summary",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "period": "Month",
+        "date": "2026-01-14"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "from": "2026-01-01",
+          "to": "2026-01-31"
+        }
+      }
+    },
+    {
+      "id": "get_timesheets_summary__invalid",
+      "tool": "get_timesheets_summary",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_schedules__ok",
+      "tool": "get_schedules",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_schedules__invalid",
+      "tool": "get_schedules",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_schedule__ok",
+      "tool": "create_schedule",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "Tool test create_schedule",
+        "workArrangement": "Fixed",
+        "breaksType": "Paid"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_schedule__invalid",
+      "tool": "create_schedule",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_schedule__ok",
+      "tool": "update_schedule",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "schedule_id": {
+          "$sql": "SELECT \"id\" FROM \"schedules\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        },
+        "name": "Tool test update_schedule"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_schedule__invalid",
+      "tool": "update_schedule",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_schedule__not_found",
+      "tool": "update_schedule",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "schedule_id": "no-such-record-zzz",
+        "name": "Tool test update_schedule"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "clock_in_basic__already_clocked_in",
+      "tool": "clock_in_basic",
+      "description": "A member who is clocked in cannot clock in again.",
+      "arguments": {
+        "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e11",
+        "personId": {
+          "$sql": "SELECT personId FROM time_entry WHERE id = '0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e10'"
+        },
+        "activityId": {
+          "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "projectId": {
+          "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "error_message_contains": "already clocked in"
+      },
+      "setup": [
+        {
+          "tool": "clock_in_basic",
+          "arguments": {
+            "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e10",
+            "personId": {
+              "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+            },
+            "activityId": {
+              "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+            },
+            "projectId": {
+              "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "clock_in_with_location__already_clocked_in",
+      "tool": "clock_in_with_location",
+      "description": "A member who is clocked in cannot clock in again at a location.",
+      "arguments": {
+        "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e12",
+        "personId": {
+          "$sql": "SELECT personId FROM time_entry WHERE id = '0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e10'"
+        },
+        "activityId": {
+          "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "projectId": {
+          "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "locationId": {
+          "$sql": "SELECT id FROM locations WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      },
+      "setup": [
+        {
+          "tool": "clock_in_basic",
+          "arguments": {
+            "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e10",
+            "personId": {
+              "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+            },
+            "activityId": {
+              "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+            },
+            "projectId": {
+              "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "clock_in_with_auto_out__already_clocked_in",
+      "tool": "clock_in_with_auto_out",
+      "description": "A member who is clocked in cannot clock in again with an automatic clock-out.",
+      "arguments": {
+        "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e13",
+        "personId": {
+          "$sql": "SELECT personId FROM time_entry WHERE id = '0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e10'"
+        },
+        "activityId": {
+          "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "projectId": {
+          "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "autoClockOutTime": "2027-06-30T18:00:00Z"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      },
+      "setup": [
+        {
+          "tool": "clock_in_basic",
+          "arguments": {
+            "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e10",
+            "personId": {
+              "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+            },
+            "activityId": {
+              "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+            },
+            "projectId": {
+              "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "clock_in_basic__removed_member",
+      "tool": "clock_in_basic",
+      "description": "A removed member cannot clock in.",
+      "arguments": {
+        "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e14",
+        "personId": {
+          "$sql": "SELECT id FROM people WHERE status = 'REMOVED' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+        },
+        "activityId": {
+          "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "projectId": {
+          "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "error_message_contains": "removed"
+      }
+    },
+    {
+      "id": "clock_in_basic__inactive_project",
+      "tool": "clock_in_basic",
+      "description": "An inactive project cannot be clocked into.",
+      "arguments": {
+        "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e15",
+        "personId": {
+          "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+        },
+        "activityId": {
+          "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "projectId": {
+          "$sql": "SELECT id FROM projects WHERE status = 'INACTIVE' ORDER BY name, id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_message_contains": "inactive"
+      }
+    },
+    {
+      "id": "clock_in_basic__id_not_a_uuid",
+      "tool": "clock_in_basic",
+      "description": "The id of a new time entry must be a UUID.",
+      "arguments": {
+        "id": "entry-1",
+        "personId": {
+          "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+        },
+        "activityId": {
+          "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "projectId": {
+          "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "clock_in_basic__id_in_use",
+      "tool": "clock_in_basic",
+      "description": "The id of a new time entry must not be in use.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT id FROM time_entry ORDER BY id LIMIT 1"
+        },
+        "personId": {
+          "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+        },
+        "activityId": {
+          "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "projectId": {
+          "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      }
+    },
+    {
+      "id": "clock_in_basic__wrong_type",
+      "tool": "clock_in_basic",
+      "description": "A clock-in must have the type In.",
+      "arguments": {
+        "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e18",
+        "personId": {
+          "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+        },
+        "activityId": {
+          "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "projectId": {
+          "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "type": "Out"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "clock_in_with_location__unknown_location",
+      "tool": "clock_in_with_location",
+      "description": "The location must exist.",
+      "arguments": {
+        "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e19",
+        "personId": {
+          "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+        },
+        "activityId": {
+          "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "projectId": {
+          "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "locationId": "00000000-0000-4000-8000-000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "clock_in_with_auto_out__time_in_the_past",
+      "tool": "clock_in_with_auto_out",
+      "description": "The automatic clock-out must lie in the future.",
+      "arguments": {
+        "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e20",
+        "personId": {
+          "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+        },
+        "activityId": {
+          "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "projectId": {
+          "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "autoClockOutTime": "2020-01-01T18:00:00Z"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "clock_out__not_clocked_in",
+      "tool": "clock_out",
+      "description": "Only a member who is clocked in can clock out.",
+      "arguments": {
+        "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e21",
+        "personId": {
+          "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "error_message_contains": "not clocked in"
+      }
+    },
+    {
+      "id": "clock_out__unknown_person",
+      "tool": "clock_out",
+      "description": "The member must exist.",
+      "arguments": {
+        "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e22",
+        "personId": "00000000-0000-4000-8000-000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "list_people_clocked_in__after_clock_in",
+      "tool": "list_people_clocked_in",
+      "description": "A member who just clocked in is listed as clocked in.",
+      "arguments": {
+        "filter": "isActive eq true",
+        "select": "id,fullName"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      },
+      "setup": [
+        {
+          "tool": "clock_in_basic",
+          "arguments": {
+            "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e10",
+            "personId": {
+              "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+            },
+            "activityId": {
+              "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+            },
+            "projectId": {
+              "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "get_current_totals__everyone",
+      "tool": "get_current_totals",
+      "description": "After one clock-in at least one member is counted as in.",
+      "arguments": {
+        "scope": "everyone"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "in": {
+            "gte": 1
+          },
+          "break": 0
+        }
+      },
+      "setup": [
+        {
+          "tool": "clock_in_basic",
+          "arguments": {
+            "id": "0f6c1d2e-3a4b-4c5d-8e9f-0a1b2c3d4e10",
+            "personId": {
+              "$sql": "SELECT p.id FROM people p WHERE p.status = 'ACTIVE' AND COALESCE((SELECT e.type FROM time_entry e WHERE e.personId = p.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1), 'Out') = 'Out' ORDER BY p.fullName, p.id LIMIT 1"
+            },
+            "activityId": {
+              "$sql": "SELECT id FROM activities WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+            },
+            "projectId": {
+              "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "get_current_totals__unknown_group",
+      "tool": "get_current_totals",
+      "description": "A filter on a group that does not exist is reported.",
+      "arguments": {
+        "groupId": "00000000-0000-4000-8000-000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "change_pay_period_status__already_approved",
+      "tool": "change_pay_period_status",
+      "description": "An approved pay period cannot be approved again.",
+      "arguments": {
+        "payPeriodId": {
+          "$sql": "SELECT id FROM pay_period_summaries WHERE status = 'APPROVED' ORDER BY id LIMIT 1"
+        },
+        "newStatus": "Approved"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "change_pay_period_status__reject_needs_submitted",
+      "tool": "change_pay_period_status",
+      "description": "Only a submitted pay period can be rejected.",
+      "arguments": {
+        "payPeriodId": {
+          "$sql": "SELECT id FROM pay_period_summaries WHERE status = 'OPEN' ORDER BY id LIMIT 1"
+        },
+        "newStatus": "Rejected"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "change_pay_period_status__reopen_approved",
+      "tool": "change_pay_period_status",
+      "description": "Reopening an approved pay period unlocks it.",
+      "arguments": {
+        "payPeriodId": {
+          "$sql": "SELECT id FROM pay_period_summaries WHERE status = 'APPROVED' ORDER BY id LIMIT 1"
+        },
+        "newStatus": "Reopened"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "data": {
+          "pay_period.status": "REOPENED",
+          "pay_period.locked": false
+        }
+      }
+    },
+    {
+      "id": "change_pay_period_status__not_found",
+      "tool": "change_pay_period_status",
+      "description": "The pay period must exist.",
+      "arguments": {
+        "payPeriodId": "00000000-0000-4000-8000-000000000000",
+        "newStatus": "Approved"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_pay_period_details__unknown_field",
+      "tool": "get_pay_period_details",
+      "description": "select may only name fields the pay period has.",
+      "arguments": {
+        "payPeriodId": {
+          "$sql": "SELECT id FROM pay_period_summaries ORDER BY id LIMIT 1"
+        },
+        "select": "id,salary"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_pay_period_details__not_found",
+      "tool": "get_pay_period_details",
+      "description": "The pay period must exist.",
+      "arguments": {
+        "payPeriodId": "00000000-0000-4000-8000-000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "approve_reject_cancel_time_off_request__already_approved",
+      "tool": "approve_reject_cancel_time_off_request",
+      "description": "A request cannot be moved to the status it already has.",
+      "arguments": {
+        "time_off_id": {
+          "$sql": "SELECT id FROM time_off_intervals WHERE status = 'APPROVED' ORDER BY id LIMIT 1"
+        },
+        "status": "Approved"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "approve_reject_cancel_time_off_request__rejected_cannot_be_approved",
+      "tool": "approve_reject_cancel_time_off_request",
+      "description": "A rejected request has to go back to pending before it can be approved.",
+      "arguments": {
+        "time_off_id": {
+          "$sql": "SELECT id FROM time_off_intervals WHERE status = 'REJECTED' ORDER BY id LIMIT 1"
+        },
+        "status": "Approved"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "approve_reject_cancel_time_off_request__cancel_approved",
+      "tool": "approve_reject_cancel_time_off_request",
+      "description": "An approved request can be cancelled.",
+      "arguments": {
+        "time_off_id": {
+          "$sql": "SELECT id FROM time_off_intervals WHERE status = 'APPROVED' ORDER BY id LIMIT 1"
+        },
+        "status": "Cancelled"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "data": {
+          "time_off_request.status": "CANCELLED"
+        }
+      }
+    },
+    {
+      "id": "edit_time_off_request__not_pending",
+      "tool": "edit_time_off_request",
+      "description": "Only pending requests can be edited.",
+      "arguments": {
+        "time_off_id": {
+          "$sql": "SELECT id FROM time_off_intervals WHERE status = 'APPROVED' ORDER BY id LIMIT 1"
+        },
+        "note": "Moved by a day"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "create_time_off_request__inactive_policy",
+      "tool": "create_time_off_request",
+      "description": "Time off cannot be requested under an inactive policy.",
+      "arguments": {
+        "kind": "FullDay",
+        "personId": {
+          "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+        },
+        "policyId": {
+          "$sql": "SELECT id FROM time_off_policies WHERE status = 'INACTIVE' AND kind = 'FULL_DAY' ORDER BY name, id LIMIT 1"
+        },
+        "startDate": "2026-06-01"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_message_contains": "inactive"
+      }
+    },
+    {
+      "id": "create_time_off_request__kind_does_not_match_policy",
+      "tool": "create_time_off_request",
+      "description": "The kind of the request must match the policy.",
+      "arguments": {
+        "kind": "FullDay",
+        "personId": {
+          "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+        },
+        "policyId": {
+          "$sql": "SELECT id FROM time_off_policies WHERE status = 'ACTIVE' AND kind = 'HOURS' ORDER BY name, id LIMIT 1"
+        },
+        "startDate": "2026-06-01"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_time_off_request__hours_need_times",
+      "tool": "create_time_off_request",
+      "description": "Time off in hours needs a start and an end time.",
+      "arguments": {
+        "kind": "Hours",
+        "personId": {
+          "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+        },
+        "policyId": {
+          "$sql": "SELECT id FROM time_off_policies WHERE status = 'ACTIVE' AND kind = 'HOURS' ORDER BY name, id LIMIT 1"
+        },
+        "startDate": "2026-06-01"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_time_off_request__hours",
+      "tool": "create_time_off_request",
+      "description": "Time off in hours is stored with its times.",
+      "arguments": {
+        "kind": "Hours",
+        "personId": {
+          "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+        },
+        "policyId": {
+          "$sql": "SELECT id FROM time_off_policies WHERE status = 'ACTIVE' AND kind = 'HOURS' ORDER BY name, id LIMIT 1"
+        },
+        "startDate": "2026-06-01",
+        "startTime": "09:00",
+        "endTime": "12:30"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "data": {
+          "time_off_request.kind": "HOURS",
+          "time_off_request.status": "PENDING",
+          "time_off_request.startTime": "09:00:00",
+          "time_off_request.endTime": "12:30:00",
+          "time_off_request.duration": 1
+        }
+      }
+    },
+    {
+      "id": "create_time_off_request__end_before_start",
+      "tool": "create_time_off_request",
+      "description": "The end date cannot be before the start date.",
+      "arguments": {
+        "kind": "FullDay",
+        "personId": {
+          "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+        },
+        "policyId": {
+          "$sql": "SELECT id FROM time_off_policies WHERE status = 'ACTIVE' AND kind = 'FULL_DAY' ORDER BY name, id LIMIT 1"
+        },
+        "startDate": "2026-06-05",
+        "endDate": "2026-06-01"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_person__duplicate_email",
+      "tool": "create_person",
+      "description": "Two members cannot share an email address.",
+      "arguments": {
+        "email": {
+          "$sql": "SELECT email FROM people ORDER BY fullName, id LIMIT 1"
+        },
+        "fullName": "Second Account"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      }
+    },
+    {
+      "id": "create_person__unknown_role",
+      "tool": "create_person",
+      "description": "The role must be one of the organisation's roles.",
+      "arguments": {
+        "email": "owner.candidate@example.org",
+        "fullName": "Owner Candidate",
+        "role": "Owner"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_person__invited_manager",
+      "tool": "create_person",
+      "description": "A new member starts as invited, with the role asked for in any spelling.",
+      "arguments": {
+        "email": "ines.duarte@example.org",
+        "fullName": "Ines Duarte",
+        "role": "manager",
+        "SendInviteEmail": true
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "data": {
+          "person.role": "Manager",
+          "person.status": "PENDING_INVITATION",
+          "person.fullName": "Ines Duarte"
+        }
+      }
+    },
+    {
+      "id": "update_person__removed_sets_removal_time",
+      "tool": "update_person",
+      "description": "Setting the status to Removed records when the member was removed.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+        },
+        "status": "Removed"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "data": {
+          "person.status": "REMOVED"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM people WHERE status = 'REMOVED' AND removedAt IS NULL",
+            "expect": {
+              "values": {
+                "n": 0
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "update_person__unknown_status",
+      "tool": "update_person",
+      "description": "A status outside the known ones is refused.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+        },
+        "status": "Sleeping"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "archive_person__status_must_be_removed",
+      "tool": "archive_person",
+      "description": "Archiving only accepts the status Removed.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+        },
+        "status": "Active"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "delete_person__own_account",
+      "tool": "delete_person",
+      "description": "The signed-in administrator cannot delete their own account.",
+      "arguments": {
+        "id": {
+          "$principal": "id"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "delete_person__not_found",
+      "tool": "delete_person",
+      "description": "The member must exist.",
+      "arguments": {
+        "id": "00000000-0000-4000-8000-000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "delete_person__history_goes_too",
+      "tool": "delete_person",
+      "description": "Deleting a member also deletes their time entries.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT p.id FROM people p WHERE p.id != :principal_id AND EXISTS (SELECT 1 FROM time_entry e WHERE e.personId = p.id) ORDER BY p.fullName, p.id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM time_entry e WHERE NOT EXISTS (SELECT 1 FROM people p WHERE p.id = e.personId)",
+            "expect": {
+              "values": {
+                "n": 0
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "change_users_role__unknown_role",
+      "tool": "change_users_role",
+      "description": "The role must exist.",
+      "arguments": {
+        "userRoles": [
+          {
+            "userId": {
+              "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+            },
+            "roleId": "00000000-0000-4000-8000-000000000000"
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "change_users_role__empty",
+      "tool": "change_users_role",
+      "description": "At least one assignment is needed.",
+      "arguments": {
+        "userRoles": []
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "add_person_to_project__unknown_unit",
+      "tool": "add_person_to_project",
+      "description": "The unit must be a member or a group.",
+      "arguments": {
+        "units": [
+          {
+            "unitId": "00000000-0000-4000-8000-000000000000",
+            "projectId": {
+              "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "add_person_to_project__group",
+      "tool": "add_person_to_project",
+      "description": "A whole group can be put on a project.",
+      "arguments": {
+        "units": [
+          {
+            "unitId": {
+              "$sql": "SELECT g.id FROM groups g WHERE COALESCE(g.projects, '') NOT LIKE '%' || (SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1) || '%' ORDER BY g.name, g.id LIMIT 1"
+            },
+            "projectId": {
+              "$sql": "SELECT id FROM projects WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "data": {
+          "added": 1
+        }
+      }
+    },
+    {
+      "id": "get_tracked_time_report__same_grouping",
+      "tool": "get_tracked_time_report",
+      "description": "The nested grouping must differ from the main grouping.",
+      "arguments": {
+        "from_date": "2026-01-01T00:00:00Z",
+        "to_date": "2026-01-31T23:59:59Z",
+        "groupBy": "Date",
+        "subGroupBy": "Date"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_tracked_time_report__reversed_range",
+      "tool": "get_tracked_time_report",
+      "description": "The range must not end before it starts.",
+      "arguments": {
+        "from_date": "2026-02-01T00:00:00Z",
+        "to_date": "2026-01-01T00:00:00Z",
+        "groupBy": "Date",
+        "subGroupBy": "None"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_tracked_time_report__matches_entries",
+      "tool": "get_tracked_time_report",
+      "description": "The report total equals the tracked seconds of the clock-ins in the range.",
+      "arguments": {
+        "from_date": "2026-01-01T00:00:00Z",
+        "to_date": "2026-12-31T23:59:59Z",
+        "groupBy": "Date",
+        "subGroupBy": "None"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "trackedTimeSeconds": {
+            "$sql": "SELECT CAST(SUM(COALESCE(durationSeconds, 0)) AS INTEGER) FROM time_entry WHERE status = 'ACTIVE' AND type = 'In' AND time >= '2026-01-01' AND time < '2027-01-01'",
+            "as": "integer"
+          }
+        }
+      }
+    },
+    {
+      "id": "get_timesheets_summary__custom_too_long",
+      "tool": "get_timesheets_summary",
+      "description": "A custom period covers at most 30 days.",
+      "arguments": {
+        "period": "Custom",
+        "date": "2026-01-01",
+        "endDate": "2026-03-15"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_timesheets_summary__custom_needs_end",
+      "tool": "get_timesheets_summary",
+      "description": "A custom period needs an end date.",
+      "arguments": {
+        "period": "Custom",
+        "date": "2026-01-01"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_timesheets_summary__custom",
+      "tool": "get_timesheets_summary",
+      "description": "A custom period runs from the start date to the end date.",
+      "arguments": {
+        "period": "Custom",
+        "date": "2026-01-12",
+        "endDate": "2026-01-15",
+        "personIds": [
+          {
+            "$sql": "SELECT personId FROM time_entry WHERE status = 'ACTIVE' GROUP BY personId ORDER BY COUNT(*) DESC, personId LIMIT 1"
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "from": "2026-01-12",
+          "to": "2026-01-15"
+        }
+      }
+    },
+    {
+      "id": "get_timesheets__bad_date",
+      "tool": "get_timesheets",
+      "description": "The date must be written YYYY-MM-DD.",
+      "arguments": {
+        "date": "14 January",
+        "period": "Day"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_timesheets__search",
+      "tool": "get_timesheets",
+      "description": "Timesheets can be narrowed to members by name.",
+      "arguments": {
+        "date": "2026-01-14",
+        "period": "Day",
+        "searchTerm": "a",
+        "top": 3,
+        "expand": "person"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "create_schedule__duplicate_name",
+      "tool": "create_schedule",
+      "description": "Schedule names are unique.",
+      "arguments": {
+        "name": {
+          "$sql": "SELECT name FROM schedules ORDER BY name LIMIT 1"
+        },
+        "workArrangement": "Fixed",
+        "breaksType": "Paid"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      }
+    },
+    {
+      "id": "create_schedule__day_ends_before_it_starts",
+      "tool": "create_schedule",
+      "description": "A working day must end after it starts.",
+      "arguments": {
+        "name": "Night Owls",
+        "workArrangement": "Fixed",
+        "breaksType": "Unpaid",
+        "daySchedules": [
+          {
+            "day": "Monday",
+            "from_": "18:00:00",
+            "to": "08:00:00"
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_schedule__weekly_hours",
+      "tool": "create_schedule",
+      "description": "Weekly hours are worked out from the days.",
+      "arguments": {
+        "name": "Four Tens",
+        "workArrangement": "Fixed",
+        "breaksType": "Unpaid",
+        "daySchedules": [
+          {
+            "day": "Monday",
+            "from_": "08:00:00",
+            "to": "18:00:00"
+          },
+          {
+            "day": "Tuesday",
+            "from_": "08:00:00",
+            "to": "18:00:00"
+          },
+          {
+            "day": "Wednesday",
+            "from_": "08:00:00",
+            "to": "18:00:00"
+          },
+          {
+            "day": "Thursday",
+            "from_": "08:00:00",
+            "to": "18:00:00"
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "data": {
+          "schedule.weeklyHours": 40.0,
+          "schedule.workArrangement": "FIXED"
+        }
+      }
+    },
+    {
+      "id": "update_schedule__arrangement_needs_days",
+      "tool": "update_schedule",
+      "description": "Switching the work arrangement needs new day settings.",
+      "arguments": {
+        "schedule_id": {
+          "$sql": "SELECT id FROM schedules WHERE workArrangement = 'FLEXIBLE' ORDER BY name LIMIT 1"
+        },
+        "workArrangement": "Fixed"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_kiosk__unknown_person",
+      "tool": "create_kiosk",
+      "description": "Everyone given access to a kiosk must exist.",
+      "arguments": {
+        "locationId": {
+          "$sql": "SELECT id FROM locations WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "name": "Side Door Terminal",
+        "masterPinCode": "1357",
+        "people": [
+          {
+            "personId": "00000000-0000-4000-8000-000000000000"
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "create_kiosk__access_is_recorded",
+      "tool": "create_kiosk",
+      "description": "Members given access are linked to the kiosk.",
+      "arguments": {
+        "locationId": {
+          "$sql": "SELECT id FROM locations WHERE status = 'ACTIVE' ORDER BY name, id LIMIT 1"
+        },
+        "name": "Reception Terminal",
+        "masterPinCode": "2468",
+        "people": [
+          {
+            "personId": {
+              "$sql": "SELECT id FROM people WHERE status = 'ACTIVE' AND id != :principal_id ORDER BY fullName, id LIMIT 1"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM kiosk_people k JOIN kiosks x ON x.id = k.kiosk_id WHERE x.name = 'Reception Terminal'",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "create_activity__duplicate_name",
+      "tool": "create_activity",
+      "description": "Activity names are unique.",
+      "arguments": {
+        "name": {
+          "$sql": "SELECT name FROM activities ORDER BY name LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      }
+    },
+    {
+      "id": "delete_location__in_use",
+      "tool": "delete_location",
+      "description": "A location that projects or time entries refer to cannot be deleted.",
+      "arguments": {
+        "location_id": {
+          "$sql": "SELECT locationId FROM projects WHERE locationId IS NOT NULL ORDER BY locationId LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      }
+    },
+    {
+      "id": "get_people__status_in_any_spelling",
+      "tool": "get_people",
+      "description": "A status can be written the way the tool descriptions do (Active) although it is stored in capitals.",
+      "arguments": {
+        "filter": "status eq 'Active'",
+        "top": 5,
+        "count": true
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_people__unknown_status",
+      "tool": "get_people",
+      "description": "A status that does not exist is reported instead of matching nothing.",
+      "arguments": {
+        "filter": "status eq 'Sleeping'"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "start_attendance_report_export__reversed_range",
+      "tool": "start_attendance_report_export",
+      "description": "The export range must not end before it starts.",
+      "arguments": {
+        "fileFormat": "Xlsx",
+        "from_date": "2026-02-01",
+        "to_date": "2026-01-01"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "delete_time_entry__keeps_the_row",
+      "tool": "delete_time_entry",
+      "description": "Deleting a time entry archives it.",
+      "arguments": {
+        "timeEntryId": {
+          "$sql": "SELECT id FROM time_entry WHERE status = 'ACTIVE' ORDER BY id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "data": {
+          "time_entry.status": "ARCHIVED"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM time_entry WHERE status = 'ARCHIVED' AND durationSeconds IS NOT NULL",
+            "expect": {
+              "values": {
+                "n": {
+                  "gte": 0
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

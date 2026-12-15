@@ -7,10 +7,10 @@ from rlgym_agent import static_checks
 from rlgym_agent.gymcheck import BUILTIN_MIN_ROWS
 from rlgym_envruntime import describe_schema, integrity_problems, sqlite_session, state_hash
 
-from ._params import GYM_IDS, PACKAGES, REQUIRED_GYMS
+from ._params import GYM_IDS, IMPORTED_GYMS, PACKAGES, REQUIRED_GYMS, seed_params
 
 
-@pytest.mark.parametrize("gym_id", REQUIRED_GYMS)
+@pytest.mark.parametrize("gym_id", REQUIRED_GYMS + IMPORTED_GYMS)
 def test_required_gym_is_shipped(gym_id: str) -> None:
     assert gym_id in PACKAGES, f"built-in gym {gym_id!r} is missing from packages/gyms"
 
@@ -28,25 +28,55 @@ def test_every_tool_is_implemented(gym_id: str) -> None:
     assert sorted(implementations) == sorted(package.registry.names())
 
 
-@pytest.mark.parametrize("gym_id", GYM_IDS)
-def test_seed_is_realistic_sound_and_deterministic(gym_id: str, session_manager, tmp_path) -> None:
+@pytest.mark.parametrize(("gym_id", "seed_id"), seed_params(), ids=lambda value: str(value))
+def test_seed_is_realistic_sound_and_deterministic(gym_id: str, seed_id: str, session_manager, tmp_path) -> None:
     package = PACKAGES[gym_id]
-    template = session_manager.template_path(package)
+    seed = session_manager.seed(package, seed_id)
+    template = session_manager.template_path(package, seed_id)
     assert integrity_problems(template) == []
     with sqlite_session(template, read_only=True) as db:
         schema = describe_schema(db, with_counts=True)
         first_hash = state_hash(db)
     total = sum(int(t.row_count or 0) for t in schema.tables)
-    assert total >= BUILTIN_MIN_ROWS, f"{gym_id} seeds only {total} rows"
+    # The size requirement (spec §8) is about the database a gym starts with by default; a gym may
+    # also ship smaller alternative databases, which only have to be sound and non-empty.
+    minimum = BUILTIN_MIN_ROWS if seed_id == package.manifest.database.default_seed().id else 1
+    assert total >= minimum, f"{gym_id}/{seed_id} seeds only {total} rows"
     for table in package.manifest.database.required_tables:
         assert schema.table(table) is not None, f"required table {table} is missing"
 
     # Building the database again from scratch yields the identical logical state.
     from rlgym_envruntime import build_template
 
-    rebuilt = build_template(package, tmp_path / "rebuilt.sqlite")
+    rebuilt = build_template(package, tmp_path / "rebuilt.sqlite", seed)
     with sqlite_session(rebuilt, read_only=True) as db:
         assert state_hash(db) == first_hash
+
+
+@pytest.mark.parametrize(("gym_id", "seed_id"), seed_params(), ids=lambda value: str(value))
+def test_every_seed_database_resets_to_a_usable_episode(gym_id: str, seed_id: str, session_manager) -> None:
+    """Each seed database starts an episode: a user to act as is found and the clock is the seed's own."""
+    from rlgym_core import InitialStateRef
+
+    package = PACKAGES[gym_id]
+    seed = session_manager.seed(package, seed_id)
+    env = session_manager.create(gym_id, kind="test")
+    try:
+        env.reset(initial_state=InitialStateRef(type="seed_database", seed_id=seed_id))
+        assert env.principal.user_id
+        assert env.status.initial_time == (seed.initial_time or package.manifest.environment.initial_time)
+        assert env.tool_specs()
+    finally:
+        env.close()
+        session_manager.delete(env.instance_id)
+
+
+def test_gyms_with_several_seed_databases_declare_exactly_one_default() -> None:
+    several = {gym_id: PACKAGES[gym_id].manifest.database.seed_databases() for gym_id in GYM_IDS}
+    assert {gym_id for gym_id, seeds in several.items() if len(seeds) > 1} >= {"jibble", "freshdesk"}
+    for gym_id, seeds in several.items():
+        assert len({seed.id for seed in seeds}) == len(seeds), f"{gym_id}: duplicate seed ids"
+        assert PACKAGES[gym_id].manifest.database.default_seed().id in {seed.id for seed in seeds}
 
 
 @pytest.mark.parametrize("gym_id", GYM_IDS)

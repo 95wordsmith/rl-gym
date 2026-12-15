@@ -4,9 +4,16 @@ Build simulated applications ("gyms") with their own database and tools, give la
 them, watch the agents work, and score the result from the **final state of the environment** — not from what
 the agent says it did.
 
-- **Gyms** — five built-in applications (helpdesk, messaging, CRM, project management, e-commerce): 115 tools,
-  ~22,700 seeded records, 50 validated oracle tasks. Upload your own as a ZIP package; uploaded code runs only
-  in a sandbox.
+- **Gyms** — twelve applications: five written for the platform (helpdesk, messaging, CRM, project
+  management, e-commerce) and seven imported from MCP tool definitions and exported data (ITSM, HR service
+  delivery, Freshdesk, Jibble, DoorDash, PayPal, Workday). Together 726 tools, 445 tables, about 119,000
+  seeded records and 106 ready-made tasks with reference solutions. Import another with
+  `gymctl import-mcp`, or upload your own as a ZIP package; uploaded code runs only in a sandbox.
+- **Seed databases** — a gym can have several starting databases. Adding one is uploading a `.sql` script or
+  a SQLite file that fits the gym's schema; any of them can be reset to its seed at any time, chosen as the
+  gym's default, or named by a task as its starting state.
+- **Tool tests** — every gym carries data-driven test cases (2,448 in total) that run its tools against any
+  of its databases, from the UI, the API or the command line.
 - **Uniform environment contract** — `reset / step / close` with observations, rewards, `terminated` /
   `truncated`, deterministic seeds, isolated per-run databases, content-addressed snapshots and row-level
   diffs. Also over HTTP, for external RL trainers.
@@ -18,6 +25,9 @@ the agent says it did.
   (CSV / JSON / training JSONL in native, OpenAI and Anthropic message formats).
 - **UI** — live run monitoring (SSE), database browser with change highlighting, Tool Explorer, task builder,
   run comparison, dashboard, analytics, gym registration wizard, users / roles / audit log.
+
+**New here? Read the [handbook](docs/handbook/README.md)** — every feature and workflow explained in plain
+language, with a page per gym.
 
 Status, what was verified and how, and what is not done: **[PROGRESS.md](PROGRESS.md)**.
 
@@ -47,7 +57,7 @@ docker compose up --build
 | Redis | localhost:6379 |
 
 The first start applies the database migrations, registers the built-in gyms, builds their databases and
-validates all 50 oracle tasks (about two minutes; tasks show "Validating…" until then).
+validates all 106 ready-made tasks (several minutes; tasks show "Validating…" until then).
 
 **Local models:** containers reach Ollama on the host through `host.docker.internal:11434`. Ollama listens on
 127.0.0.1 by default, which containers cannot reach — start it with `OLLAMA_HOST=0.0.0.0` (mind your
@@ -64,7 +74,9 @@ firewall), or use the development setup below, where the API and worker run on t
 4. **Rollouts & Benchmarks → New rollout**: run a benchmark (e.g. `helpdesk-v1`) with several repeats to get
    pass@k / pass^k.
 5. **Tools**: call any tool by hand in an isolated environment instance and see the state diff.
-6. **Gyms → Register gym**: download the example package, upload it, validate it in the sandbox, activate it.
+6. **Gyms → a gym → Databases**: see its seed databases, add one from a file, reset one, choose the default,
+   and run the gym's tool tests against any of them.
+7. **Gyms → Register gym**: download the example package, upload it, validate it in the sandbox, activate it.
 
 The model called *Scripted oracle replay (testing only)* is not a model: it replays a task's reference
 solution to test the pipeline. Its runs are labelled everywhere and are excluded from the dashboard, analytics
@@ -86,6 +98,10 @@ make reset-gyms   # rebuild every gym's template database from its seed
 No `make` (Windows)? Every target is `uv run python scripts/dev.py <target>` — for example
 `uv run python scripts/dev.py test`.
 
+The test-suite never loads an AI model on its own. The few tests that talk to a real Ollama model are skipped
+unless `RLGYM_OLLAMA_MODEL=<installed model>` is set (they request a 4096-token context; `RLGYM_OLLAMA_NUM_CTX`
+changes it). `test` uses at most 8 worker processes; pass `-n 4` after it to use fewer.
+
 More commands:
 
 | Command | What it does |
@@ -96,8 +112,12 @@ More commands:
 | `make lint` | ruff |
 | `make schemas` | re-export the JSON Schemas of all contracts to `schemas/` |
 | `uv run gymctl validate <path> [--sandbox] [--strict]` | validate a gym package |
+| `uv run gymctl import-mcp <source> <dest>` | build a gym package from MCP tool definitions and seed `.sql` files |
+| `uv run gymctl test-tools <gym> [--seed ID \| --all-seeds] [--tool NAME]` | run a gym's tools against its database(s) |
+| `uv run gymctl reset-db <gym> [--seed ID]` | rebuild a gym's database(s) from the seed files |
 | `uv run gymctl pack <path>` | build the ZIP for upload |
-| `uv run python -m rlgym_platform.cli --help` | operator commands: `migrate`, `create-admin`, `seed`, `cleanup`, `gen-keys`, … |
+| `uv run python -m rlgym_platform.cli --help` | operator commands: `migrate`, `create-admin`, `seed`, `cleanup`, `gen-keys`, `list-seeds`, `add-seed`, `set-default-seed`, `remove-seed`, `reset-gyms`, `test-tools`, … |
+| `uv run python scripts/gen_gym_docs.py [--check]` | regenerate the per-gym reference pages of the handbook |
 
 ## Driving an environment over HTTP
 
@@ -124,7 +144,9 @@ packages/evaluation    verifiers and evaluation reports
 packages/providers     model adapters (Ollama, OpenAI, Anthropic, Gemini, OpenAI-compatible, scripted)
 packages/agent         the agent loop, oracle validation, gymctl
 packages/platformsvc   platform services: persistence, auth, tasks, runs, rollouts, analytics, exports
-packages/gyms/*        the five built-in gyms
+packages/gyms/*        the twelve gyms (five hand-written, seven imported — each imported one keeps its
+                       import.json settings and an IMPORT_REPORT.md)
+new-gyms/              the source material of the imported gyms (tool definitions + seed SQL; read-only input)
 services/api           FastAPI application
 services/worker        Arq worker (runs, batches, validations, clean-up)
 sandbox/               harness (inside the container), runner service, image
@@ -133,10 +155,13 @@ examples/gym-package   a small complete gym to copy from
 schemas/               exported JSON Schemas
 tests/                 unit · gyms · integration · security · sandbox
 docs/                  PLAN, DECISIONS, GYM_PACKAGE_SPEC, API, SECURITY
+docs/handbook/         the plain-language handbook (15 chapters, glossary, one page per gym)
 ```
 
 ## Documentation
 
+- **[docs/handbook/](docs/handbook/README.md) — the handbook: what everything is and how to use it, written
+  for readers without a technical background**
 - [docs/PLAN.md](docs/PLAN.md) — architecture and build plan
 - [docs/DECISIONS.md](docs/DECISIONS.md) — decision log
 - [docs/GYM_PACKAGE_SPEC.md](docs/GYM_PACKAGE_SPEC.md) — how to write a gym

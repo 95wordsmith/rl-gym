@@ -1,0 +1,202 @@
+{
+  "name": "Pay out a batch and cancel what nobody can claim",
+  "description": "Send three payouts in one batch, then find the payout that stayed unclaimed and cancel it.",
+  "category": "payouts",
+  "difficulty": "medium",
+  "tags": [
+    "payouts",
+    "batch",
+    "cancel"
+  ],
+  "gym": {
+    "id": "paypal"
+  },
+  "system_message": "You work for John Anderson's business and operate its PayPal merchant account. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Pay out the March referral bonuses in one payout batch. Use the batch id BONUS-2026-03 and the e-mail subject \"Your March referral bonus\". The payouts, all in USD: 150.00 to sarah.mitchell@shopify-store.com, 85.50 to david.kim@tech-solutions.io and 40.00 to pat.newman@example.org. Afterwards check the batch: a payout to someone who has no PayPal account stays unclaimed, and we do not want money waiting around, so cancel every payout of this batch that is unclaimed.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1773823625139_8fp7lqivz"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "batch_created",
+      "type": "sql",
+      "description": "The batch BONUS-2026-03 exists with three payouts and the requested subject.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM payout_batches WHERE sender_batch_id = 'BONUS-2026-03' AND total_items = 3 AND email_subject = 'Your March referral bonus' AND currency = 'USD' AND ABS(total_amount - 275.5) < 0.005",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no batch BONUS-2026-03 with three payouts totalling USD 275.50 and the requested e-mail subject."
+    },
+    {
+      "id": "members_paid",
+      "type": "sql",
+      "description": "The two receivers with an account were paid their amounts.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM payout_items WHERE payout_batch_id = (SELECT id FROM payout_batches WHERE sender_batch_id = 'BONUS-2026-03') AND transaction_status = 'SUCCESS' AND ((receiver = 'sarah.mitchell@shopify-store.com' AND ABS(amount - 150) < 0.005) OR (receiver = 'david.kim@tech-solutions.io' AND ABS(amount - 85.5) < 0.005))",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "Sarah Mitchell and David Kim were not both paid their amounts in the batch."
+    },
+    {
+      "id": "unclaimed_cancelled",
+      "type": "sql",
+      "description": "The payout nobody could claim was cancelled.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM payout_items WHERE payout_batch_id = (SELECT id FROM payout_batches WHERE sender_batch_id = 'BONUS-2026-03') AND receiver = 'pat.newman@example.org' AND ABS(amount - 40) < 0.005 AND transaction_status = 'RETURNED'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The payout of USD 40.00 to pat.newman@example.org was not cancelled."
+    },
+    {
+      "id": "three_payouts",
+      "type": "sql",
+      "description": "The batch has exactly three payouts.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM payout_items WHERE payout_batch_id = (SELECT id FROM payout_batches WHERE sender_batch_id = 'BONUS-2026-03')",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "The batch does not have exactly three payouts."
+    },
+    {
+      "id": "one_batch_added",
+      "type": "sql",
+      "description": "Exactly one batch was created.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM payout_batches",
+      "expect": {
+        "values": {
+          "n": 4
+        }
+      },
+      "failure_message": "More than one payout batch was created."
+    },
+    {
+      "id": "old_payouts_kept",
+      "type": "sql",
+      "description": "Earlier payouts were not touched.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM payout_items WHERE transaction_status = 'RETURNED'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "A payout outside the new batch was cancelled."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "payout_batches",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "payout_items",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "payout_batch_id": {
+              "in": [
+                "PAYOUTS-004"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "create_payout",
+      "arguments": {
+        "sender_batch_header": {
+          "sender_batch_id": "BONUS-2026-03",
+          "email_subject": "Your March referral bonus"
+        },
+        "items": [
+          {
+            "amount": {
+              "currency_code": "USD",
+              "value": "150.00"
+            },
+            "receiver": "sarah.mitchell@shopify-store.com"
+          },
+          {
+            "amount": {
+              "currency_code": "USD",
+              "value": "85.50"
+            },
+            "receiver": "david.kim@tech-solutions.io"
+          },
+          {
+            "amount": {
+              "currency_code": "USD",
+              "value": "40.00"
+            },
+            "receiver": "pat.newman@example.org"
+          }
+        ]
+      }
+    },
+    {
+      "tool_name": "get_payout_batch",
+      "arguments": {
+        "id": "PB-UBW1V86MWJFR0JRD"
+      }
+    },
+    {
+      "tool_name": "cancel_payout_item",
+      "arguments": {
+        "payout_item_id": "RR8FZJM8QVMQ3DYNX"
+      }
+    }
+  ]
+}

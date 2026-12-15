@@ -173,8 +173,15 @@ function ModelDialog({ model, providers, toolModes, onClose }: { model: any | nu
           <Field label="Max output tokens">
             <Input type="number" min={1} value={draft.max_output_tokens} onChange={(event) => set({ max_output_tokens: event.target.value })} />
           </Field>
-          <Field label="Context window">
-            <Input type="number" min={1} value={draft.context_window} onChange={(event) => set({ context_window: event.target.value })} />
+          <Field
+            label="Context window"
+            hint={
+              draft.provider === "ollama"
+                ? "In tokens. Set it for a local model — 8192 is a sensible start. Left empty, Ollama chooses the size itself; on some installations that is the model's maximum, which can take many gigabytes of memory."
+                : "In tokens. Leave empty to use the provider's own."
+            }
+          >
+            <Input type="number" min={1} value={draft.context_window} onChange={(event) => set({ context_window: event.target.value })} placeholder={draft.provider === "ollama" ? "8192" : undefined} />
           </Field>
           <Field label="Timeout (seconds)" error={errors.timeout_seconds}>
             <Input type="number" min={1} value={draft.timeout_seconds} onChange={(event) => set({ timeout_seconds: event.target.value })} />
@@ -293,6 +300,11 @@ export default function ModelsPage() {
                                 <span className="font-medium">{model.display_name}</span>
                                 {model.is_scripted && <ScriptedBadge />}
                                 {!model.enabled && <Badge tone="neutral">disabled</Badge>}
+                                {model.provider === "ollama" && !model.context_window && (
+                                  <Badge tone="warning" title="Ollama decides how much text this model keeps in view, which can be its maximum and take many gigabytes of memory. Edit the model and set a context window, for example 8192.">
+                                    no context window
+                                  </Badge>
+                                )}
                               </span>
                               <Mono className="text-muted">{model.model_identifier}</Mono>
                             </Td>

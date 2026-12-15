@@ -4,6 +4,18 @@
       "additionalProperties": false,
       "description": "``user_ref`` is ``<table>:<primary key>`` of a seeded user row.",
       "properties": {
+        "fallback_query": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fallback Query"
+        },
         "role": {
           "anyOf": [
             {
@@ -75,6 +87,13 @@
           ],
           "default": null,
           "title": "Seed"
+        },
+        "seeds": {
+          "items": {
+            "$ref": "#/$defs/SeedDatabaseSpec"
+          },
+          "title": "Seeds",
+          "type": "array"
         }
       },
       "title": "DatabaseSpec",
@@ -206,6 +225,80 @@
         }
       },
       "title": "RuntimeSpec",
+      "type": "object"
+    },
+    "SeedDatabaseSpec": {
+      "additionalProperties": false,
+      "description": "One named starting database of a gym (``database.seeds``).\n\nA gym may ship several: every one is loaded into the same schema, so tools and tasks work on all\nof them. More can be added at runtime by uploading a seed that matches the schema.",
+      "properties": {
+        "acting_principal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ActingPrincipal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "default": {
+          "default": false,
+          "title": "Default",
+          "type": "boolean"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "File"
+        },
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "initial_time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Initial Time"
+        },
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        },
+        "source": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Source",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "SeedDatabaseSpec",
       "type": "object"
     }
   },

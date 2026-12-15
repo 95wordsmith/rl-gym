@@ -1,0 +1,435 @@
+{
+  "tables": {
+    "requisitions": {
+      "auto": {
+        "requisition_number": {
+          "prefix": "REQ-2023-",
+          "width": 3,
+          "detect": true
+        }
+      },
+      "label": "requisition"
+    },
+    "supplier_contracts": {
+      "auto": {
+        "contract_number": {
+          "prefix": "CNT-2023-",
+          "width": 3,
+          "detect": true
+        }
+      }
+    },
+    "supplier_invoice_requests": {
+      "auto": {
+        "request_number": {
+          "prefix": "REQ-2023-",
+          "width": 4,
+          "detect": true
+        },
+        "reference_number": {
+          "prefix": "REF-2023-",
+          "width": 3,
+          "detect": true
+        }
+      },
+      "label": "supplier invoice request"
+    },
+    "employee_daily_history": {
+      "derive": {
+        "position_title": {
+          "via": "position_id",
+          "column": "position_title"
+        },
+        "organization_name": {
+          "via": "organization_id",
+          "column": "organization_name"
+        }
+      }
+    },
+    "users": {
+      "label": "user",
+      "hide": [
+        "static_token"
+      ]
+    },
+    "workers": {
+      "label": "worker"
+    },
+    "positions": {
+      "label": "job"
+    },
+    "event_steps": {
+      "label": "inbox step"
+    },
+    "expense_entries": {
+      "label": "expense entry",
+      "plural": "expense entries"
+    },
+    "expense_reports": {
+      "label": "expense report"
+    },
+    "purchase_orders": {
+      "label": "purchase order"
+    },
+    "mentorships": {
+      "label": "mentorship"
+    },
+    "projects": {
+      "label": "project"
+    },
+    "interviews": {
+      "label": "interview"
+    },
+    "job_changes": {
+      "label": "job change"
+    },
+    "time_clock_events": {
+      "label": "time clock event"
+    },
+    "analytics_buckets": {
+      "label": "Prism bucket"
+    }
+  },
+  "tools": {
+    "get_balance": {
+      "op": "handler",
+      "area": "Time off and leave"
+    },
+    "get_balance_by_id": {
+      "op": "handler",
+      "area": "Time off and leave"
+    },
+    "get_leave_status": {
+      "op": "handler",
+      "area": "Time off and leave"
+    },
+    "get_time_off_status": {
+      "op": "handler",
+      "area": "Time off and leave"
+    },
+    "get_workers": {
+      "op": "handler",
+      "area": "Workers and compensation"
+    },
+    "get_event_steps": {
+      "op": "handler",
+      "area": "Business processes (inbox steps)"
+    },
+    "get_event_step_by_id": {
+      "op": "handler",
+      "area": "Business processes (inbox steps)"
+    },
+    "approve_event_step": {
+      "op": "handler",
+      "area": "Business processes (inbox steps)"
+    },
+    "deny_event_step": {
+      "op": "handler",
+      "area": "Business processes (inbox steps)"
+    },
+    "complete_questionnaire_event_step": {
+      "op": "handler",
+      "area": "Business processes (inbox steps)"
+    },
+    "get_compensation_workers": {
+      "op": "handler",
+      "area": "Workers and compensation"
+    },
+    "get_compensation_worker_by_id": {
+      "op": "handler",
+      "area": "Workers and compensation"
+    },
+    "get_scorecard_results": {
+      "op": "handler",
+      "area": "Compensation scorecards"
+    },
+    "get_scorecard_result_by_id": {
+      "op": "handler",
+      "area": "Compensation scorecards"
+    },
+    "create_scorecard_result": {
+      "op": "handler",
+      "area": "Compensation scorecards"
+    },
+    "get_expense_entries": {
+      "op": "handler",
+      "area": "Expenses"
+    },
+    "get_expense_entry_by_id": {
+      "op": "handler",
+      "area": "Expenses"
+    },
+    "create_expense_entry": {
+      "op": "handler",
+      "area": "Expenses"
+    },
+    "update_expense_entry": {
+      "op": "handler",
+      "area": "Expenses"
+    },
+    "delete_expense_entry": {
+      "op": "handler",
+      "area": "Expenses"
+    },
+    "create_expense_attachment": {
+      "op": "handler",
+      "area": "Expenses"
+    },
+    "create_expense_report_lines": {
+      "op": "handler",
+      "area": "Expenses"
+    },
+    "submit_expense_report": {
+      "op": "handler",
+      "area": "Expenses"
+    },
+    "get_jobs": {
+      "op": "handler",
+      "area": "Jobs, pay groups and minimum wage"
+    },
+    "get_job_by_id": {
+      "op": "handler",
+      "area": "Jobs, pay groups and minimum wage"
+    },
+    "get_pay_group_for_job": {
+      "op": "handler",
+      "area": "Jobs, pay groups and minimum wage"
+    },
+    "get_pay_group_by_id": {
+      "op": "handler",
+      "area": "Jobs, pay groups and minimum wage"
+    },
+    "get_minimum_wage_rates": {
+      "op": "handler",
+      "area": "Jobs, pay groups and minimum wage"
+    },
+    "get_countries": {
+      "op": "handler",
+      "area": "Countries and contact formats"
+    },
+    "get_country_by_id": {
+      "op": "handler",
+      "area": "Countries and contact formats"
+    },
+    "get_country_address_components": {
+      "op": "handler",
+      "area": "Countries and contact formats"
+    },
+    "get_country_name_components": {
+      "op": "handler",
+      "area": "Countries and contact formats"
+    },
+    "get_home_contact_change": {
+      "op": "handler",
+      "area": "Countries and contact formats"
+    },
+    "get_feedback_badges": {
+      "op": "handler",
+      "area": "Feedback"
+    },
+    "get_feedback_badge_by_id": {
+      "op": "handler",
+      "area": "Feedback"
+    },
+    "get_feedback_given_events": {
+      "op": "handler",
+      "area": "Feedback"
+    },
+    "get_feedback_given_event_by_id": {
+      "op": "handler",
+      "area": "Feedback"
+    },
+    "update_feedback_given_event": {
+      "op": "handler",
+      "area": "Feedback"
+    },
+    "list_prism_buckets": {
+      "op": "handler",
+      "area": "Prism Analytics buckets"
+    },
+    "create_prism_bucket": {
+      "op": "handler",
+      "area": "Prism Analytics buckets"
+    },
+    "complete_prism_bucket": {
+      "op": "handler",
+      "area": "Prism Analytics buckets"
+    },
+    "get_prism_bucket": {
+      "op": "handler",
+      "area": "Prism Analytics buckets"
+    },
+    "update_prism_bucket": {
+      "op": "handler",
+      "area": "Prism Analytics buckets"
+    },
+    "get_purchase_orders": {
+      "op": "handler",
+      "area": "Procurement"
+    },
+    "get_purchase_order_by_id": {
+      "op": "handler",
+      "area": "Procurement"
+    },
+    "get_requisition_templates": {
+      "op": "handler",
+      "area": "Procurement"
+    },
+    "get_requisition_template_by_id": {
+      "op": "handler",
+      "area": "Procurement"
+    },
+    "get_requisitions": {
+      "op": "handler",
+      "area": "Procurement"
+    },
+    "create_requisition_attachment": {
+      "op": "handler",
+      "area": "Procurement"
+    },
+    "create_requisition_lines": {
+      "op": "handler",
+      "area": "Procurement"
+    },
+    "submit_requisition_event": {
+      "op": "handler",
+      "area": "Procurement"
+    },
+    "create_mentorship_for_me": {
+      "op": "handler",
+      "area": "Mentorships"
+    },
+    "create_mentorship_for_worker": {
+      "op": "handler",
+      "area": "Mentorships"
+    },
+    "list_mentorships": {
+      "op": "handler",
+      "area": "Mentorships"
+    },
+    "get_mentorship_by_id": {
+      "op": "handler",
+      "area": "Mentorships"
+    },
+    "close_mentorship": {
+      "op": "handler",
+      "area": "Mentorships"
+    },
+    "get_ad_hoc_project_time_transactions": {
+      "op": "handler",
+      "area": "Projects"
+    },
+    "get_ad_hoc_project_time_transaction_by_id": {
+      "op": "handler",
+      "area": "Projects"
+    },
+    "create_ad_hoc_project_time_transaction": {
+      "op": "handler",
+      "area": "Projects"
+    },
+    "get_project_plan_phases": {
+      "op": "handler",
+      "area": "Projects"
+    },
+    "create_project_plan_phase": {
+      "op": "handler",
+      "area": "Projects"
+    },
+    "create_project_plan_task": {
+      "op": "handler",
+      "area": "Projects"
+    },
+    "create_project_event": {
+      "op": "handler",
+      "area": "Projects"
+    },
+    "get_interviews": {
+      "op": "handler",
+      "area": "Recruiting"
+    },
+    "get_interview_by_id": {
+      "op": "handler",
+      "area": "Recruiting"
+    },
+    "get_interview_feedback": {
+      "op": "handler",
+      "area": "Recruiting"
+    },
+    "create_interview_feedback": {
+      "op": "handler",
+      "area": "Recruiting"
+    },
+    "get_interview_feedback_by_id": {
+      "op": "handler",
+      "area": "Recruiting"
+    },
+    "get_job_change": {
+      "op": "handler",
+      "area": "Job and organization changes"
+    },
+    "get_job_change_administrative": {
+      "op": "handler",
+      "area": "Job and organization changes"
+    },
+    "get_job_change_administrative_by_id": {
+      "op": "handler",
+      "area": "Job and organization changes"
+    },
+    "update_job_change_administrative": {
+      "op": "handler",
+      "area": "Job and organization changes"
+    },
+    "get_job_change_business_title": {
+      "op": "handler",
+      "area": "Job and organization changes"
+    },
+    "submit_job_change": {
+      "op": "handler",
+      "area": "Job and organization changes"
+    },
+    "submit_org_assignment_change": {
+      "op": "handler",
+      "area": "Job and organization changes"
+    },
+    "get_time_attestation_prompts": {
+      "op": "handler",
+      "area": "Time tracking"
+    },
+    "get_time_clock_events": {
+      "op": "handler",
+      "area": "Time tracking"
+    },
+    "create_time_clock_event": {
+      "op": "handler",
+      "area": "Time tracking"
+    },
+    "get_time_clock_event_by_id": {
+      "op": "handler",
+      "area": "Time tracking"
+    },
+    "update_time_clock_event": {
+      "op": "handler",
+      "area": "Time tracking"
+    },
+    "create_supplier_invoice_request": {
+      "op": "handler",
+      "area": "Supplier invoice requests"
+    },
+    "get_supplier_invoice_requests": {
+      "op": "handler",
+      "area": "Supplier invoice requests"
+    },
+    "get_supplier_invoice_request_by_id": {
+      "op": "handler",
+      "area": "Supplier invoice requests"
+    },
+    "get_supplier_invoice_request_attachments": {
+      "op": "handler",
+      "area": "Supplier invoice requests"
+    },
+    "send_supplier_invoice_attachments_for_scanning": {
+      "op": "handler",
+      "area": "Supplier invoice requests"
+    }
+  }
+}

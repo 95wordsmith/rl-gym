@@ -1,15 +1,17 @@
 """Live tests against a local Ollama server (``@pytest.mark.ollama``).
 
-They talk to a real server and a real model, so they are skipped - with the reason shown in the
-test summary - when no server answers or no installed model supports tool calling.
+They talk to a real server and load a real model into memory, so they are **opt-in**: without
+``RLGYM_OLLAMA_MODEL`` every one of them is skipped, with the reason shown in the test summary. A test
+suite must never decide by itself to load a model: on a server whose default context length is the
+model's maximum, even a 2 GB model occupies well over 10 GB.
 
+* ``RLGYM_OLLAMA_MODEL`` - the installed, tool-capable model to use. Required.
 * ``RLGYM_OLLAMA_ENDPOINT`` - server to use (default ``http://localhost:11434``).
-* ``RLGYM_OLLAMA_MODEL`` - model to use (default: the smallest installed model whose ``/api/show``
-  capabilities include ``tools``).
-* ``RLGYM_OLLAMA_THINKING_MODEL`` - opt-in: a thinking-capable model for the reasoning round trip
-  (thinking models are large and slow to load, so that test does not run by default).
-
-Deselect them with ``-m "not ollama"``.
+* ``RLGYM_OLLAMA_NUM_CTX`` - context length requested from the server (default 4096). Sent as ``num_ctx``
+  with every request of the native API, which keeps the memory the model needs small and predictable.
+* ``RLGYM_OLLAMA_OPENAI_COMPAT=1`` - also run the ``/v1`` round trip. That API cannot carry a context
+  length, so the server's own default applies; switch it on only if that default is acceptable.
+* ``RLGYM_OLLAMA_THINKING_MODEL`` - also run the reasoning round trip with this thinking-capable model.
 """
 
 from __future__ import annotations
@@ -28,6 +30,8 @@ from rlgym_providers.react import STOP_SEQUENCE
 pytestmark = pytest.mark.ollama
 
 ENDPOINT = os.environ.get("RLGYM_OLLAMA_ENDPOINT", "http://localhost:11434").rstrip("/")
+#: Requested with every native request, so a run never depends on (or inherits) the server's default.
+NUM_CTX = int(os.environ.get("RLGYM_OLLAMA_NUM_CTX", "4096"))
 #: Generous: the first request may have to load the model into memory.
 TIMEOUT_SECONDS = 240.0
 MAX_TURNS = 6
@@ -63,20 +67,19 @@ def _has_capability(client: httpx.Client, model: str, capability: str) -> bool:
 
 @pytest.fixture(scope="module")
 def live() -> LiveOllama:
-    """The server and a tool-capable model, or a skip that says what is missing."""
+    """The server and the model named by ``RLGYM_OLLAMA_MODEL``, or a skip that says what is missing."""
+    wanted = os.environ.get("RLGYM_OLLAMA_MODEL")
+    if not wanted:
+        pytest.skip("live Ollama tests load a model into memory: set RLGYM_OLLAMA_MODEL=<installed tool-capable model> to run them")
     try:
         with httpx.Client(base_url=ENDPOINT, timeout=10.0) as client:
             entries = client.get("/api/tags").raise_for_status().json().get("models") or []
             installed = [entry["name"] for entry in sorted(entries, key=lambda entry: entry.get("size") or 0)]
-            wanted = os.environ.get("RLGYM_OLLAMA_MODEL")
-            for name in [wanted] if wanted else installed:
-                if _has_capability(client, name, "tools"):
-                    return LiveOllama(endpoint=ENDPOINT, model=name, installed=tuple(installed))
+            if _has_capability(client, wanted, "tools"):
+                return LiveOllama(endpoint=ENDPOINT, model=wanted, installed=tuple(installed))
     except (httpx.HTTPError, ValueError) as exc:
         pytest.skip(f"no Ollama server reachable at {ENDPOINT} ({type(exc).__name__})")
-    if wanted:
-        pytest.skip(f"RLGYM_OLLAMA_MODEL={wanted} is not installed at {ENDPOINT} or does not support tool calling")
-    pytest.skip(f"Ollama at {ENDPOINT} has no installed model with the 'tools' capability (installed: {', '.join(installed) or 'none'})")
+    pytest.skip(f"RLGYM_OLLAMA_MODEL={wanted} is not installed at {ENDPOINT} or does not support tool calling")
 
 
 def ollama_config(live: LiveOllama, model: str | None = None, **overrides) -> ModelConfig:
@@ -87,6 +90,7 @@ def ollama_config(live: LiveOllama, model: str | None = None, **overrides) -> Mo
         "model_identifier": model or live.model,
         "endpoint": live.endpoint,
         "timeout_seconds": TIMEOUT_SECONDS,
+        "context_window": NUM_CTX,
         **overrides,
     }
     return ModelConfig(**values)
@@ -210,6 +214,8 @@ async def test_live_react_round_trip(live: LiveOllama) -> None:
 # ---------------------------------------------------------------------- additional live checks
 async def test_live_openai_compatible_endpoint_round_trip(live: LiveOllama) -> None:
     """Ollama's ``/v1`` API is the only OpenAI-format server available without an API key."""
+    if os.environ.get("RLGYM_OLLAMA_OPENAI_COMPAT") != "1":
+        pytest.skip("the /v1 API cannot carry a context length (the server's default applies): set RLGYM_OLLAMA_OPENAI_COMPAT=1 to run it")
     transport = RecordingTransport()
     config = ollama_config(live, provider="openai_compatible", endpoint=f"{live.endpoint}/v1", tool_mode="auto")
     adapter = await resolve_adapter(config, transport=transport)

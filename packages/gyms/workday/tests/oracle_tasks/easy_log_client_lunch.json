@@ -1,0 +1,126 @@
+{
+  "name": "Record a business lunch as an expense",
+  "description": "Create one quick expense entry with the given date, type, amount, merchant and memo.",
+  "category": "expenses",
+  "difficulty": "easy",
+  "tags": [
+    "expenses",
+    "create"
+  ],
+  "gym": {
+    "id": "workday"
+  },
+  "system_message": "You are John Smith (worker WRK_001), an administrator in TechCorp's Workday tenant. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "I took a client to lunch on 18 February 2026 and paid 48.50 USD at Harbor Cafe. Record it for me as a Meals expense with the memo \"Client lunch with Northwind\".",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1772163273743_6w9st8dgs"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "lunch_recorded",
+      "type": "sql",
+      "description": "John Smith has a draft Meals expense of 48.50 on 18 February 2026 with the merchant and memo given.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM expense_entries e JOIN expense_entry_details d ON d.entry_id = e.entry_id WHERE e.expense_type = 'Meals' AND e.amount = 48.5 AND substr(e.transaction_date, 1, 10) = '2026-02-18' AND e.status = 'Draft' AND d.merchant = 'Harbor Cafe' AND d.memo = 'Client lunch with Northwind' AND e.worker_id IN ('54e9a7bd77269efeb66fbedbb60274fe', '9f2c1a4e7b8d44e2a1c0b7e6d5f4a001')",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no draft Meals expense of 48.50 dated 2026-02-18 for John Smith with merchant 'Harbor Cafe' and the requested memo."
+    },
+    {
+      "id": "one_entry_added",
+      "type": "sql",
+      "description": "Exactly one expense entry was added.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM expense_entries",
+      "expect": {
+        "values": {
+          "n": 23
+        }
+      },
+      "failure_message": "The number of expense entries is not exactly one more than before."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "expense_entries",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "worker_id": {
+              "in": [
+                "54e9a7bd77269efeb66fbedbb60274fe"
+              ]
+            }
+          }
+        },
+        {
+          "table": "expense_entry_details",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "entry_id": {
+              "in": [
+                "88560ed517d02390cb9e5f1712c59cd4"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_expense_entries",
+      "arguments": {
+        "expenseEntryStatus": "Draft"
+      }
+    },
+    {
+      "tool_name": "create_expense_entry",
+      "arguments": {
+        "date": "2026-02-18",
+        "expenseItem": {
+          "id": "expenseItem=Meals"
+        },
+        "amount": 48.5,
+        "merchant": "Harbor Cafe",
+        "memo": "Client lunch with Northwind"
+      }
+    }
+  ]
+}

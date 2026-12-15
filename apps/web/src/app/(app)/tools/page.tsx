@@ -25,7 +25,7 @@ function Explorer() {
   const [instanceId, setInstanceId] = React.useState(search.get("instance") ?? "");
   const [createOpen, setCreateOpen] = React.useState(false);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
-  const [draft, setDraft] = React.useState({ label: "", kind: search.get("kind") === "recording" ? "recording" : "explorer", source: "default", snapshot_id: "", seed: "" });
+  const [draft, setDraft] = React.useState({ label: "", kind: search.get("kind") === "recording" ? "recording" : "explorer", source: "default", snapshot_id: "", seed_id: "", seed: "" });
   const [revision, setRevision] = React.useState(0);
 
   const gyms = useQuery({ queryKey: ["gyms"], queryFn: () => api("/gyms") });
@@ -54,7 +54,12 @@ function Explorer() {
           kind: draft.kind,
           label: draft.label,
           seed: draft.seed.trim() === "" ? undefined : Number(draft.seed),
-          initial_state: draft.source === "snapshot" && draft.snapshot_id ? { type: "snapshot", snapshot_id: draft.snapshot_id } : undefined,
+          initial_state:
+            draft.source === "snapshot" && draft.snapshot_id
+              ? { type: "snapshot", snapshot_id: draft.snapshot_id }
+              : draft.source === "seed" && draft.seed_id
+                ? { type: "seed_database", seed_id: draft.seed_id }
+                : undefined,
         },
       }),
     onSuccess: (created) => {
@@ -268,7 +273,7 @@ function Explorer() {
         footer={
           <>
             <Button onClick={() => setCreateOpen(false)}>Cancel</Button>
-            <Button variant="primary" loading={create.isPending} disabled={draft.source === "snapshot" && !draft.snapshot_id} onClick={() => create.mutate()}>
+            <Button variant="primary" loading={create.isPending} disabled={(draft.source === "snapshot" && !draft.snapshot_id) || (draft.source === "seed" && !draft.seed_id)} onClick={() => create.mutate()}>
               Create
             </Button>
           </>
@@ -286,10 +291,24 @@ function Explorer() {
           </Field>
           <Field label="Start from">
             <Select value={draft.source} onChange={(event) => setDraft({ ...draft, source: event.target.value })}>
-              <option value="default">The gym&apos;s default seed</option>
+              <option value="default">The gym&apos;s default database</option>
+              {(gym.data?.database?.seeds ?? []).length > 1 && <option value="seed">Another seed database of this gym</option>}
               <option value="snapshot">A saved snapshot</option>
             </Select>
           </Field>
+          {draft.source === "seed" && (
+            <Field label="Seed database" required hint="Every seed database has the gym's tables; the data differs.">
+              <Select value={draft.seed_id} onChange={(event) => setDraft({ ...draft, seed_id: event.target.value })}>
+                <option value="">Choose…</option>
+                {(gym.data?.database?.seeds ?? []).map((item: any) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name || item.id}
+                    {item.default ? " (default)" : ""}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
           {draft.source === "snapshot" && (
             <Field label="Snapshot" required>
               <Select value={draft.snapshot_id} onChange={(event) => setDraft({ ...draft, snapshot_id: event.target.value })}>

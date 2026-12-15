@@ -1,0 +1,2690 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "search_stores",
+      "description": "Search and list nearby restaurants with optional filters (cuisine, rating, price, delivery time). Supports sorting and pagination.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "description": "Latitude for location-based search"
+          },
+          "lng": {
+            "type": "number",
+            "description": "Longitude for location-based search"
+          },
+          "radius_km": {
+            "type": "number",
+            "description": "Search radius in kilometers (default: 5km)"
+          },
+          "cuisine": {
+            "type": "string",
+            "description": "Filter by cuisine name (e.g., 'Italian', 'Mexican', 'Japanese')"
+          },
+          "max_delivery_time": {
+            "type": "integer",
+            "description": "Maximum delivery time in minutes"
+          },
+          "min_rating": {
+            "type": "number",
+            "description": "Minimum average rating (0-5)"
+          },
+          "price_level": {
+            "type": "integer",
+            "description": "Filter by price level (1=budget, 2=moderate, 3=expensive)"
+          },
+          "sort_by": {
+            "type": "string",
+            "description": "Sort results by: 'distance', 'rating', or 'fee'",
+            "enum": [
+              "distance",
+              "rating",
+              "fee"
+            ]
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of results to return (default: 20)"
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of results to skip for pagination (default: 0)"
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_store",
+      "description": "Retrieve full store details including address, hours, rating, fees, tags, images, and cuisines.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "store_id": {
+            "type": "string",
+            "description": "Unique identifier of the store"
+          }
+        },
+        "required": [
+          "store_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_store_images",
+      "description": "List all images for a store including logo, hero, and gallery photos.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "store_id": {
+            "type": "string",
+            "description": "Unique identifier of the store"
+          }
+        },
+        "required": [
+          "store_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_store_hours",
+      "description": "Retrieve normalized store opening hours for each day of the week.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "store_id": {
+            "type": "string",
+            "description": "Unique identifier of the store"
+          }
+        },
+        "required": [
+          "store_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "check_store_serviceability",
+      "description": "Check whether a specific location (lat/lng) is serviceable by the store for delivery.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "store_id": {
+            "type": "string",
+            "description": "Unique identifier of the store"
+          },
+          "lat": {
+            "type": "number",
+            "description": "Latitude of the delivery location"
+          },
+          "lng": {
+            "type": "number",
+            "description": "Longitude of the delivery location"
+          }
+        },
+        "required": [
+          "store_id",
+          "lat",
+          "lng"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_store",
+      "description": "Create/onboard a new store with full details (address, cuisines, tags, hours). Cuisines and tags are created automatically if they don't exist. Returns store_id, address_id, and PENDING_ONBOARDING status.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Store name (1-255 characters)"
+          },
+          "description": {
+            "type": "string",
+            "description": "Store description (max 1000 characters, optional)"
+          },
+          "address": {
+            "type": "object",
+            "description": "Store address details",
+            "properties": {
+              "formatted": {
+                "type": "string",
+                "description": "Formatted address string (1-500 chars)"
+              },
+              "lat": {
+                "type": "number",
+                "description": "Latitude (-90 to 90)"
+              },
+              "lng": {
+                "type": "number",
+                "description": "Longitude (-180 to 180)"
+              }
+            },
+            "required": [
+              "formatted",
+              "lat",
+              "lng"
+            ]
+          },
+          "cuisines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of cuisines (at least one required, e.g. ['Italian', 'Pizza']). Will be auto-created if new."
+          },
+          "price_level": {
+            "type": "integer",
+            "description": "Price level: 1=budget, 2=moderate, 3=expensive, 4=premium"
+          },
+          "delivery_time_min": {
+            "type": "integer",
+            "description": "Base delivery time in minutes (5-180)"
+          },
+          "delivery_fee_cents": {
+            "type": "integer",
+            "description": "Delivery fee in cents (>= 0)"
+          },
+          "delivery_radius_km": {
+            "type": "number",
+            "description": "Delivery radius in km (1-50, default 8.0)"
+          },
+          "delivery_time_per_km_min": {
+            "type": "integer",
+            "description": "Additional time per km (1-10 min, default 2)"
+          },
+          "serviceability_note": {
+            "type": "string",
+            "description": "Serviceability note (max 255 chars, optional)"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of tags (optional, e.g. ['vegetarian', 'fast-delivery']). Will be auto-created if new."
+          },
+          "hours": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "type": "string",
+                  "description": "Day: Mon, Tue, Wed, Thu, Fri, Sat, or Sun"
+                },
+                "open": {
+                  "type": "string",
+                  "description": "Opening time in HH:MM format (e.g. '09:00')"
+                },
+                "close": {
+                  "type": "string",
+                  "description": "Closing time in HH:MM format (e.g. '22:00')"
+                }
+              },
+              "required": [
+                "day",
+                "open",
+                "close"
+              ]
+            },
+            "description": "Store hours (1-7 days). Example: [{'day':'Mon','open':'09:00','close':'22:00'}]"
+          }
+        },
+        "required": [
+          "name",
+          "address",
+          "cuisines",
+          "price_level",
+          "delivery_time_min",
+          "delivery_fee_cents",
+          "hours"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_store",
+      "description": "Update store metadata (partial update). Updates description, delivery fee, price level, and/or tags. All fields are optional - only provided fields will be updated.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "store_id": {
+            "type": "string",
+            "description": "Unique identifier of the store to update"
+          },
+          "description": {
+            "type": "string",
+            "description": "Updated store description (max 1000 characters, optional)"
+          },
+          "delivery_fee_cents": {
+            "type": "integer",
+            "description": "Updated delivery fee in cents (>= 0, optional)"
+          },
+          "price_level": {
+            "type": "integer",
+            "description": "Updated price level: 1=budget, 2=moderate, 3=expensive, 4=premium (optional)"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Updated tags list - replaces all existing tags (optional, e.g. ['Kitchen', 'Dinner'])"
+          }
+        },
+        "required": [
+          "store_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "delete_store",
+      "description": "Soft-delete or deactivate a store. Sets deleted_at timestamp while preserving data. Requires admin privileges.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "store_id": {
+            "type": "string",
+            "description": "Unique identifier of the store to delete"
+          }
+        },
+        "required": [
+          "store_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_store_hours",
+      "description": "Update store opening hours. Replaces all existing hours with new schedule. Validates timezone, day names, time format, and ensures open time is before close time.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "store_id": {
+            "type": "string",
+            "description": "Unique identifier of the store to update hours for"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "Timezone name (e.g., 'Asia/Kolkata', 'America/New_York'). Defaults to 'Asia/Kolkata' if not provided."
+          },
+          "hours": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "type": "string",
+                  "description": "Day of week: Mon, Tue, Wed, Thu, Fri, Sat, Sun",
+                  "enum": [
+                    "Mon",
+                    "Tue",
+                    "Wed",
+                    "Thu",
+                    "Fri",
+                    "Sat",
+                    "Sun"
+                  ]
+                },
+                "open": {
+                  "type": "string",
+                  "description": "Opening time in HH:MM format (00:00-23:59), e.g., '09:00'"
+                },
+                "close": {
+                  "type": "string",
+                  "description": "Closing time in HH:MM format (00:00-23:59), e.g., '22:00'"
+                }
+              },
+              "required": [
+                "day",
+                "open",
+                "close"
+              ]
+            },
+            "description": "List of store hours (1-7 days). No duplicate days allowed. Example: [{'day':'Mon','open':'09:00','close':'22:00'}]",
+            "minItems": 1,
+            "maxItems": 7
+          }
+        },
+        "required": [
+          "store_id",
+          "hours"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_persona",
+      "description": "Create a new persona for a user (e.g., 'Work', 'Home'). For customer users, user_id is extracted from token automatically. For admin users, user_id parameter is required. Requires persona_name. Optional default_address_id and default_payment_method_id.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "User ID (required for admin users, ignored for customer users - extracted from token)"
+          },
+          "persona_name": {
+            "type": "string",
+            "description": "Persona name (e.g., 'Work', 'Home')"
+          },
+          "default_address_id": {
+            "type": "string",
+            "description": "Default address ID (optional)"
+          },
+          "default_payment_method_id": {
+            "type": "string",
+            "description": "Default payment method ID (optional)"
+          }
+        },
+        "required": [
+          "persona_name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_personas",
+      "description": "Retrieve all personas associated with a user. For customer users, user_id is extracted from token automatically. For admin users, user_id parameter is required.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "User ID (required for admin users, ignored for customer users - extracted from token)"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_persona",
+      "description": "Update persona defaults such as address or payment method. For customer users, user_id is extracted from token automatically. For admin users, user_id parameter is required. Requires persona_id. Optional persona_name, default_address_id, default_payment_method_id.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "User ID (required for admin users, ignored for customer users - extracted from token)"
+          },
+          "persona_id": {
+            "type": "string",
+            "description": "Persona ID"
+          },
+          "persona_name": {
+            "type": "string",
+            "description": "Persona name (e.g., 'Work', 'Home')"
+          },
+          "default_address_id": {
+            "type": "string",
+            "description": "Default address ID (optional)"
+          },
+          "default_payment_method_id": {
+            "type": "string",
+            "description": "Default payment method ID (optional)"
+          }
+        },
+        "required": [
+          "persona_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "delete_persona",
+      "description": "Remove a persona from the user's account. For customer users, user_id is extracted from token automatically. For admin users, user_id parameter is required. Requires persona_id.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "User ID (required for admin users, ignored for customer users - extracted from token)"
+          },
+          "persona_id": {
+            "type": "string",
+            "description": "Persona ID"
+          }
+        },
+        "required": [
+          "persona_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "validate_address",
+      "description": "Validate & normalize an address, return geocode and deliverability. Checks if an address with matching user_id and raw address exists in database (case sensitive). For customer users, user_id is extracted from token automatically. For admin users, user_id parameter is required to validate any user's address.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "raw": {
+            "type": "string",
+            "description": "Raw address string to validate (case sensitive)"
+          },
+          "user_id": {
+            "type": "string",
+            "description": "User ID (required for admin users, ignored for customer users - extracted from token)"
+          }
+        },
+        "required": [
+          "raw"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_address",
+      "description": "Create and save a user's address. For customer users, user_id is extracted from token automatically. For admin users, user_id parameter is required. Requires label, formatted, lat, lng. Optional notes.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "User ID (required for admin users, ignored for customer users - extracted from token)"
+          },
+          "label": {
+            "type": "string",
+            "description": "Address label (e.g., 'Home', 'Work')"
+          },
+          "formatted": {
+            "type": "string",
+            "description": "Formatted address"
+          },
+          "lat": {
+            "type": "number",
+            "description": "Latitude"
+          },
+          "lng": {
+            "type": "number",
+            "description": "Longitude"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Optional notes"
+          }
+        },
+        "required": [
+          "label",
+          "formatted",
+          "lat",
+          "lng"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_address",
+      "description": "Retrieve a saved address by ID. Uses user token to find the address if it exists for that user. Admin users can access any address. Other users can only access their own addresses.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "address_id": {
+            "type": "string",
+            "description": "Address ID"
+          }
+        },
+        "required": [
+          "address_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "search_addresses",
+      "description": "Check serviceability or search addresses within radius. Returns addresses near the specified lat/lng within the given radius (km). Default radius is 5km, min 0.1km, max 50km.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "description": "Latitude"
+          },
+          "lng": {
+            "type": "number",
+            "description": "Longitude"
+          },
+          "radius": {
+            "type": "number",
+            "description": "Search radius in km (default: 5.0, min: 0.1, max: 50.0)"
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "delete_address",
+      "description": "Soft-delete an address from user account. Admin users can delete any address. Other users can only delete their own addresses.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "address_id": {
+            "type": "string",
+            "description": "Address ID to delete"
+          }
+        },
+        "required": [
+          "address_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_addresses",
+      "description": "List all addresses for the authenticated user. Takes no parameters. Returns all addresses associated with the user's account.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_store_menu",
+      "description": "Fetch the full menu for a store including categories, items, modifiers, and images.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "store_id": {
+            "type": "string",
+            "description": "Unique identifier of the store"
+          }
+        },
+        "required": [
+          "store_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_menu_item",
+      "description": "Retrieve a single menu item's detailed metadata including tags, images, modifiers, and timestamps.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "description": "Unique identifier of the menu item"
+          }
+        },
+        "required": [
+          "item_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "search_menu_items",
+      "description": "Search menu items across stores or within a store with filters (text search, availability, price). Returns relevance scores.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "Search query text to match against item names and descriptions"
+          },
+          "store_id": {
+            "type": "string",
+            "description": "Optional filter to search within a specific store"
+          },
+          "is_available": {
+            "type": "boolean",
+            "description": "Filter by availability status (true for available items only)"
+          },
+          "price_max_cents": {
+            "type": "integer",
+            "description": "Maximum price in cents"
+          }
+        },
+        "required": [
+          "q"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "upload_store_menu",
+      "description": "Bulk upload or update a store's entire menu including categories, items, modifiers, and images.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "store_id": {
+            "type": "string",
+            "description": "Store identifier"
+          },
+          "categories": {
+            "type": "array",
+            "description": "List of menu categories",
+            "items": {
+              "type": "object",
+              "properties": {
+                "category_id": {
+                  "type": "string",
+                  "description": "Category identifier"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Category name"
+                },
+                "items": {
+                  "type": "array",
+                  "description": "Menu items in this category",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "item_id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": "string"
+                      },
+                      "price_cents": {
+                        "type": "integer"
+                      },
+                      "currency": {
+                        "type": "string"
+                      },
+                      "is_available": {
+                        "type": "boolean"
+                      },
+                      "inventory": {
+                        "type": "integer"
+                      },
+                      "tags": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "modifiers": {
+                        "type": "array",
+                        "description": "Modifier groups",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "modifier_group_id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "min_select": {
+                              "type": "integer"
+                            },
+                            "max_select": {
+                              "type": "integer"
+                            },
+                            "modifiers": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "modifier_id": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "price_cents": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "modifier_id",
+                                  "name",
+                                  "price_cents"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "modifier_group_id",
+                            "name",
+                            "min_select",
+                            "max_select",
+                            "modifiers"
+                          ]
+                        }
+                      },
+                      "images": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "filename": {
+                              "type": "string"
+                            },
+                            "content_type": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "filename",
+                            "content_type"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "item_id",
+                      "name",
+                      "price_cents",
+                      "currency",
+                      "is_available"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "category_id",
+                "name",
+                "items"
+              ]
+            }
+          }
+        },
+        "required": [
+          "store_id",
+          "categories"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_menu_item",
+      "description": "Partially update a menu item (name, price, availability, inventory, description, tags). All fields are optional.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "description": "Unique identifier of the menu item to update"
+          },
+          "name": {
+            "type": "string",
+            "description": "Updated name for the menu item"
+          },
+          "description": {
+            "type": "string",
+            "description": "Updated description"
+          },
+          "price_cents": {
+            "type": "integer",
+            "description": "Updated price in cents"
+          },
+          "is_available": {
+            "type": "boolean",
+            "description": "Updated availability status"
+          },
+          "inventory": {
+            "type": "integer",
+            "description": "Updated inventory count"
+          },
+          "tags": {
+            "type": "array",
+            "description": "Updated tags list (e.g., ['beef', 'cheese', 'best-seller'])",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "item_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_store_reviews",
+      "description": "List reviews for a store with pagination and sorting. Returns review ratings, comments, photos, and helpfulness metrics. Sort order is required to specify whether to show newest reviews first or most helpful reviews first.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "store_id": {
+            "type": "string",
+            "description": "Unique identifier of the store"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of reviews to return (default: 10)"
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of reviews to skip for pagination (default: 0)"
+          },
+          "sort": {
+            "type": "string",
+            "description": "Sort order: 'recent' (newest first) or 'helpful' (most helpful first)",
+            "enum": [
+              "recent",
+              "helpful"
+            ]
+          }
+        },
+        "required": [
+          "store_id",
+          "sort"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_user_reviews",
+      "description": "List reviews written by a specific user with pagination. Returns review history for user profile or moderation purposes.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "Unique identifier of the user"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of reviews to return (default: 10)"
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of reviews to skip for pagination (default: 0)"
+          }
+        },
+        "required": [
+          "user_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_store_ratings",
+      "description": "Get aggregated rating summary for a store. Returns overall average rating, total review count, a breakdown showing how many reviews were given for each star level (1-5 stars), recent 30-day average, and timestamp of last review.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "store_id": {
+            "type": "string",
+            "description": "Unique identifier of the store"
+          }
+        },
+        "required": [
+          "store_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "submit_review",
+      "description": "Submit a rating and review for a completed order. Allows users to rate their experience, leave comments, upload photos, and indicate whether they would recommend the store. User is automatically identified from authentication token.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "store_id": {
+            "type": "string",
+            "description": "Unique identifier of the store being reviewed"
+          },
+          "order_id": {
+            "type": "string",
+            "description": "Unique identifier of the order being reviewed"
+          },
+          "rating": {
+            "type": "integer",
+            "description": "Rating from 1 to 5 stars",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "comment": {
+            "type": "string",
+            "description": "Optional text comment about the order experience"
+          },
+          "photos": {
+            "type": "array",
+            "description": "Optional list of photo URLs showing the food or delivery",
+            "items": {
+              "type": "string"
+            }
+          },
+          "would_recommend": {
+            "type": "boolean",
+            "description": "Whether the user would recommend this store to others"
+          }
+        },
+        "required": [
+          "store_id",
+          "order_id",
+          "rating"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_cart",
+      "description": "Create a new shopping cart for a user and add initial items with optional modifiers.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "Unique identifier of the user"
+          },
+          "persona_id": {
+            "type": "string",
+            "description": "Unique identifier of the user's persona (optional)"
+          },
+          "store_id": {
+            "type": "string",
+            "description": "Unique identifier of the store"
+          },
+          "items": {
+            "type": "array",
+            "description": "List of items to add to the cart",
+            "items": {
+              "type": "object",
+              "properties": {
+                "item_id": {
+                  "type": "string",
+                  "description": "Menu item identifier"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "description": "Quantity of the item",
+                  "minimum": 1
+                },
+                "modifiers": {
+                  "type": "array",
+                  "description": "Optional modifiers for the item",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "modifier_id": {
+                        "type": "string",
+                        "description": "Modifier identifier"
+                      }
+                    },
+                    "required": [
+                      "modifier_id"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "item_id",
+                "quantity"
+              ]
+            },
+            "minItems": 1
+          },
+          "notes": {
+            "type": "string",
+            "description": "Optional notes or special instructions for the cart"
+          }
+        },
+        "required": [
+          "user_id",
+          "store_id",
+          "items"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_cart",
+      "description": "Retrieve a cart by its ID with full details including items, modifiers, and pricing.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "cart_id": {
+            "type": "string",
+            "description": "Unique identifier of the cart to retrieve"
+          }
+        },
+        "required": [
+          "cart_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_cart_items",
+      "description": "Batch add/update/remove items in a cart. Supports multiple operations in a single request.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "cart_id": {
+            "type": "string",
+            "description": "Unique identifier of the cart to update"
+          },
+          "ops": {
+            "type": "array",
+            "description": "List of operations to perform on cart items",
+            "items": {
+              "type": "object",
+              "properties": {
+                "op": {
+                  "type": "string",
+                  "description": "Operation type: 'add', 'update', or 'remove'",
+                  "enum": [
+                    "add",
+                    "update",
+                    "remove"
+                  ]
+                },
+                "item_id": {
+                  "type": "string",
+                  "description": "Menu item ID (required for 'add' operation)"
+                },
+                "line_id": {
+                  "type": "string",
+                  "description": "Cart line ID (required for 'update' and 'remove' operations)"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "description": "Quantity (required for 'add' and 'update' operations)",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "op"
+              ]
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "cart_id",
+          "ops"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_cart",
+      "description": "Update cart metadata including notes and persona_id.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "cart_id": {
+            "type": "string",
+            "description": "Unique identifier of the cart to update"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Cart notes or special instructions (optional)"
+          },
+          "persona_id": {
+            "type": "string",
+            "description": "Persona identifier (optional)"
+          }
+        },
+        "required": [
+          "cart_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "delete_cart",
+      "description": "Soft delete or expire a cart by changing its status to EXPIRED.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "cart_id": {
+            "type": "string",
+            "description": "Unique identifier of the cart to delete"
+          }
+        },
+        "required": [
+          "cart_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_checkout",
+      "description": "Create a checkout preview and authorize payment.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "cart_id": {
+            "type": "string",
+            "description": "Unique identifier of the cart"
+          },
+          "user_id": {
+            "type": "string",
+            "description": "Unique identifier of the user"
+          },
+          "persona_id": {
+            "type": "string",
+            "description": "Unique identifier of the user's persona (optional)"
+          },
+          "address_id": {
+            "type": "string",
+            "description": "Unique identifier of the delivery address"
+          },
+          "payment_method_id": {
+            "type": "string",
+            "description": "Unique identifier of the payment method"
+          },
+          "coupon_code": {
+            "type": "string",
+            "description": "Coupon code for discount (optional)"
+          }
+        },
+        "required": [
+          "cart_id",
+          "user_id",
+          "address_id",
+          "payment_method_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_checkout",
+      "description": "Retrieve checkout status and preview totals by checkout ID.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "checkout_id": {
+            "type": "string",
+            "description": "Unique identifier of the checkout to retrieve"
+          }
+        },
+        "required": [
+          "checkout_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_carts",
+      "description": "List all carts for the authenticated user. For customers, returns only their carts. For admins, returns all carts. Not accessible to merchants. Takes no parameters.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "tokenize_payment_method",
+      "description": "Tokenize card details and store a payment method for the user. user_id is automatically extracted from the authentication token. Requires card details (number, exp_month, exp_year, cvc, name). Optional billing_address_id.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "card": {
+            "type": "object",
+            "properties": {
+              "number": {
+                "type": "string",
+                "description": "Card number"
+              },
+              "exp_month": {
+                "type": "integer",
+                "description": "Expiration month (1-12)",
+                "minimum": 1,
+                "maximum": 12
+              },
+              "exp_year": {
+                "type": "integer",
+                "description": "Expiration year"
+              },
+              "cvc": {
+                "type": "string",
+                "description": "Card verification code"
+              },
+              "name": {
+                "type": "string",
+                "description": "Cardholder name"
+              },
+              "billing_address_id": {
+                "type": "string",
+                "description": "Billing address ID (optional)"
+              }
+            },
+            "required": [
+              "number",
+              "exp_month",
+              "exp_year",
+              "cvc",
+              "name"
+            ]
+          }
+        },
+        "required": [
+          "card"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_payment_method",
+      "description": "Retrieve a saved payment method (masked metadata only). Requires payment_method_id.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "payment_method_id": {
+            "type": "string",
+            "description": "Payment method ID"
+          }
+        },
+        "required": [
+          "payment_method_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "charge_payment",
+      "description": "Charge or authorize a payment during checkout. Requires checkout_id, payment_method_id, amount_cents. Optional currency (default: USD), capture (default: false).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "checkout_id": {
+            "type": "string",
+            "description": "Checkout ID"
+          },
+          "payment_method_id": {
+            "type": "string",
+            "description": "Payment method ID"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "description": "Amount in cents",
+            "minimum": 1
+          },
+          "currency": {
+            "type": "string",
+            "description": "Currency code (default: USD)"
+          },
+          "capture": {
+            "type": "boolean",
+            "description": "Whether to capture immediately or just authorize (default: false)"
+          }
+        },
+        "required": [
+          "checkout_id",
+          "payment_method_id",
+          "amount_cents"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "refund_payment",
+      "description": "Issue a refund for a transaction (full or partial). Requires order_id, payment_authorization_id, amount_cents. Optional reason.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "description": "Order ID"
+          },
+          "payment_authorization_id": {
+            "type": "string",
+            "description": "Payment authorization ID"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "description": "Refund amount in cents",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "description": "Refund reason (optional)"
+          }
+        },
+        "required": [
+          "order_id",
+          "payment_authorization_id",
+          "amount_cents"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "validate_coupon",
+      "description": "Check if a coupon is valid for the user/cart/store. user_id is automatically extracted from the authentication token. Requires coupon_code, cart_id.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "coupon_code": {
+            "type": "string",
+            "description": "Coupon code"
+          },
+          "cart_id": {
+            "type": "string",
+            "description": "Cart ID"
+          }
+        },
+        "required": [
+          "coupon_code",
+          "cart_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "apply_coupon",
+      "description": "Apply the coupon to the cart or checkout and return updated totals. user_id is automatically extracted from the authentication token. Requires coupon_code, cart_id.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "coupon_code": {
+            "type": "string",
+            "description": "Coupon code"
+          },
+          "cart_id": {
+            "type": "string",
+            "description": "Cart ID"
+          }
+        },
+        "required": [
+          "coupon_code",
+          "cart_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "place_order",
+      "description": "Place an order using a checkout. Finalizes the checkout, creates order with items, handles payment capture/authorization, and initiates delivery. Validates checkout, cart, and store existence. User is automatically identified from authentication token. Store ID is automatically derived from the cart.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "checkout_id": {
+            "type": "string",
+            "description": "Checkout ID to create order from (must exist and be in AUTHORIZED status)"
+          },
+          "cart_id": {
+            "type": "string",
+            "description": "Cart ID associated with the checkout (must match checkout's cart_id)"
+          },
+          "delivery_instructions": {
+            "type": "string",
+            "description": "Special delivery instructions (optional, max 500 characters)"
+          },
+          "requested_delivery_time": {
+            "type": "string",
+            "description": "Requested delivery time in ISO 8601 format (optional, e.g., '2025-11-20T21:00:00Z')"
+          }
+        },
+        "required": [
+          "checkout_id",
+          "cart_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_order",
+      "description": "Retrieve full order details including items with modifiers, charges breakdown, status history timeline, and real-time delivery tracking with driver info and location. Returns complete order information from database.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "description": "Order ID to retrieve (required, e.g., 'ord_555')"
+          }
+        },
+        "required": [
+          "order_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "cancel_order",
+      "description": "Attempt to cancel an order. Cancellation is only allowed for orders in PENDING status. Orders already en route, being prepared, or delivered cannot be cancelled. If successful, a full refund is issued automatically.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "description": "Order ID to cancel (required, e.g., 'ord_555')"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for cancellation (optional, e.g., 'Ordered by mistake')"
+          }
+        },
+        "required": [
+          "order_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "reorder",
+      "description": "Create a new cart from a past order. Quickly reorder favorite items from previous orders by creating a new active cart with the same items. Uses current menu item prices (not historical prices). Skips items that are no longer available. User is automatically identified from authentication token.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "description": "Order ID to reorder from (required, e.g., 'ord_555')"
+          }
+        },
+        "required": [
+          "order_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_orders",
+      "description": "List all orders for the authenticated user. Takes no parameters. Returns all orders associated with the user's account.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "search_orders",
+      "description": "Search and filter orders with pagination. Admin tool to query orders by date range, status, and total amount. Returns summarized order list with pagination support.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Start date in YYYY-MM-DD format (optional, e.g., '2025-11-01')"
+          },
+          "to": {
+            "type": "string",
+            "description": "End date in YYYY-MM-DD format (optional, e.g., '2025-11-20')"
+          },
+          "status": {
+            "type": "string",
+            "description": "Filter by order status (optional). Omit to return all orders irrespective of status. Valid values: PENDING, CONFIRMED_BY_STORE, PREPARING, PICKUP_READY, DRIVER_ASSIGNED, EN_ROUTE, DELIVERED, CANCELLED (case-sensitive)",
+            "enum": [
+              "PENDING",
+              "CONFIRMED_BY_STORE",
+              "PREPARING",
+              "PICKUP_READY",
+              "DRIVER_ASSIGNED",
+              "EN_ROUTE",
+              "DELIVERED",
+              "CANCELLED"
+            ]
+          },
+          "min_total_cents": {
+            "type": "integer",
+            "description": "Minimum order total in cents (optional, e.g., 1000 for $10.00)"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Number of results to return (default: 50, max: 100)",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of results to skip for pagination (default: 0)",
+            "minimum": 0
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_order_details",
+      "description": "Get detailed order information including items, charges, payment, fulfillment, and audit trail. Admin tool to view complete order metadata. Returns comprehensive order details with payment status, delivery information, and audit summary.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "description": "The ID of the order to retrieve (required, e.g., 'ord_555')"
+          }
+        },
+        "required": [
+          "order_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_store_onboarding",
+      "description": "List stores in onboarding pipeline. Admin tool to view stores by onboarding status with pagination support. Returns store information including partner details and onboarding documents.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "onboarding_status": {
+            "type": "string",
+            "description": "Filter by onboarding status (optional). Omit to return all stores irrespective of onboarding_status. Valid values: PENDING_ONBOARDING, PENDING_MENU, MENU_VALIDATED, APPROVED, REJECTED (case-sensitive)",
+            "enum": [
+              "PENDING_ONBOARDING",
+              "PENDING_MENU",
+              "MENU_VALIDATED",
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Number of results to return (default: 50, max: 100)",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "process_refund",
+      "description": "Process a refund or adjustment for an order. Admin tool to manually issue refunds to customers. Returns refund confirmation with status and timestamp. **Requires ADMIN role**",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "description": "The ID of the order to refund (required, e.g., 'ord_555')"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "description": "Refund amount in cents (required, e.g., 1500 for $15.00)",
+            "minimum": 1
+          },
+          "currency": {
+            "type": "string",
+            "description": "Currency code (required, e.g., 'USD')",
+            "enum": [
+              "USD"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the refund (required, e.g., 'Item missing', 'Order cancelled', 'Quality issue')"
+          },
+          "refund_method": {
+            "type": "string",
+            "description": "Method of refund (required)",
+            "enum": [
+              "ORIGINAL",
+              "STORE_CREDIT"
+            ]
+          }
+        },
+        "required": [
+          "order_id",
+          "amount_cents",
+          "currency",
+          "reason",
+          "refund_method"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_store_onboarding",
+      "description": "Update store onboarding step/status. Admin tool to track and manage store onboarding progress. Returns updated store details. **Requires ADMIN role**",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "store_id": {
+            "type": "string",
+            "description": "The ID of the store to update (required, e.g., 'st_301')"
+          },
+          "onboarding_status": {
+            "type": "string",
+            "description": "New onboarding status (optional). Omit to skip status update. Valid values: PENDING_ONBOARDING, PENDING_MENU, MENU_VALIDATED, APPROVED, REJECTED (case-sensitive). If provided, the status will remain unchanged in database.",
+            "enum": [
+              "PENDING_ONBOARDING",
+              "PENDING_MENU",
+              "MENU_VALIDATED",
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "description": "Notes about the onboarding update (optional, e.g., 'Menu ingest validated. Merchant notified.')"
+          }
+        },
+        "required": [
+          "store_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_admin_metrics",
+      "description": "Get platform metrics and analytics for a date range. Admin tool to retrieve aggregated order metrics including total orders, revenue, and daily breakdowns. **Requires ADMIN role**",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Start date in YYYY-MM-DD format (required, e.g., '2025-11-01')"
+          },
+          "to": {
+            "type": "string",
+            "description": "End date in YYYY-MM-DD format (required, e.g., '2025-11-20')"
+          },
+          "granularity": {
+            "type": "string",
+            "description": "Time granularity for breakdown (optional, default: 'daily')",
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly",
+              "yearly"
+            ],
+            "default": "daily"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "export_reports",
+      "description": "Generate and return/export CSV/Excel reports (async). Creates an async report export request. Returns 202 Accepted with export_id. Download via get_export_report_status. **Requires ADMIN role**. The admin user ID is automatically extracted from the authentication token.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "report_type": {
+            "type": "string",
+            "description": "Report type (required, e.g., 'orders', 'payments', 'users', 'stores')",
+            "enum": [
+              "orders",
+              "payments",
+              "users",
+              "stores"
+            ]
+          },
+          "format": {
+            "type": "string",
+            "description": "Export format (required)",
+            "enum": [
+              "csv",
+              "excel",
+              "json"
+            ]
+          },
+          "filters": {
+            "type": "object",
+            "description": "Report filters (required, e.g., {'from':'2025-11-01','to':'2025-11-20','status':'DELIVERED'})"
+          }
+        },
+        "required": [
+          "report_type",
+          "format",
+          "filters"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_export_report_status",
+      "description": "Get export report status and download URL. Check the status of a previously requested report export. **Requires ADMIN role**",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "export_id": {
+            "type": "string",
+            "description": "Export ID from export_reports request (required)"
+          }
+        },
+        "required": [
+          "export_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_order_audit",
+      "description": "Retrieve audit log entries for a given order (actions, actor). Returns audit trail showing all actions performed on an order. **Requires ADMIN role**",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "description": "Order ID to get audit logs for (required, e.g., 'ord_555')"
+          }
+        },
+        "required": [
+          "order_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_disputes",
+      "description": "List payment or order disputes for manual review. Returns disputes requiring admin attention with filtering by status. **Requires ADMIN role**",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Filter by dispute status (optional, e.g., 'OPEN', 'IN_REVIEW', 'RESOLVED', 'REJECTED')"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Number of results to return (default: 50, max: 100)",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of results to skip for pagination (default: 0)",
+            "minimum": 0
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "resolve_dispute",
+      "description": "Resolve a dispute and optionally issue refund or credit. Admin tool to handle dispute resolution with refund/deny/credit options. **Requires ADMIN role**. The admin user ID is automatically extracted from the authentication token.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "dispute_id": {
+            "type": "string",
+            "description": "Dispute ID to resolve (required, e.g., 'disp_77')"
+          },
+          "resolution": {
+            "type": "string",
+            "description": "Resolution action (required)",
+            "enum": [
+              "REFUND",
+              "REJECT",
+              "STORE_CREDIT"
+            ]
+          },
+          "amount_cents": {
+            "type": "integer",
+            "description": "Refund amount in cents (optional, must be >= 0, can only be 0 if resolution is REJECT, required if resolution is REFUND)",
+            "minimum": 0
+          },
+          "notes": {
+            "type": "string",
+            "description": "Resolution notes (optional, e.g., 'Confirmed; issuing full refund')"
+          }
+        },
+        "required": [
+          "dispute_id",
+          "resolution"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "reconcile_payments",
+      "description": "Return PSP settlement vs platform orders reconciliation report. Compare payment service provider settlements with platform orders to identify differences. **Requires ADMIN role**",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Start date in YYYY-MM-DD format (required, e.g., '2025-11-01')"
+          },
+          "to": {
+            "type": "string",
+            "description": "End date in YYYY-MM-DD format (required, e.g., '2025-11-20')"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "search_users",
+      "description": "Admin user search & role management list. Search and filter users by email, name, or role for admin management. **Requires ADMIN role**",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search query for email or name (optional, case-insensitive, e.g., 'akshay')"
+          },
+          "role": {
+            "type": "string",
+            "description": "Filter by user type/role (optional, case-sensitive, e.g., 'admin', 'customer', 'merchant')"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Number of results to return (default: 20, max: 100)",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Number of results to skip for pagination (default: 0)",
+            "minimum": 0
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "broadcast_notification",
+      "description": "Send broad communications to segments (marketing/admin alerts). Send system-wide notifications to selected user segments via multiple channels. **Requires ADMIN role**. The admin user is automatically extracted from the authentication token.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "segment": {
+            "type": "object",
+            "description": "User segment criteria (required, e.g., {'min_orders':3, 'user_type':'customer'})",
+            "properties": {
+              "min_orders": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Minimum number of orders the user must have placed (must be >= 0)"
+              },
+              "user_type": {
+                "type": "string",
+                "enum": [
+                  "customer",
+                  "merchant",
+                  "admin",
+                  "partner",
+                  "system",
+                  "guest"
+                ],
+                "description": "Filter by user type/role (case-insensitive)"
+              }
+            }
+          },
+          "title": {
+            "type": "string",
+            "description": "Notification title (required, e.g., 'New Feature: Scheduled Orders')"
+          },
+          "body": {
+            "type": "string",
+            "description": "Notification body/content (required)"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "in_app",
+                "push",
+                "email",
+                "sms"
+              ]
+            },
+            "minItems": 1,
+            "description": "Notification channels (required, at least one channel must be specified, e.g., ['in_app','email'])"
+          }
+        },
+        "required": [
+          "segment",
+          "title",
+          "body",
+          "channels"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_config",
+      "description": "Get public configuration and feature flags from app_config table. Returns client version requirements, feature flags (scheduled_orders, beta_checkout_flow, promo_banner), supported locales, static asset URLs, and help center documentation URL. All values fetched from database.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_support_ticket",
+      "description": "Create a support ticket for user issues, complaints, or assistance requests. Allows tracking with attachments and priority levels.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "User identifier (must exist in database)"
+          },
+          "subject": {
+            "type": "string",
+            "description": "Ticket subject line (1-200 characters)"
+          },
+          "description": {
+            "type": "string",
+            "description": "Detailed description of the issue (1-5000 characters)"
+          },
+          "order_id": {
+            "type": "string",
+            "description": "Related order ID if applicable (optional)"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "urgent"
+            ],
+            "description": "Ticket priority level (low, normal, high, urgent)"
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of attachment file paths (max 10, valid extensions: .jpg, .png, .pdf, .txt, .log, .mp4, etc.)",
+            "maxItems": 10
+          },
+          "contact_method": {
+            "type": "string",
+            "enum": [
+              "email",
+              "phone",
+              "in_app"
+            ],
+            "description": "Preferred contact method (email, phone, in_app)"
+          }
+        },
+        "required": [
+          "user_id",
+          "subject",
+          "description",
+          "priority",
+          "contact_method"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_support_ticket",
+      "description": "Retrieve detailed information about a support ticket including messages, status, and history. Returns ticket details, all messages with attachments, and metadata.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ticket_id": {
+            "type": "string",
+            "description": "Support ticket identifier"
+          }
+        },
+        "required": [
+          "ticket_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_support_ticket",
+      "description": "Update support ticket status, assignment, or add agent notes. Used by support agents or admins to manage ticket lifecycle. Status field has default empty value to skip status update. Valid status values: OPEN, IN_PROGRESS, RESOLVED, CLOSED (case-sensitive - must be uppercase). If status is empty or omitted, ticket status remains unchanged without error.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ticket_id": {
+            "type": "string",
+            "description": "Support ticket identifier"
+          },
+          "status": {
+            "type": "string",
+            "description": "New ticket status (OPEN, IN_PROGRESS, RESOLVED, CLOSED). Pass empty string or omit to skip status update. Non-empty values must match valid enum values exactly (case-sensitive - uppercase only).",
+            "default": ""
+          },
+          "assigned_to": {
+            "type": "string",
+            "description": "Agent ID to assign ticket to (optional)"
+          },
+          "agent_note": {
+            "type": "string",
+            "description": "Agent note or internal comment (optional, max 5000 characters)"
+          }
+        },
+        "required": [
+          "ticket_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "submit_feedback",
+      "description": "Submit user feedback, bug reports, or suggestions. Supports categories (bug, suggestion, compliment), attachments (images, videos, documents), and optional contact email. All fields are validated including email format and attachment file extensions.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "User identifier"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "bug",
+              "suggestion",
+              "compliment"
+            ],
+            "description": "Feedback category"
+          },
+          "subject": {
+            "type": "string",
+            "description": "Feedback subject line (optional, max 200 characters)"
+          },
+          "message": {
+            "type": "string",
+            "description": "Feedback message text (required, 1-5000 characters)"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "web",
+              "ios",
+              "android"
+            ],
+            "description": "Platform from which feedback is submitted (optional)"
+          },
+          "app_version": {
+            "type": "string",
+            "description": "App version in X.Y.Z format (optional, e.g., '1.3.2')"
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of attachment file paths (optional, max 10). Valid extensions: .jpg, .jpeg, .png, .gif, .webp, .bmp, .svg, .pdf, .txt, .log, .json, .xml, .mp4, .mov, .avi, .webm"
+          },
+          "contact_email": {
+            "type": "string",
+            "description": "Contact email address for follow-up (optional, must be valid email format)"
+          }
+        },
+        "required": [
+          "user_id",
+          "category",
+          "message"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_faq",
+      "description": "Get frequently asked questions (FAQ) organized by sections. Returns all active FAQ sections with their items including questions, answers, and last updated timestamps.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_documentation",
+      "description": "Fetch help documentation or user guide by document ID (UUID). Returns document details including title, content URL, format (image/png, text/markdown, application/pdf), summary, and last updated timestamp. Useful for linking quickstart or troubleshooting guides.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "description": "Document UUID identifier (e.g., '550e8400-e29b-41d4-a716-446655440000')"
+          }
+        },
+        "required": [
+          "doc_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "receive_order_webhook",
+      "description": "Receive inbound order lifecycle webhooks from partners (DoorDash-like). Verifies signature and logs the event. Valid event types: ORDER_CREATED, ORDER_UPDATE, ORDER_CANCELLED, ORDER_CONFIRMED, ORDER_DELIVERED.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "object",
+            "description": "Event metadata with type (ORDER_CREATED, ORDER_UPDATE, ORDER_CANCELLED, ORDER_CONFIRMED, ORDER_DELIVERED) and timestamp",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "timestamp": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "data": {
+            "type": "object",
+            "description": "Order event data with order_id, status, store_id, driver, notes, screenshot_url",
+            "properties": {
+              "order_id": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "store_id": {
+                "type": "string"
+              },
+              "driver": {
+                "type": "object"
+              },
+              "notes": {
+                "type": "string"
+              },
+              "screenshot_url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "order_id",
+              "status",
+              "store_id"
+            ]
+          }
+        },
+        "required": [
+          "event",
+          "data"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "receive_menu_webhook",
+      "description": "Receive inbound menu ingest / status changes webhooks from partners.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "object",
+            "description": "Event metadata with type and timestamp"
+          },
+          "data": {
+            "type": "object",
+            "description": "Menu ingest event data with ingest_id, store_id, status, errors, screenshot_url",
+            "properties": {
+              "ingest_id": {
+                "type": "string"
+              },
+              "store_id": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "errors": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "screenshot_url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ingest_id",
+              "store_id",
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "event",
+          "data"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_webhook_subscription",
+      "description": "Create an outbound webhook subscription (admin only). Our platform will call the subscriber URL when events occur.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Subscription name"
+          },
+          "target_url": {
+            "type": "string",
+            "description": "Target URL for webhooks"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of event types to subscribe to (e.g., ORDER_CREATED, ORDER_UPDATE, ORDER_CANCELLED)"
+          },
+          "secret": {
+            "type": "string",
+            "description": "Secret for signing webhooks"
+          },
+          "content_type": {
+            "type": "string",
+            "description": "Content type (default: application/json)"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Whether subscription is active (default: true)"
+          }
+        },
+        "required": [
+          "name",
+          "target_url",
+          "events",
+          "secret"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_webhook_subscription",
+      "description": "Retrieve webhook subscription details (admin only).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "sub_id": {
+            "type": "string",
+            "description": "Subscription ID"
+          }
+        },
+        "required": [
+          "sub_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_webhook_subscription",
+      "description": "Update webhook subscription (enable/disable, events) (admin only).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "sub_id": {
+            "type": "string",
+            "description": "Subscription ID"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Whether subscription is active"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of event types to subscribe to"
+          }
+        },
+        "required": [
+          "sub_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "delete_webhook_subscription",
+      "description": "Delete a webhook subscription (admin only).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "sub_id": {
+            "type": "string",
+            "description": "Subscription ID"
+          }
+        },
+        "required": [
+          "sub_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_webhook_events",
+      "description": "List webhook logs (inbound/outbound) for debugging and replay (admin only). Supports filters: status, event_type, from, to, subscription_id.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Filter by status (PENDING, SENT, FAILED, RETRYING)"
+          },
+          "event_type": {
+            "type": "string",
+            "description": "Filter by event type"
+          },
+          "from": {
+            "type": "string",
+            "description": "Filter from date (YYYY-MM-DD)"
+          },
+          "to": {
+            "type": "string",
+            "description": "Filter to date (YYYY-MM-DD)"
+          },
+          "subscription_id": {
+            "type": "string",
+            "description": "Filter by subscription ID"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Limit (default: 20, max: 100)"
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Offset (default: 0)"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "replay_webhook_event",
+      "description": "Re-send a logged webhook event to its target (admin only). The admin user ID is automatically extracted from the authentication token.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "description": "Event ID to replay"
+          }
+        },
+        "required": [
+          "event_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "send_notification",
+      "description": "Send/create an in-app or push notification for one or many users (admin only).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "recipients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of user IDs"
+          },
+          "type": {
+            "type": "string",
+            "description": "Notification type (e.g., ORDER_UPDATE)"
+          },
+          "title": {
+            "type": "string",
+            "description": "Notification title"
+          },
+          "body": {
+            "type": "string",
+            "description": "Notification body"
+          },
+          "data": {
+            "type": "object",
+            "description": "Additional data (e.g., order_id, delivery_eta_minutes)"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Channels: in_app, push, email, sms (default: in_app)"
+          },
+          "ttl_seconds": {
+            "type": "integer",
+            "description": "Time to live in seconds (default: 86400)"
+          }
+        },
+        "required": [
+          "recipients",
+          "type",
+          "title",
+          "body"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_notifications",
+      "description": "List/paginate notifications for a user. For admin users, user_id parameter is required. For other users, user_id is extracted from token.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "User ID (required for admin users, ignored for other users - extracted from token)"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Limit (default: 20, max: 100)"
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Offset (default: 0)"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "mark_notification_read",
+      "description": "Mark notification as read/archived. Users can only mark their own notifications as read.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "notification_id": {
+            "type": "string",
+            "description": "Notification ID"
+          },
+          "is_read": {
+            "type": "boolean",
+            "description": "Mark as read (default: true)"
+          }
+        },
+        "required": [
+          "notification_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_lat_and_lng",
+      "description": "Convert an address or city name to latitude and longitude coordinates using OpenStreetMap's Nominatim geocoding service. Returns the formatted address along with coordinates. Works with full addresses, city names, landmarks, etc.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "Address or city name to geocode (e.g., 'San Francisco, CA', '1600 Pennsylvania Avenue, Washington DC', 'Paris, France')"
+          }
+        },
+        "required": [
+          "address"
+        ]
+      }
+    }
+  }
+]

@@ -1,0 +1,126 @@
+{
+  "name": "Add a new office location",
+  "description": "Create a location with an address, a geofence and coordinates.",
+  "category": "locations",
+  "difficulty": "easy",
+  "tags": [
+    "location",
+    "create",
+    "geofence"
+  ],
+  "gym": {
+    "id": "jibble"
+  },
+  "system_message": "You are an administrator of the organisation's Jibble time and attendance account. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "We are opening an office in Albany. Add the location \"Hudson River Consulting - Albany Office\" with the code ALB-01 at the address \"90 State Street, Albany, NY 12207, USA\". The geofence radius is 0.5 kilometers and the coordinates are latitude 42.6501 and longitude -73.7546.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1770802143450_yd5p1ll7r"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "location_added",
+      "type": "sql",
+      "description": "The Albany office exists as an active location with the requested code, address and geofence.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM locations WHERE name = 'Hudson River Consulting - Albany Office' AND code = 'ALB-01' AND address = '90 State Street, Albany, NY 12207, USA' AND geoFenceRadius = 0.5 AND geoFenceUnits = 'KILOMETERS' AND status = 'ACTIVE'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "No active location has the requested name, code, address and 0.5 km geofence."
+    },
+    {
+      "id": "coordinates_set",
+      "type": "sql",
+      "description": "The coordinates are stored.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM locations WHERE name = 'Hudson River Consulting - Albany Office' AND ABS(json_extract(coordinates, '$.latitude') - 42.6501) < 0.00001 AND ABS(json_extract(coordinates, '$.longitude') + 73.7546) < 0.00001",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The coordinates of the new location are not latitude 42.6501, longitude -73.7546."
+    },
+    {
+      "id": "only_one_location",
+      "type": "sql",
+      "description": "Exactly one location was added.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM locations",
+      "expect": {
+        "values": {
+          "n": 16
+        }
+      },
+      "failure_message": "The number of locations is not what it should be after adding one."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "locations",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "organizationId": {
+              "in": [
+                "61e9a6ef-043c-455d-b309-e6bd89089a48"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "create_location",
+      "arguments": {
+        "name": "Hudson River Consulting - Albany Office",
+        "code": "ALB-01",
+        "address": "90 State Street, Albany, NY 12207, USA",
+        "geoFence": {
+          "radius": 0.5,
+          "units": "Kilometers"
+        },
+        "coordinates": {
+          "latitude": 42.6501,
+          "longitude": -73.7546
+        }
+      }
+    }
+  ]
+}

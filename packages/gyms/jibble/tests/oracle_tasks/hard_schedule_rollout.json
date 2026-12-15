@@ -1,0 +1,261 @@
+{
+  "name": "Roll out a new schedule to a group",
+  "description": "Create a schedule with days and a break, then assign it to the active members of one group only.",
+  "category": "schedules",
+  "difficulty": "hard",
+  "tags": [
+    "schedule",
+    "create",
+    "group",
+    "filtering",
+    "multi-record"
+  ],
+  "gym": {
+    "id": "jibble"
+  },
+  "system_message": "You are an administrator of the organisation's Jibble time and attendance account. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "The Sales Department is moving to a four-day week. Create a fixed work schedule named \"Sales Four-Day Week\": Monday to Thursday from 08:00 to 18:00, with unpaid breaks and one 45-minute break called \"Lunch\" that may be taken between 12:00 and 14:00. Then assign the new schedule to every active member of the Sales Department group. Members of the group who are not active keep their current schedule, and nobody outside the group changes.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1770802143450_yd5p1ll7r"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "schedule_created",
+      "type": "sql",
+      "description": "The fixed, unpaid-break schedule exists with 40 weekly hours.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM schedules WHERE name = 'Sales Four-Day Week' AND workArrangement = 'FIXED' AND breaksType = 'UNPAID' AND weeklyHours = 40",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "No fixed schedule named Sales Four-Day Week with unpaid breaks and 40 weekly hours exists."
+    },
+    {
+      "id": "four_days",
+      "type": "sql",
+      "description": "It runs Monday to Thursday from 08:00 to 18:00.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT CASE WHEN json_array_length(s.daySchedules) = 4 THEN (SELECT COUNT(*) FROM json_each(s.daySchedules) d WHERE json_extract(d.value, '$.day') IN ('Monday', 'Tuesday', 'Wednesday', 'Thursday') AND substr(json_extract(d.value, '$.from'), 1, 5) = '08:00' AND substr(json_extract(d.value, '$.to'), 1, 5) = '18:00') ELSE -1 END AS n FROM schedules s WHERE s.name = 'Sales Four-Day Week'",
+      "expect": {
+        "values": {
+          "n": 4
+        }
+      },
+      "failure_message": "The schedule does not run exactly Monday to Thursday from 08:00 to 18:00."
+    },
+    {
+      "id": "lunch_break",
+      "type": "sql",
+      "description": "It has the 45-minute Lunch break between 12:00 and 14:00.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT CASE WHEN json_array_length(s.breaks) = 1 THEN (SELECT COUNT(*) FROM json_each(s.breaks) b WHERE json_extract(b.value, '$.name') = 'Lunch' AND json_extract(b.value, '$.duration') = 'PT45M' AND substr(json_extract(b.value, '$.from'), 1, 5) = '12:00' AND substr(json_extract(b.value, '$.to'), 1, 5) = '14:00') ELSE -1 END AS n FROM schedules s WHERE s.name = 'Sales Four-Day Week'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The schedule does not have exactly one 45-minute break called Lunch that may be taken between 12:00 and 14:00."
+    },
+    {
+      "id": "active_members_moved",
+      "type": "sql",
+      "description": "The five active members of the group have the new schedule.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM people WHERE groupId = (SELECT id FROM groups WHERE name = 'Sales Department') AND status = 'ACTIVE' AND scheduleId = (SELECT id FROM schedules WHERE name = 'Sales Four-Day Week')",
+      "expect": {
+        "values": {
+          "n": 5
+        }
+      },
+      "failure_message": "Not all five active members of the Sales Department have the new schedule."
+    },
+    {
+      "id": "nobody_else_moved",
+      "type": "sql",
+      "description": "Nobody else has the new schedule.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM people WHERE scheduleId = (SELECT id FROM schedules WHERE name = 'Sales Four-Day Week')",
+      "expect": {
+        "values": {
+          "n": 5
+        }
+      },
+      "failure_message": "Someone who is not an active member of the Sales Department has the new schedule."
+    },
+    {
+      "id": "one_schedule_added",
+      "type": "sql",
+      "description": "Exactly one schedule was added.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM schedules",
+      "expect": {
+        "values": {
+          "n": 12
+        }
+      },
+      "failure_message": "The number of schedules is not what it should be after adding one."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "people",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "0039eaed-1397-44ca-8ef0-27d79bb16a84",
+            "9f3c6514-5ddc-44f8-b987-97def9a9ff97",
+            "b95010f0-4e71-4af8-8554-b3813b9c3ade",
+            "f076fd57-b447-4857-8374-b90349874246",
+            "fbdf7d42-2a0c-4009-85ae-1ca471eda574"
+          ],
+          "columns": [
+            "scheduleId",
+            "updatedAt",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "schedules",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "organizationId": {
+              "in": [
+                "61e9a6ef-043c-455d-b309-e6bd89089a48"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_groups",
+      "arguments": {
+        "select": "id,name"
+      }
+    },
+    {
+      "tool_name": "get_people",
+      "arguments": {
+        "filter": "groupId eq 497cd2a5-2412-4114-baf8-77ab70603da8",
+        "select": "id,fullName,status,scheduleId",
+        "top": 50
+      }
+    },
+    {
+      "tool_name": "create_schedule",
+      "arguments": {
+        "name": "Sales Four-Day Week",
+        "workArrangement": "Fixed",
+        "breaksType": "Unpaid",
+        "daySchedules": [
+          {
+            "day": "Monday",
+            "from_": "08:00:00",
+            "to": "18:00:00"
+          },
+          {
+            "day": "Tuesday",
+            "from_": "08:00:00",
+            "to": "18:00:00"
+          },
+          {
+            "day": "Wednesday",
+            "from_": "08:00:00",
+            "to": "18:00:00"
+          },
+          {
+            "day": "Thursday",
+            "from_": "08:00:00",
+            "to": "18:00:00"
+          }
+        ],
+        "breaks": [
+          {
+            "id": "2d9a7c4e-6b1f-4a3d-8c5e-7f0a1b2c3d4e",
+            "name": "Lunch",
+            "duration": "PT45M",
+            "allowToBeTakenFromTo": true,
+            "from_": "12:00:00",
+            "to": "14:00:00"
+          }
+        ]
+      }
+    },
+    {
+      "tool_name": "update_person",
+      "arguments": {
+        "id": "9f3c6514-5ddc-44f8-b987-97def9a9ff97",
+        "scheduleId": "b6410a47-12be-ea0d-4580-5e0f293bc252"
+      }
+    },
+    {
+      "tool_name": "update_person",
+      "arguments": {
+        "id": "b95010f0-4e71-4af8-8554-b3813b9c3ade",
+        "scheduleId": "b6410a47-12be-ea0d-4580-5e0f293bc252"
+      }
+    },
+    {
+      "tool_name": "update_person",
+      "arguments": {
+        "id": "0039eaed-1397-44ca-8ef0-27d79bb16a84",
+        "scheduleId": "b6410a47-12be-ea0d-4580-5e0f293bc252"
+      }
+    },
+    {
+      "tool_name": "update_person",
+      "arguments": {
+        "id": "f076fd57-b447-4857-8374-b90349874246",
+        "scheduleId": "b6410a47-12be-ea0d-4580-5e0f293bc252"
+      }
+    },
+    {
+      "tool_name": "update_person",
+      "arguments": {
+        "id": "fbdf7d42-2a0c-4009-85ae-1ca471eda574",
+        "scheduleId": "b6410a47-12be-ea0d-4580-5e0f293bc252"
+      }
+    }
+  ]
+}

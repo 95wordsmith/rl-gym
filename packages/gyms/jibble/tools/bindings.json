@@ -1,0 +1,818 @@
+{
+  "tables": {
+    "people": {
+      "label": "person",
+      "plural": "people",
+      "hide": [
+        "IFaceDataSettings_Embeddings",
+        "nfcToken",
+        "odata_etag",
+        "static_token"
+      ],
+      "order": "fullName",
+      "display": "fullName",
+      "search": [
+        "fullName",
+        "email"
+      ],
+      "vocab": {
+        "status": [
+          "ACTIVE",
+          "PENDING_INVITATION",
+          "REMOVED"
+        ],
+        "role": [
+          "Admin",
+          "Manager",
+          "Member"
+        ]
+      }
+    },
+    "roles": {
+      "order": "name"
+    },
+    "locations": {
+      "order": "name",
+      "vocab": {
+        "status": [
+          "ACTIVE",
+          "INACTIVE"
+        ],
+        "geoFenceUnits": [
+          "KILOMETERS",
+          "MILES"
+        ]
+      },
+      "hide": [
+        "odata_etag"
+      ]
+    },
+    "activities": {
+      "order": "name",
+      "vocab": {
+        "status": [
+          "ACTIVE",
+          "INACTIVE"
+        ]
+      },
+      "hide": [
+        "odata_etag"
+      ]
+    },
+    "groups": {
+      "order": "name",
+      "vocab": {
+        "status": [
+          "ACTIVE",
+          "INACTIVE"
+        ]
+      },
+      "hide": [
+        "odata_etag"
+      ]
+    },
+    "positions": {
+      "order": "name",
+      "vocab": {
+        "status": [
+          "ACTIVE",
+          "INACTIVE"
+        ]
+      },
+      "hide": [
+        "odata_etag"
+      ]
+    },
+    "projects": {
+      "order": "name",
+      "vocab": {
+        "status": [
+          "ACTIVE",
+          "INACTIVE"
+        ]
+      }
+    },
+    "clients": {
+      "order": "name"
+    },
+    "calendars": {
+      "order": "name"
+    },
+    "schedules": {
+      "order": "name",
+      "vocab": {
+        "workArrangement": [
+          "FIXED",
+          "FLEXIBLE"
+        ],
+        "breaksType": [
+          "PAID",
+          "UNPAID"
+        ]
+      }
+    },
+    "kiosks": {
+      "order": "name",
+      "hide": [
+        "odata_etag"
+      ]
+    },
+    "holidays": {
+      "order": "date"
+    },
+    "time_entry": {
+      "label": "time entry",
+      "plural": "time_entries",
+      "order": "time DESC",
+      "vocab": {
+        "status": [
+          "ACTIVE",
+          "ARCHIVED"
+        ],
+        "type": [
+          "In",
+          "Out"
+        ],
+        "clientType": [
+          "API",
+          "KIOSK",
+          "MOBILE",
+          "WEB"
+        ]
+      }
+    },
+    "hour_entries": {
+      "label": "hour entry",
+      "plural": "hour_entries",
+      "order": "date DESC",
+      "vocab": {
+        "status": [
+          "ACTIVE",
+          "ARCHIVED"
+        ]
+      }
+    },
+    "time_off_intervals": {
+      "label": "time off request",
+      "plural": "time_offs",
+      "order": "startDate DESC",
+      "vocab": {
+        "kind": [
+          "FULL_DAY",
+          "HOURS"
+        ],
+        "status": [
+          "APPROVED",
+          "CANCELLED",
+          "PENDING",
+          "REJECTED"
+        ]
+      },
+      "hide": [
+        "odata_etag"
+      ]
+    },
+    "time_off_policies": {
+      "label": "time off policy",
+      "plural": "time_off_policies",
+      "order": "name",
+      "vocab": {
+        "kind": [
+          "FULL_DAY",
+          "HOURS"
+        ],
+        "status": [
+          "ACTIVE",
+          "INACTIVE"
+        ],
+        "compensation": [
+          "PAID",
+          "UNPAID"
+        ]
+      },
+      "hide": [
+        "odata_etag"
+      ]
+    },
+    "pay_period_summaries": {
+      "label": "pay period",
+      "plural": "pay_periods",
+      "order": "startDate DESC",
+      "vocab": {
+        "status": [
+          "APPROVED",
+          "OPEN",
+          "REJECTED",
+          "REOPENED",
+          "SUBMITTED"
+        ]
+      }
+    },
+    "pay_period_definitions": {
+      "label": "approval configuration",
+      "plural": "approval_configurations",
+      "order": "name"
+    },
+    "export_logs": {
+      "label": "export",
+      "plural": "exports",
+      "order": "createdOn DESC",
+      "vocab": {
+        "status": [
+          "Completed",
+          "Failed",
+          "InProgress"
+        ]
+      }
+    },
+    "organizations": {
+      "hide": [
+        "odata_etag"
+      ]
+    }
+  },
+  "tools": {
+    "get_roles": {
+      "table": "roles",
+      "op": "list",
+      "odata": true
+    },
+    "change_users_role": {
+      "op": "handler"
+    },
+    "get_organizations": {
+      "table": "organizations",
+      "op": "list"
+    },
+    "get_people": {
+      "table": "people",
+      "op": "list",
+      "default_limit": 10,
+      "odata": true
+    },
+    "create_person": {
+      "op": "handler",
+      "generic": {
+        "table": "people",
+        "op": "create",
+        "ignore": [
+          "SendInviteEmail"
+        ],
+        "unique": [
+          "email"
+        ],
+        "defaults": {
+          "role": "Member",
+          "organizationId": "$principal.organizationId"
+        }
+      }
+    },
+    "update_person": {
+      "op": "handler",
+      "generic": {
+        "table": "people",
+        "op": "update",
+        "key": [
+          "id"
+        ],
+        "ignore": [
+          "locations"
+        ],
+        "unique": [
+          "email"
+        ]
+      }
+    },
+    "archive_person": {
+      "op": "handler",
+      "generic": {
+        "op": "action",
+        "table": "people",
+        "key": [
+          "id"
+        ],
+        "ignore": [
+          "status"
+        ],
+        "set": {
+          "status": "REMOVED",
+          "removedAt": "$now"
+        },
+        "when": {
+          "status": [
+            "ACTIVE",
+            "PENDING_INVITATION"
+          ]
+        },
+        "when_message": "This person is already removed."
+      }
+    },
+    "delete_person": {
+      "op": "handler",
+      "generic": {
+        "op": "delete",
+        "table": "people",
+        "key": [
+          "id"
+        ],
+        "cascade": [
+          "kiosk_people.person_id",
+          "time_entry.personId",
+          "hour_entries.personId",
+          "time_off_intervals.personId",
+          "pay_period_summaries.personId",
+          "export_logs.personId"
+        ]
+      }
+    },
+    "add_project": {
+      "table": "projects",
+      "op": "create",
+      "defaults": {
+        "status": "ACTIVE"
+      }
+    },
+    "check_projects": {
+      "table": "projects",
+      "op": "list"
+    },
+    "check_projects_with_client_and_location_details": {
+      "table": "projects",
+      "op": "list"
+    },
+    "change_project_client_to_null": {
+      "op": "action",
+      "table": "projects",
+      "key": [
+        "projectId",
+        "clientId"
+      ],
+      "args": {
+        "projectId": {
+          "role": "key",
+          "column": "id"
+        },
+        "clientId": {
+          "role": "key",
+          "column": "clientId"
+        }
+      },
+      "set": {
+        "clientId": "$null"
+      }
+    },
+    "add_person_to_project": {
+      "op": "handler"
+    },
+    "list_time_entries": {
+      "table": "time_entry",
+      "op": "list",
+      "default_limit": 100,
+      "odata": true
+    },
+    "list_hour_entries": {
+      "table": "hour_entries",
+      "op": "list",
+      "default_limit": 100,
+      "odata": true
+    },
+    "clock_in_basic": {
+      "op": "handler"
+    },
+    "clock_in_with_location": {
+      "op": "handler"
+    },
+    "clock_in_with_auto_out": {
+      "op": "handler"
+    },
+    "clock_out": {
+      "op": "handler"
+    },
+    "update_time_entry": {
+      "table": "time_entry",
+      "op": "update",
+      "key": [
+        "timeEntryId"
+      ],
+      "args": {
+        "timeEntryId": {
+          "role": "key",
+          "column": "id"
+        }
+      },
+      "when": {
+        "status": "ACTIVE"
+      },
+      "when_message": "An archived time entry cannot be changed."
+    },
+    "delete_time_entry": {
+      "op": "handler",
+      "generic": {
+        "op": "action",
+        "table": "time_entry",
+        "key": [
+          "timeEntryId"
+        ],
+        "args": {
+          "timeEntryId": {
+            "role": "key",
+            "column": "id"
+          }
+        },
+        "ignore": [
+          "status"
+        ],
+        "set": {
+          "status": "ARCHIVED"
+        },
+        "when": {
+          "status": "ACTIVE"
+        },
+        "when_message": "This time entry is already archived."
+      }
+    },
+    "get_current_totals": {
+      "op": "handler"
+    },
+    "get_latest_time_entry": {
+      "op": "handler"
+    },
+    "get_recent_activities": {
+      "op": "handler"
+    },
+    "get_recent_projects": {
+      "op": "handler"
+    },
+    "list_people_with_recent_activities": {
+      "op": "handler"
+    },
+    "list_people_clocked_in": {
+      "op": "handler",
+      "generic": {
+        "table": "people",
+        "op": "list",
+        "odata": true,
+        "where_sql": "(SELECT e.type FROM time_entry e WHERE e.personId = people.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1) = 'In'",
+        "args": {
+          "filter": {
+            "role": "odata_filter",
+            "computed": {
+              "isActive": {
+                "sql": "(SELECT e.type FROM time_entry e WHERE e.personId = people.id AND e.status = 'ACTIVE' ORDER BY e.time DESC, e.rowid DESC LIMIT 1) = 'In'",
+                "kind": "bool"
+              }
+            }
+          }
+        }
+      }
+    },
+    "get_locations": {
+      "table": "locations",
+      "op": "list",
+      "odata": true
+    },
+    "create_location": {
+      "table": "locations",
+      "op": "create",
+      "args": {
+        "geoFence": {
+          "fields": {
+            "radius": "geoFenceRadius",
+            "units": "geoFenceUnits"
+          }
+        }
+      },
+      "defaults": {
+        "status": "ACTIVE",
+        "organizationId": "$principal.organizationId"
+      },
+      "require_any": [
+        [
+          "name"
+        ]
+      ]
+    },
+    "update_location": {
+      "table": "locations",
+      "op": "update",
+      "key": [
+        "location_id"
+      ],
+      "args": {
+        "location_id": {
+          "role": "key",
+          "column": "id"
+        },
+        "geoFence": {
+          "fields": {
+            "radius": "geoFenceRadius",
+            "units": "geoFenceUnits"
+          }
+        }
+      }
+    },
+    "delete_location": {
+      "table": "locations",
+      "op": "delete"
+    },
+    "get_positions": {
+      "table": "positions",
+      "op": "list"
+    },
+    "create_position": {
+      "table": "positions",
+      "op": "create",
+      "defaults": {
+        "status": "ACTIVE",
+        "organizationId": "$principal.organizationId"
+      }
+    },
+    "edit_position": {
+      "table": "positions",
+      "op": "update"
+    },
+    "assign_position_to_member": {
+      "op": "action",
+      "table": "people",
+      "key": [
+        "memberId"
+      ],
+      "args": {
+        "memberId": {
+          "role": "key",
+          "column": "id"
+        },
+        "positionId": {
+          "role": "set",
+          "column": "positionId"
+        }
+      }
+    },
+    "get_activities": {
+      "table": "activities",
+      "op": "list",
+      "odata": true
+    },
+    "create_activity": {
+      "table": "activities",
+      "op": "create",
+      "unique": [
+        "name"
+      ],
+      "defaults": {
+        "status": "ACTIVE",
+        "organizationId": "$principal.organizationId"
+      }
+    },
+    "update_activity": {
+      "table": "activities",
+      "op": "update",
+      "unique": [
+        "name"
+      ]
+    },
+    "get_groups": {
+      "table": "groups",
+      "op": "list"
+    },
+    "create_group": {
+      "table": "groups",
+      "op": "create",
+      "unique": [
+        "name"
+      ],
+      "defaults": {
+        "status": "ACTIVE",
+        "organizationId": "$principal.organizationId"
+      }
+    },
+    "update_group": {
+      "table": "groups",
+      "op": "update",
+      "unique": [
+        "name"
+      ]
+    },
+    "get_clients": {
+      "table": "clients",
+      "op": "list"
+    },
+    "create_client": {
+      "table": "clients",
+      "op": "create",
+      "unique": [
+        "name"
+      ],
+      "defaults": {
+        "organizationId": "$principal.organizationId"
+      }
+    },
+    "get_kiosk": {
+      "table": "kiosks",
+      "op": "get",
+      "include": {
+        "people": {
+          "table": "kiosk_people",
+          "fk": "kiosk_id",
+          "value": "person_id"
+        }
+      }
+    },
+    "create_kiosk": {
+      "op": "handler",
+      "generic": {
+        "table": "kiosks",
+        "op": "create",
+        "args": {
+          "people": {
+            "children": {
+              "table": "kiosk_people",
+              "parent": "kiosk_id",
+              "fields": {
+                "personId": "person_id"
+              }
+            }
+          }
+        },
+        "include": {
+          "people": {
+            "table": "kiosk_people",
+            "fk": "kiosk_id",
+            "value": "person_id"
+          }
+        },
+        "defaults": {
+          "organizationId": "$principal.organizationId"
+        }
+      }
+    },
+    "get_calendars": {
+      "table": "calendars",
+      "op": "list"
+    },
+    "get_holidays_from_calendar": {
+      "table": "holidays",
+      "op": "list",
+      "default_limit": 10,
+      "odata": true
+    },
+    "add_holiday": {
+      "table": "holidays",
+      "op": "create"
+    },
+    "remove_holiday": {
+      "table": "holidays",
+      "op": "delete",
+      "key": [
+        "holiday_id"
+      ],
+      "args": {
+        "holiday_id": {
+          "role": "key",
+          "column": "id"
+        }
+      }
+    },
+    "get_time_off_policies": {
+      "table": "time_off_policies",
+      "op": "list",
+      "odata": true
+    },
+    "get_time_offs": {
+      "table": "time_off_intervals",
+      "op": "list",
+      "default_limit": 10,
+      "odata": true
+    },
+    "create_time_off_request": {
+      "op": "handler",
+      "generic": {
+        "table": "time_off_intervals",
+        "op": "create",
+        "defaults": {
+          "status": "PENDING",
+          "organizationId": "$principal.organizationId"
+        }
+      }
+    },
+    "edit_time_off_request": {
+      "op": "handler",
+      "generic": {
+        "table": "time_off_intervals",
+        "op": "update",
+        "key": [
+          "time_off_id"
+        ],
+        "args": {
+          "time_off_id": {
+            "role": "key",
+            "column": "id"
+          }
+        }
+      }
+    },
+    "approve_reject_cancel_time_off_request": {
+      "op": "action",
+      "table": "time_off_intervals",
+      "key": [
+        "time_off_id"
+      ],
+      "args": {
+        "time_off_id": {
+          "role": "key",
+          "column": "id"
+        },
+        "status": {
+          "role": "set",
+          "column": "status"
+        }
+      },
+      "transitions": {
+        "status": {
+          "PENDING": [
+            "APPROVED",
+            "REJECTED",
+            "CANCELLED"
+          ],
+          "APPROVED": [
+            "CANCELLED",
+            "PENDING"
+          ],
+          "REJECTED": [
+            "PENDING"
+          ],
+          "CANCELLED": [
+            "PENDING"
+          ]
+        }
+      },
+      "same_state": "reject"
+    },
+    "get_tracked_time_report": {
+      "op": "handler"
+    },
+    "start_attendance_report_export": {
+      "op": "handler"
+    },
+    "get_approval_configurations": {
+      "table": "pay_period_definitions",
+      "op": "list"
+    },
+    "get_pay_period_summary": {
+      "table": "pay_period_summaries",
+      "op": "list",
+      "default_limit": 20,
+      "odata": true
+    },
+    "get_pay_period_details": {
+      "op": "handler"
+    },
+    "change_pay_period_status": {
+      "op": "handler"
+    },
+    "get_timesheets": {
+      "op": "handler"
+    },
+    "get_timesheets_summary": {
+      "op": "handler"
+    },
+    "get_schedules": {
+      "table": "schedules",
+      "op": "list"
+    },
+    "create_schedule": {
+      "op": "handler",
+      "generic": {
+        "table": "schedules",
+        "op": "create",
+        "unique": [
+          "name"
+        ],
+        "defaults": {
+          "default": false,
+          "excludeEarlyClockIn": 0,
+          "organizationId": "$principal.organizationId"
+        }
+      }
+    },
+    "update_schedule": {
+      "op": "handler",
+      "generic": {
+        "table": "schedules",
+        "op": "update",
+        "key": [
+          "schedule_id"
+        ],
+        "args": {
+          "schedule_id": {
+            "role": "key",
+            "column": "id"
+          }
+        },
+        "unique": [
+          "name"
+        ]
+      }
+    }
+  }
+}

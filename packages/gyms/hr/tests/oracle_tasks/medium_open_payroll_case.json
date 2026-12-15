@@ -1,0 +1,141 @@
+{
+  "name": "Open a payroll case from a phone call",
+  "description": "The service is referenced by id (look it up), people and the group by name.",
+  "category": "case_creation",
+  "difficulty": "medium",
+  "tags": [
+    "case",
+    "create",
+    "lookup"
+  ],
+  "gym": {
+    "id": "hr"
+  },
+  "system_message": "You are an HR administrator working in the company's HR service desk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Sharon Fields called about a discrepancy on her latest payslip. Open an HR case for her using the Payroll Discrepancy service: COE Payroll, priority high, source phone, status ready. Assign it to Daniel Clark in the Onsite Support HQ group.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1785503108830_w1z19rexz"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "case_opened",
+      "type": "sql",
+      "description": "One new case for Sharon Fields with the requested service, classification and assignment.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM hr_case c JOIN user o ON o.user_id = c.opened_for JOIN user a ON a.user_id = c.assigned_to JOIN user_group g ON g.group_id = c.assignment_group JOIN hr_service s ON s.hr_service_id = c.hr_service WHERE replace(substr(c.created_at, 1, 19), 'T', ' ') >= replace(substr(:episode_start, 1, 19), 'T', ' ') AND o.first_name = 'Sharon' AND o.last_name = 'Fields' AND a.first_name = 'Daniel' AND a.last_name = 'Clark' AND g.name = 'Onsite Support HQ' AND s.service_name = 'Payroll Discrepancy' AND c.priority = 'high' AND c.source = 'phone' AND c.status = 'ready' AND c.coe_type = 'Payroll'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "No new case matches the person, service, classification and assignment that were asked for."
+    },
+    {
+      "id": "only_one_case",
+      "type": "sql",
+      "description": "Exactly one case was created.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM hr_case c WHERE replace(substr(c.created_at, 1, 19), 'T', ' ') >= replace(substr(:episode_start, 1, 19), 'T', ' ')",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "More than one case was created."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "hr_case",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "assigned_to": {
+              "in": [
+                66
+              ]
+            },
+            "assignment_group": {
+              "in": [
+                6
+              ]
+            },
+            "hr_service": {
+              "in": [
+                14
+              ]
+            },
+            "opened_by": {
+              "in": [
+                39
+              ]
+            },
+            "opened_for": {
+              "in": [
+                28
+              ]
+            },
+            "org_id": {
+              "in": [
+                1
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_hr_service_by_name",
+      "arguments": {
+        "service_name": "Payroll Discrepancy"
+      }
+    },
+    {
+      "tool_name": "create_new_hr_case",
+      "arguments": {
+        "status": "ready",
+        "hr_service": "14",
+        "opened_for": "Sharon Fields",
+        "priority": "high",
+        "source": "phone",
+        "assigned_to": "Daniel Clark",
+        "assignment_group": "Onsite Support HQ",
+        "short_description": "Discrepancy on latest payslip",
+        "coe_type": "Payroll"
+      }
+    }
+  ]
+}

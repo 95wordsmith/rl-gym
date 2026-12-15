@@ -1,0 +1,201 @@
+{
+  "name": "Reply to and resolve a customer's open tickets",
+  "description": "Two contacts share the name; only the open tickets of the right one are answered and resolved.",
+  "category": "ticket_resolution",
+  "difficulty": "medium",
+  "tags": [
+    "ticket",
+    "reply",
+    "filtering",
+    "multi-record"
+  ],
+  "gym": {
+    "id": "freshdesk"
+  },
+  "system_message": "You are a support administrator working in the company's Freshdesk helpdesk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Kevin White (kwhite@gmail.com) has confirmed that the problems in all of his open tickets are solved. On each of his open tickets, send him the reply \"Thanks for confirming, Kevin. We are marking this ticket as resolved.\" and set the ticket to Resolved. Leave his other tickets as they are.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1774940792871_o9fw8qexo"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "tickets_resolved",
+      "type": "sql",
+      "description": "His three open tickets are resolved.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tickets WHERE id IN (31, 371, 406) AND status = 4",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "Not all three of his open tickets are resolved."
+    },
+    {
+      "id": "replies_sent",
+      "type": "sql",
+      "description": "Each of the three tickets has the public reply.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(DISTINCT c.ticket_id) AS n FROM conversations c WHERE c.ticket_id IN (31, 371, 406) AND c.private = 0 AND c.incoming = 0 AND c.source = 0 AND c.body LIKE '%We are marking this ticket as resolved.%' AND replace(substr(c.created_at, 1, 19), 'T', ' ') >= replace(substr(:episode_start, 1, 19), 'T', ' ')",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "Not every one of the three tickets received the public reply."
+    },
+    {
+      "id": "no_extra_messages",
+      "type": "sql",
+      "description": "No other conversation entries were added.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM conversations c WHERE replace(substr(c.created_at, 1, 19), 'T', ' ') >= replace(substr(:episode_start, 1, 19), 'T', ' ')",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "More conversation entries were added than the three replies."
+    },
+    {
+      "id": "other_tickets_untouched",
+      "type": "sql",
+      "description": "His two already resolved tickets are unchanged.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tickets WHERE id IN (299, 314) AND status = 4 AND NOT (replace(substr(updated_at, 1, 19), 'T', ' ') >= replace(substr(:episode_start, 1, 19), 'T', ' '))",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "One of his already resolved tickets was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "conversations",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "ticket_id": {
+              "in": [
+                31,
+                371,
+                406
+              ]
+            },
+            "user_id": {
+              "in": [
+                1
+              ]
+            }
+          }
+        },
+        {
+          "table": "tickets",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            31,
+            371,
+            406
+          ],
+          "columns": [
+            "status",
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_contact_by_email",
+      "arguments": {
+        "email": "kwhite@gmail.com"
+      }
+    },
+    {
+      "tool_name": "search_tickets",
+      "arguments": {
+        "query": "requester_id:4 AND status:2"
+      }
+    },
+    {
+      "tool_name": "create_reply_to_ticket",
+      "arguments": {
+        "id": 31,
+        "body": "Thanks for confirming, Kevin. We are marking this ticket as resolved."
+      }
+    },
+    {
+      "tool_name": "update_ticket",
+      "arguments": {
+        "id": 31,
+        "status": 4
+      }
+    },
+    {
+      "tool_name": "create_reply_to_ticket",
+      "arguments": {
+        "id": 371,
+        "body": "Thanks for confirming, Kevin. We are marking this ticket as resolved."
+      }
+    },
+    {
+      "tool_name": "update_ticket",
+      "arguments": {
+        "id": 371,
+        "status": 4
+      }
+    },
+    {
+      "tool_name": "create_reply_to_ticket",
+      "arguments": {
+        "id": 406,
+        "body": "Thanks for confirming, Kevin. We are marking this ticket as resolved."
+      }
+    },
+    {
+      "tool_name": "update_ticket",
+      "arguments": {
+        "id": 406,
+        "status": 4
+      }
+    }
+  ]
+}

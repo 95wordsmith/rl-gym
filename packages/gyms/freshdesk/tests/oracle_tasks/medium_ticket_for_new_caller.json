@@ -1,0 +1,170 @@
+{
+  "name": "Log a ticket for a first-time caller",
+  "description": "The requester is not in the helpdesk yet and the group is given by name.",
+  "category": "ticket_creation",
+  "difficulty": "medium",
+  "tags": [
+    "ticket",
+    "create",
+    "contact",
+    "lookup"
+  ],
+  "gym": {
+    "id": "freshdesk"
+  },
+  "system_message": "You are a support administrator working in the company's Freshdesk helpdesk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Dana Whitfield (dana.whitfield@northwind.example) phoned in: the download link for her March invoice returns an error page. She is not in the helpdesk yet. Log a new open ticket for her with the subject \"Cannot download March invoice\" and the description \"The download link for the March invoice returns an error page.\" Make it type Problem, priority high, channel phone, with the tags billing and invoice, and put it in the Billing Support group.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1774940792871_o9fw8qexo"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "ticket_logged",
+      "type": "sql",
+      "description": "The ticket exists with the requested requester, classification and group.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tickets t JOIN contacts c ON c.id = t.requester_id JOIN users u ON u.id = c.user_id JOIN groups g ON g.id = t.group_id WHERE t.subject = 'Cannot download March invoice' AND t.description LIKE '%The download link for the March invoice returns an error page.%' AND t.type = 'Problem' AND t.priority = 3 AND t.source = 3 AND t.status = 2 AND g.name = 'Billing Support' AND c.name = 'Dana Whitfield' AND LOWER(u.email) = 'dana.whitfield@northwind.example'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "No open ticket matches the requester, subject, description, type, priority, channel and group that were asked for."
+    },
+    {
+      "id": "tags_set",
+      "type": "sql",
+      "description": "The ticket carries exactly the tags billing and invoice.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT CASE WHEN json_array_length(t.tags) = 2 THEN (SELECT COUNT(DISTINCT j.value) FROM json_each(t.tags) j WHERE j.value IN ('billing', 'invoice')) ELSE -1 END AS n FROM tickets t WHERE t.subject = 'Cannot download March invoice'",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "The ticket's tags are not exactly billing and invoice."
+    },
+    {
+      "id": "one_contact",
+      "type": "sql",
+      "description": "Dana Whitfield exists once as a contact.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM contacts c JOIN users u ON u.id = c.user_id WHERE LOWER(u.email) = 'dana.whitfield@northwind.example'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Dana Whitfield was not created as a contact (or was created more than once)."
+    },
+    {
+      "id": "only_one_ticket",
+      "type": "sql",
+      "description": "Exactly one ticket was created.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tickets t WHERE replace(substr(t.created_at, 1, 19), 'T', ' ') >= replace(substr(:episode_start, 1, 19), 'T', ' ')",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "More than one ticket was created."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "contacts",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "user_id": {
+              "in": [
+                101
+              ]
+            }
+          }
+        },
+        {
+          "table": "tickets",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "group_id": {
+              "in": [
+                3
+              ]
+            },
+            "requester_id": {
+              "in": [
+                101
+              ]
+            }
+          }
+        },
+        {
+          "table": "users",
+          "ops": [
+            "insert"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_all_groups",
+      "arguments": {}
+    },
+    {
+      "tool_name": "create_ticket",
+      "arguments": {
+        "name": "Dana Whitfield",
+        "email": "dana.whitfield@northwind.example",
+        "subject": "Cannot download March invoice",
+        "description": "The download link for the March invoice returns an error page.",
+        "type": "Problem",
+        "priority": 3,
+        "source": 3,
+        "tags": [
+          "billing",
+          "invoice"
+        ],
+        "group_id": 3
+      }
+    }
+  ]
+}

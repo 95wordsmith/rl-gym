@@ -77,7 +77,7 @@ async def _validate(platform: PlatformContext, gym_id: str, version: str, custom
         )
     template = None
     if custom_database:
-        dest = platform.envs.template_dest(package)
+        dest = platform.envs.package_template_dest(package)
         if not dest.is_file():
             return _failed("database", "Database is available", "The database selected for this gym is missing; choose it again.", package)
         template = await asyncio.to_thread(dest.read_bytes)

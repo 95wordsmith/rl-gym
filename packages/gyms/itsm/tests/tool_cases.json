@@ -1,0 +1,2936 @@
+{
+  "state_machine_tools": [],
+  "cases": [
+    {
+      "id": "get_user_using_email__ok",
+      "tool": "get_user_using_email",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "email": {
+          "$sql": "SELECT \"email\" FROM \"users\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"email\" IS NOT NULL AND \"email\" IS NOT NULL AND \"email\" != '' ORDER BY \"user_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_user_using_email__invalid",
+      "tool": "get_user_using_email",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_user_using_email__not_found",
+      "tool": "get_user_using_email",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "email": "no-such-record-zzz"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_user__ok",
+      "tool": "get_user",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "user_id": {
+          "$sql": "SELECT \"user_id\" FROM \"users\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"user_id\" IS NOT NULL AND \"user_id\" IS NOT NULL AND \"user_id\" != '' ORDER BY \"user_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_user__invalid",
+      "tool": "get_user",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_user__not_found",
+      "tool": "get_user",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "user_id": "no-such-record-zzz"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_user_using_name__ok",
+      "tool": "get_user_using_name",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "first_name": {
+          "$sql": "SELECT \"first_name\" FROM \"users\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"first_name\" IS NOT NULL AND \"last_name\" IS NOT NULL AND \"first_name\" IS NOT NULL AND \"first_name\" != '' ORDER BY \"user_id\" LIMIT 1",
+          "as": "string"
+        },
+        "last_name": {
+          "$sql": "SELECT \"last_name\" FROM \"users\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"first_name\" IS NOT NULL AND \"last_name\" IS NOT NULL AND \"last_name\" IS NOT NULL AND \"last_name\" != '' ORDER BY \"user_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_user_using_name__invalid",
+      "tool": "get_user_using_name",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_user_using_name__not_found",
+      "tool": "get_user_using_name",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "first_name": "no-such-record-zzz",
+        "last_name": "no-such-record-zzz"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "list_users__ok",
+      "tool": "list_users",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_users__invalid",
+      "tool": "list_users",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "add_new_user__ok",
+      "tool": "add_new_user",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "first_name": "Tool test add_new_user",
+        "last_name": "Tool test add_new_user",
+        "email": "tooltest.add_new_user@example.com",
+        "phone": {
+          "$sql": "SELECT \"phone\" FROM \"users\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"phone\" IS NOT NULL AND \"phone\" != '' ORDER BY \"user_id\" LIMIT 1",
+          "as": "string"
+        },
+        "role": "admin",
+        "active": {
+          "$sql": "SELECT \"active\" FROM \"users\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"active\" IS NOT NULL AND \"active\" != '' ORDER BY \"user_id\" LIMIT 1",
+          "as": "boolean"
+        },
+        "user_name": "Tool test add_new_user"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "add_new_user__invalid",
+      "tool": "add_new_user",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_user_details__ok",
+      "tool": "update_user_details",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "user_id": {
+          "$sql": "SELECT \"user_id\" FROM \"users\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"user_id\" IS NOT NULL AND \"user_id\" IS NOT NULL AND \"user_id\" != '' ORDER BY \"user_id\" LIMIT 1",
+          "as": "string"
+        },
+        "first_name": "Tool test update_user_details"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_user_details__invalid",
+      "tool": "update_user_details",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_user_details__not_found",
+      "tool": "update_user_details",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "user_id": "no-such-record-zzz",
+        "first_name": "Tool test update_user_details"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "list_user_groups__ok",
+      "tool": "list_user_groups",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_user_groups__invalid",
+      "tool": "list_user_groups",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_group_by_name__ok",
+      "tool": "find_group_by_name",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": {
+          "$sql": "SELECT \"name\" FROM \"user_group\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"name\" IS NOT NULL AND \"name\" IS NOT NULL AND \"name\" != '' ORDER BY \"group_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "find_group_by_name__invalid",
+      "tool": "find_group_by_name",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "add_new_user_group__ok",
+      "tool": "add_new_user_group",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "Tool test add_new_user_group",
+        "type": "IT Support"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "add_new_user_group__invalid",
+      "tool": "add_new_user_group",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_user_group__ok",
+      "tool": "update_user_group",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "group_id": {
+          "$sql": "SELECT \"group_id\" FROM \"user_group\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"group_id\" IS NOT NULL AND \"group_id\" IS NOT NULL AND \"group_id\" != '' ORDER BY \"group_id\" LIMIT 1",
+          "as": "string"
+        },
+        "name": "Tool test update_user_group"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_user_group__invalid",
+      "tool": "update_user_group",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_user_group__not_found",
+      "tool": "update_user_group",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "group_id": "no-such-record-zzz",
+        "name": "Tool test update_user_group"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "add_new_group_member__ok",
+      "tool": "add_new_group_member",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "group_id": {
+          "$sql": "SELECT \"group_id\" FROM \"user_group\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) ORDER BY \"group_id\" LIMIT 1",
+          "as": "string"
+        },
+        "user_id": {
+          "$sql": "SELECT t.\"user_id\" FROM \"users\" t WHERE t.\"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND NOT EXISTS (SELECT 1 FROM \"user_group_member\" l WHERE l.\"user_id\" = t.\"user_id\" AND l.\"group_id\" = (SELECT \"group_id\" FROM \"user_group\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) ORDER BY \"group_id\" LIMIT 1)) ORDER BY t.\"user_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "add_new_group_member__invalid",
+      "tool": "add_new_group_member",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "remove_group_membership__ok",
+      "tool": "remove_group_membership",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "group_id": {
+          "$sql": "SELECT \"group_id\" FROM \"user_group_member\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"group_id\" IS NOT NULL AND \"user_id\" IS NOT NULL AND \"group_id\" IS NOT NULL AND \"group_id\" != '' ORDER BY \"member_id\" LIMIT 1",
+          "as": "string"
+        },
+        "user_id": {
+          "$sql": "SELECT \"user_id\" FROM \"user_group_member\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"group_id\" IS NOT NULL AND \"user_id\" IS NOT NULL AND \"user_id\" IS NOT NULL AND \"user_id\" != '' ORDER BY \"member_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "remove_group_membership__invalid",
+      "tool": "remove_group_membership",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_group_members__ok",
+      "tool": "list_group_members",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_group_members__invalid",
+      "tool": "list_group_members",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_location_by_given_name__ok",
+      "tool": "find_location_by_given_name",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": {
+          "$sql": "SELECT \"name\" FROM \"location\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"name\" IS NOT NULL AND \"name\" IS NOT NULL AND \"name\" != '' ORDER BY \"location_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "find_location_by_given_name__invalid",
+      "tool": "find_location_by_given_name",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_location_by_given_name__not_found",
+      "tool": "find_location_by_given_name",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "name": "no-such-record-zzz"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "find_locations__ok",
+      "tool": "find_locations",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "find_locations__invalid",
+      "tool": "find_locations",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "add_location__ok",
+      "tool": "add_location",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "Tool test add_location",
+        "city": {
+          "$sql": "SELECT \"city\" FROM \"location\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"city\" IS NOT NULL AND \"city\" != '' ORDER BY \"location_id\" LIMIT 1",
+          "as": "string"
+        },
+        "country": {
+          "$sql": "SELECT \"country\" FROM \"location\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"country\" IS NOT NULL AND \"country\" != '' ORDER BY \"location_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "add_location__invalid",
+      "tool": "add_location",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_location_by_id__ok",
+      "tool": "get_location_by_id",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "location_id": {
+          "$sql": "SELECT \"location_id\" FROM \"location\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"location_id\" IS NOT NULL AND \"location_id\" IS NOT NULL AND \"location_id\" != '' ORDER BY \"location_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_location_by_id__invalid",
+      "tool": "get_location_by_id",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_location_by_id__not_found",
+      "tool": "get_location_by_id",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "location_id": "no-such-record-zzz"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "update_location__ok",
+      "tool": "update_location",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "location_id": {
+          "$sql": "SELECT \"location_id\" FROM \"location\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"location_id\" IS NOT NULL AND \"location_id\" IS NOT NULL AND \"location_id\" != '' ORDER BY \"location_id\" LIMIT 1",
+          "as": "string"
+        },
+        "name": "Tool test update_location"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_location__invalid",
+      "tool": "update_location",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_location__not_found",
+      "tool": "update_location",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "location_id": "no-such-record-zzz",
+        "name": "Tool test update_location"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "create_new_incident_template__ok",
+      "tool": "create_new_incident_template",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "Tool test create_new_incident_template",
+        "change_request_values": {
+          "caller_id": {
+            "$sql": "SELECT \"caller_id\" FROM \"incident_template\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"caller_id\" IS NOT NULL AND \"caller_id\" != '' ORDER BY \"incident_template_id\" LIMIT 1",
+            "as": "string"
+          },
+          "short_description": "Tool test create_new_incident_template"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_new_incident_template__invalid",
+      "tool": "create_new_incident_template",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_incident_template__ok",
+      "tool": "update_incident_template",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "incident_template_id": {
+          "$sql": "SELECT \"incident_template_id\" FROM \"incident_template\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"incident_template_id\" IS NOT NULL AND \"incident_template_id\" IS NOT NULL AND \"incident_template_id\" != '' ORDER BY \"incident_template_id\" LIMIT 1",
+          "as": "string"
+        },
+        "name": "Tool test update_incident_template"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_incident_template__invalid",
+      "tool": "update_incident_template",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_incident_template__not_found",
+      "tool": "update_incident_template",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "incident_template_id": "no-such-record-zzz",
+        "name": "Tool test update_incident_template"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_incident_template_by_name__ok",
+      "tool": "get_incident_template_by_name",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": {
+          "$sql": "SELECT \"name\" FROM \"incident_template\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"name\" IS NOT NULL AND \"name\" IS NOT NULL AND \"name\" != '' ORDER BY \"incident_template_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_incident_template_by_name__invalid",
+      "tool": "get_incident_template_by_name",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_incident_template_by_name__not_found",
+      "tool": "get_incident_template_by_name",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "name": "no-such-record-zzz"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_incident_templates__ok",
+      "tool": "get_incident_templates",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_incident_templates__invalid",
+      "tool": "get_incident_templates",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "register_configuration_item__ok",
+      "tool": "register_configuration_item",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "Tool test register_configuration_item",
+        "owner_id": {
+          "$sql": "SELECT \"owner_id\" FROM \"configuration_item\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"owner_id\" IS NOT NULL AND \"owner_id\" != '' ORDER BY \"configuration_item_id\" LIMIT 1",
+          "as": "string"
+        },
+        "location_id": {
+          "$sql": "SELECT \"location_id\" FROM \"configuration_item\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"location_id\" IS NOT NULL AND \"location_id\" != '' ORDER BY \"configuration_item_id\" LIMIT 1",
+          "as": "string"
+        },
+        "serial_number": "Tool test register_configuration_item",
+        "status": "in_use",
+        "cost": {
+          "$sql": "SELECT \"cost\" FROM \"configuration_item\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"cost\" IS NOT NULL AND \"cost\" != '' ORDER BY \"configuration_item_id\" LIMIT 1",
+          "as": "number"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "register_configuration_item__invalid",
+      "tool": "register_configuration_item",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_configuration_item__ok",
+      "tool": "update_configuration_item",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "configuration_item_id": {
+          "$sql": "SELECT \"configuration_item_id\" FROM \"configuration_item\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"configuration_item_id\" IS NOT NULL AND \"configuration_item_id\" IS NOT NULL AND \"configuration_item_id\" != '' ORDER BY \"configuration_item_id\" LIMIT 1",
+          "as": "string"
+        },
+        "name": "Tool test update_configuration_item"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_configuration_item__invalid",
+      "tool": "update_configuration_item",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_configuration_item__not_found",
+      "tool": "update_configuration_item",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "configuration_item_id": "no-such-record-zzz",
+        "name": "Tool test update_configuration_item"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "find_configuration_item_by_serial_number__ok",
+      "tool": "find_configuration_item_by_serial_number",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "serial_number": {
+          "$sql": "SELECT \"serial_number\" FROM \"configuration_item\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"serial_number\" IS NOT NULL AND \"serial_number\" IS NOT NULL AND \"serial_number\" != '' ORDER BY \"configuration_item_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "find_configuration_item_by_serial_number__invalid",
+      "tool": "find_configuration_item_by_serial_number",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_configuration_item_by_serial_number__not_found",
+      "tool": "find_configuration_item_by_serial_number",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "serial_number": "no-such-record-zzz"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "find_configuration_items__ok",
+      "tool": "find_configuration_items",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "find_configuration_items__invalid",
+      "tool": "find_configuration_items",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_services__ok",
+      "tool": "find_services",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "find_services__invalid",
+      "tool": "find_services",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_service_by_name__ok",
+      "tool": "find_service_by_name",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": {
+          "$sql": "SELECT \"name\" FROM \"service\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"name\" IS NOT NULL AND \"name\" IS NOT NULL AND \"name\" != '' ORDER BY \"service_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "find_service_by_name__invalid",
+      "tool": "find_service_by_name",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_service_by_name__not_found",
+      "tool": "find_service_by_name",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "name": "no-such-record-zzz"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "add_new_service__ok",
+      "tool": "add_new_service",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "Tool test add_new_service",
+        "owned_by": {
+          "$sql": "SELECT \"owned_by\" FROM \"service\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"owned_by\" IS NOT NULL AND \"owned_by\" != '' ORDER BY \"service_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "add_new_service__invalid",
+      "tool": "add_new_service",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_service__ok",
+      "tool": "update_service",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "service_id": {
+          "$sql": "SELECT \"service_id\" FROM \"service\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"service_id\" IS NOT NULL AND \"service_id\" IS NOT NULL AND \"service_id\" != '' ORDER BY \"service_id\" LIMIT 1",
+          "as": "string"
+        },
+        "name": "Tool test update_service"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_service__invalid",
+      "tool": "update_service",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_service__not_found",
+      "tool": "update_service",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "service_id": "no-such-record-zzz",
+        "name": "Tool test update_service"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "create_change__ok",
+      "tool": "create_change",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "short_description": "Tool test create_change",
+        "status": {
+          "$sql": "SELECT \"status\" FROM \"change\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"status\" IS NOT NULL AND \"status\" != '' ORDER BY \"change_id\" LIMIT 1",
+          "as": "string"
+        },
+        "impact": {
+          "$sql": "SELECT \"impact\" FROM \"change\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"impact\" IS NOT NULL AND \"impact\" != '' ORDER BY \"change_id\" LIMIT 1",
+          "as": "string"
+        },
+        "risk": {
+          "$sql": "SELECT \"risk\" FROM \"change\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"risk\" IS NOT NULL AND \"risk\" != '' ORDER BY \"change_id\" LIMIT 1",
+          "as": "string"
+        },
+        "priority": {
+          "$sql": "SELECT \"priority\" FROM \"change\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"priority\" IS NOT NULL AND \"priority\" != '' ORDER BY \"change_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_change__invalid",
+      "tool": "create_change",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_change__ok",
+      "tool": "update_change",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "change_id": {
+          "$sql": "SELECT \"change_id\" FROM \"change\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"change_id\" IS NOT NULL AND \"change_id\" IS NOT NULL AND \"change_id\" != '' ORDER BY \"change_id\" LIMIT 1",
+          "as": "string"
+        },
+        "short_description": "Tool test update_change"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_change__invalid",
+      "tool": "update_change",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_change__not_found",
+      "tool": "update_change",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "change_id": "no-such-record-zzz",
+        "short_description": "Tool test update_change"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "find_change_by_number__ok",
+      "tool": "find_change_by_number",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "number": {
+          "$sql": "SELECT \"number\" FROM \"change\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"number\" IS NOT NULL AND \"number\" IS NOT NULL AND \"number\" != '' ORDER BY \"change_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "find_change_by_number__invalid",
+      "tool": "find_change_by_number",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_change_by_number__not_found",
+      "tool": "find_change_by_number",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "number": "no-such-record-zzz"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "list_changes__ok",
+      "tool": "list_changes",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_changes__invalid",
+      "tool": "list_changes",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_changes_assigned_to__ok",
+      "tool": "get_changes_assigned_to",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_changes_assigned_to__invalid",
+      "tool": "get_changes_assigned_to",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_problem__ok",
+      "tool": "create_problem",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "problem_statement": {
+          "$sql": "SELECT \"problem_statement\" FROM \"problem\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"problem_statement\" IS NOT NULL AND \"problem_statement\" != '' ORDER BY \"problem_id\" LIMIT 1",
+          "as": "string"
+        },
+        "status": {
+          "$sql": "SELECT \"status\" FROM \"problem\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"status\" IS NOT NULL AND \"status\" != '' ORDER BY \"problem_id\" LIMIT 1",
+          "as": "string"
+        },
+        "impact": {
+          "$sql": "SELECT \"impact\" FROM \"problem\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"impact\" IS NOT NULL AND \"impact\" != '' ORDER BY \"problem_id\" LIMIT 1",
+          "as": "string"
+        },
+        "urgency": {
+          "$sql": "SELECT \"urgency\" FROM \"problem\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"urgency\" IS NOT NULL AND \"urgency\" != '' ORDER BY \"problem_id\" LIMIT 1",
+          "as": "string"
+        },
+        "priority": {
+          "$sql": "SELECT \"priority\" FROM \"problem\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"priority\" IS NOT NULL AND \"priority\" != '' ORDER BY \"problem_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_problem__invalid",
+      "tool": "create_problem",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_problem__ok",
+      "tool": "update_problem",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "problem_id": {
+          "$sql": "SELECT \"problem_id\" FROM \"problem\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"problem_id\" IS NOT NULL AND \"problem_id\" IS NOT NULL AND \"problem_id\" != '' ORDER BY \"problem_id\" LIMIT 1",
+          "as": "string"
+        },
+        "short_description": "Tool test update_problem"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_problem__invalid",
+      "tool": "update_problem",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_problem__not_found",
+      "tool": "update_problem",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "problem_id": "no-such-record-zzz",
+        "short_description": "Tool test update_problem"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "find_problem_by_number__ok",
+      "tool": "find_problem_by_number",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "number": {
+          "$sql": "SELECT \"number\" FROM \"problem\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"number\" IS NOT NULL AND \"number\" IS NOT NULL AND \"number\" != '' ORDER BY \"problem_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "find_problem_by_number__invalid",
+      "tool": "find_problem_by_number",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_problem_by_number__not_found",
+      "tool": "find_problem_by_number",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "number": "no-such-record-zzz"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "list_problems__ok",
+      "tool": "list_problems",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_problems__invalid",
+      "tool": "list_problems",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_problems_assigned_to__ok",
+      "tool": "get_problems_assigned_to",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_problems_assigned_to__invalid",
+      "tool": "get_problems_assigned_to",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_incident_by_number__ok",
+      "tool": "find_incident_by_number",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "number": {
+          "$sql": "SELECT \"number\" FROM \"incident\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"number\" IS NOT NULL AND \"number\" IS NOT NULL AND \"number\" != '' ORDER BY \"incident_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "find_incident_by_number__invalid",
+      "tool": "find_incident_by_number",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_incident_by_number__not_found",
+      "tool": "find_incident_by_number",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "number": "no-such-record-zzz"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "find_incident_by_id__ok",
+      "tool": "find_incident_by_id",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "incident_id": {
+          "$sql": "SELECT \"incident_id\" FROM \"incident\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"incident_id\" IS NOT NULL AND \"incident_id\" IS NOT NULL AND \"incident_id\" != '' ORDER BY \"incident_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "find_incident_by_id__invalid",
+      "tool": "find_incident_by_id",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_incident_by_id__not_found",
+      "tool": "find_incident_by_id",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "incident_id": "no-such-record-zzz"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "list_incidents__ok",
+      "tool": "list_incidents",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_incidents__invalid",
+      "tool": "list_incidents",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_incidents_assigned_to__ok",
+      "tool": "get_incidents_assigned_to",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_incidents_assigned_to__invalid",
+      "tool": "get_incidents_assigned_to",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_incident__ok",
+      "tool": "create_incident",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "caller_id": {
+          "$sql": "SELECT \"caller_id\" FROM \"incident\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"caller_id\" IS NOT NULL AND \"caller_id\" != '' ORDER BY \"incident_id\" LIMIT 1",
+          "as": "string"
+        },
+        "short_description": "Tool test create_incident"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_incident__invalid",
+      "tool": "create_incident",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_incident__ok",
+      "tool": "update_incident",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "incident_id": {
+          "$sql": "SELECT \"incident_id\" FROM \"incident\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"incident_id\" IS NOT NULL AND \"incident_id\" IS NOT NULL AND \"incident_id\" != '' ORDER BY \"incident_id\" LIMIT 1",
+          "as": "string"
+        },
+        "short_description": "Tool test update_incident"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_incident__invalid",
+      "tool": "update_incident",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_incident__not_found",
+      "tool": "update_incident",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "incident_id": "no-such-record-zzz",
+        "short_description": "Tool test update_incident"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "list_child_incidents__ok",
+      "tool": "list_child_incidents",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "parent_incident": {
+          "$sql": "SELECT \"parent_incident\" FROM \"child_incident\" WHERE (\"child_incident\" IS NULL OR \"child_incident\" IN (SELECT \"incident_id\" FROM \"incident\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id))) AND (\"parent_incident\" IS NULL OR \"parent_incident\" IN (SELECT \"incident_id\" FROM \"incident\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id))) AND \"parent_incident\" IS NOT NULL AND \"parent_incident\" IS NOT NULL AND \"parent_incident\" != '' ORDER BY \"child_incident_mapping_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "list_child_incidents__invalid",
+      "tool": "list_child_incidents",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_parent_incident__ok",
+      "tool": "find_parent_incident",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "child_incident": {
+          "$sql": "SELECT \"child_incident\" FROM \"child_incident\" WHERE (\"child_incident\" IS NULL OR \"child_incident\" IN (SELECT \"incident_id\" FROM \"incident\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id))) AND (\"parent_incident\" IS NULL OR \"parent_incident\" IN (SELECT \"incident_id\" FROM \"incident\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id))) AND \"child_incident\" IS NOT NULL AND \"child_incident\" IS NOT NULL AND \"child_incident\" != '' ORDER BY \"child_incident_mapping_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "find_parent_incident__invalid",
+      "tool": "find_parent_incident",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_parent_incident__not_found",
+      "tool": "find_parent_incident",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "child_incident": "no-such-record-zzz"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "add_child_incident__ok",
+      "tool": "add_child_incident",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "parent_incident": {
+          "$sql": "SELECT incident_id FROM incident WHERE org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) AND parent_incident IS NULL AND incident_id NOT IN (SELECT parent_incident FROM child_incident) ORDER BY number LIMIT 1"
+        },
+        "child_incident": {
+          "$sql": "SELECT incident_id FROM incident WHERE org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) AND parent_incident IS NULL AND incident_id NOT IN (SELECT parent_incident FROM child_incident) ORDER BY number LIMIT 1 OFFSET 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "add_child_incident__invalid",
+      "tool": "add_child_incident",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "add_child_incidents__ok",
+      "tool": "add_child_incidents",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "parent_incident": {
+          "$sql": "SELECT incident_id FROM incident WHERE org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) AND parent_incident IS NULL AND incident_id NOT IN (SELECT parent_incident FROM child_incident) ORDER BY number LIMIT 1"
+        },
+        "child_incidents": [
+          {
+            "$sql": "SELECT incident_id FROM incident WHERE org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) AND parent_incident IS NULL AND incident_id NOT IN (SELECT parent_incident FROM child_incident) ORDER BY number LIMIT 1 OFFSET 1"
+          },
+          {
+            "$sql": "SELECT incident_id FROM incident WHERE org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) AND parent_incident IS NULL AND incident_id NOT IN (SELECT parent_incident FROM child_incident) ORDER BY number LIMIT 1 OFFSET 2"
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "data": {
+          "created": 2
+        }
+      }
+    },
+    {
+      "id": "add_child_incidents__invalid",
+      "tool": "add_child_incidents",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_child_incident__ok",
+      "tool": "update_child_incident",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "child_incident_mapping_id": {
+          "$sql": "SELECT c.child_incident_mapping_id FROM child_incident c JOIN incident i ON i.incident_id = c.child_incident WHERE i.org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) ORDER BY i.number LIMIT 1"
+        },
+        "parent_incident": {
+          "$sql": "SELECT incident_id FROM incident WHERE org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) AND parent_incident IS NULL AND incident_id NOT IN (SELECT parent_incident FROM child_incident) ORDER BY number LIMIT 1"
+        },
+        "child_incident": {
+          "$sql": "SELECT c.child_incident FROM child_incident c JOIN incident i ON i.incident_id = c.child_incident WHERE i.org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) ORDER BY i.number LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "update_child_incident__invalid",
+      "tool": "update_child_incident",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "remove_child_incident__ok",
+      "tool": "remove_child_incident",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "child_incident": {
+          "$sql": "SELECT c.child_incident FROM child_incident c JOIN incident i ON i.incident_id = c.child_incident WHERE i.org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) ORDER BY i.number LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "data": {
+          "deleted": 1
+        }
+      }
+    },
+    {
+      "id": "remove_child_incident__invalid",
+      "tool": "remove_child_incident",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_count_of_incident_priority_wise__ok",
+      "tool": "get_count_of_incident_priority_wise",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_count_of_incident_priority_wise__invalid",
+      "tool": "get_count_of_incident_priority_wise",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "count_incident_for_assignment_group__ok",
+      "tool": "count_incident_for_assignment_group",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "assignment_group_id": {
+          "$sql": "SELECT \"assignment_group\" FROM \"incident\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"assignment_group\" IS NOT NULL AND \"assignment_group\" IS NOT NULL AND \"assignment_group\" != '' ORDER BY \"incident_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "count_incident_for_assignment_group__invalid",
+      "tool": "count_incident_for_assignment_group",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_service_offerings__ok",
+      "tool": "find_service_offerings",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "find_service_offerings__invalid",
+      "tool": "find_service_offerings",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_service_offering_by_name__ok",
+      "tool": "find_service_offering_by_name",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": {
+          "$sql": "SELECT \"name\" FROM \"service_offering\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"name\" IS NOT NULL AND \"name\" IS NOT NULL AND \"name\" != '' ORDER BY \"service_offering_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "find_service_offering_by_name__invalid",
+      "tool": "find_service_offering_by_name",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "register_new_service_offering__ok",
+      "tool": "register_new_service_offering",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "Tool test register_new_service_offering",
+        "owned_by": {
+          "$sql": "SELECT \"owned_by\" FROM \"service_offering\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"owned_by\" IS NOT NULL AND \"owned_by\" != '' ORDER BY \"service_offering_id\" LIMIT 1",
+          "as": "string"
+        },
+        "parent": {
+          "$sql": "SELECT \"business_service\" FROM \"service_offering\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"business_service\" IS NOT NULL AND \"business_service\" != '' ORDER BY \"service_offering_id\" LIMIT 1",
+          "as": "string"
+        },
+        "short_description": "Tool test register_new_service_offering"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "register_new_service_offering__invalid",
+      "tool": "register_new_service_offering",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_service_offering__ok",
+      "tool": "update_service_offering",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "service_offering_id": {
+          "$sql": "SELECT \"service_offering_id\" FROM \"service_offering\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"service_offering_id\" IS NOT NULL AND \"service_offering_id\" IS NOT NULL AND \"service_offering_id\" != '' ORDER BY \"service_offering_id\" LIMIT 1",
+          "as": "string"
+        },
+        "name": "Tool test update_service_offering"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_service_offering__invalid",
+      "tool": "update_service_offering",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_service_offering__not_found",
+      "tool": "update_service_offering",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "service_offering_id": "no-such-record-zzz",
+        "name": "Tool test update_service_offering"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "retrieve_knowledge_articles__ok",
+      "tool": "retrieve_knowledge_articles",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "retrieve_knowledge_articles__invalid",
+      "tool": "retrieve_knowledge_articles",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_knowledge_article__ok",
+      "tool": "create_knowledge_article",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "title": "Tool test create_knowledge_article",
+        "owner_id": {
+          "$sql": "SELECT \"owner_id\" FROM \"knowledge\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"owner_id\" IS NOT NULL AND \"owner_id\" != '' ORDER BY \"knowledge_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_knowledge_article__invalid",
+      "tool": "create_knowledge_article",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_knowledge_article__ok",
+      "tool": "update_knowledge_article",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "knowledge_id": {
+          "$sql": "SELECT \"knowledge_id\" FROM \"knowledge\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"knowledge_id\" IS NOT NULL AND \"knowledge_id\" IS NOT NULL AND \"knowledge_id\" != '' ORDER BY \"knowledge_id\" LIMIT 1",
+          "as": "string"
+        },
+        "title": "Tool test update_knowledge_article"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_knowledge_article__invalid",
+      "tool": "update_knowledge_article",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_knowledge_article__not_found",
+      "tool": "update_knowledge_article",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "knowledge_id": "no-such-record-zzz",
+        "title": "Tool test update_knowledge_article"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "find_incident_knowledge_links__ok",
+      "tool": "find_incident_knowledge_links",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "find_incident_knowledge_links__invalid",
+      "tool": "find_incident_knowledge_links",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "link_knowledge_to_incident__ok",
+      "tool": "link_knowledge_to_incident",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "incident_id": {
+          "$sql": "SELECT \"incident_id\" FROM \"incident\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) ORDER BY \"incident_id\" LIMIT 1",
+          "as": "string"
+        },
+        "knowledge_id": {
+          "$sql": "SELECT t.\"knowledge_id\" FROM \"knowledge\" t WHERE t.\"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND NOT EXISTS (SELECT 1 FROM \"incident_knowledge\" l WHERE l.\"knowledge_id\" = t.\"knowledge_id\" AND l.\"incident_id\" = (SELECT \"incident_id\" FROM \"incident\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) ORDER BY \"incident_id\" LIMIT 1)) ORDER BY t.\"knowledge_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "link_knowledge_to_incident__invalid",
+      "tool": "link_knowledge_to_incident",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "remove_knowledge_link_to_incident__ok",
+      "tool": "remove_knowledge_link_to_incident",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "incident_kb_id": {
+          "$sql": "SELECT \"incident_kb_id\" FROM \"incident_knowledge\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"incident_kb_id\" IS NOT NULL AND \"incident_kb_id\" IS NOT NULL AND \"incident_kb_id\" != '' ORDER BY \"incident_kb_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "remove_knowledge_link_to_incident__invalid",
+      "tool": "remove_knowledge_link_to_incident",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "add_new_sla_definition__ok",
+      "tool": "add_new_sla_definition",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "Tool test add_new_sla_definition",
+        "metric": "response",
+        "target_mins": {
+          "$sql": "SELECT \"target_mins\" FROM \"sla_definition\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"target_mins\" IS NOT NULL AND \"target_mins\" != '' ORDER BY \"sla_def_id\" LIMIT 1",
+          "as": "integer"
+        },
+        "pause_on_pending": {
+          "$sql": "SELECT \"pause_on_pending\" FROM \"sla_definition\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"pause_on_pending\" IS NOT NULL AND \"pause_on_pending\" != '' ORDER BY \"sla_def_id\" LIMIT 1",
+          "as": "boolean"
+        },
+        "active": {
+          "$sql": "SELECT \"active\" FROM \"sla_definition\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"active\" IS NOT NULL AND \"active\" != '' ORDER BY \"sla_def_id\" LIMIT 1",
+          "as": "boolean"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "add_new_sla_definition__invalid",
+      "tool": "add_new_sla_definition",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_sla_definition__ok",
+      "tool": "update_sla_definition",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "sla_def_id": {
+          "$sql": "SELECT \"sla_def_id\" FROM \"sla_definition\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"sla_def_id\" IS NOT NULL AND \"sla_def_id\" IS NOT NULL AND \"sla_def_id\" != '' ORDER BY \"sla_def_id\" LIMIT 1",
+          "as": "string"
+        },
+        "name": "Tool test update_sla_definition"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_sla_definition__invalid",
+      "tool": "update_sla_definition",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_sla_definition__not_found",
+      "tool": "update_sla_definition",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "sla_def_id": "no-such-record-zzz",
+        "name": "Tool test update_sla_definition"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "find_sla_definition_by_name__ok",
+      "tool": "find_sla_definition_by_name",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": {
+          "$sql": "SELECT \"name\" FROM \"sla_definition\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"name\" IS NOT NULL AND \"name\" IS NOT NULL AND \"name\" != '' ORDER BY \"sla_def_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "find_sla_definition_by_name__invalid",
+      "tool": "find_sla_definition_by_name",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_sla_definition_by_name__not_found",
+      "tool": "find_sla_definition_by_name",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "name": "no-such-record-zzz"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "find_sla_definitions__ok",
+      "tool": "find_sla_definitions",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "find_sla_definitions__invalid",
+      "tool": "find_sla_definitions",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "total_sum_of_target_mins_per_priority__ok",
+      "tool": "total_sum_of_target_mins_per_priority",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "total_sum_of_target_mins_per_priority__invalid",
+      "tool": "total_sum_of_target_mins_per_priority",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "average_target_mins_per_priority__ok",
+      "tool": "average_target_mins_per_priority",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "average_target_mins_per_priority__invalid",
+      "tool": "average_target_mins_per_priority",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "count_notifications_by_status__ok",
+      "tool": "count_notifications_by_status",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "count_notifications_by_status__invalid",
+      "tool": "count_notifications_by_status",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "count_notifications_by_incident__ok",
+      "tool": "count_notifications_by_incident",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "count_notifications_by_incident__invalid",
+      "tool": "count_notifications_by_incident",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "average_notifications_by_incident__ok",
+      "tool": "average_notifications_by_incident",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "average_notifications_by_incident__invalid",
+      "tool": "average_notifications_by_incident",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "count_notifications_by_type__ok",
+      "tool": "count_notifications_by_type",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "count_notifications_by_type__invalid",
+      "tool": "count_notifications_by_type",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_notifications_for_email__ok",
+      "tool": "find_notifications_for_email",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "email": {
+          "$sql": "SELECT \"email\" FROM \"notification\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"email\" IS NOT NULL AND \"email\" IS NOT NULL AND \"email\" != '' ORDER BY \"notification_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "find_notifications_for_email__invalid",
+      "tool": "find_notifications_for_email",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_notifications_sent_for_incident__ok",
+      "tool": "find_notifications_sent_for_incident",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "incident_id": {
+          "$sql": "SELECT \"incident_id\" FROM \"notification\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"incident_id\" IS NOT NULL AND \"incident_id\" IS NOT NULL AND \"incident_id\" != '' ORDER BY \"notification_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "find_notifications_sent_for_incident__invalid",
+      "tool": "find_notifications_sent_for_incident",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_notifications__ok",
+      "tool": "find_notifications",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "find_notifications__invalid",
+      "tool": "find_notifications",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "send_notification__ok",
+      "tool": "send_notification",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "incident_id": {
+          "$sql": "SELECT \"incident_id\" FROM \"notification\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"incident_id\" IS NOT NULL AND \"incident_id\" != '' ORDER BY \"notification_id\" LIMIT 1",
+          "as": "string"
+        },
+        "email": "tooltest.send_notification@example.com"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "send_notification__invalid",
+      "tool": "send_notification",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_notification__ok",
+      "tool": "update_notification",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "notification_id": {
+          "$sql": "SELECT \"notification_id\" FROM \"notification\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"notification_id\" IS NOT NULL AND \"notification_id\" IS NOT NULL AND \"notification_id\" != '' ORDER BY \"notification_id\" LIMIT 1",
+          "as": "string"
+        },
+        "subject": "Tool test update_notification"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_notification__invalid",
+      "tool": "update_notification",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_notification__not_found",
+      "tool": "update_notification",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "notification_id": "no-such-record-zzz",
+        "subject": "Tool test update_notification"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "delete_notification__ok",
+      "tool": "delete_notification",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "notification_id": {
+          "$sql": "SELECT \"notification_id\" FROM \"notification\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"notification_id\" IS NOT NULL AND \"notification_id\" IS NOT NULL AND \"notification_id\" != '' ORDER BY \"notification_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "delete_notification__invalid",
+      "tool": "delete_notification",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "delete_notification__not_found",
+      "tool": "delete_notification",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "notification_id": "no-such-record-zzz"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "map_change_request__ok",
+      "tool": "map_change_request",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "change_id": {
+          "$sql": "SELECT \"change_id\" FROM \"change_request_mapping\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"change_id\" IS NOT NULL AND \"change_id\" != '' ORDER BY \"change_request_mapping_id\" LIMIT 1",
+          "as": "string"
+        },
+        "incident_id": {
+          "$sql": "SELECT \"incident_id\" FROM \"change_request_mapping\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"incident_id\" IS NOT NULL AND \"incident_id\" != '' ORDER BY \"change_request_mapping_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "map_change_request__invalid",
+      "tool": "map_change_request",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_change_request_mappings__ok",
+      "tool": "list_change_request_mappings",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_change_request_mappings__invalid",
+      "tool": "list_change_request_mappings",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_change_request_mappings_for_incident__ok",
+      "tool": "find_change_request_mappings_for_incident",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "incident_id": {
+          "$sql": "SELECT \"incident_id\" FROM \"change_request_mapping\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"incident_id\" IS NOT NULL AND \"incident_id\" IS NOT NULL AND \"incident_id\" != '' ORDER BY \"change_request_mapping_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "find_change_request_mappings_for_incident__invalid",
+      "tool": "find_change_request_mappings_for_incident",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_change_request_mappings_for_problem__ok",
+      "tool": "find_change_request_mappings_for_problem",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "problem_id": {
+          "$sql": "SELECT \"problem_id\" FROM \"change_request_mapping\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"problem_id\" IS NOT NULL AND \"problem_id\" IS NOT NULL AND \"problem_id\" != '' ORDER BY \"change_request_mapping_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "find_change_request_mappings_for_problem__invalid",
+      "tool": "find_change_request_mappings_for_problem",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "delete_change_request_mappings__ok",
+      "tool": "delete_change_request_mappings",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "change_request_mapping_id": {
+          "$sql": "SELECT \"change_request_mapping_id\" FROM \"change_request_mapping\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"change_request_mapping_id\" IS NOT NULL AND \"change_request_mapping_id\" IS NOT NULL AND \"change_request_mapping_id\" != '' ORDER BY \"change_request_mapping_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "delete_change_request_mappings__invalid",
+      "tool": "delete_change_request_mappings",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "link_affected_ci_to_incident__ok",
+      "tool": "link_affected_ci_to_incident",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "configuration_item": {
+          "$sql": "SELECT \"configuration_item_id\" FROM \"configuration_item\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) ORDER BY \"configuration_item_id\" LIMIT 1",
+          "as": "string"
+        },
+        "incident_id": {
+          "$sql": "SELECT t.\"incident_id\" FROM \"incident\" t WHERE t.\"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND NOT EXISTS (SELECT 1 FROM \"incident_affected_cis\" l WHERE l.\"incident_id\" = t.\"incident_id\" AND l.\"configuration_item\" = (SELECT \"configuration_item_id\" FROM \"configuration_item\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) ORDER BY \"configuration_item_id\" LIMIT 1)) ORDER BY t.\"incident_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "link_affected_ci_to_incident__invalid",
+      "tool": "link_affected_ci_to_incident",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_incident_affected_cis__ok",
+      "tool": "list_incident_affected_cis",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_incident_affected_cis__invalid",
+      "tool": "list_incident_affected_cis",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "remove_affected_ci_from_incident__ok",
+      "tool": "remove_affected_ci_from_incident",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "incident_affected_cis_id": {
+          "$sql": "SELECT \"incident_affected_cis_id\" FROM \"incident_affected_cis\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"incident_affected_cis_id\" IS NOT NULL AND \"incident_affected_cis_id\" IS NOT NULL AND \"incident_affected_cis_id\" != '' ORDER BY \"incident_affected_cis_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "remove_affected_ci_from_incident__invalid",
+      "tool": "remove_affected_ci_from_incident",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_incident_slas__ok",
+      "tool": "find_incident_slas",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "find_incident_slas__invalid",
+      "tool": "find_incident_slas",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "find_stage_wise_breached_incident_sla_counts__ok",
+      "tool": "find_stage_wise_breached_incident_sla_counts",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "find_stage_wise_breached_incident_sla_counts__invalid",
+      "tool": "find_stage_wise_breached_incident_sla_counts",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "link_new_incident_sla__ok",
+      "tool": "link_new_incident_sla",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "incident_id": {
+          "$sql": "SELECT \"incident_id\" FROM \"incident\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) ORDER BY \"incident_id\" LIMIT 1",
+          "as": "string"
+        },
+        "sla_def_id": {
+          "$sql": "SELECT t.\"sla_def_id\" FROM \"sla_definition\" t WHERE t.\"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND NOT EXISTS (SELECT 1 FROM \"incident_sla\" l WHERE l.\"sla_def_id\" = t.\"sla_def_id\" AND l.\"incident_id\" = (SELECT \"incident_id\" FROM \"incident\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) ORDER BY \"incident_id\" LIMIT 1)) ORDER BY t.\"sla_def_id\" LIMIT 1",
+          "as": "string"
+        },
+        "start_time": {
+          "$sql": "SELECT \"start_time\" FROM \"incident_sla\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"start_time\" IS NOT NULL AND \"start_time\" != '' ORDER BY \"incident_sla_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "link_new_incident_sla__invalid",
+      "tool": "link_new_incident_sla",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_incident_sla_details__ok",
+      "tool": "update_incident_sla_details",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "incident_sla_id": {
+          "$sql": "SELECT \"incident_sla_id\" FROM \"incident_sla\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"incident_sla_id\" IS NOT NULL AND \"incident_sla_id\" IS NOT NULL AND \"incident_sla_id\" != '' ORDER BY \"incident_sla_id\" LIMIT 1",
+          "as": "string"
+        },
+        "incident_id": {
+          "$sql": "SELECT \"incident_id\" FROM \"incident_sla\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"incident_id\" IS NOT NULL AND \"incident_id\" != '' ORDER BY \"incident_sla_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_incident_sla_details__invalid",
+      "tool": "update_incident_sla_details",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_incident_sla_details__not_found",
+      "tool": "update_incident_sla_details",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "incident_sla_id": "no-such-record-zzz",
+        "incident_id": {
+          "$sql": "SELECT \"incident_id\" FROM \"incident_sla\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"incident_id\" IS NOT NULL AND \"incident_id\" != '' ORDER BY \"incident_sla_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "delete_incident_slas__ok",
+      "tool": "delete_incident_slas",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "incident_sla_id": {
+          "$sql": "SELECT \"incident_sla_id\" FROM \"incident_sla\" WHERE \"org_id\" = (SELECT \"org_id\" FROM \"users\" WHERE \"user_id\" = :principal_id) AND \"incident_sla_id\" IS NOT NULL AND \"incident_sla_id\" IS NOT NULL AND \"incident_sla_id\" != '' ORDER BY \"incident_sla_id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "delete_incident_slas__invalid",
+      "tool": "delete_incident_slas",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "add_child_incident__own_parent",
+      "tool": "add_child_incident",
+      "description": "An incident cannot be its own parent.",
+      "arguments": {
+        "parent_incident": {
+          "$sql": "SELECT incident_id FROM incident WHERE org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) AND parent_incident IS NULL AND incident_id NOT IN (SELECT parent_incident FROM child_incident) ORDER BY number LIMIT 1"
+        },
+        "child_incident": {
+          "$sql": "SELECT incident_id FROM incident WHERE org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) AND parent_incident IS NULL AND incident_id NOT IN (SELECT parent_incident FROM child_incident) ORDER BY number LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "add_child_incident__second_parent",
+      "tool": "add_child_incident",
+      "description": "An incident that already has a parent cannot get a second one.",
+      "arguments": {
+        "parent_incident": {
+          "$sql": "SELECT incident_id FROM incident WHERE org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) AND parent_incident IS NULL AND incident_id NOT IN (SELECT parent_incident FROM child_incident) ORDER BY number LIMIT 1"
+        },
+        "child_incident": {
+          "$sql": "SELECT c.child_incident FROM child_incident c JOIN incident i ON i.incident_id = c.child_incident WHERE i.org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) ORDER BY i.number LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      }
+    },
+    {
+      "id": "find_incident_by_id__other_organisation",
+      "tool": "find_incident_by_id",
+      "description": "Records of another organisation are not visible.",
+      "arguments": {
+        "incident_id": {
+          "$sql": "SELECT incident_id FROM incident WHERE NOT (org_id = (SELECT org_id FROM users WHERE user_id = :principal_id)) ORDER BY number LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "update_incident__parent_keeps_link",
+      "tool": "update_incident",
+      "description": "Setting a parent on an incident also records the child link.",
+      "arguments": {
+        "incident_id": {
+          "$sql": "SELECT incident_id FROM incident WHERE org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) AND parent_incident IS NULL AND incident_id NOT IN (SELECT parent_incident FROM child_incident) ORDER BY number LIMIT 1 OFFSET 1"
+        },
+        "parent_incident": {
+          "$sql": "SELECT incident_id FROM incident WHERE org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) AND parent_incident IS NULL AND incident_id NOT IN (SELECT parent_incident FROM child_incident) ORDER BY number LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM incident i JOIN child_incident c ON c.child_incident = i.incident_id AND c.parent_incident = i.parent_incident",
+            "expect": {
+              "values": {
+                "n": {
+                  "gte": 1
+                }
+              }
+            }
+          },
+          {
+            "sql": "SELECT (SELECT COUNT(*) FROM incident WHERE parent_incident IS NOT NULL) - (SELECT COUNT(*) FROM child_incident) AS n",
+            "expect": {
+              "values": {
+                "n": 0
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

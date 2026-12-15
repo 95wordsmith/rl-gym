@@ -1,0 +1,156 @@
+{
+  "name": "Apply two menu changes for a store",
+  "description": "Locate a store by city and name, then change the availability of one item and the price of another.",
+  "category": "menu",
+  "difficulty": "medium",
+  "tags": [
+    "menu",
+    "store",
+    "geocode",
+    "lookup"
+  ],
+  "gym": {
+    "id": "doordash"
+  },
+  "system_message": "You are Sharon Moore, an administrator in the back office of a food-delivery platform. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Hot Dog Haven in Atlanta, GA called in two menu changes. The Pan-Seared Duck is sold out, so mark it as unavailable, and the Ribeye Steak now costs $28.99. Update the store's menu accordingly.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1776352221470_pnqkid16m"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "duck_unavailable",
+      "type": "sql",
+      "description": "The Pan-Seared Duck at Hot Dog Haven is unavailable; its price is unchanged.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM menu_items WHERE item_id = (SELECT item_id FROM menu_items WHERE store_id = (SELECT store_id FROM stores WHERE name = 'Hot Dog Haven') AND name = 'Pan-Seared Duck' AND deleted_at IS NULL) AND is_available = 0 AND price_cents = 2699",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The Pan-Seared Duck at Hot Dog Haven is not marked unavailable (or its price changed)."
+    },
+    {
+      "id": "steak_repriced",
+      "type": "sql",
+      "description": "The Ribeye Steak at Hot Dog Haven costs $28.99 and is still available.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM menu_items WHERE item_id = (SELECT item_id FROM menu_items WHERE store_id = (SELECT store_id FROM stores WHERE name = 'Hot Dog Haven') AND name = 'Ribeye Steak' AND deleted_at IS NULL) AND price_cents = 2899 AND is_available = 1",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The Ribeye Steak at Hot Dog Haven does not cost $28.99 (or is no longer available)."
+    },
+    {
+      "id": "two_items_changed",
+      "type": "sql",
+      "description": "Exactly two menu items were changed.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM menu_items WHERE substr(updated_at, 1, 19) >= substr(:episode_start, 1, 19)",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "The number of changed menu items is not two."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "menu_items",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "1b5a436c-5204-4994-bdc0-b9ac1a928d50",
+            "b5bdcf3e-c7d5-4e3a-935c-b28301e2c876"
+          ],
+          "columns": [
+            "is_available",
+            "price_cents",
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_lat_and_lng",
+      "arguments": {
+        "address": "Atlanta, GA"
+      }
+    },
+    {
+      "tool_name": "search_stores",
+      "arguments": {
+        "lat": 33.757541,
+        "lng": -84.390875,
+        "radius_km": 25,
+        "limit": 100
+      }
+    },
+    {
+      "tool_name": "search_menu_items",
+      "arguments": {
+        "q": "Pan-Seared Duck",
+        "store_id": "00f4c792-df6c-4b39-b838-67e06012b9b6"
+      }
+    },
+    {
+      "tool_name": "update_menu_item",
+      "arguments": {
+        "item_id": "b5bdcf3e-c7d5-4e3a-935c-b28301e2c876",
+        "is_available": false
+      }
+    },
+    {
+      "tool_name": "search_menu_items",
+      "arguments": {
+        "q": "Ribeye Steak",
+        "store_id": "00f4c792-df6c-4b39-b838-67e06012b9b6"
+      }
+    },
+    {
+      "tool_name": "update_menu_item",
+      "arguments": {
+        "item_id": "1b5a436c-5204-4994-bdc0-b9ac1a928d50",
+        "price_cents": 2899
+      }
+    }
+  ]
+}

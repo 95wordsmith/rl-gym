@@ -262,13 +262,22 @@ def cmd_dev() -> int:
     return code
 
 
+def test_workers() -> str:
+    """Parallel test workers: one per core, but at most 8.
+
+    Every worker holds its own copy of the platform and the gyms (roughly 180 MB). One per core on a machine
+    with many cores takes several GB for little gain. Override with ``-n <number>`` after the command.
+    """
+    return str(min(os.cpu_count() or 4, 8))
+
+
 def cmd_test() -> int:
     extra = sys.argv[2:]
-    return py("-m", "pytest", "tests/unit", "tests/gyms", "tests/integration", "tests/security", "-n", "auto", *extra, check=False)
+    return py("-m", "pytest", "tests/unit", "tests/gyms", "tests/integration", "tests/security", "-n", test_workers(), *extra, check=False)
 
 
 def cmd_test_fast() -> int:
-    return py("-m", "pytest", "tests/unit", "-n", "auto", *sys.argv[2:], check=False)
+    return py("-m", "pytest", "tests/unit", "-n", test_workers(), *sys.argv[2:], check=False)
 
 
 def cmd_test_sandbox() -> int:

@@ -1,0 +1,111 @@
+{
+  "name": "Add a colleague to a support group",
+  "description": "Look up a person and a group by name and create the membership.",
+  "category": "access_management",
+  "difficulty": "easy",
+  "tags": [
+    "groups",
+    "users"
+  ],
+  "gym": {
+    "id": "itsm"
+  },
+  "system_message": "You are an administrator of the company's IT service desk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Please add Felix White to the Platform Reliability Team group.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1777567629523_90522egw7"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "membership_exists",
+      "type": "sql",
+      "description": "Felix White is a member of the Platform Reliability Team.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM user_group_member m JOIN users u ON u.user_id = m.user_id JOIN user_group g ON g.group_id = m.group_id WHERE u.user_name = 'felix.white' AND g.name = 'Platform Reliability Team' AND u.org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) AND g.org_id = u.org_id",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Felix White is not a member of the Platform Reliability Team."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "user_group_member",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "group_id": {
+              "in": [
+                "59ce8aae8f1a417f9fd5e514bba0da35"
+              ]
+            },
+            "org_id": {
+              "in": [
+                "05fa9660fab24bf593929499c69f7194"
+              ]
+            },
+            "user_id": {
+              "in": [
+                "1e59e3b32fe14a318a624c96b47dad32"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_user_using_name",
+      "arguments": {
+        "first_name": "Felix",
+        "last_name": "White"
+      }
+    },
+    {
+      "tool_name": "find_group_by_name",
+      "arguments": {
+        "name": "Platform Reliability Team"
+      }
+    },
+    {
+      "tool_name": "add_new_group_member",
+      "arguments": {
+        "group_id": "59ce8aae8f1a417f9fd5e514bba0da35",
+        "user_id": "1e59e3b32fe14a318a624c96b47dad32"
+      }
+    }
+  ]
+}

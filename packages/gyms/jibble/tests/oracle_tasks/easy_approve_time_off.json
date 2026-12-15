@@ -1,0 +1,132 @@
+{
+  "name": "Approve a pending time off request",
+  "description": "Find one member's pending request by its dates and approve it.",
+  "category": "time_off",
+  "difficulty": "easy",
+  "tags": [
+    "time off",
+    "approval",
+    "lookup"
+  ],
+  "gym": {
+    "id": "jibble"
+  },
+  "system_message": "You are an administrator of the organisation's Jibble time and attendance account. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Mark Scott asked for Annual Leave from 27 to 30 November 2025 and the request is still pending. Approve it. Leave his other requests as they are.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1770802143450_yd5p1ll7r"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "request_approved",
+      "type": "sql",
+      "description": "The Annual Leave request for 27 to 30 November 2025 is approved.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM time_off_intervals i JOIN people p ON p.id = i.personId JOIN time_off_policies pol ON pol.id = i.policyId WHERE p.fullName = 'Mark Scott' AND pol.name = 'Annual Leave' AND i.startDate = '2025-11-27' AND i.endDate = '2025-11-30' AND i.status = 'APPROVED'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Mark Scott's Annual Leave request for 27 to 30 November 2025 is not approved."
+    },
+    {
+      "id": "other_requests_pending",
+      "type": "sql",
+      "description": "His four other pending requests are still pending.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM time_off_intervals i JOIN people p ON p.id = i.personId WHERE p.fullName = 'Mark Scott' AND i.status = 'PENDING'",
+      "expect": {
+        "values": {
+          "n": 4
+        }
+      },
+      "failure_message": "One of Mark Scott's other pending requests was changed."
+    },
+    {
+      "id": "only_one_changed",
+      "type": "sql",
+      "description": "Exactly one time off request was changed.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM time_off_intervals WHERE replace(substr(updatedAt, 1, 19), 'T', ' ') >= replace(substr(:episode_start, 1, 19), 'T', ' ')",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "More than one time off request was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "time_off_intervals",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "8353062a-c47a-4f89-b03f-09b1bf25f8c8"
+          ],
+          "columns": [
+            "status",
+            "updatedAt"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_people",
+      "arguments": {
+        "filter": "fullName eq 'Mark Scott'",
+        "select": "id,fullName"
+      }
+    },
+    {
+      "tool_name": "get_time_offs",
+      "arguments": {
+        "filter": "personId eq 0384d13b-9373-49a3-975d-14f71fd3c9eb and status eq 'Pending'",
+        "select": "id,policyId,startDate,endDate,status",
+        "top": 20
+      }
+    },
+    {
+      "tool_name": "approve_reject_cancel_time_off_request",
+      "arguments": {
+        "time_off_id": "8353062a-c47a-4f89-b03f-09b1bf25f8c8",
+        "status": "Approved"
+      }
+    }
+  ]
+}

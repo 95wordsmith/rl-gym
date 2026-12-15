@@ -1,0 +1,194 @@
+{
+  "name": "Settle the pay periods waiting for a decision",
+  "description": "Approve what was submitted and reopen what was rejected; nothing else may change.",
+  "category": "pay_periods",
+  "difficulty": "medium",
+  "tags": [
+    "pay period",
+    "approval",
+    "filtering",
+    "multi-record"
+  ],
+  "gym": {
+    "id": "jibble"
+  },
+  "system_message": "You are an administrator of the organisation's Jibble time and attendance account. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Please clear the pay period queue: approve every pay period that is currently Submitted, and reopen every pay period that is currently Rejected so the members can correct their hours. Do not touch pay periods in any other status.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1770802143450_yd5p1ll7r"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "none_submitted",
+      "type": "sql",
+      "description": "No pay period is left Submitted.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM pay_period_summaries WHERE status = 'SUBMITTED'",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "A pay period is still Submitted."
+    },
+    {
+      "id": "none_rejected",
+      "type": "sql",
+      "description": "No pay period is left Rejected.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM pay_period_summaries WHERE status = 'REJECTED'",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "A pay period is still Rejected."
+    },
+    {
+      "id": "approved_and_locked",
+      "type": "sql",
+      "description": "Seven pay periods are approved and locked.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM pay_period_summaries WHERE status = 'APPROVED' AND locked = 1",
+      "expect": {
+        "values": {
+          "n": 7
+        }
+      },
+      "failure_message": "The two submitted pay periods are not both approved and locked."
+    },
+    {
+      "id": "reopened_unlocked",
+      "type": "sql",
+      "description": "Eleven pay periods are reopened and unlocked.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM pay_period_summaries WHERE status = 'REOPENED' AND locked = 0",
+      "expect": {
+        "values": {
+          "n": 11
+        }
+      },
+      "failure_message": "The three rejected pay periods are not all reopened."
+    },
+    {
+      "id": "open_untouched",
+      "type": "sql",
+      "description": "The thirteen open pay periods are unchanged.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM pay_period_summaries WHERE status = 'OPEN' AND NOT (replace(substr(updatedAt, 1, 19), 'T', ' ') >= replace(substr(:episode_start, 1, 19), 'T', ' '))",
+      "expect": {
+        "values": {
+          "n": 13
+        }
+      },
+      "failure_message": "An open pay period was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "pay_period_summaries",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "071d8f20-53b5-4b8d-ac95-ecb808c43712",
+            "812e332f-02b2-40dc-beb2-9243607d637a",
+            "c8d4d99f-3617-4693-b626-f62b2dd588bf",
+            "e190bf33-e2c9-4e41-b076-13a3b08add4d",
+            "eb48fb53-cbe9-4084-b0ee-7c2a71b46667"
+          ],
+          "columns": [
+            "status",
+            "updatedAt"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_pay_period_summary",
+      "arguments": {
+        "filter": "status eq 'Submitted'",
+        "top": 50,
+        "count": true
+      }
+    },
+    {
+      "tool_name": "change_pay_period_status",
+      "arguments": {
+        "payPeriodId": "812e332f-02b2-40dc-beb2-9243607d637a",
+        "newStatus": "Approved"
+      }
+    },
+    {
+      "tool_name": "change_pay_period_status",
+      "arguments": {
+        "payPeriodId": "eb48fb53-cbe9-4084-b0ee-7c2a71b46667",
+        "newStatus": "Approved"
+      }
+    },
+    {
+      "tool_name": "get_pay_period_summary",
+      "arguments": {
+        "filter": "status eq 'Rejected'",
+        "top": 50,
+        "count": true
+      }
+    },
+    {
+      "tool_name": "change_pay_period_status",
+      "arguments": {
+        "payPeriodId": "071d8f20-53b5-4b8d-ac95-ecb808c43712",
+        "newStatus": "Reopened"
+      }
+    },
+    {
+      "tool_name": "change_pay_period_status",
+      "arguments": {
+        "payPeriodId": "c8d4d99f-3617-4693-b626-f62b2dd588bf",
+        "newStatus": "Reopened"
+      }
+    },
+    {
+      "tool_name": "change_pay_period_status",
+      "arguments": {
+        "payPeriodId": "e190bf33-e2c9-4e41-b076-13a3b08add4d",
+        "newStatus": "Reopened"
+      }
+    }
+  ]
+}

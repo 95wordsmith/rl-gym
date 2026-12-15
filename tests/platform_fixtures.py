@@ -12,6 +12,7 @@ import asyncio
 import base64
 import hashlib
 import shutil
+import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
@@ -110,16 +111,34 @@ def ensure_golden() -> Path:
         try:
             asyncio.run(_build_golden(staging))
             (staging / "READY").write_text("ok", encoding="utf-8")
-            staging.rename(root)  # atomic: another worker may have finished first
-        except OSError:
-            if not (root / "READY").is_file():
-                raise
+            _publish(staging, root)
         finally:
             shutil.rmtree(staging, ignore_errors=True)
+        day_ago = time.time() - 24 * 3600
         for stale in cache.glob("golden-*"):
-            if stale != root and stale.is_dir() and not stale.name.endswith(".tmp"):
+            # Only old ones: a session of another checkout state may be running on its own cache right now.
+            if stale != root and stale.is_dir() and stale.stat().st_mtime < day_ago:
                 shutil.rmtree(stale, ignore_errors=True)
     return root
+
+
+def _publish(staging: Path, root: Path) -> None:
+    """Move a finished build into place; a worker that finished first is as good as our own.
+
+    Windows refuses to rename a directory while anything still has a file in it open (a virus scanner
+    looking at the fresh database, a handle the process has not released yet), so keep trying for a while.
+    """
+    deadline = time.monotonic() + 60
+    while True:
+        try:
+            staging.rename(root)  # atomic
+            return
+        except OSError:
+            if (root / "READY").is_file():
+                return
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(0.5)
 
 
 @pytest.fixture(scope="session")
@@ -221,3 +240,36 @@ def parse_sse(text: str) -> list[dict[str, Any]]:
         if "event" in item or "data" in item:
             events.append(item)
     return events
+
+
+# --------------------------------------------------------------------------- seed files for upload tests
+def sql_literal(value: Any) -> str:
+    if value is None:
+        return "NULL"
+    if isinstance(value, (int, float)):
+        return repr(value)
+    if isinstance(value, bytes):
+        return f"X'{value.hex()}'"
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+def sql_dump(path: Path, *, skip: tuple[str, ...] = ()) -> str:
+    """``INSERT`` statements for every row of every gym table of the database at ``path`` (a seed file)."""
+    import sqlite3
+
+    from rlgym_envruntime import is_internal
+
+    lines: list[str] = []
+    conn = sqlite3.connect(path)
+    try:
+        tables = [name for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
+        for table in tables:
+            if is_internal(table) or table in skip:
+                continue
+            columns = [row[1] for row in conn.execute(f'PRAGMA table_info("{table}")')]
+            names = ", ".join(f'"{column}"' for column in columns)
+            for row in conn.execute(f'SELECT {names} FROM "{table}"'):
+                lines.append(f'INSERT INTO "{table}" ({names}) VALUES ({", ".join(sql_literal(value) for value in row)});')
+    finally:
+        conn.close()
+    return "\n".join(lines) + "\n"

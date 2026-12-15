@@ -197,6 +197,66 @@ def test_validators_are_built_once_and_reused():
     assert tools._input["a"] is first_in and tools._output["a"] is first_out
 
 
+# --------------------------------------------------------------------------- "optional object" parameters
+OPTIONAL_ADDRESS = {
+    "anyOf": [
+        {
+            "type": "object",
+            "properties": {"city": {"type": "string"}, "zip": {"type": "string", "pattern": "^[0-9]{5}$"}},
+            "required": ["city"],
+            "additionalProperties": False,
+        },
+        {"type": "null"},
+    ]
+}
+
+
+def test_optional_object_parameters_accept_the_object_and_null():
+    tools = registry(tool_def("ship", properties={"address": OPTIONAL_ADDRESS}))
+    assert tools.validate_input("ship", {"address": {"city": "Lagos", "zip": "10001"}}) == []
+    assert tools.validate_input("ship", {"address": None}) == []
+    assert tools.validate_input("ship", {}) == []
+
+
+def test_a_wrong_optional_object_reports_the_real_cause_not_the_combinator():
+    """"... is not valid under any of the given schemas" tells a model nothing about what to fix."""
+    tools = registry(tool_def("ship", properties={"address": OPTIONAL_ADDRESS}))
+    errors = tools.validate_input("ship", {"address": {"zip": "ABC", "country": "NG"}})
+    assert [error["path"] for error in errors] == ["address", "address", "address/zip"]
+    messages = " | ".join(error["message"] for error in errors)
+    assert "'city' is a required property" in messages
+    assert "'country' was unexpected" in messages
+    assert "'ABC' does not match" in messages
+    assert "is not valid under any of the given schemas" not in messages
+
+
+def test_a_value_of_the_wrong_type_lists_the_types_that_would_do():
+    tools = registry(tool_def("ship", properties={"address": OPTIONAL_ADDRESS, "count": {"anyOf": [{"type": "integer"}, {"type": "null"}]}}))
+    assert tools.validate_input("ship", {"address": "Lagos"}) == [{"path": "address", "message": "'Lagos' is not of type 'object' or 'null'"}]
+    assert tools.validate_input("ship", {"count": "3"}) == [{"path": "count", "message": "'3' is not of type 'integer' or 'null'"}]
+
+
+def test_the_closest_of_several_object_alternatives_is_explained():
+    schema = {
+        "oneOf": [
+            {"type": "object", "properties": {"kind": {"const": "card"}, "last4": {"type": "string"}}, "required": ["kind", "last4"]},
+            {"type": "object", "properties": {"kind": {"const": "bank"}, "iban": {"type": "string"}, "bic": {"type": "string"}}, "required": ["kind", "iban", "bic"]},
+        ]
+    }
+    tools = registry(tool_def("pay", properties={"method": schema}))
+    assert tools.validate_input("pay", {"method": {"kind": "card", "last4": "4242"}}) == []
+    errors = tools.validate_input("pay", {"method": {"kind": "card"}})
+    assert errors == [{"path": "method", "message": "'last4' is a required property"}]
+
+
+def test_nested_optional_objects_are_explained_all_the_way_down():
+    inner = {"anyOf": [{"type": "object", "properties": {"lat": {"type": "number"}}, "required": ["lat"]}, {"type": "null"}]}
+    outer = {"anyOf": [{"type": "object", "properties": {"geo": inner}, "required": ["geo"]}, {"type": "null"}]}
+    tools = registry(tool_def("locate", properties={"place": outer}))
+    assert tools.validate_input("locate", {"place": {"geo": {"lat": "north"}}}) == [{"path": "place/geo/lat", "message": "'north' is not of type 'number'"}]
+    assert tools.validate_input("locate", {"place": {"geo": None}}) == []
+
+
 def test_validate_output(faulty_package):
     tools = faulty_package.registry
     note = {"id": "N-1", "title": "t", "body": "", "status": "draft", "pinned": False, "owner_id": "user_1", "created_at": "a", "updated_at": "b"}

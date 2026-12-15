@@ -1,0 +1,5416 @@
+{
+  "state_machine_tools": [
+    "approve_event_step",
+    "deny_event_step",
+    "complete_questionnaire_event_step",
+    "update_expense_entry",
+    "delete_expense_entry",
+    "create_expense_report_lines",
+    "submit_expense_report",
+    "update_feedback_given_event",
+    "update_prism_bucket",
+    "complete_prism_bucket",
+    "create_requisition_attachment",
+    "create_requisition_lines",
+    "submit_requisition_event",
+    "close_mentorship",
+    "create_ad_hoc_project_time_transaction",
+    "create_project_plan_phase",
+    "create_interview_feedback",
+    "update_job_change_administrative",
+    "submit_job_change",
+    "submit_org_assignment_change"
+  ],
+  "cases": [
+    {
+      "id": "get_balance__ok",
+      "tool": "get_balance",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "worker": {
+          "$sql": "SELECT worker_id FROM users WHERE user_id = :principal_id"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_balance__invalid",
+      "tool": "get_balance",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_balance_by_id__ok",
+      "tool": "get_balance_by_id",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT balance_id FROM absence_balances WHERE 1 = 1 ORDER BY balance_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_balance_by_id__invalid",
+      "tool": "get_balance_by_id",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_leave_status__ok",
+      "tool": "get_leave_status",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_leave_status__invalid",
+      "tool": "get_leave_status",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_time_off_status__ok",
+      "tool": "get_time_off_status",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_time_off_status__invalid",
+      "tool": "get_time_off_status",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_workers__ok",
+      "tool": "get_workers",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "search": "Smith"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_workers__invalid",
+      "tool": "get_workers",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_event_steps__ok",
+      "tool": "get_event_steps",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_event_steps__invalid",
+      "tool": "get_event_steps",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_event_step_by_id__ok",
+      "tool": "get_event_step_by_id",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT step_id FROM event_steps WHERE 1 = 1 ORDER BY step_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_event_step_by_id__invalid",
+      "tool": "get_event_step_by_id",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "approve_event_step__ok",
+      "tool": "approve_event_step",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT s.step_id FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE s.step_type = 'Approval' AND s.status = 'Pending' AND e.status IN ('Pending', 'In_Progress') AND s.step_order = (SELECT MIN(o.step_order) FROM event_steps o WHERE o.event_id = s.event_id AND o.status IN ('Pending', 'In_Progress', 'Delayed')) ORDER BY s.step_id LIMIT 1"
+        },
+        "comment": "tc-approve: budget confirmed"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "status.id": "Approved",
+          "businessProcess.status.id": {
+            "in": [
+              "Completed",
+              "In_Progress"
+            ]
+          }
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM event_steps WHERE status = 'Approved' AND comments LIKE '%tc-approve%'",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "approve_event_step__invalid",
+      "tool": "approve_event_step",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "deny_event_step__ok",
+      "tool": "deny_event_step",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT s.step_id FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE s.step_type = 'Approval' AND s.status = 'Pending' AND e.status IN ('Pending', 'In_Progress') AND s.step_order = (SELECT MIN(o.step_order) FROM event_steps o WHERE o.event_id = s.event_id AND o.status IN ('Pending', 'In_Progress', 'Delayed')) ORDER BY s.step_id LIMIT 1"
+        },
+        "comment": "tc-deny: outside this year's plan"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "status.id": "Denied",
+          "businessProcess.status.id": "Denied"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE s.status = 'Denied' AND e.status = 'Denied' AND s.comments LIKE '%tc-deny%'",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "deny_event_step__invalid",
+      "tool": "deny_event_step",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "complete_questionnaire_event_step__ok",
+      "tool": "complete_questionnaire_event_step",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT s.step_id FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE s.step_type = 'Questionnaire' AND s.status = 'Pending' AND e.status IN ('Pending', 'In_Progress') AND s.step_order = (SELECT MIN(o.step_order) FROM event_steps o WHERE o.event_id = s.event_id AND o.status IN ('Pending', 'In_Progress', 'Delayed')) ORDER BY s.step_id LIMIT 1"
+        },
+        "stepAction": {
+          "id": "133d5c88baa64136aab041c1d2e9ed53"
+        },
+        "questionnaireResponse": {
+          "questionnaireAnswers": [
+            {
+              "questionItem": {
+                "id": {
+                  "$sql": "SELECT questionnaire_id FROM questionnaires WHERE step_id = (SELECT s.step_id FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE s.step_type = 'Questionnaire' AND s.status = 'Pending' AND e.status IN ('Pending', 'In_Progress') AND s.step_order = (SELECT MIN(o.step_order) FROM event_steps o WHERE o.event_id = s.event_id AND o.status IN ('Pending', 'In_Progress', 'Delayed')) ORDER BY s.step_id LIMIT 1) ORDER BY rowid LIMIT 1 OFFSET 0"
+                },
+                "descriptor": "Question"
+              },
+              "answerText": "tc-answer: yes, the equipment arrived"
+            },
+            {
+              "questionItem": {
+                "id": {
+                  "$sql": "SELECT questionnaire_id FROM questionnaires WHERE step_id = (SELECT s.step_id FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE s.step_type = 'Questionnaire' AND s.status = 'Pending' AND e.status IN ('Pending', 'In_Progress') AND s.step_order = (SELECT MIN(o.step_order) FROM event_steps o WHERE o.event_id = s.event_id AND o.status IN ('Pending', 'In_Progress', 'Delayed')) ORDER BY s.step_id LIMIT 1) ORDER BY rowid LIMIT 1 OFFSET 1"
+                },
+                "descriptor": "Question"
+              },
+              "answerText": "tc-answer: no open issues"
+            },
+            {
+              "questionItem": {
+                "id": {
+                  "$sql": "SELECT questionnaire_id FROM questionnaires WHERE step_id = (SELECT s.step_id FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE s.step_type = 'Questionnaire' AND s.status = 'Pending' AND e.status IN ('Pending', 'In_Progress') AND s.step_order = (SELECT MIN(o.step_order) FROM event_steps o WHERE o.event_id = s.event_id AND o.status IN ('Pending', 'In_Progress', 'Delayed')) ORDER BY s.step_id LIMIT 1) ORDER BY rowid LIMIT 1 OFFSET 2"
+                },
+                "descriptor": "Question"
+              },
+              "answerText": "tc-answer: nothing further"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "status.id": "Completed"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM questionnaires WHERE response_text LIKE 'tc-answer%'",
+            "expect": {
+              "values": {
+                "n": 3
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "complete_questionnaire_event_step__invalid",
+      "tool": "complete_questionnaire_event_step",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_compensation_workers__ok",
+      "tool": "get_compensation_workers",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "limit": 5
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_compensation_workers__invalid",
+      "tool": "get_compensation_workers",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_compensation_worker_by_id__ok",
+      "tool": "get_compensation_worker_by_id",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT worker_id FROM users WHERE user_id = :principal_id"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_compensation_worker_by_id__invalid",
+      "tool": "get_compensation_worker_by_id",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_scorecard_results__ok",
+      "tool": "get_scorecard_results",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_scorecard_results__invalid",
+      "tool": "get_scorecard_results",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_scorecard_result_by_id__ok",
+      "tool": "get_scorecard_result_by_id",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT scorecard_id FROM scorecard_results WHERE 1 = 1 ORDER BY scorecard_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_scorecard_result_by_id__invalid",
+      "tool": "get_scorecard_result_by_id",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_scorecard_result__ok",
+      "tool": "create_scorecard_result",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "evaluationDate": "2026-02-01",
+        "scorecardID": {
+          "id": {
+            "$sql": "SELECT scorecard_id FROM scorecard_results WHERE 1 = 1 ORDER BY scorecard_id LIMIT 1"
+          }
+        },
+        "descriptor": "tc-scorecard: February check-in"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "status.id": "Draft",
+          "evaluationDate": "2026-02-01",
+          "descriptor": "tc-scorecard: February check-in"
+        }
+      }
+    },
+    {
+      "id": "create_scorecard_result__invalid",
+      "tool": "create_scorecard_result",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_expense_entries__ok",
+      "tool": "get_expense_entries",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "expenseEntryStatus": "Draft"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_expense_entries__invalid",
+      "tool": "get_expense_entries",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_expense_entry_by_id__ok",
+      "tool": "get_expense_entry_by_id",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT entry_id FROM expense_entries WHERE 1 = 1 ORDER BY entry_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_expense_entry_by_id__invalid",
+      "tool": "get_expense_entry_by_id",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_expense_entry__ok",
+      "tool": "create_expense_entry",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "date": "2026-02-18",
+        "expenseItem": {
+          "id": "Meals"
+        },
+        "amount": 48.5,
+        "merchant": "Harbor Cafe",
+        "memo": "tc-entry: lunch with the vendor"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "status.id": "Draft",
+          "amount": 48.5,
+          "merchant": "Harbor Cafe",
+          "expenseItem.descriptor": "Meals",
+          "date": "2026-02-18"
+        }
+      }
+    },
+    {
+      "id": "create_expense_entry__invalid",
+      "tool": "create_expense_entry",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_expense_entry__ok",
+      "tool": "update_expense_entry",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT e.entry_id FROM expense_entries e WHERE e.status = 'Draft' AND NOT EXISTS (SELECT 1 FROM expense_report_lines l WHERE l.entry_id = e.entry_id) ORDER BY e.entry_id LIMIT 1"
+        },
+        "amount": 131.25,
+        "memo": "tc-entry: corrected amount"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "amount": 131.25,
+          "memo": "tc-entry: corrected amount",
+          "status.id": "Draft"
+        }
+      }
+    },
+    {
+      "id": "update_expense_entry__invalid",
+      "tool": "update_expense_entry",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "delete_expense_entry__ok",
+      "tool": "delete_expense_entry",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT e.entry_id FROM expense_entries e WHERE e.status = 'Draft' AND NOT EXISTS (SELECT 1 FROM expense_report_lines l WHERE l.entry_id = e.entry_id) ORDER BY e.entry_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "deleted": true
+        }
+      }
+    },
+    {
+      "id": "delete_expense_entry__invalid",
+      "tool": "delete_expense_entry",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_expense_attachment__ok",
+      "tool": "create_expense_attachment",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "contentType": {
+          "id": "application/pdf"
+        },
+        "fileName": "tc-receipt.pdf",
+        "fileLength": 20480,
+        "id": {
+          "$sql": "SELECT e.entry_id FROM expense_entries e WHERE e.status = 'Draft' AND NOT EXISTS (SELECT 1 FROM expense_report_lines l WHERE l.entry_id = e.entry_id) ORDER BY e.entry_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "fileName": "tc-receipt.pdf",
+          "fileLength": 20480,
+          "entry.id": {
+            "not_null": true
+          }
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM expense_attachments WHERE file_name = 'tc-receipt.pdf' AND entry_id IS NOT NULL",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "create_expense_attachment__invalid",
+      "tool": "create_expense_attachment",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_expense_report_lines__ok",
+      "tool": "create_expense_report_lines",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT report_id FROM expense_reports WHERE status = 'Draft' ORDER BY report_id LIMIT 1"
+        },
+        "date": "2026-02-19",
+        "expenseItem": {
+          "id": "Transportation"
+        },
+        "totalAmount": "64.20",
+        "memo": "tc-line: taxi to the airport"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "amount": 64.2,
+          "memo": "tc-line: taxi to the airport",
+          "expenseReport.status.id": "Draft"
+        }
+      }
+    },
+    {
+      "id": "create_expense_report_lines__invalid",
+      "tool": "create_expense_report_lines",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "submit_expense_report__ok",
+      "tool": "submit_expense_report",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT report_id FROM expense_reports WHERE status = 'Draft' ORDER BY report_id LIMIT 1"
+        },
+        "expenseReport": {
+          "id": {
+            "$sql": "SELECT report_id FROM expense_reports WHERE status = 'Draft' ORDER BY report_id LIMIT 1"
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "status.id": "Submitted",
+          "submittedOn": {
+            "not_null": true
+          }
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM expense_entries WHERE status = 'Draft' AND entry_id IN (SELECT entry_id FROM expense_report_lines WHERE report_id IN (SELECT report_id FROM expense_reports WHERE status = 'Submitted' AND submitted_at >= '2026-01-01'))",
+            "expect": {
+              "values": {
+                "n": 0
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "submit_expense_report__invalid",
+      "tool": "submit_expense_report",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_jobs__ok",
+      "tool": "get_jobs",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "limit": 5
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_jobs__invalid",
+      "tool": "get_jobs",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_job_by_id__ok",
+      "tool": "get_job_by_id",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT position_id FROM positions WHERE pay_group_id IS NOT NULL ORDER BY position_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_job_by_id__invalid",
+      "tool": "get_job_by_id",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_pay_group_for_job__ok",
+      "tool": "get_pay_group_for_job",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT position_id FROM positions WHERE pay_group_id IS NOT NULL ORDER BY position_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "get_pay_group_for_job__invalid",
+      "tool": "get_pay_group_for_job",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_pay_group_by_id__ok",
+      "tool": "get_pay_group_by_id",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT position_id FROM positions WHERE pay_group_id IS NOT NULL ORDER BY position_id LIMIT 1"
+        },
+        "subresourceID": {
+          "$sql": "SELECT pay_group_id FROM positions WHERE position_id = (SELECT position_id FROM positions WHERE pay_group_id IS NOT NULL ORDER BY position_id LIMIT 1)"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_pay_group_by_id__invalid",
+      "tool": "get_pay_group_by_id",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_minimum_wage_rates__ok",
+      "tool": "get_minimum_wage_rates",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "country": "US"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_minimum_wage_rates__invalid",
+      "tool": "get_minimum_wage_rates",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_countries__ok",
+      "tool": "get_countries",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_countries__invalid",
+      "tool": "get_countries",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_country_by_id__ok",
+      "tool": "get_country_by_id",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT country_id FROM countries WHERE country_id IN (SELECT country_id FROM address_components) AND country_id IN (SELECT country_id FROM name_components) ORDER BY country_code DESC LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_country_by_id__invalid",
+      "tool": "get_country_by_id",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_country_address_components__ok",
+      "tool": "get_country_address_components",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT country_id FROM countries WHERE country_id IN (SELECT country_id FROM address_components) AND country_id IN (SELECT country_id FROM name_components) ORDER BY country_code DESC LIMIT 1"
+        },
+        "addressConfigurationFormat": "DEFAULT_AREAS"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_country_address_components__invalid",
+      "tool": "get_country_address_components",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_country_name_components__ok",
+      "tool": "get_country_name_components",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT country_id FROM countries WHERE country_id IN (SELECT country_id FROM address_components) AND country_id IN (SELECT country_id FROM name_components) ORDER BY country_code DESC LIMIT 1"
+        },
+        "nameConfigurationFormat": "OTHER_FUNCTIONAL_AREAS"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_country_name_components__invalid",
+      "tool": "get_country_name_components",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_home_contact_change__ok",
+      "tool": "get_home_contact_change",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT change_id FROM home_contact_information_changes WHERE 1 = 1 ORDER BY change_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_home_contact_change__invalid",
+      "tool": "get_home_contact_change",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_feedback_badges__ok",
+      "tool": "get_feedback_badges",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_feedback_badges__invalid",
+      "tool": "get_feedback_badges",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_feedback_badge_by_id__ok",
+      "tool": "get_feedback_badge_by_id",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT badge_id FROM feedback_badges WHERE 1 = 1 ORDER BY badge_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_feedback_badge_by_id__invalid",
+      "tool": "get_feedback_badge_by_id",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_feedback_given_events__ok",
+      "tool": "get_feedback_given_events",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_feedback_given_events__invalid",
+      "tool": "get_feedback_given_events",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_feedback_given_event_by_id__ok",
+      "tool": "get_feedback_given_event_by_id",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT event_id FROM feedback_events WHERE 1 = 1 ORDER BY event_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_feedback_given_event_by_id__invalid",
+      "tool": "get_feedback_given_event_by_id",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_feedback_given_event__ok",
+      "tool": "update_feedback_given_event",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT event_id FROM feedback_events WHERE status = 'Requested' AND responder_id IN (SELECT b.wid FROM reference_id_mappings a JOIN reference_id_mappings b ON substr(b.reference_code, instr(b.reference_code, '=') + 1) = substr(a.reference_code, instr(a.reference_code, '=') + 1) AND b.entity_type IN ('worker', 'worker_item') WHERE a.entity_type IN ('worker', 'worker_item') AND a.wid = (SELECT worker_id FROM users WHERE user_id = :principal_id)) ORDER BY event_id LIMIT 1"
+        },
+        "feedbackComments": [
+          {
+            "feedbackQuestion": {
+              "id": {
+                "$sql": "SELECT q.question_id FROM feedback_questions q JOIN feedback_events e ON q.feedback_type = e.feedback_type WHERE e.event_id = (SELECT event_id FROM feedback_events WHERE status = 'Requested' AND responder_id IN (SELECT b.wid FROM reference_id_mappings a JOIN reference_id_mappings b ON substr(b.reference_code, instr(b.reference_code, '=') + 1) = substr(a.reference_code, instr(a.reference_code, '=') + 1) AND b.entity_type IN ('worker', 'worker_item') WHERE a.entity_type IN ('worker', 'worker_item') AND a.wid = (SELECT worker_id FROM users WHERE user_id = :principal_id)) ORDER BY event_id LIMIT 1) AND q.is_active = 1 ORDER BY q.question_id LIMIT 1"
+              }
+            },
+            "multipleChoiceAnswers": [
+              {
+                "id": {
+                  "$sql": "SELECT choice_id FROM feedback_question_choices WHERE question_id = (SELECT q.question_id FROM feedback_questions q JOIN feedback_events e ON q.feedback_type = e.feedback_type WHERE e.event_id = (SELECT event_id FROM feedback_events WHERE status = 'Requested' AND responder_id IN (SELECT b.wid FROM reference_id_mappings a JOIN reference_id_mappings b ON substr(b.reference_code, instr(b.reference_code, '=') + 1) = substr(a.reference_code, instr(a.reference_code, '=') + 1) AND b.entity_type IN ('worker', 'worker_item') WHERE a.entity_type IN ('worker', 'worker_item') AND a.wid = (SELECT worker_id FROM users WHERE user_id = :principal_id)) ORDER BY event_id LIMIT 1) AND q.is_active = 1 ORDER BY q.question_id LIMIT 1) ORDER BY choice_order DESC, choice_id LIMIT 1"
+                }
+              }
+            ],
+            "response": "tc-feedback: reliable and clear"
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "status.id": "Completed"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM feedback_events e JOIN feedback_responses r ON r.event_id = e.event_id WHERE e.status = 'Completed' AND r.text_response = 'tc-feedback: reliable and clear' AND r.choice_id IS NOT NULL",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "update_feedback_given_event__invalid",
+      "tool": "update_feedback_given_event",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_prism_buckets__ok",
+      "tool": "list_prism_buckets",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "list_prism_buckets__invalid",
+      "tool": "list_prism_buckets",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_prism_bucket__ok",
+      "tool": "create_prism_bucket",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "tc_headcount_snapshot",
+        "displayName": "Headcount snapshot",
+        "description": "tc-bucket: monthly headcount by organization"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "name": "tc_headcount_snapshot",
+          "displayName": "Headcount snapshot",
+          "state.descriptor": "New"
+        }
+      }
+    },
+    {
+      "id": "create_prism_bucket__invalid",
+      "tool": "create_prism_bucket",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "complete_prism_bucket__ok",
+      "tool": "complete_prism_bucket",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "bucketId": {
+          "$sql": "SELECT bucket_id FROM analytics_buckets WHERE status = 'New' ORDER BY bucket_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "state.descriptor": "Completed"
+        }
+      }
+    },
+    {
+      "id": "complete_prism_bucket__invalid",
+      "tool": "complete_prism_bucket",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_prism_bucket__ok",
+      "tool": "get_prism_bucket",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT bucket_id FROM analytics_buckets WHERE 1 = 1 ORDER BY bucket_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_prism_bucket__invalid",
+      "tool": "get_prism_bucket",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_prism_bucket__ok",
+      "tool": "update_prism_bucket",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "bucket_id": {
+          "$sql": "SELECT bucket_id FROM analytics_buckets WHERE status = 'New' ORDER BY bucket_id LIMIT 1"
+        },
+        "description": "tc-bucket: refreshed description"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "description": "tc-bucket: refreshed description",
+          "state.descriptor": "New"
+        }
+      }
+    },
+    {
+      "id": "update_prism_bucket__invalid",
+      "tool": "update_prism_bucket",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_purchase_orders__ok",
+      "tool": "get_purchase_orders",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_purchase_orders__invalid",
+      "tool": "get_purchase_orders",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_purchase_order_by_id__ok",
+      "tool": "get_purchase_order_by_id",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "poId": {
+          "$sql": "SELECT po_id FROM purchase_orders WHERE 1 = 1 ORDER BY po_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_purchase_order_by_id__invalid",
+      "tool": "get_purchase_order_by_id",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_requisition_templates__ok",
+      "tool": "get_requisition_templates",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_requisition_templates__invalid",
+      "tool": "get_requisition_templates",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_requisition_template_by_id__ok",
+      "tool": "get_requisition_template_by_id",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "templateId": {
+          "$sql": "SELECT template_id FROM requisition_templates WHERE 1 = 1 ORDER BY template_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_requisition_template_by_id__invalid",
+      "tool": "get_requisition_template_by_id",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_requisitions__ok",
+      "tool": "get_requisitions",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_requisitions__invalid",
+      "tool": "get_requisitions",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_requisition_attachment__ok",
+      "tool": "create_requisition_attachment",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT requisition_id FROM requisitions WHERE status = 'Draft' ORDER BY requisition_id LIMIT 1"
+        },
+        "fileName": "tc-quote.pdf",
+        "fileLength": 4096,
+        "contentType": {
+          "id": "application/pdf"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "fileName": "tc-quote.pdf",
+          "requisition.status.id": "Draft"
+        }
+      }
+    },
+    {
+      "id": "create_requisition_attachment__invalid",
+      "tool": "create_requisition_attachment",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_requisition_lines__ok",
+      "tool": "create_requisition_lines",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT requisition_id FROM requisitions WHERE status = 'Draft' ORDER BY requisition_id LIMIT 1"
+        },
+        "item": {
+          "id": {
+            "$sql": "SELECT i.item_id FROM items i JOIN suppliers s ON s.supplier_id = i.supplier_id WHERE s.is_active = 1 ORDER BY i.unit_cost, i.item_id LIMIT 1"
+          }
+        },
+        "quantity": "2",
+        "memo": "tc-line: two stands"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "quantity": 2,
+          "item.id": {
+            "not_null": true
+          },
+          "requisition.status.id": "Draft"
+        }
+      }
+    },
+    {
+      "id": "create_requisition_lines__invalid",
+      "tool": "create_requisition_lines",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "submit_requisition_event__ok",
+      "tool": "submit_requisition_event",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT requisition_id FROM requisitions WHERE status = 'Draft' ORDER BY requisition_id LIMIT 1"
+        },
+        "comment": "tc-submit: needed before the board meeting"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "status.id": "Submitted",
+          "comment": "tc-submit: needed before the board meeting",
+          "requisition.status.id": "Submitted"
+        }
+      }
+    },
+    {
+      "id": "submit_requisition_event__invalid",
+      "tool": "submit_requisition_event",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_mentorship_for_me__ok",
+      "tool": "create_mentorship_for_me",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "startDate": "2026-03-02",
+        "mentorId": {
+          "$sql": "SELECT worker_id FROM users WHERE role = 'hr_manager' AND status = 'active' AND worker_id IS NOT NULL ORDER BY user_id LIMIT 1"
+        },
+        "mentorTypeId": "LEADERSHIP",
+        "endDate": "2026-09-01",
+        "purpose": "tc-mentorship: grow into a lead role"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "status.id": "Pending",
+          "mentorType.descriptor": "Leadership",
+          "purpose": "tc-mentorship: grow into a lead role",
+          "closed": false
+        }
+      }
+    },
+    {
+      "id": "create_mentorship_for_me__invalid",
+      "tool": "create_mentorship_for_me",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_mentorship_for_worker__ok",
+      "tool": "create_mentorship_for_worker",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "startDate": "2026-03-02",
+        "mentorId": {
+          "$sql": "SELECT worker_id FROM users WHERE user_id = :principal_id"
+        },
+        "mentorTypeId": "TECH",
+        "menteeId": {
+          "$sql": "SELECT worker_id FROM users WHERE role = 'employee' AND status = 'active' AND worker_id IS NOT NULL ORDER BY user_id LIMIT 1"
+        },
+        "purpose": "tc-mentorship: onboarding to the platform team"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "status.id": "Pending",
+          "mentorType.descriptor": "Tech"
+        }
+      }
+    },
+    {
+      "id": "create_mentorship_for_worker__invalid",
+      "tool": "create_mentorship_for_worker",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_mentorships__ok",
+      "tool": "list_mentorships",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "list_mentorships__invalid",
+      "tool": "list_mentorships",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_mentorship_by_id__ok",
+      "tool": "get_mentorship_by_id",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "mentorship_id": {
+          "$sql": "SELECT mentorship_id FROM mentorships WHERE 1 = 1 ORDER BY mentorship_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_mentorship_by_id__invalid",
+      "tool": "get_mentorship_by_id",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "close_mentorship__ok",
+      "tool": "close_mentorship",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "mentorship_id": {
+          "$sql": "SELECT mentorship_id FROM mentorships WHERE status = 'Active' ORDER BY mentorship_id LIMIT 1"
+        },
+        "startDate": {
+          "$sql": "SELECT substr(start_date, 1, 10) FROM mentorships WHERE mentorship_id = (SELECT mentorship_id FROM mentorships WHERE status = 'Active' ORDER BY mentorship_id LIMIT 1)"
+        },
+        "closeMentorshipReasonId": "GOALS_ACHIEVED",
+        "endDate": "2026-02-20",
+        "comment": "tc-close: goals met"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "status.id": "Closed",
+          "closed": true,
+          "inProgress": false
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM mentorship_closures WHERE comment = 'tc-close: goals met' AND close_reason_id LIKE '%GOALS_ACHIEVED'",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "close_mentorship__invalid",
+      "tool": "close_mentorship",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_ad_hoc_project_time_transactions__ok",
+      "tool": "get_ad_hoc_project_time_transactions",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_ad_hoc_project_time_transactions__invalid",
+      "tool": "get_ad_hoc_project_time_transactions",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_ad_hoc_project_time_transaction_by_id__ok",
+      "tool": "get_ad_hoc_project_time_transaction_by_id",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "transactionId": {
+          "$sql": "SELECT transaction_id FROM project_time_transactions WHERE 1 = 1 ORDER BY transaction_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_ad_hoc_project_time_transaction_by_id__invalid",
+      "tool": "get_ad_hoc_project_time_transaction_by_id",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_ad_hoc_project_time_transaction__ok",
+      "tool": "create_ad_hoc_project_time_transaction",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "project": {
+          "id": {
+            "$sql": "SELECT project_id FROM projects WHERE project_status = 'Active' ORDER BY project_id LIMIT 1"
+          }
+        },
+        "projectRole": {
+          "id": {
+            "$sql": "SELECT role_id FROM project_roles WHERE is_active = 1 ORDER BY role_name LIMIT 1"
+          }
+        },
+        "billingStatus": {
+          "id": {
+            "$sql": "SELECT status_id FROM billing_statuses WHERE is_active = 1 ORDER BY status_name LIMIT 1"
+          }
+        },
+        "worker": {
+          "id": {
+            "$sql": "SELECT worker_id FROM users WHERE user_id = :principal_id"
+          }
+        },
+        "hours": 3.5,
+        "transactionDate": "2026-02-20",
+        "memo": "tc-time: workshop preparation"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "hours": 3.5,
+          "transactionDate": "2026-02-20",
+          "memo": "tc-time: workshop preparation",
+          "projectRole.id": {
+            "not_null": true
+          }
+        }
+      }
+    },
+    {
+      "id": "create_ad_hoc_project_time_transaction__invalid",
+      "tool": "create_ad_hoc_project_time_transaction",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_project_plan_phases__ok",
+      "tool": "get_project_plan_phases",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "project": {
+          "$sql": "SELECT project_id FROM project_phases WHERE project_id IN (SELECT project_id FROM projects WHERE project_status = 'Active') ORDER BY project_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_project_plan_phases__invalid",
+      "tool": "get_project_plan_phases",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_project_plan_phase__ok",
+      "tool": "create_project_plan_phase",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "project": {
+          "id": {
+            "$sql": "SELECT project_id FROM projects WHERE project_status = 'Active' ORDER BY project_id LIMIT 1"
+          }
+        },
+        "phase": {
+          "descriptor": "TC Rollout"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "descriptor": "TC Rollout",
+          "status.id": "Not_Started",
+          "topLevelPhase": true
+        }
+      }
+    },
+    {
+      "id": "create_project_plan_phase__invalid",
+      "tool": "create_project_plan_phase",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_project_plan_task__ok",
+      "tool": "create_project_plan_task",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "phase": {
+          "id": {
+            "$sql": "SELECT phase_id FROM project_phases WHERE project_id = (SELECT project_id FROM project_phases WHERE project_id IN (SELECT project_id FROM projects WHERE project_status = 'Active') ORDER BY project_id LIMIT 1) ORDER BY phase_order DESC LIMIT 1"
+          }
+        },
+        "customTaskName": "TC smoke test",
+        "percentComplete": 0,
+        "memo": "tc-task: run the smoke test"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "descriptor": "TC smoke test",
+          "status.id": "Not_Started",
+          "percentComplete": 0,
+          "memo": "tc-task: run the smoke test"
+        }
+      }
+    },
+    {
+      "id": "create_project_plan_task__invalid",
+      "tool": "create_project_plan_task",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_project_event__ok",
+      "tool": "create_project_event",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "TC Data Platform Refresh",
+        "startDate": "2026-03-02",
+        "primaryHierarchy": {
+          "id": {
+            "$sql": "SELECT organization_id FROM organizations WHERE 1 = 1 ORDER BY organization_id LIMIT 1"
+          }
+        },
+        "objective": "tc-project: replace the reporting warehouse"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "status.id": "Completed",
+          "project.name": "TC Data Platform Refresh",
+          "project.status.id": "Planning",
+          "project.startDate": "2026-03-02"
+        }
+      }
+    },
+    {
+      "id": "create_project_event__invalid",
+      "tool": "create_project_event",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_interviews__ok",
+      "tool": "get_interviews",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_interviews__invalid",
+      "tool": "get_interviews",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_interview_by_id__ok",
+      "tool": "get_interview_by_id",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT interview_id FROM interviews WHERE 1 = 1 ORDER BY interview_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_interview_by_id__invalid",
+      "tool": "get_interview_by_id",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_interview_feedback__ok",
+      "tool": "get_interview_feedback",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT interview_id FROM interview_feedback ORDER BY feedback_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_interview_feedback__invalid",
+      "tool": "get_interview_feedback",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_interview_feedback__ok",
+      "tool": "create_interview_feedback",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT interview_id FROM interviews WHERE status = 'Scheduled' AND interviewer_id IN (SELECT b.wid FROM reference_id_mappings a JOIN reference_id_mappings b ON substr(b.reference_code, instr(b.reference_code, '=') + 1) = substr(a.reference_code, instr(a.reference_code, '=') + 1) AND b.entity_type IN ('worker', 'worker_item') WHERE a.entity_type IN ('worker', 'worker_item') AND a.wid = (SELECT worker_id FROM users WHERE user_id = :principal_id)) ORDER BY interview_date LIMIT 1"
+        },
+        "overallRating": {
+          "id": "4"
+        },
+        "comment": "tc-feedback: structured thinker, good fit"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "overallRating.id": "4",
+          "recommendation": "Yes",
+          "interview.status.id": "Completed"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM interviews WHERE status = 'Completed' AND overall_comment LIKE 'tc-feedback%' AND workers_pending_feedback = '[]'",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "create_interview_feedback__invalid",
+      "tool": "create_interview_feedback",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_interview_feedback_by_id__ok",
+      "tool": "get_interview_feedback_by_id",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT interview_id FROM interview_feedback ORDER BY feedback_id LIMIT 1"
+        },
+        "subresourceID": {
+          "$sql": "SELECT feedback_id FROM interview_feedback ORDER BY feedback_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_interview_feedback_by_id__invalid",
+      "tool": "get_interview_feedback_by_id",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_job_change__ok",
+      "tool": "get_job_change",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT change_id FROM job_changes WHERE 1 = 1 ORDER BY change_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_job_change__invalid",
+      "tool": "get_job_change",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_job_change_administrative__ok",
+      "tool": "get_job_change_administrative",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT change_id FROM job_changes WHERE 1 = 1 ORDER BY change_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "get_job_change_administrative__invalid",
+      "tool": "get_job_change_administrative",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_job_change_administrative_by_id__ok",
+      "tool": "get_job_change_administrative_by_id",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT change_id FROM job_changes WHERE 1 = 1 ORDER BY change_id LIMIT 1"
+        },
+        "subresourceID": {
+          "$sql": "SELECT substr(option_id, -32) FROM administrative_options WHERE job_change_id = (SELECT change_id FROM job_changes WHERE 1 = 1 ORDER BY change_id LIMIT 1) ORDER BY option_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_job_change_administrative_by_id__invalid",
+      "tool": "get_job_change_administrative_by_id",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_job_change_administrative__ok",
+      "tool": "update_job_change_administrative",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT change_id FROM job_changes WHERE status = 'Pending' ORDER BY change_id LIMIT 1"
+        },
+        "subresourceID": {
+          "$sql": "SELECT substr(option_id, -32) FROM administrative_options WHERE job_change_id = (SELECT change_id FROM job_changes WHERE status = 'Pending' ORDER BY change_id LIMIT 1) ORDER BY option_id LIMIT 1"
+        },
+        "fte": "0.8",
+        "defaultWeeklyHours": "32",
+        "timeType": {
+          "id": "TIME_PARTTIME",
+          "descriptor": "Part Time"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "fte": 0.8,
+          "defaultWeeklyHours": 32,
+          "timeType.id": "TIME_PARTTIME",
+          "timeType.descriptor": "Part Time"
+        }
+      }
+    },
+    {
+      "id": "update_job_change_administrative__invalid",
+      "tool": "update_job_change_administrative",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_job_change_business_title__ok",
+      "tool": "get_job_change_business_title",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT change_id FROM job_changes WHERE 1 = 1 ORDER BY change_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": 1
+        }
+      }
+    },
+    {
+      "id": "get_job_change_business_title__invalid",
+      "tool": "get_job_change_business_title",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "submit_job_change__ok",
+      "tool": "submit_job_change",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT change_id FROM job_changes WHERE status = 'Pending' ORDER BY change_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "status.id": "Submitted"
+        }
+      }
+    },
+    {
+      "id": "submit_job_change__invalid",
+      "tool": "submit_job_change",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "submit_org_assignment_change__ok",
+      "tool": "submit_org_assignment_change",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT change_id FROM organization_assignment_changes WHERE status = 'Draft' ORDER BY change_id LIMIT 1"
+        },
+        "businessProcessParameters": {
+          "comment": "tc-submit: moving to the new organization"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "status.id": "Pending",
+          "businessProcess.overallStatus": "In Progress"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM business_process_actions WHERE action_type_id = 'submit_action_001' AND comment = 'tc-submit: moving to the new organization'",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "submit_org_assignment_change__invalid",
+      "tool": "submit_org_assignment_change",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_time_attestation_prompts__ok",
+      "tool": "get_time_attestation_prompts",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_time_attestation_prompts__invalid",
+      "tool": "get_time_attestation_prompts",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_time_clock_events__ok",
+      "tool": "get_time_clock_events",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "worker": [
+          {
+            "$sql": "SELECT worker_id FROM users WHERE user_id = :principal_id"
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_time_clock_events__invalid",
+      "tool": "get_time_clock_events",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_time_clock_event__ok",
+      "tool": "create_time_clock_event",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "worker": {
+          "id": {
+            "$sql": "SELECT worker_id FROM users WHERE user_id = :principal_id"
+          }
+        },
+        "eventType": {
+          "id": "eventType=Check_In"
+        },
+        "dateTime": "2026-02-26T09:00:00.000",
+        "timeZone": {
+          "id": "timeZone=UTC"
+        },
+        "location": {
+          "id": "location=MAIN_OFFICE"
+        },
+        "comment": "tc-clock in"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "eventType.descriptor": "Check In",
+          "timeZone.descriptor": "UTC",
+          "location": "Main Office",
+          "comment": "tc-clock in",
+          "dateTime": "2026-02-26T09:00:00.000"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM time_clock_events WHERE comment = 'tc-clock in' AND event_type = 'Check_In' AND event_timestamp = '2026-02-26 09:00:00' AND time_zone = 'UTC'",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "create_time_clock_event__invalid",
+      "tool": "create_time_clock_event",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_time_clock_event_by_id__ok",
+      "tool": "get_time_clock_event_by_id",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT event_id FROM time_clock_events WHERE length(event_id) = 32 AND event_id NOT LIKE 'tce%' ORDER BY event_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_time_clock_event_by_id__invalid",
+      "tool": "get_time_clock_event_by_id",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_time_clock_event__ok",
+      "tool": "update_time_clock_event",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT event_id FROM time_clock_events WHERE length(event_id) = 32 AND event_id NOT LIKE 'tce%' ORDER BY event_id LIMIT 1"
+        },
+        "comment": "tc-update: corrected by the supervisor"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "comment": "tc-update: corrected by the supervisor"
+        }
+      }
+    },
+    {
+      "id": "update_time_clock_event__invalid",
+      "tool": "update_time_clock_event",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_supplier_invoice_request__ok",
+      "tool": "create_supplier_invoice_request",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "invoiceDate": "2026-02-10",
+        "suppliersInvoiceNumber": "TC-INV-9001",
+        "company": {
+          "id": {
+            "$sql": "SELECT company_id FROM supplier_invoice_requests ORDER BY request_id LIMIT 1"
+          }
+        },
+        "supplier": {
+          "id": {
+            "$sql": "SELECT supplier_id FROM suppliers WHERE is_active = 1 ORDER BY supplier_name LIMIT 1"
+          }
+        },
+        "currency": {
+          "id": "USD"
+        },
+        "controlTotalAmount": 1200.5,
+        "referenceType": {
+          "id": "PO_REF"
+        },
+        "dueDate": "2026-03-12",
+        "paymentTerms": {
+          "id": "NET_30"
+        },
+        "memo": "tc-invoice: catering for the partner day",
+        "lines": [
+          {
+            "lineOrder": 1,
+            "memo": "tc-line: catering",
+            "quantity": {
+              "value": 1
+            },
+            "unitCost": {
+              "value": 1200.5
+            },
+            "extendedAmount": {
+              "value": 1200.5
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "status.id": "DRAFT",
+          "controlTotalAmount": 1200.5,
+          "lineCount": 1,
+          "requestNumber": {
+            "regex": "^REQ-2026-\\d{4}$"
+          },
+          "paymentTerms.id": "NET_30",
+          "dueDate": "2026-03-12"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM supplier_invoice_requests r JOIN supplier_invoice_request_lines l ON l.request_id = r.request_id WHERE r.suppliers_invoice_number = 'TC-INV-9001' AND r.status = 'DRAFT' AND l.extended_amount = 1200.5",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "create_supplier_invoice_request__invalid",
+      "tool": "create_supplier_invoice_request",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_supplier_invoice_requests__ok",
+      "tool": "get_supplier_invoice_requests",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_supplier_invoice_requests__invalid",
+      "tool": "get_supplier_invoice_requests",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_supplier_invoice_request_by_id__ok",
+      "tool": "get_supplier_invoice_request_by_id",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT request_id FROM supplier_invoice_requests WHERE 1 = 1 ORDER BY request_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_supplier_invoice_request_by_id__invalid",
+      "tool": "get_supplier_invoice_request_by_id",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_supplier_invoice_request_attachments__ok",
+      "tool": "get_supplier_invoice_request_attachments",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT request_id FROM supplier_invoice_request_attachments ORDER BY attachment_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_supplier_invoice_request_attachments__invalid",
+      "tool": "get_supplier_invoice_request_attachments",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "send_supplier_invoice_attachments_for_scanning__ok",
+      "tool": "send_supplier_invoice_attachments_for_scanning",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ocrSupplierInvoices": [
+          {
+            "supplierInvoiceReferenceID": "TC-OCR-7001",
+            "receivedDate": "2026-02-20",
+            "ocrHighPriority": true,
+            "workQueueNotes": "tc-scan: please key in by Friday",
+            "attachments": [
+              {
+                "fileName": "tc-invoice-7001.pdf",
+                "fileLength": 20480,
+                "contentType": {
+                  "id": "application/pdf"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "ocrSupplierInvoices.#": 1,
+          "ocrSupplierInvoices.0.status": "Sent for scanning",
+          "ocrSupplierInvoices.0.attachments.0.fileName": "tc-invoice-7001.pdf"
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM ocr_supplier_invoices i JOIN ocr_supplier_invoice_attachments a ON a.ocr_invoice_id = i.ocr_invoice_id WHERE i.invoice_reference = 'TC-OCR-7001' AND i.high_priority = 1",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "send_supplier_invoice_attachments_for_scanning__invalid",
+      "tool": "send_supplier_invoice_attachments_for_scanning",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_balance__unknown_worker",
+      "tool": "get_balance",
+      "description": "A worker that does not exist is reported, not answered with an empty list.",
+      "arguments": {
+        "worker": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_balance__by_reference_id",
+      "tool": "get_balance",
+      "description": "A worker can be named by reference ID instead of Workday ID.",
+      "arguments": {
+        "worker": "workerItem=WRK_001"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_balance_by_id__unknown",
+      "tool": "get_balance_by_id",
+      "description": "An unknown balance is not found.",
+      "arguments": {
+        "ID": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_workers__former_staff_hidden",
+      "tool": "get_workers",
+      "description": "People who have left are left out unless asked for.",
+      "arguments": {
+        "search": "Jennifer"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": 0
+        }
+      }
+    },
+    {
+      "id": "get_workers__former_staff_on_request",
+      "tool": "get_workers",
+      "description": "include_terminated brings former staff back into the list.",
+      "arguments": {
+        "search": "Jennifer",
+        "include_terminated": true
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_compensation_worker_by_id__unknown",
+      "tool": "get_compensation_worker_by_id",
+      "description": "An unknown worker is not found.",
+      "arguments": {
+        "ID": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_job_by_id__unknown",
+      "tool": "get_job_by_id",
+      "description": "An unknown job is not found.",
+      "arguments": {
+        "ID": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_pay_group_by_id__of_another_job",
+      "tool": "get_pay_group_by_id",
+      "description": "A pay group is only found under the job it belongs to.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT position_id FROM positions WHERE pay_group_id IS NOT NULL ORDER BY position_id LIMIT 1"
+        },
+        "subresourceID": {
+          "$sql": "SELECT pay_group_id FROM pay_groups WHERE pay_group_id <> (SELECT pay_group_id FROM positions WHERE position_id = (SELECT position_id FROM positions WHERE pay_group_id IS NOT NULL ORDER BY position_id LIMIT 1)) ORDER BY pay_group_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_minimum_wage_rates__needs_a_place",
+      "tool": "get_minimum_wage_rates",
+      "description": "Rates are looked up for a country or for named tax authorities.",
+      "arguments": {},
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_event_step_by_id__unknown",
+      "tool": "get_event_step_by_id",
+      "description": "An unknown step is not found.",
+      "arguments": {
+        "ID": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "approve_event_step__already_decided",
+      "tool": "approve_event_step",
+      "description": "A step that was approved cannot be approved again.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT s.step_id FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE s.step_type = 'Approval' AND s.status = 'Approved' ORDER BY s.step_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "unchanged": true
+      }
+    },
+    {
+      "id": "approve_event_step__earlier_step_open",
+      "tool": "approve_event_step",
+      "description": "Steps are worked in order: a step waits until the steps before it are done.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT s.step_id FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE s.step_type = 'Approval' AND s.status = 'Pending' AND EXISTS (SELECT 1 FROM event_steps o WHERE o.event_id = s.event_id AND o.step_order < s.step_order AND o.status IN ('Pending', 'In_Progress', 'Delayed')) ORDER BY s.step_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "approve_event_step__questionnaire",
+      "tool": "approve_event_step",
+      "description": "A questionnaire step is completed, not approved.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT s.step_id FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE s.step_type = 'Questionnaire' AND s.status = 'Pending' AND e.status IN ('Pending', 'In_Progress') AND s.step_order = (SELECT MIN(o.step_order) FROM event_steps o WHERE o.event_id = s.event_id AND o.status IN ('Pending', 'In_Progress', 'Delayed')) ORDER BY s.step_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "error_message_contains": "complete_questionnaire_event_step"
+      }
+    },
+    {
+      "id": "approve_event_step__somebody_elses",
+      "tool": "approve_event_step",
+      "description": "An employee cannot approve a step that is assigned to somebody else.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT s.step_id FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE s.step_type = 'Approval' AND s.status = 'Pending' AND e.status IN ('Pending', 'In_Progress') AND s.step_order = (SELECT MIN(o.step_order) FROM event_steps o WHERE o.event_id = s.event_id AND o.status IN ('Pending', 'In_Progress', 'Delayed')) ORDER BY s.step_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "unchanged": true
+      },
+      "principal": {
+        "user_ref": "users:5"
+      }
+    },
+    {
+      "id": "deny_event_step__already_decided",
+      "tool": "deny_event_step",
+      "description": "A step that was approved cannot be denied afterwards.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT s.step_id FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE s.step_type = 'Approval' AND s.status = 'Approved' ORDER BY s.step_id LIMIT 1"
+        },
+        "comment": "too late"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "deny_event_step__unknown",
+      "tool": "deny_event_step",
+      "description": "An unknown step is not found.",
+      "arguments": {
+        "ID": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "complete_questionnaire_event_step__missing_answers",
+      "tool": "complete_questionnaire_event_step",
+      "description": "Submit needs an answer to every question of the step.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT s.step_id FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE s.step_type = 'Questionnaire' AND s.status = 'Pending' AND e.status IN ('Pending', 'In_Progress') AND s.step_order = (SELECT MIN(o.step_order) FROM event_steps o WHERE o.event_id = s.event_id AND o.status IN ('Pending', 'In_Progress', 'Delayed')) ORDER BY s.step_id LIMIT 1"
+        },
+        "stepAction": {
+          "id": "133d5c88baa64136aab041c1d2e9ed53"
+        },
+        "questionnaireResponse": {
+          "questionnaireAnswers": [
+            {
+              "questionItem": {
+                "id": {
+                  "$sql": "SELECT questionnaire_id FROM questionnaires WHERE step_id = (SELECT s.step_id FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE s.step_type = 'Questionnaire' AND s.status = 'Pending' AND e.status IN ('Pending', 'In_Progress') AND s.step_order = (SELECT MIN(o.step_order) FROM event_steps o WHERE o.event_id = s.event_id AND o.status IN ('Pending', 'In_Progress', 'Delayed')) ORDER BY s.step_id LIMIT 1) ORDER BY rowid LIMIT 1 OFFSET 0"
+                },
+                "descriptor": "Question"
+              },
+              "answerText": "tc-answer: yes, the equipment arrived"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "complete_questionnaire_event_step__save_for_later",
+      "tool": "complete_questionnaire_event_step",
+      "description": "Save for Later keeps the answers given so far and leaves the step open.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT s.step_id FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE s.step_type = 'Questionnaire' AND s.status = 'Pending' AND e.status IN ('Pending', 'In_Progress') AND s.step_order = (SELECT MIN(o.step_order) FROM event_steps o WHERE o.event_id = s.event_id AND o.status IN ('Pending', 'In_Progress', 'Delayed')) ORDER BY s.step_id LIMIT 1"
+        },
+        "stepAction": {
+          "id": "d9e41a8c446c11de98360015c5e6daf6"
+        },
+        "questionnaireResponse": {
+          "questionnaireAnswers": [
+            {
+              "questionItem": {
+                "id": {
+                  "$sql": "SELECT questionnaire_id FROM questionnaires WHERE step_id = (SELECT s.step_id FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE s.step_type = 'Questionnaire' AND s.status = 'Pending' AND e.status IN ('Pending', 'In_Progress') AND s.step_order = (SELECT MIN(o.step_order) FROM event_steps o WHERE o.event_id = s.event_id AND o.status IN ('Pending', 'In_Progress', 'Delayed')) ORDER BY s.step_id LIMIT 1) ORDER BY rowid LIMIT 1 OFFSET 0"
+                },
+                "descriptor": "Question"
+              },
+              "answerText": "tc-answer: yes, the equipment arrived"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": true,
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM event_steps s JOIN questionnaires x ON x.step_id = s.step_id WHERE s.status = 'In_Progress' AND x.response_text LIKE 'tc-answer%'",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "complete_questionnaire_event_step__skip_with_answers",
+      "tool": "complete_questionnaire_event_step",
+      "description": "A skipped questionnaire carries no answers.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT s.step_id FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE s.step_type = 'Questionnaire' AND s.status = 'Pending' AND e.status IN ('Pending', 'In_Progress') AND s.step_order = (SELECT MIN(o.step_order) FROM event_steps o WHERE o.event_id = s.event_id AND o.status IN ('Pending', 'In_Progress', 'Delayed')) ORDER BY s.step_id LIMIT 1"
+        },
+        "stepAction": {
+          "id": "d9e4231a446c11de98360015c5e6daf6"
+        },
+        "questionnaireResponse": {
+          "questionnaireAnswers": [
+            {
+              "questionItem": {
+                "id": {
+                  "$sql": "SELECT questionnaire_id FROM questionnaires WHERE step_id = (SELECT s.step_id FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE s.step_type = 'Questionnaire' AND s.status = 'Pending' AND e.status IN ('Pending', 'In_Progress') AND s.step_order = (SELECT MIN(o.step_order) FROM event_steps o WHERE o.event_id = s.event_id AND o.status IN ('Pending', 'In_Progress', 'Delayed')) ORDER BY s.step_id LIMIT 1) ORDER BY rowid LIMIT 1 OFFSET 0"
+                },
+                "descriptor": "Question"
+              },
+              "answerText": "tc-answer: yes, the equipment arrived"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "complete_questionnaire_event_step__already_done",
+      "tool": "complete_questionnaire_event_step",
+      "description": "A completed questionnaire cannot be completed again.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT s.step_id FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE s.step_type = 'Questionnaire' AND s.status = 'Completed' ORDER BY s.step_id LIMIT 1"
+        },
+        "stepAction": {
+          "id": "d9e4231a446c11de98360015c5e6daf6"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "complete_questionnaire_event_step__approval_step",
+      "tool": "complete_questionnaire_event_step",
+      "description": "An approval step has no questionnaire.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT s.step_id FROM event_steps s JOIN business_process_events e ON e.event_id = s.event_id WHERE s.step_type = 'Approval' AND s.status = 'Pending' AND e.status IN ('Pending', 'In_Progress') AND s.step_order = (SELECT MIN(o.step_order) FROM event_steps o WHERE o.event_id = s.event_id AND o.status IN ('Pending', 'In_Progress', 'Delayed')) ORDER BY s.step_id LIMIT 1"
+        },
+        "stepAction": {
+          "id": "d9e4231a446c11de98360015c5e6daf6"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_scorecard_result_by_id__unknown",
+      "tool": "get_scorecard_result_by_id",
+      "description": "An unknown scorecard result is not found.",
+      "arguments": {
+        "ID": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "create_scorecard_result__unknown_scorecard",
+      "tool": "create_scorecard_result",
+      "description": "The scorecard must be one the data knows.",
+      "arguments": {
+        "evaluationDate": "2026-02-01",
+        "scorecardID": {
+          "id": "Compensation_Scorecard_ID=NOPE"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "create_scorecard_result__twice",
+      "tool": "create_scorecard_result",
+      "description": "A person has one result per scorecard and evaluation date.",
+      "arguments": {
+        "evaluationDate": "2026-02-01",
+        "scorecardID": {
+          "id": {
+            "$sql": "SELECT scorecard_id FROM scorecard_results WHERE 1 = 1 ORDER BY scorecard_id LIMIT 1"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      },
+      "setup": [
+        {
+          "tool": "create_scorecard_result",
+          "arguments": {
+            "evaluationDate": "2026-02-01",
+            "scorecardID": {
+              "id": {
+                "$sql": "SELECT scorecard_id FROM scorecard_results WHERE 1 = 1 ORDER BY scorecard_id LIMIT 1"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "create_scorecard_result__bad_date",
+      "tool": "create_scorecard_result",
+      "description": "The evaluation date is a real calendar date.",
+      "arguments": {
+        "evaluationDate": "2026-02-30",
+        "scorecardID": {
+          "id": {
+            "$sql": "SELECT scorecard_id FROM scorecard_results WHERE 1 = 1 ORDER BY scorecard_id LIMIT 1"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_expense_entries__dates_reversed",
+      "tool": "get_expense_entries",
+      "description": "The from date cannot be after the to date.",
+      "arguments": {
+        "fromDate": "2026-02-10",
+        "toDate": "2026-02-01"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_expense_entry_by_id__unknown",
+      "tool": "get_expense_entry_by_id",
+      "description": "An unknown expense entry is not found.",
+      "arguments": {
+        "ID": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "create_expense_entry__unknown_type",
+      "tool": "create_expense_entry",
+      "description": "The expense item must be a known expense type.",
+      "arguments": {
+        "date": "2026-02-18",
+        "expenseItem": {
+          "id": "Yacht charter"
+        },
+        "amount": 10
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "create_expense_entry__negative_amount",
+      "tool": "create_expense_entry",
+      "description": "An expense amount cannot be negative.",
+      "arguments": {
+        "date": "2026-02-18",
+        "expenseItem": {
+          "id": "Meals"
+        },
+        "amount": -5
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_expense_entry__submitted",
+      "tool": "update_expense_entry",
+      "description": "A submitted expense entry can no longer be changed.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT entry_id FROM expense_entries WHERE status = 'Submitted' ORDER BY entry_id LIMIT 1"
+        },
+        "memo": "late change"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "unchanged": true
+      }
+    },
+    {
+      "id": "update_expense_entry__somebody_elses",
+      "tool": "update_expense_entry",
+      "description": "An employee cannot change another worker's expense entry.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT entry_id FROM expense_entries WHERE status = 'Draft' AND worker_id NOT IN (SELECT b.wid FROM reference_id_mappings a JOIN reference_id_mappings b ON substr(b.reference_code, instr(b.reference_code, '=') + 1) = substr(a.reference_code, instr(a.reference_code, '=') + 1) AND b.entity_type IN ('worker', 'worker_item') WHERE a.entity_type IN ('worker', 'worker_item') AND a.wid = (SELECT worker_id FROM users WHERE user_id = :principal_id)) ORDER BY entry_id LIMIT 1"
+        },
+        "memo": "not mine"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      },
+      "principal": {
+        "user_ref": "users:5"
+      }
+    },
+    {
+      "id": "delete_expense_entry__on_a_report",
+      "tool": "delete_expense_entry",
+      "description": "An entry that is on an expense report cannot be deleted.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT e.entry_id FROM expense_entries e WHERE e.status = 'Draft' AND EXISTS (SELECT 1 FROM expense_report_lines l WHERE l.entry_id = e.entry_id) ORDER BY e.entry_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "unchanged": true
+      }
+    },
+    {
+      "id": "delete_expense_entry__submitted",
+      "tool": "delete_expense_entry",
+      "description": "A submitted expense entry cannot be deleted.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT entry_id FROM expense_entries WHERE status = 'Submitted' ORDER BY entry_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "create_expense_attachment__no_file_name",
+      "tool": "create_expense_attachment",
+      "description": "An attachment needs a file name.",
+      "arguments": {
+        "contentType": {
+          "id": "application/pdf"
+        },
+        "id": {
+          "$sql": "SELECT e.entry_id FROM expense_entries e WHERE e.status = 'Draft' AND NOT EXISTS (SELECT 1 FROM expense_report_lines l WHERE l.entry_id = e.entry_id) ORDER BY e.entry_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_expense_attachment__unknown_entry",
+      "tool": "create_expense_attachment",
+      "description": "The id names the expense entry the file belongs to; it must exist.",
+      "arguments": {
+        "contentType": {
+          "id": "application/pdf"
+        },
+        "fileName": "x.pdf",
+        "id": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "create_expense_report_lines__report_not_draft",
+      "tool": "create_expense_report_lines",
+      "description": "Lines are added to draft reports only.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT report_id FROM expense_reports WHERE status = 'Submitted' ORDER BY report_id LIMIT 1"
+        },
+        "date": "2026-02-19",
+        "totalAmount": "10.00"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "unchanged": true
+      }
+    },
+    {
+      "id": "create_expense_report_lines__existing_entry",
+      "tool": "create_expense_report_lines",
+      "description": "quickExpense puts an existing expense entry on the report.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT report_id FROM expense_reports WHERE status = 'Draft' ORDER BY report_id LIMIT 1"
+        },
+        "quickExpense": {
+          "id": {
+            "$sql": "SELECT e.entry_id FROM expense_entries e WHERE e.status = 'Draft' AND NOT EXISTS (SELECT 1 FROM expense_report_lines l WHERE l.entry_id = e.entry_id) AND e.worker_id = (SELECT worker_id FROM expense_reports WHERE status = 'Draft' ORDER BY report_id LIMIT 1) ORDER BY e.entry_id LIMIT 1"
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM expense_report_lines WHERE report_id = (SELECT report_id FROM expense_reports WHERE status = 'Draft' ORDER BY report_id LIMIT 1) AND entry_id IN (SELECT entry_id FROM expense_entries WHERE status = 'Draft')",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "create_expense_report_lines__no_travel_records",
+      "tool": "create_expense_report_lines",
+      "description": "There are no travel booking records in this tenant.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT report_id FROM expense_reports WHERE status = 'Draft' ORDER BY report_id LIMIT 1"
+        },
+        "travelBookingRecord": {
+          "id": "TRAVEL-1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "submit_expense_report__already_submitted",
+      "tool": "submit_expense_report",
+      "description": "A report is submitted once.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT report_id FROM expense_reports WHERE status = 'Submitted' ORDER BY report_id LIMIT 1"
+        },
+        "expenseReport": {
+          "id": {
+            "$sql": "SELECT report_id FROM expense_reports WHERE status = 'Submitted' ORDER BY report_id LIMIT 1"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "unchanged": true
+      }
+    },
+    {
+      "id": "submit_expense_report__names_another_report",
+      "tool": "submit_expense_report",
+      "description": "The report in the body must be the report of the call.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT report_id FROM expense_reports WHERE status = 'Draft' ORDER BY report_id LIMIT 1"
+        },
+        "expenseReport": {
+          "id": {
+            "$sql": "SELECT report_id FROM expense_reports WHERE status = 'Submitted' ORDER BY report_id LIMIT 1"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_country_by_id__unknown",
+      "tool": "get_country_by_id",
+      "description": "An unknown country is not found.",
+      "arguments": {
+        "ID": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_country_by_id__by_code",
+      "tool": "get_country_by_id",
+      "description": "A country can be named by its reference ID.",
+      "arguments": {
+        "ID": "ISO_3166-1_Alpha-2_Code=US"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_country_address_components__no_format",
+      "tool": "get_country_address_components",
+      "description": "Without an address format no components are returned.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT country_id FROM countries WHERE country_id IN (SELECT country_id FROM address_components) AND country_id IN (SELECT country_id FROM name_components) ORDER BY country_code DESC LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": 0
+        }
+      }
+    },
+    {
+      "id": "get_country_address_components__unknown_country",
+      "tool": "get_country_address_components",
+      "description": "An unknown country is not found.",
+      "arguments": {
+        "ID": "00000000000000000000000000000000",
+        "addressConfigurationFormat": "DEFAULT_AREAS"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_country_name_components__no_format",
+      "tool": "get_country_name_components",
+      "description": "Without a name format no components are returned.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT country_id FROM countries WHERE country_id IN (SELECT country_id FROM address_components) AND country_id IN (SELECT country_id FROM name_components) ORDER BY country_code DESC LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": 0
+        }
+      }
+    },
+    {
+      "id": "get_home_contact_change__unknown",
+      "tool": "get_home_contact_change",
+      "description": "An unknown change is not found.",
+      "arguments": {
+        "ID": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_feedback_badges__inactive_too",
+      "tool": "get_feedback_badges",
+      "description": "is_active false lists the badges that are switched off.",
+      "arguments": {
+        "is_active": false
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_feedback_badge_by_id__unknown",
+      "tool": "get_feedback_badge_by_id",
+      "description": "An unknown badge is not found.",
+      "arguments": {
+        "ID": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_feedback_given_event_by_id__unknown",
+      "tool": "get_feedback_given_event_by_id",
+      "description": "An unknown feedback event is not found.",
+      "arguments": {
+        "ID": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "update_feedback_given_event__not_the_responder",
+      "tool": "update_feedback_given_event",
+      "description": "Only the person who was asked can give the feedback.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT event_id FROM feedback_events WHERE status = 'Requested' AND responder_id NOT IN (SELECT b.wid FROM reference_id_mappings a JOIN reference_id_mappings b ON substr(b.reference_code, instr(b.reference_code, '=') + 1) = substr(a.reference_code, instr(a.reference_code, '=') + 1) AND b.entity_type IN ('worker', 'worker_item') WHERE a.entity_type IN ('worker', 'worker_item') AND a.wid = (SELECT worker_id FROM users WHERE user_id = :principal_id)) ORDER BY event_id LIMIT 1"
+        },
+        "feedbackComments": [
+          {
+            "response": "not mine to give"
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "unchanged": true
+      }
+    },
+    {
+      "id": "update_feedback_given_event__already_given",
+      "tool": "update_feedback_given_event",
+      "description": "Feedback that was given cannot be given again.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT event_id FROM feedback_events WHERE status = 'Completed' AND responder_id IN (SELECT b.wid FROM reference_id_mappings a JOIN reference_id_mappings b ON substr(b.reference_code, instr(b.reference_code, '=') + 1) = substr(a.reference_code, instr(a.reference_code, '=') + 1) AND b.entity_type IN ('worker', 'worker_item') WHERE a.entity_type IN ('worker', 'worker_item') AND a.wid = (SELECT worker_id FROM users WHERE user_id = :principal_id)) ORDER BY event_id LIMIT 1"
+        },
+        "feedbackComments": [
+          {
+            "response": "once more"
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      },
+      "principal": {
+        "user_ref": "users:2"
+      }
+    },
+    {
+      "id": "get_prism_bucket__unknown",
+      "tool": "get_prism_bucket",
+      "description": "An unknown bucket is not found.",
+      "arguments": {
+        "id": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "create_prism_bucket__no_name",
+      "tool": "create_prism_bucket",
+      "description": "A bucket needs a name.",
+      "arguments": {
+        "description": "nameless"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_prism_bucket__finished",
+      "tool": "update_prism_bucket",
+      "description": "A completed bucket is closed for changes.",
+      "arguments": {
+        "bucket_id": {
+          "$sql": "SELECT bucket_id FROM analytics_buckets WHERE status = 'Completed' ORDER BY bucket_id LIMIT 1"
+        },
+        "description": "too late"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "unchanged": true
+      }
+    },
+    {
+      "id": "complete_prism_bucket__finished",
+      "tool": "complete_prism_bucket",
+      "description": "Only a new bucket can be completed.",
+      "arguments": {
+        "bucketId": {
+          "$sql": "SELECT bucket_id FROM analytics_buckets WHERE status = 'Completed' ORDER BY bucket_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "get_purchase_order_by_id__unknown",
+      "tool": "get_purchase_order_by_id",
+      "description": "An unknown purchase order is not found.",
+      "arguments": {
+        "poId": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_requisition_template_by_id__unknown",
+      "tool": "get_requisition_template_by_id",
+      "description": "An unknown template is not found.",
+      "arguments": {
+        "templateId": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_requisitions__dates_reversed",
+      "tool": "get_requisitions",
+      "description": "The from date cannot be after the to date.",
+      "arguments": {
+        "fromDate": "2026-02-10",
+        "toDate": "2026-02-01"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_requisition_attachment__approved_requisition",
+      "tool": "create_requisition_attachment",
+      "description": "Files are attached while the requisition is a draft.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT requisition_id FROM requisitions WHERE status = 'Approved' ORDER BY requisition_id LIMIT 1"
+        },
+        "fileName": "late.pdf"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "unchanged": true
+      }
+    },
+    {
+      "id": "create_requisition_attachment__no_file_name",
+      "tool": "create_requisition_attachment",
+      "description": "An attachment needs a file name.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT requisition_id FROM requisitions WHERE status = 'Draft' ORDER BY requisition_id LIMIT 1"
+        },
+        "fileLength": 12
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_requisition_lines__approved_requisition",
+      "tool": "create_requisition_lines",
+      "description": "Lines are added while the requisition is a draft.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT requisition_id FROM requisitions WHERE status = 'Approved' ORDER BY requisition_id LIMIT 1"
+        },
+        "item": {
+          "id": {
+            "$sql": "SELECT i.item_id FROM items i JOIN suppliers s ON s.supplier_id = i.supplier_id WHERE s.is_active = 1 ORDER BY i.unit_cost, i.item_id LIMIT 1"
+          }
+        },
+        "quantity": "1"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "unchanged": true
+      }
+    },
+    {
+      "id": "create_requisition_lines__amount_does_not_add_up",
+      "tool": "create_requisition_lines",
+      "description": "The extended amount is quantity times unit cost.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT requisition_id FROM requisitions WHERE status = 'Draft' ORDER BY requisition_id LIMIT 1"
+        },
+        "itemDescription": "Whiteboard",
+        "quantity": "2",
+        "unitCost": "40.00",
+        "extendedAmount": "100.00"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_requisition_lines__bulk_without_lines",
+      "tool": "create_requisition_lines",
+      "description": "A bulk call carries its lines in data.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT requisition_id FROM requisitions WHERE status = 'Draft' ORDER BY requisition_id LIMIT 1"
+        },
+        "bulk": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_requisition_lines__bulk",
+      "tool": "create_requisition_lines",
+      "description": "Several lines are added in one call and the requisition total follows.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT requisition_id FROM requisitions WHERE status = 'Draft' ORDER BY requisition_id LIMIT 1"
+        },
+        "bulk": true,
+        "data": [
+          {
+            "itemDescription": "tc-bulk: cable set",
+            "quantity": "3",
+            "unitCost": "12.50"
+          },
+          {
+            "item": {
+              "id": {
+                "$sql": "SELECT i.item_id FROM items i JOIN suppliers s ON s.supplier_id = i.supplier_id WHERE s.is_active = 1 ORDER BY i.unit_cost, i.item_id LIMIT 1"
+              }
+            },
+            "quantity": "1"
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": 2
+        },
+        "state": [
+          {
+            "sql": "SELECT COUNT(*) AS n FROM requisition_lines WHERE item_description = 'tc-bulk: cable set' AND line_amount = 37.5",
+            "expect": {
+              "values": {
+                "n": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "create_requisition_lines__somebody_elses",
+      "tool": "create_requisition_lines",
+      "description": "An employee cannot add lines to another worker's requisition.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT requisition_id FROM requisitions WHERE status = 'Draft' ORDER BY requisition_id LIMIT 1"
+        },
+        "itemDescription": "Desk lamp",
+        "quantity": "1",
+        "unitCost": "30.00"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      },
+      "principal": {
+        "user_ref": "users:5"
+      }
+    },
+    {
+      "id": "submit_requisition_event__already_submitted",
+      "tool": "submit_requisition_event",
+      "description": "A requisition is submitted once.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT requisition_id FROM requisitions WHERE status = 'Submitted' ORDER BY requisition_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "unchanged": true
+      }
+    },
+    {
+      "id": "submit_requisition_event__unknown",
+      "tool": "submit_requisition_event",
+      "description": "An unknown requisition is not found.",
+      "arguments": {
+        "ID": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "create_mentorship_for_me__own_mentor",
+      "tool": "create_mentorship_for_me",
+      "description": "Nobody mentors themselves.",
+      "arguments": {
+        "startDate": "2026-03-02",
+        "mentorId": {
+          "$sql": "SELECT worker_id FROM users WHERE user_id = :principal_id"
+        },
+        "mentorTypeId": "LEADERSHIP",
+        "endDate": "2026-09-01",
+        "purpose": "tc-mentorship: grow into a lead role"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_mentorship_for_me__unknown_type",
+      "tool": "create_mentorship_for_me",
+      "description": "The mentor type must be one the tenant uses.",
+      "arguments": {
+        "startDate": "2026-03-02",
+        "mentorId": {
+          "$sql": "SELECT worker_id FROM users WHERE role = 'hr_manager' AND status = 'active' AND worker_id IS NOT NULL ORDER BY user_id LIMIT 1"
+        },
+        "mentorTypeId": "ASTRONAUT",
+        "endDate": "2026-09-01",
+        "purpose": "tc-mentorship: grow into a lead role"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "create_mentorship_for_me__ends_before_it_starts",
+      "tool": "create_mentorship_for_me",
+      "description": "The end date is after the start date.",
+      "arguments": {
+        "startDate": "2026-03-02",
+        "mentorId": {
+          "$sql": "SELECT worker_id FROM users WHERE role = 'hr_manager' AND status = 'active' AND worker_id IS NOT NULL ORDER BY user_id LIMIT 1"
+        },
+        "mentorTypeId": "LEADERSHIP",
+        "endDate": "2026-02-01",
+        "purpose": "tc-mentorship: grow into a lead role"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_mentorship_for_me__twice",
+      "tool": "create_mentorship_for_me",
+      "description": "The same open mentorship is not created twice.",
+      "arguments": {
+        "startDate": "2026-03-02",
+        "mentorId": {
+          "$sql": "SELECT worker_id FROM users WHERE role = 'hr_manager' AND status = 'active' AND worker_id IS NOT NULL ORDER BY user_id LIMIT 1"
+        },
+        "mentorTypeId": "LEADERSHIP",
+        "endDate": "2026-09-01",
+        "purpose": "tc-mentorship: grow into a lead role"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      },
+      "setup": [
+        {
+          "tool": "create_mentorship_for_me",
+          "arguments": {
+            "startDate": "2026-03-02",
+            "mentorId": {
+              "$sql": "SELECT worker_id FROM users WHERE role = 'hr_manager' AND status = 'active' AND worker_id IS NOT NULL ORDER BY user_id LIMIT 1"
+            },
+            "mentorTypeId": "LEADERSHIP",
+            "endDate": "2026-09-01",
+            "purpose": "tc-mentorship: grow into a lead role"
+          }
+        }
+      ]
+    },
+    {
+      "id": "create_mentorship_for_worker__not_involved",
+      "tool": "create_mentorship_for_worker",
+      "description": "An employee can set up a mentorship only when they are the mentor or the mentee.",
+      "arguments": {
+        "startDate": "2026-03-02",
+        "mentorId": {
+          "$sql": "SELECT worker_id FROM users WHERE role = 'hr_manager' AND status = 'active' AND worker_id IS NOT NULL ORDER BY user_id LIMIT 1"
+        },
+        "mentorTypeId": "TECH",
+        "menteeId": {
+          "$sql": "SELECT worker_id FROM users WHERE role = 'manager' AND status = 'active' AND worker_id IS NOT NULL ORDER BY user_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      },
+      "principal": {
+        "user_ref": "users:5"
+      }
+    },
+    {
+      "id": "create_mentorship_for_worker__unknown_mentee",
+      "tool": "create_mentorship_for_worker",
+      "description": "The mentee must be a known worker.",
+      "arguments": {
+        "startDate": "2026-03-02",
+        "mentorId": {
+          "$sql": "SELECT worker_id FROM users WHERE user_id = :principal_id"
+        },
+        "mentorTypeId": "TECH",
+        "menteeId": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_mentorship_by_id__unknown",
+      "tool": "get_mentorship_by_id",
+      "description": "An unknown mentorship is not found.",
+      "arguments": {
+        "mentorship_id": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "list_mentorships__closed_only",
+      "tool": "list_mentorships",
+      "description": "closed true lists the mentorships that have ended.",
+      "arguments": {
+        "closed": true
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "close_mentorship__already_closed",
+      "tool": "close_mentorship",
+      "description": "A closed mentorship cannot be closed again.",
+      "arguments": {
+        "mentorship_id": {
+          "$sql": "SELECT mentorship_id FROM mentorships WHERE status = 'Closed' ORDER BY mentorship_id LIMIT 1"
+        },
+        "startDate": "2023-02-01",
+        "closeMentorshipReasonId": "GOALS_ACHIEVED",
+        "endDate": "2026-02-20"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "unchanged": true
+      }
+    },
+    {
+      "id": "get_ad_hoc_project_time_transaction_by_id__unknown",
+      "tool": "get_ad_hoc_project_time_transaction_by_id",
+      "description": "An unknown time transaction is not found.",
+      "arguments": {
+        "transactionId": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "create_ad_hoc_project_time_transaction__closed_project",
+      "tool": "create_ad_hoc_project_time_transaction",
+      "description": "No time is booked on a completed project.",
+      "arguments": {
+        "project": {
+          "id": {
+            "$sql": "SELECT project_id FROM projects WHERE project_status = 'Completed' ORDER BY project_id LIMIT 1"
+          }
+        },
+        "projectRole": {
+          "id": {
+            "$sql": "SELECT role_id FROM project_roles WHERE is_active = 1 ORDER BY role_name LIMIT 1"
+          }
+        },
+        "billingStatus": {
+          "id": {
+            "$sql": "SELECT status_id FROM billing_statuses WHERE is_active = 1 ORDER BY status_name LIMIT 1"
+          }
+        },
+        "worker": {
+          "id": {
+            "$sql": "SELECT worker_id FROM users WHERE user_id = :principal_id"
+          }
+        },
+        "hours": 3.5,
+        "transactionDate": "2026-02-20",
+        "memo": "tc-time: workshop preparation"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "unchanged": true
+      }
+    },
+    {
+      "id": "create_ad_hoc_project_time_transaction__too_many_hours",
+      "tool": "create_ad_hoc_project_time_transaction",
+      "description": "A day has 24 hours.",
+      "arguments": {
+        "project": {
+          "id": {
+            "$sql": "SELECT project_id FROM projects WHERE project_status = 'Active' ORDER BY project_id LIMIT 1"
+          }
+        },
+        "projectRole": {
+          "id": {
+            "$sql": "SELECT role_id FROM project_roles WHERE is_active = 1 ORDER BY role_name LIMIT 1"
+          }
+        },
+        "billingStatus": {
+          "id": {
+            "$sql": "SELECT status_id FROM billing_statuses WHERE is_active = 1 ORDER BY status_name LIMIT 1"
+          }
+        },
+        "worker": {
+          "id": {
+            "$sql": "SELECT worker_id FROM users WHERE user_id = :principal_id"
+          }
+        },
+        "hours": 25,
+        "transactionDate": "2026-02-20",
+        "memo": "tc-time: workshop preparation"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_ad_hoc_project_time_transaction__no_hours",
+      "tool": "create_ad_hoc_project_time_transaction",
+      "description": "Zero hours is not a time entry.",
+      "arguments": {
+        "project": {
+          "id": {
+            "$sql": "SELECT project_id FROM projects WHERE project_status = 'Active' ORDER BY project_id LIMIT 1"
+          }
+        },
+        "projectRole": {
+          "id": {
+            "$sql": "SELECT role_id FROM project_roles WHERE is_active = 1 ORDER BY role_name LIMIT 1"
+          }
+        },
+        "billingStatus": {
+          "id": {
+            "$sql": "SELECT status_id FROM billing_statuses WHERE is_active = 1 ORDER BY status_name LIMIT 1"
+          }
+        },
+        "worker": {
+          "id": {
+            "$sql": "SELECT worker_id FROM users WHERE user_id = :principal_id"
+          }
+        },
+        "hours": 0,
+        "transactionDate": "2026-02-20",
+        "memo": "tc-time: workshop preparation"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_ad_hoc_project_time_transaction__in_the_future",
+      "tool": "create_ad_hoc_project_time_transaction",
+      "description": "Time is recorded after the work, not before.",
+      "arguments": {
+        "project": {
+          "id": {
+            "$sql": "SELECT project_id FROM projects WHERE project_status = 'Active' ORDER BY project_id LIMIT 1"
+          }
+        },
+        "projectRole": {
+          "id": {
+            "$sql": "SELECT role_id FROM project_roles WHERE is_active = 1 ORDER BY role_name LIMIT 1"
+          }
+        },
+        "billingStatus": {
+          "id": {
+            "$sql": "SELECT status_id FROM billing_statuses WHERE is_active = 1 ORDER BY status_name LIMIT 1"
+          }
+        },
+        "worker": {
+          "id": {
+            "$sql": "SELECT worker_id FROM users WHERE user_id = :principal_id"
+          }
+        },
+        "hours": 3.5,
+        "transactionDate": "2027-01-15",
+        "memo": "tc-time: workshop preparation"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_ad_hoc_project_time_transaction__former_worker",
+      "tool": "create_ad_hoc_project_time_transaction",
+      "description": "No time is booked for somebody who has left.",
+      "arguments": {
+        "project": {
+          "id": {
+            "$sql": "SELECT project_id FROM projects WHERE project_status = 'Active' ORDER BY project_id LIMIT 1"
+          }
+        },
+        "projectRole": {
+          "id": {
+            "$sql": "SELECT role_id FROM project_roles WHERE is_active = 1 ORDER BY role_name LIMIT 1"
+          }
+        },
+        "billingStatus": {
+          "id": {
+            "$sql": "SELECT status_id FROM billing_statuses WHERE is_active = 1 ORDER BY status_name LIMIT 1"
+          }
+        },
+        "worker": {
+          "id": {
+            "$sql": "SELECT worker_id FROM workers WHERE termination_date IS NOT NULL ORDER BY worker_id LIMIT 1"
+          }
+        },
+        "hours": 3.5,
+        "transactionDate": "2026-02-20",
+        "memo": "tc-time: workshop preparation"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_project_plan_phase__closed_project",
+      "tool": "create_project_plan_phase",
+      "description": "A completed project gets no new phases.",
+      "arguments": {
+        "project": {
+          "id": {
+            "$sql": "SELECT project_id FROM projects WHERE project_status = 'Completed' ORDER BY project_id LIMIT 1"
+          }
+        },
+        "phase": {
+          "descriptor": "Afterthought"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "unchanged": true
+      }
+    },
+    {
+      "id": "create_project_plan_phase__name_taken",
+      "tool": "create_project_plan_phase",
+      "description": "Phase names are unique within a project.",
+      "arguments": {
+        "project": {
+          "id": {
+            "$sql": "SELECT project_id FROM project_phases WHERE project_id IN (SELECT project_id FROM projects WHERE project_status = 'Active') ORDER BY project_id LIMIT 1"
+          }
+        },
+        "phase": {
+          "descriptor": {
+            "$sql": "SELECT phase_name FROM project_phases WHERE project_id = (SELECT project_id FROM project_phases WHERE project_id IN (SELECT project_id FROM projects WHERE project_status = 'Active') ORDER BY project_id LIMIT 1) ORDER BY phase_order LIMIT 1"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      }
+    },
+    {
+      "id": "create_project_plan_phase__id_given",
+      "tool": "create_project_plan_phase",
+      "description": "The ID of a new phase is assigned by the system.",
+      "arguments": {
+        "project": {
+          "id": {
+            "$sql": "SELECT project_id FROM projects WHERE project_status = 'Active' ORDER BY project_id LIMIT 1"
+          }
+        },
+        "phase": {
+          "descriptor": "TC Rollout"
+        },
+        "id": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_project_plan_task__no_name",
+      "tool": "create_project_plan_task",
+      "description": "A task needs a name.",
+      "arguments": {
+        "phase": {
+          "id": {
+            "$sql": "SELECT phase_id FROM project_phases WHERE project_id = (SELECT project_id FROM project_phases WHERE project_id IN (SELECT project_id FROM projects WHERE project_status = 'Active') ORDER BY project_id LIMIT 1) ORDER BY phase_order DESC LIMIT 1"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_project_plan_task__unknown_phase",
+      "tool": "create_project_plan_task",
+      "description": "The phase must exist.",
+      "arguments": {
+        "phase": {
+          "id": "00000000000000000000000000000000"
+        },
+        "customTaskName": "Orphan"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "create_project_event__name_taken",
+      "tool": "create_project_event",
+      "description": "Project names are unique.",
+      "arguments": {
+        "name": {
+          "$sql": "SELECT project_name FROM projects WHERE 1 = 1 ORDER BY project_name LIMIT 1"
+        },
+        "startDate": "2026-03-02",
+        "primaryHierarchy": {
+          "id": {
+            "$sql": "SELECT organization_id FROM organizations WHERE 1 = 1 ORDER BY organization_id LIMIT 1"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      }
+    },
+    {
+      "id": "create_project_event__unknown_hierarchy",
+      "tool": "create_project_event",
+      "description": "The primary hierarchy is one of the organizations.",
+      "arguments": {
+        "name": "TC Orphan Project",
+        "startDate": "2026-03-02",
+        "primaryHierarchy": {
+          "id": "00000000000000000000000000000000"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_interviews__unknown_status",
+      "tool": "get_interviews",
+      "description": "Only the published interview statuses can be filtered on.",
+      "arguments": {
+        "interviewStatus": [
+          "DAYDREAMING"
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_interviews__awaiting_me",
+      "tool": "get_interviews",
+      "description": "AWAITING_ME lists the interviews the acting user still owes feedback on.",
+      "arguments": {
+        "interviewStatus": [
+          "AWAITING_ME"
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_interview_by_id__unknown",
+      "tool": "get_interview_by_id",
+      "description": "An unknown interview is not found.",
+      "arguments": {
+        "ID": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_interview_feedback_by_id__of_another_interview",
+      "tool": "get_interview_feedback_by_id",
+      "description": "Feedback is only found under its own interview.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT interview_id FROM interview_feedback ORDER BY feedback_id LIMIT 1"
+        },
+        "subresourceID": {
+          "$sql": "SELECT feedback_id FROM interview_feedback ORDER BY feedback_id DESC LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "create_interview_feedback__not_an_interviewer",
+      "tool": "create_interview_feedback",
+      "description": "Only an interviewer of the interview can give feedback on it.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT interview_id FROM interviews WHERE status = 'Scheduled' ORDER BY interview_id LIMIT 1"
+        },
+        "overallRating": {
+          "id": "4"
+        },
+        "comment": "tc-feedback: structured thinker, good fit"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED",
+        "unchanged": true
+      },
+      "principal": {
+        "user_ref": "users:5"
+      }
+    },
+    {
+      "id": "create_interview_feedback__no_show",
+      "tool": "create_interview_feedback",
+      "description": "An interview that did not take place gets no feedback.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT interview_id FROM interviews WHERE status = 'No_Show' AND interviewer_id IN (SELECT b.wid FROM reference_id_mappings a JOIN reference_id_mappings b ON substr(b.reference_code, instr(b.reference_code, '=') + 1) = substr(a.reference_code, instr(a.reference_code, '=') + 1) AND b.entity_type IN ('worker', 'worker_item') WHERE a.entity_type IN ('worker', 'worker_item') AND a.wid = (SELECT worker_id FROM users WHERE user_id = :principal_id)) ORDER BY interview_id LIMIT 1"
+        },
+        "overallRating": {
+          "id": "4"
+        },
+        "comment": "tc-feedback: structured thinker, good fit"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      },
+      "principal": {
+        "user_ref": "users:4"
+      }
+    },
+    {
+      "id": "create_interview_feedback__twice",
+      "tool": "create_interview_feedback",
+      "description": "An interviewer gives feedback once.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT interview_id FROM interviews WHERE overall_comment LIKE 'tc-feedback%' ORDER BY interview_id LIMIT 1"
+        },
+        "overallRating": {
+          "id": "4"
+        },
+        "comment": "tc-feedback: structured thinker, good fit"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      },
+      "setup": [
+        {
+          "tool": "create_interview_feedback",
+          "arguments": {
+            "ID": {
+              "$sql": "SELECT interview_id FROM interviews WHERE status = 'Scheduled' AND interviewer_id IN (SELECT b.wid FROM reference_id_mappings a JOIN reference_id_mappings b ON substr(b.reference_code, instr(b.reference_code, '=') + 1) = substr(a.reference_code, instr(a.reference_code, '=') + 1) AND b.entity_type IN ('worker', 'worker_item') WHERE a.entity_type IN ('worker', 'worker_item') AND a.wid = (SELECT worker_id FROM users WHERE user_id = :principal_id)) ORDER BY interview_date LIMIT 1"
+            },
+            "overallRating": {
+              "id": "4"
+            },
+            "comment": "tc-feedback: structured thinker, good fit"
+          }
+        }
+      ]
+    },
+    {
+      "id": "create_interview_feedback__no_rating",
+      "tool": "create_interview_feedback",
+      "description": "Feedback needs an overall rating.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT interview_id FROM interviews WHERE status = 'Scheduled' AND interviewer_id IN (SELECT b.wid FROM reference_id_mappings a JOIN reference_id_mappings b ON substr(b.reference_code, instr(b.reference_code, '=') + 1) = substr(a.reference_code, instr(a.reference_code, '=') + 1) AND b.entity_type IN ('worker', 'worker_item') WHERE a.entity_type IN ('worker', 'worker_item') AND a.wid = (SELECT worker_id FROM users WHERE user_id = :principal_id)) ORDER BY interview_date LIMIT 1"
+        },
+        "comment": "no rating"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_interview_feedback__rating_out_of_range",
+      "tool": "create_interview_feedback",
+      "description": "Ratings run from 1 to 5.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT interview_id FROM interviews WHERE status = 'Scheduled' AND interviewer_id IN (SELECT b.wid FROM reference_id_mappings a JOIN reference_id_mappings b ON substr(b.reference_code, instr(b.reference_code, '=') + 1) = substr(a.reference_code, instr(a.reference_code, '=') + 1) AND b.entity_type IN ('worker', 'worker_item') WHERE a.entity_type IN ('worker', 'worker_item') AND a.wid = (SELECT worker_id FROM users WHERE user_id = :principal_id)) ORDER BY interview_date LIMIT 1"
+        },
+        "overallRating": {
+          "id": "9"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_job_change__unknown",
+      "tool": "get_job_change",
+      "description": "An unknown job change is not found.",
+      "arguments": {
+        "ID": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_job_change_administrative_by_id__of_another_change",
+      "tool": "get_job_change_administrative_by_id",
+      "description": "Administrative options are only found under their own job change.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT change_id FROM job_changes WHERE status = 'Pending' ORDER BY change_id LIMIT 1"
+        },
+        "subresourceID": {
+          "$sql": "SELECT substr(option_id, -32) FROM administrative_options WHERE job_change_id = (SELECT change_id FROM job_changes WHERE status = 'Approved' ORDER BY change_id LIMIT 1) ORDER BY option_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "update_job_change_administrative__decided_change",
+      "tool": "update_job_change_administrative",
+      "description": "Options are changed before the job change is submitted.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT change_id FROM job_changes WHERE status = 'Approved' ORDER BY change_id LIMIT 1"
+        },
+        "subresourceID": {
+          "$sql": "SELECT substr(option_id, -32) FROM administrative_options WHERE job_change_id = (SELECT change_id FROM job_changes WHERE status = 'Approved' ORDER BY change_id LIMIT 1) ORDER BY option_id LIMIT 1"
+        },
+        "fte": "0.5"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "unchanged": true
+      }
+    },
+    {
+      "id": "update_job_change_administrative__fte_above_one",
+      "tool": "update_job_change_administrative",
+      "description": "FTE is a share of a full-time job: above 0, at most 1.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT change_id FROM job_changes WHERE status = 'Pending' ORDER BY change_id LIMIT 1"
+        },
+        "subresourceID": {
+          "$sql": "SELECT substr(option_id, -32) FROM administrative_options WHERE job_change_id = (SELECT change_id FROM job_changes WHERE status = 'Pending' ORDER BY change_id LIMIT 1) ORDER BY option_id LIMIT 1"
+        },
+        "fte": "1.5"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_job_change_administrative__nothing_to_change",
+      "tool": "update_job_change_administrative",
+      "description": "A call without a single option changes nothing and says so.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT change_id FROM job_changes WHERE status = 'Pending' ORDER BY change_id LIMIT 1"
+        },
+        "subresourceID": {
+          "$sql": "SELECT substr(option_id, -32) FROM administrative_options WHERE job_change_id = (SELECT change_id FROM job_changes WHERE status = 'Pending' ORDER BY change_id LIMIT 1) ORDER BY option_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_job_change_administrative__employee",
+      "tool": "update_job_change_administrative",
+      "description": "Job changes are staffing work: an employee cannot change them.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT change_id FROM job_changes WHERE status = 'Pending' ORDER BY change_id LIMIT 1"
+        },
+        "subresourceID": {
+          "$sql": "SELECT substr(option_id, -32) FROM administrative_options WHERE job_change_id = (SELECT change_id FROM job_changes WHERE status = 'Pending' ORDER BY change_id LIMIT 1) ORDER BY option_id LIMIT 1"
+        },
+        "fte": "0.5"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      },
+      "principal": {
+        "user_ref": "users:5"
+      }
+    },
+    {
+      "id": "submit_job_change__already_decided",
+      "tool": "submit_job_change",
+      "description": "Only a pending job change can be submitted.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT change_id FROM job_changes WHERE status = 'Approved' ORDER BY change_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "unchanged": true
+      }
+    },
+    {
+      "id": "submit_job_change__employee",
+      "tool": "submit_job_change",
+      "description": "An employee cannot submit a job change.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT change_id FROM job_changes WHERE status = 'Pending' ORDER BY change_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      },
+      "principal": {
+        "user_ref": "users:5"
+      }
+    },
+    {
+      "id": "submit_org_assignment_change__already_submitted",
+      "tool": "submit_org_assignment_change",
+      "description": "Only a draft can be submitted.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT change_id FROM organization_assignment_changes WHERE status = 'Pending' ORDER BY change_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION",
+        "unchanged": true
+      }
+    },
+    {
+      "id": "submit_org_assignment_change__somebody_elses",
+      "tool": "submit_org_assignment_change",
+      "description": "An employee cannot submit another worker's change.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT change_id FROM organization_assignment_changes WHERE status = 'Draft' ORDER BY change_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      },
+      "principal": {
+        "user_ref": "users:5"
+      }
+    },
+    {
+      "id": "submit_org_assignment_change__names_another_change",
+      "tool": "submit_org_assignment_change",
+      "description": "The change in the body must be the change of the call.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT change_id FROM organization_assignment_changes WHERE status = 'Draft' ORDER BY change_id LIMIT 1"
+        },
+        "id": {
+          "$sql": "SELECT change_id FROM organization_assignment_changes WHERE status = 'Pending' ORDER BY change_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_time_clock_events__dates_reversed",
+      "tool": "get_time_clock_events",
+      "description": "The from date cannot be after the to date.",
+      "arguments": {
+        "fromDate": "2026-02-10",
+        "toDate": "2026-02-01"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_time_clock_event_by_id__named_event",
+      "tool": "get_time_clock_event_by_id",
+      "description": "Events whose ID is not 32 hex characters can be read as well.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT event_id FROM time_clock_events WHERE event_id LIKE 'tce%' ORDER BY event_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_time_clock_event_by_id__unknown",
+      "tool": "get_time_clock_event_by_id",
+      "description": "An unknown event is not found.",
+      "arguments": {
+        "ID": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "create_time_clock_event__twice",
+      "tool": "create_time_clock_event",
+      "description": "The same person cannot clock in twice at the same moment.",
+      "arguments": {
+        "worker": {
+          "id": {
+            "$sql": "SELECT worker_id FROM users WHERE user_id = :principal_id"
+          }
+        },
+        "eventType": {
+          "id": "eventType=Check_In"
+        },
+        "dateTime": "2026-02-26T09:00:00.000",
+        "timeZone": {
+          "id": "timeZone=UTC"
+        },
+        "location": {
+          "id": "location=MAIN_OFFICE"
+        },
+        "comment": "tc-clock in"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      },
+      "setup": [
+        {
+          "tool": "create_time_clock_event",
+          "arguments": {
+            "worker": {
+              "id": {
+                "$sql": "SELECT worker_id FROM users WHERE user_id = :principal_id"
+              }
+            },
+            "eventType": {
+              "id": "eventType=Check_In"
+            },
+            "dateTime": "2026-02-26T09:00:00.000",
+            "timeZone": {
+              "id": "timeZone=UTC"
+            },
+            "location": {
+              "id": "location=MAIN_OFFICE"
+            },
+            "comment": "tc-clock in"
+          }
+        }
+      ]
+    },
+    {
+      "id": "create_time_clock_event__two_codes",
+      "tool": "create_time_clock_event",
+      "description": "A time entry code, a project and a project task exclude each other.",
+      "arguments": {
+        "worker": {
+          "id": {
+            "$sql": "SELECT worker_id FROM users WHERE user_id = :principal_id"
+          }
+        },
+        "eventType": {
+          "id": "eventType=Check_In"
+        },
+        "dateTime": "2026-02-26T09:00:00.000",
+        "timeZone": {
+          "id": "timeZone=UTC"
+        },
+        "location": {
+          "id": "location=MAIN_OFFICE"
+        },
+        "comment": "tc-clock in",
+        "timeEntryCode": {
+          "id": "timeEntryCode=REGULAR_TIME"
+        },
+        "project": {
+          "id": "project=PROJ_001"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_time_clock_event__unknown_time_zone",
+      "tool": "create_time_clock_event",
+      "description": "The time zone must be one the tenant knows.",
+      "arguments": {
+        "worker": {
+          "id": {
+            "$sql": "SELECT worker_id FROM users WHERE user_id = :principal_id"
+          }
+        },
+        "eventType": {
+          "id": "eventType=Check_In"
+        },
+        "dateTime": "2026-02-26T09:00:00.000",
+        "timeZone": {
+          "id": "timeZone=MARS_OLYMPUS"
+        },
+        "location": {
+          "id": "location=MAIN_OFFICE"
+        },
+        "comment": "tc-clock in"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "create_time_clock_event__impossible_date",
+      "tool": "create_time_clock_event",
+      "description": "The date and time must exist.",
+      "arguments": {
+        "worker": {
+          "id": {
+            "$sql": "SELECT worker_id FROM users WHERE user_id = :principal_id"
+          }
+        },
+        "eventType": {
+          "id": "eventType=Check_In"
+        },
+        "dateTime": "2026-02-30T09:00:00.000",
+        "timeZone": {
+          "id": "timeZone=UTC"
+        },
+        "location": {
+          "id": "location=MAIN_OFFICE"
+        },
+        "comment": "tc-clock in"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_time_clock_event__for_somebody_else",
+      "tool": "create_time_clock_event",
+      "description": "An employee records only their own time.",
+      "arguments": {
+        "worker": {
+          "id": {
+            "$sql": "SELECT worker_id FROM users WHERE role = 'hr_manager' AND status = 'active' AND worker_id IS NOT NULL ORDER BY user_id LIMIT 1"
+          }
+        },
+        "eventType": {
+          "id": "eventType=Check_In"
+        },
+        "dateTime": "2026-02-26T09:00:00.000",
+        "timeZone": {
+          "id": "timeZone=UTC"
+        },
+        "location": {
+          "id": "location=MAIN_OFFICE"
+        },
+        "comment": "tc-clock in"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "PERMISSION_DENIED"
+      },
+      "principal": {
+        "user_ref": "users:5"
+      }
+    },
+    {
+      "id": "create_time_clock_event__check_out_with_code",
+      "tool": "create_time_clock_event",
+      "description": "A check-out can carry a time entry code and an override rate.",
+      "arguments": {
+        "worker": {
+          "id": {
+            "$sql": "SELECT worker_id FROM users WHERE user_id = :principal_id"
+          }
+        },
+        "eventType": {
+          "id": "eventType=Check_Out"
+        },
+        "dateTime": "2026-02-26T17:30:00.000",
+        "timeZone": {
+          "id": "timeZone=UTC"
+        },
+        "location": {
+          "id": "location=MAIN_OFFICE"
+        },
+        "comment": "tc-clock in",
+        "timeEntryCode": {
+          "id": "timeEntryCode=OVERTIME"
+        },
+        "overrideRate": 52.5
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "eventType.descriptor": "Check Out",
+          "timeEntryCode": "OVERTIME",
+          "overrideRate": 52.5
+        }
+      }
+    },
+    {
+      "id": "update_time_clock_event__nothing_to_change",
+      "tool": "update_time_clock_event",
+      "description": "A call without a single field changes nothing and says so.",
+      "arguments": {
+        "ID": {
+          "$sql": "SELECT event_id FROM time_clock_events WHERE length(event_id) = 32 AND event_id NOT LIKE 'tce%' ORDER BY event_id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_time_clock_event__unknown",
+      "tool": "update_time_clock_event",
+      "description": "An unknown event is not found.",
+      "arguments": {
+        "ID": "00000000000000000000000000000000",
+        "comment": "x"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "create_supplier_invoice_request__unknown_supplier",
+      "tool": "create_supplier_invoice_request",
+      "description": "The supplier must exist.",
+      "arguments": {
+        "invoiceDate": "2026-02-10",
+        "suppliersInvoiceNumber": "TC-INV-9001",
+        "company": {
+          "id": {
+            "$sql": "SELECT company_id FROM supplier_invoice_requests ORDER BY request_id LIMIT 1"
+          }
+        },
+        "supplier": {
+          "id": "00000000000000000000000000000000"
+        },
+        "currency": {
+          "id": "USD"
+        },
+        "controlTotalAmount": 1200.5,
+        "referenceType": {
+          "id": "PO_REF"
+        },
+        "dueDate": "2026-03-12",
+        "paymentTerms": {
+          "id": "NET_30"
+        },
+        "memo": "tc-invoice: catering for the partner day",
+        "lines": [
+          {
+            "lineOrder": 1,
+            "memo": "tc-line: catering",
+            "quantity": {
+              "value": 1
+            },
+            "unitCost": {
+              "value": 1200.5
+            },
+            "extendedAmount": {
+              "value": 1200.5
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "create_supplier_invoice_request__inactive_supplier",
+      "tool": "create_supplier_invoice_request",
+      "description": "No invoice is requested for a supplier that is switched off.",
+      "arguments": {
+        "invoiceDate": "2026-02-10",
+        "suppliersInvoiceNumber": "TC-INV-9001",
+        "company": {
+          "id": {
+            "$sql": "SELECT company_id FROM supplier_invoice_requests ORDER BY request_id LIMIT 1"
+          }
+        },
+        "supplier": {
+          "id": {
+            "$sql": "SELECT supplier_id FROM suppliers WHERE is_active = 0 ORDER BY supplier_name LIMIT 1"
+          }
+        },
+        "currency": {
+          "id": "USD"
+        },
+        "controlTotalAmount": 1200.5,
+        "referenceType": {
+          "id": "PO_REF"
+        },
+        "dueDate": "2026-03-12",
+        "paymentTerms": {
+          "id": "NET_30"
+        },
+        "memo": "tc-invoice: catering for the partner day",
+        "lines": [
+          {
+            "lineOrder": 1,
+            "memo": "tc-line: catering",
+            "quantity": {
+              "value": 1
+            },
+            "unitCost": {
+              "value": 1200.5
+            },
+            "extendedAmount": {
+              "value": 1200.5
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_supplier_invoice_request__negative_total",
+      "tool": "create_supplier_invoice_request",
+      "description": "The control total cannot be negative.",
+      "arguments": {
+        "invoiceDate": "2026-02-10",
+        "suppliersInvoiceNumber": "TC-INV-9001",
+        "company": {
+          "id": {
+            "$sql": "SELECT company_id FROM supplier_invoice_requests ORDER BY request_id LIMIT 1"
+          }
+        },
+        "supplier": {
+          "id": {
+            "$sql": "SELECT supplier_id FROM suppliers WHERE is_active = 1 ORDER BY supplier_name LIMIT 1"
+          }
+        },
+        "currency": {
+          "id": "USD"
+        },
+        "controlTotalAmount": -1,
+        "referenceType": {
+          "id": "PO_REF"
+        },
+        "dueDate": "2026-03-12",
+        "paymentTerms": {
+          "id": "NET_30"
+        },
+        "memo": "tc-invoice: catering for the partner day",
+        "lines": [
+          {
+            "lineOrder": 1,
+            "memo": "tc-line: catering",
+            "quantity": {
+              "value": 1
+            },
+            "unitCost": {
+              "value": 1200.5
+            },
+            "extendedAmount": {
+              "value": 1200.5
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_supplier_invoice_request__due_before_invoice",
+      "tool": "create_supplier_invoice_request",
+      "description": "An invoice is not due before it is issued.",
+      "arguments": {
+        "invoiceDate": "2026-02-10",
+        "suppliersInvoiceNumber": "TC-INV-9001",
+        "company": {
+          "id": {
+            "$sql": "SELECT company_id FROM supplier_invoice_requests ORDER BY request_id LIMIT 1"
+          }
+        },
+        "supplier": {
+          "id": {
+            "$sql": "SELECT supplier_id FROM suppliers WHERE is_active = 1 ORDER BY supplier_name LIMIT 1"
+          }
+        },
+        "currency": {
+          "id": "USD"
+        },
+        "controlTotalAmount": 1200.5,
+        "referenceType": {
+          "id": "PO_REF"
+        },
+        "dueDate": "2026-02-01",
+        "paymentTerms": {
+          "id": "NET_30"
+        },
+        "memo": "tc-invoice: catering for the partner day",
+        "lines": [
+          {
+            "lineOrder": 1,
+            "memo": "tc-line: catering",
+            "quantity": {
+              "value": 1
+            },
+            "unitCost": {
+              "value": 1200.5
+            },
+            "extendedAmount": {
+              "value": 1200.5
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_supplier_invoice_request__unknown_terms",
+      "tool": "create_supplier_invoice_request",
+      "description": "Payment terms must be ones the tenant uses.",
+      "arguments": {
+        "invoiceDate": "2026-02-10",
+        "suppliersInvoiceNumber": "TC-INV-9001",
+        "company": {
+          "id": {
+            "$sql": "SELECT company_id FROM supplier_invoice_requests ORDER BY request_id LIMIT 1"
+          }
+        },
+        "supplier": {
+          "id": {
+            "$sql": "SELECT supplier_id FROM suppliers WHERE is_active = 1 ORDER BY supplier_name LIMIT 1"
+          }
+        },
+        "currency": {
+          "id": "USD"
+        },
+        "controlTotalAmount": 1200.5,
+        "referenceType": {
+          "id": "PO_REF"
+        },
+        "dueDate": "2026-03-12",
+        "paymentTerms": {
+          "id": "NET_900"
+        },
+        "memo": "tc-invoice: catering for the partner day",
+        "lines": [
+          {
+            "lineOrder": 1,
+            "memo": "tc-line: catering",
+            "quantity": {
+              "value": 1
+            },
+            "unitCost": {
+              "value": 1200.5
+            },
+            "extendedAmount": {
+              "value": 1200.5
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "create_supplier_invoice_request__unknown_currency",
+      "tool": "create_supplier_invoice_request",
+      "description": "The currency must be one the tenant uses.",
+      "arguments": {
+        "invoiceDate": "2026-02-10",
+        "suppliersInvoiceNumber": "TC-INV-9001",
+        "company": {
+          "id": {
+            "$sql": "SELECT company_id FROM supplier_invoice_requests ORDER BY request_id LIMIT 1"
+          }
+        },
+        "supplier": {
+          "id": {
+            "$sql": "SELECT supplier_id FROM suppliers WHERE is_active = 1 ORDER BY supplier_name LIMIT 1"
+          }
+        },
+        "currency": {
+          "id": "XXX"
+        },
+        "controlTotalAmount": 1200.5,
+        "referenceType": {
+          "id": "PO_REF"
+        },
+        "dueDate": "2026-03-12",
+        "paymentTerms": {
+          "id": "NET_30"
+        },
+        "memo": "tc-invoice: catering for the partner day",
+        "lines": [
+          {
+            "lineOrder": 1,
+            "memo": "tc-line: catering",
+            "quantity": {
+              "value": 1
+            },
+            "unitCost": {
+              "value": 1200.5
+            },
+            "extendedAmount": {
+              "value": 1200.5
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_supplier_invoice_requests__by_status",
+      "tool": "get_supplier_invoice_requests",
+      "description": "Requests can be filtered by status.",
+      "arguments": {
+        "status": "DRAFT"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          },
+          "data.0.status.id": "DRAFT"
+        }
+      }
+    },
+    {
+      "id": "get_supplier_invoice_requests__dates_reversed",
+      "tool": "get_supplier_invoice_requests",
+      "description": "The from date cannot be after the to date.",
+      "arguments": {
+        "fromInvoiceDate": "2026-02-10",
+        "toInvoiceDate": "2026-02-01"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_supplier_invoice_request_by_id__unknown",
+      "tool": "get_supplier_invoice_request_by_id",
+      "description": "An unknown request is not found.",
+      "arguments": {
+        "ID": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_supplier_invoice_request_attachments__unknown",
+      "tool": "get_supplier_invoice_request_attachments",
+      "description": "An unknown request is not found.",
+      "arguments": {
+        "ID": "00000000000000000000000000000000"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "send_supplier_invoice_attachments_for_scanning__wrong_file_type",
+      "tool": "send_supplier_invoice_attachments_for_scanning",
+      "description": "Only PDF and image files can be scanned.",
+      "arguments": {
+        "ocrSupplierInvoices": [
+          {
+            "supplierInvoiceReferenceID": "TC-OCR-7001",
+            "receivedDate": "2026-02-20",
+            "ocrHighPriority": true,
+            "workQueueNotes": "tc-scan: please key in by Friday",
+            "attachments": [
+              {
+                "fileName": "invoice.docx"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR",
+        "unchanged": true
+      }
+    },
+    {
+      "id": "send_supplier_invoice_attachments_for_scanning__same_reference_twice",
+      "tool": "send_supplier_invoice_attachments_for_scanning",
+      "description": "A supplier invoice reference is used once.",
+      "arguments": {
+        "ocrSupplierInvoices": [
+          {
+            "supplierInvoiceReferenceID": "TC-OCR-7001",
+            "receivedDate": "2026-02-20",
+            "ocrHighPriority": true,
+            "workQueueNotes": "tc-scan: please key in by Friday",
+            "attachments": [
+              {
+                "fileName": "tc-invoice-7001.pdf",
+                "fileLength": 20480,
+                "contentType": {
+                  "id": "application/pdf"
+                }
+              }
+            ]
+          },
+          {
+            "supplierInvoiceReferenceID": "TC-OCR-7001",
+            "receivedDate": "2026-02-20",
+            "ocrHighPriority": true,
+            "workQueueNotes": "tc-scan: please key in by Friday",
+            "attachments": [
+              {
+                "fileName": "tc-invoice-7001.pdf",
+                "fileLength": 20480,
+                "contentType": {
+                  "id": "application/pdf"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT",
+        "unchanged": true
+      }
+    },
+    {
+      "id": "send_supplier_invoice_attachments_for_scanning__fields_without_company",
+      "tool": "send_supplier_invoice_attachments_for_scanning",
+      "description": "Additional fields need the company they belong to.",
+      "arguments": {
+        "ocrSupplierInvoices": [
+          {
+            "supplierInvoiceReferenceID": "TC-OCR-7001",
+            "receivedDate": "2026-02-20",
+            "ocrHighPriority": true,
+            "workQueueNotes": "tc-scan: please key in by Friday",
+            "attachments": [
+              {
+                "fileName": "tc-invoice-7001.pdf",
+                "fileLength": 20480,
+                "contentType": {
+                  "id": "application/pdf"
+                }
+              }
+            ],
+            "additionalFields": [
+              {
+                "attributeValue": "North",
+                "configurableAttribute": {
+                  "id": "REGION"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    }
+  ]
+}

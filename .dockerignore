@@ -11,3 +11,4 @@ apps/web/node_modules
 .ruff_cache
 *.sqlite
 *.sqlite-journal
+new-gyms

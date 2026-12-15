@@ -1,0 +1,110 @@
+{
+  "name": "Raise the priority of a ticket",
+  "description": "Change two properties of one ticket.",
+  "category": "ticket_updates",
+  "difficulty": "easy",
+  "tags": [
+    "ticket",
+    "priority"
+  ],
+  "gym": {
+    "id": "freshdesk"
+  },
+  "system_message": "You are a support administrator working in the company's Freshdesk helpdesk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Ticket 257 has been waiting too long. Raise its priority to urgent and change its type to Feature Request.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1774940792871_o9fw8qexo"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "priority_and_type",
+      "type": "sql",
+      "description": "Ticket 257 is urgent and typed as a feature request.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tickets WHERE id = 257 AND priority = 4 AND type = 'Feature Request'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Ticket 257 does not have urgent priority and the type Feature Request."
+    },
+    {
+      "id": "still_open",
+      "type": "sql",
+      "description": "Ticket 257 is still open.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tickets WHERE id = 257 AND status = 2",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The status of ticket 257 was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "tickets",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            257
+          ],
+          "columns": [
+            "priority",
+            "type",
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_ticket_by_id",
+      "arguments": {
+        "id": 257
+      }
+    },
+    {
+      "tool_name": "update_ticket",
+      "arguments": {
+        "id": 257,
+        "priority": 4,
+        "type": "Feature Request"
+      }
+    }
+  ]
+}

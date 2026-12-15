@@ -1,0 +1,932 @@
+{
+  "tables": {
+    "hr_case": {
+      "auto": {
+        "number": {
+          "prefix": "HRC",
+          "width": 7,
+          "detect": true
+        }
+      },
+      "order": "number"
+    },
+    "hr_case_task": {
+      "auto": {
+        "number": {
+          "prefix": "HRT",
+          "width": 7,
+          "detect": true
+        }
+      },
+      "order": "number"
+    },
+    "hr_profile": {
+      "auto": {
+        "number": {
+          "prefix": "HRP",
+          "width": 5,
+          "detect": true
+        }
+      }
+    },
+    "knowledge": {
+      "auto": {
+        "kb_number": {
+          "prefix": "KB",
+          "width": 7,
+          "detect": true
+        }
+      },
+      "label": "knowledge_article",
+      "order": "kb_number"
+    },
+    "user": {
+      "hide": [
+        "static_token"
+      ],
+      "order": "user_id"
+    }
+  },
+  "tools": {
+    "get_hr_service_by_name": {
+      "table": "hr_service",
+      "op": "get"
+    },
+    "find_hr_services": {
+      "table": "hr_service",
+      "op": "list",
+      "args": {
+        "topic_detail": {
+          "column": "topic_detail",
+          "by": "display",
+          "cmp": "like"
+        },
+        "service_template": {
+          "column": "service_template",
+          "by": "display",
+          "cmp": "like"
+        },
+        "hr_criteria": {
+          "column": "hr_criteria",
+          "by": "display",
+          "cmp": "like"
+        }
+      }
+    },
+    "create_new_hr_service": {
+      "table": "hr_service",
+      "op": "create",
+      "args": {
+        "topic_detail": {
+          "column": "topic_detail",
+          "by": "display"
+        },
+        "service_template": {
+          "column": "service_template",
+          "by": "display"
+        },
+        "hr_criteria": {
+          "column": "hr_criteria",
+          "by": "display"
+        }
+      },
+      "unique": [
+        "service_name"
+      ],
+      "defaults": {
+        "active": true,
+        "org_id": "$principal.org_id"
+      }
+    },
+    "update_hr_service": {
+      "table": "hr_service",
+      "op": "update",
+      "args": {
+        "topic_detail": {
+          "column": "topic_detail",
+          "by": "display"
+        },
+        "service_template": {
+          "column": "service_template",
+          "by": "display"
+        },
+        "hr_criteria": {
+          "column": "hr_criteria",
+          "by": "display"
+        }
+      },
+      "unique": [
+        "service_name"
+      ]
+    },
+    "delete_hr_service": {
+      "table": "hr_service",
+      "op": "action",
+      "key": [
+        "hr_service_id",
+        "service_name"
+      ],
+      "set": {
+        "active": false
+      },
+      "when": {
+        "active": [
+          true,
+          1
+        ]
+      },
+      "when_message": "This HR service is already inactive."
+    },
+    "get_topic_details": {
+      "table": "topic_detail",
+      "op": "list",
+      "args": {
+        "name": {
+          "cmp": "like"
+        },
+        "topic_category": {
+          "column": "topic_category",
+          "by": "display",
+          "cmp": "like"
+        }
+      }
+    },
+    "get_topic_categories": {
+      "table": "topic_category",
+      "op": "list",
+      "args": {
+        "name": {
+          "cmp": "like"
+        }
+      }
+    },
+    "add_new_topic_detail": {
+      "table": "topic_detail",
+      "op": "create",
+      "args": {
+        "topic_category": {
+          "column": "topic_category",
+          "by": "display"
+        }
+      },
+      "unique": [
+        "name"
+      ],
+      "defaults": {
+        "active": true,
+        "org_id": "$principal.org_id"
+      }
+    },
+    "update_topic_detail": {
+      "table": "topic_detail",
+      "op": "update",
+      "args": {
+        "topic_category": {
+          "column": "topic_category",
+          "by": "display"
+        }
+      },
+      "unique": [
+        "name"
+      ]
+    },
+    "add_new_topic_category": {
+      "table": "topic_category",
+      "op": "create",
+      "unique": [
+        "name"
+      ],
+      "defaults": {
+        "active": true,
+        "org_id": "$principal.org_id"
+      }
+    },
+    "update_topic_category": {
+      "table": "topic_category",
+      "op": "update",
+      "unique": [
+        "name"
+      ]
+    },
+    "get_service_template_by_name": {
+      "table": "service_template",
+      "op": "get"
+    },
+    "get_service_templates": {
+      "table": "service_template",
+      "op": "list",
+      "args": {
+        "name": {
+          "cmp": "like"
+        }
+      }
+    },
+    "create_new_service_template": {
+      "table": "service_template",
+      "op": "create",
+      "unique": [
+        "name"
+      ],
+      "defaults": {
+        "active": true,
+        "org_id": "$principal.org_id"
+      }
+    },
+    "update_service_template": {
+      "table": "service_template",
+      "op": "update",
+      "unique": [
+        "name"
+      ]
+    },
+    "get_user": {
+      "table": "user",
+      "op": "get"
+    },
+    "get_user_using_email": {
+      "table": "user",
+      "op": "get"
+    },
+    "get_user_using_name": {
+      "table": "user",
+      "op": "get"
+    },
+    "list_users": {
+      "table": "user",
+      "op": "list",
+      "default_limit": 50
+    },
+    "add_new_user": {
+      "table": "user",
+      "op": "create",
+      "defaults": {
+        "active": true,
+        "org_id": "$principal.org_id"
+      }
+    },
+    "update_user_details": {
+      "table": "user",
+      "op": "update"
+    },
+    "list_user_groups": {
+      "table": "user_group",
+      "op": "list"
+    },
+    "find_group_by_name": {
+      "table": "user_group",
+      "op": "get"
+    },
+    "list_group_members": {
+      "table": "user_group_member",
+      "op": "list"
+    },
+    "add_new_user_group": {
+      "table": "user_group",
+      "op": "create",
+      "unique": [
+        "name"
+      ],
+      "defaults": {
+        "active": true,
+        "org_id": "$principal.org_id"
+      }
+    },
+    "update_user_group": {
+      "table": "user_group",
+      "op": "update",
+      "unique": [
+        "name"
+      ]
+    },
+    "add_new_group_member": {
+      "table": "user_group_member",
+      "op": "create",
+      "unique": [
+        [
+          "group_id",
+          "user_id"
+        ]
+      ],
+      "defaults": {
+        "org_id": "$principal.org_id"
+      }
+    },
+    "remove_group_membership": {
+      "table": "user_group_member",
+      "op": "delete",
+      "match": "filters"
+    },
+    "list_hr_criteria": {
+      "table": "hr_criteria",
+      "op": "list",
+      "args": {
+        "name": {
+          "cmp": "like"
+        }
+      }
+    },
+    "register_hr_criteria": {
+      "op": "handler",
+      "generic": {
+        "table": "hr_criteria",
+        "op": "create",
+        "unique": [
+          "name"
+        ],
+        "defaults": {
+          "active": true,
+          "org_id": "$principal.org_id"
+        }
+      }
+    },
+    "update_hr_criteria": {
+      "op": "handler",
+      "generic": {
+        "table": "hr_criteria",
+        "op": "update",
+        "unique": [
+          "name"
+        ]
+      }
+    },
+    "list_skills": {
+      "table": "skill",
+      "op": "list",
+      "args": {
+        "name": {
+          "cmp": "like"
+        }
+      }
+    },
+    "list_user_skills": {
+      "table": "user_skill",
+      "op": "list"
+    },
+    "add_new_skill": {
+      "table": "skill",
+      "op": "create",
+      "unique": [
+        "name"
+      ],
+      "defaults": {
+        "active": true,
+        "org_id": "$principal.org_id"
+      }
+    },
+    "update_skill": {
+      "table": "skill",
+      "op": "update",
+      "unique": [
+        "name"
+      ]
+    },
+    "add_new_skill_to_user": {
+      "table": "user_skill",
+      "op": "create",
+      "unique": [
+        [
+          "skill",
+          "user"
+        ]
+      ],
+      "defaults": {
+        "org_id": "$principal.org_id"
+      }
+    },
+    "remove_user_skills": {
+      "table": "user_skill",
+      "op": "delete"
+    },
+    "list_checklists": {
+      "table": "checklist",
+      "op": "list",
+      "args": {
+        "checklist_item_description": {
+          "cmp": "like"
+        }
+      }
+    },
+    "create_checklist": {
+      "table": "checklist",
+      "op": "create",
+      "defaults": {
+        "checked": false,
+        "org_id": "$principal.org_id"
+      }
+    },
+    "update_checklist": {
+      "table": "checklist",
+      "op": "update"
+    },
+    "list_surveys": {
+      "table": "survey",
+      "op": "list",
+      "args": {
+        "question_1": {
+          "cmp": "like"
+        },
+        "question_2": {
+          "cmp": "like"
+        },
+        "question_3": {
+          "cmp": "like"
+        },
+        "question_4": {
+          "cmp": "like"
+        },
+        "question_5": {
+          "cmp": "like"
+        }
+      }
+    },
+    "create_survey": {
+      "table": "survey",
+      "op": "create",
+      "defaults": {
+        "org_id": "$principal.org_id"
+      }
+    },
+    "update_survey": {
+      "table": "survey",
+      "op": "update"
+    },
+    "list_survey_instances": {
+      "table": "survey_instance",
+      "op": "list",
+      "args": {
+        "answer_1": {
+          "cmp": "like"
+        },
+        "answer_2": {
+          "cmp": "like"
+        },
+        "answer_3": {
+          "cmp": "like"
+        },
+        "answer_4": {
+          "cmp": "like"
+        },
+        "answer_5": {
+          "cmp": "like"
+        }
+      }
+    },
+    "create_survey_instance": {
+      "table": "survey_instance",
+      "op": "create",
+      "defaults": {
+        "org_id": "$principal.org_id"
+      }
+    },
+    "update_survey_instance": {
+      "table": "survey_instance",
+      "op": "update"
+    },
+    "find_hr_case_by_number": {
+      "table": "hr_case",
+      "op": "get"
+    },
+    "find_my_cases_to_approve": {
+      "table": "hr_case",
+      "op": "list",
+      "where": {
+        "approver": "$principal.id",
+        "request_status": "requested"
+      }
+    },
+    "list_hr_cases": {
+      "table": "hr_case",
+      "op": "list",
+      "default_limit": 50,
+      "args": {
+        "hr_service": {
+          "column": "hr_service",
+          "by": "display"
+        },
+        "opened_for": {
+          "column": "opened_for",
+          "by": "display"
+        },
+        "opened_by": {
+          "column": "opened_by",
+          "by": "display"
+        },
+        "assigned_to": {
+          "column": "assigned_to",
+          "by": "display"
+        },
+        "assignment_group": {
+          "column": "assignment_group",
+          "by": "display"
+        },
+        "short_description": {
+          "cmp": "like"
+        },
+        "worknotes": {
+          "cmp": "like"
+        },
+        "approval_criteria": {
+          "column": "approval_criteria",
+          "by": "display"
+        },
+        "approver": {
+          "column": "approver",
+          "by": "display"
+        },
+        "account_number": {
+          "cmp": "like"
+        }
+      }
+    },
+    "get_cases_assigned_to": {
+      "table": "hr_case",
+      "op": "list",
+      "require_any": [
+        "assignment_group",
+        "assigned_to"
+      ],
+      "args": {
+        "assignment_group": {
+          "column": "assignment_group",
+          "by": "display"
+        },
+        "assigned_to": {
+          "column": "assigned_to",
+          "by": "display"
+        }
+      }
+    },
+    "create_new_hr_case": {
+      "table": "hr_case",
+      "op": "create",
+      "args": {
+        "opened_for": {
+          "column": "opened_for",
+          "by": "display"
+        },
+        "assigned_to": {
+          "column": "assigned_to",
+          "by": "display"
+        },
+        "assignment_group": {
+          "column": "assignment_group",
+          "by": "display"
+        },
+        "approver": {
+          "column": "approver",
+          "by": "display"
+        }
+      },
+      "defaults": {
+        "status": "draft",
+        "priority": "planning",
+        "opened_by": "$principal.id",
+        "org_id": "$principal.org_id"
+      }
+    },
+    "update_hr_case": {
+      "table": "hr_case",
+      "op": "update",
+      "key": [
+        "hr_case_id",
+        "number"
+      ],
+      "ignore": [
+        "created_before",
+        "created_after"
+      ],
+      "args": {
+        "opened_for": {
+          "column": "opened_for",
+          "by": "display"
+        },
+        "assigned_to": {
+          "column": "assigned_to",
+          "by": "display"
+        },
+        "assignment_group": {
+          "column": "assignment_group",
+          "by": "display"
+        },
+        "approver": {
+          "column": "approver",
+          "by": "display"
+        }
+      }
+    },
+    "onboard_new_hr_profile": {
+      "op": "handler",
+      "generic": {
+        "table": "hr_profile",
+        "op": "create",
+        "unique": [
+          "user_id",
+          "personal_email",
+          "national_tax_id"
+        ],
+        "defaults": {
+          "org_id": "$principal.org_id"
+        }
+      }
+    },
+    "update_hr_profile": {
+      "op": "handler",
+      "generic": {
+        "table": "hr_profile",
+        "op": "update",
+        "key": [
+          "hr_profile_id",
+          "number",
+          "user_id"
+        ],
+        "unique": [
+          "personal_email",
+          "national_tax_id"
+        ]
+      }
+    },
+    "offboard_hr_profile": {
+      "table": "hr_profile",
+      "op": "action",
+      "key": [
+        "hr_profile_id",
+        "number",
+        "personal_email",
+        "user_id"
+      ],
+      "set": {
+        "employment_end_date": "$today"
+      }
+    },
+    "offboard_hr_profiles": {
+      "op": "handler"
+    },
+    "get_hr_profile_by_id": {
+      "table": "hr_profile",
+      "op": "get"
+    },
+    "get_hr_profile_by_personal_email": {
+      "table": "hr_profile",
+      "op": "get"
+    },
+    "get_users_hr_profile": {
+      "table": "hr_profile",
+      "op": "get"
+    },
+    "fetch_hr_profile_by_number": {
+      "table": "hr_profile",
+      "op": "get"
+    },
+    "fetch_hr_profiles": {
+      "table": "hr_profile",
+      "op": "list"
+    },
+    "retrieve_knowledge_articles": {
+      "table": "knowledge",
+      "op": "list"
+    },
+    "create_knowledge_article": {
+      "table": "knowledge",
+      "op": "create",
+      "defaults": {
+        "state": "published",
+        "visibility": "internal",
+        "org_id": "$principal.org_id"
+      }
+    },
+    "update_knowledge_article": {
+      "table": "knowledge",
+      "op": "update",
+      "key": [
+        "knowledge_id",
+        "kb_number"
+      ],
+      "reject_unchanged": true
+    },
+    "link_knowledge_to_hr_case": {
+      "table": "hr_case_knowledge",
+      "op": "create",
+      "unique": [
+        [
+          "hr_case_id",
+          "knowledge_id"
+        ]
+      ],
+      "defaults": {
+        "used_as": "suggested",
+        "org_id": "$principal.org_id"
+      }
+    },
+    "find_hr_case_knowledge_links": {
+      "table": "hr_case_knowledge",
+      "op": "list"
+    },
+    "remove_knowledge_link_to_hr_case": {
+      "table": "hr_case_knowledge",
+      "op": "delete",
+      "match": "filters"
+    },
+    "list_assignment_rules": {
+      "table": "assignment_rules",
+      "op": "list",
+      "default_limit": 50,
+      "args": {
+        "name": {
+          "cmp": "like"
+        }
+      }
+    },
+    "add_new_assignment_rule": {
+      "table": "assignment_rules",
+      "op": "create",
+      "unique": [
+        "name"
+      ],
+      "defaults": {
+        "based_on_priority": "planning",
+        "active": false,
+        "org_id": "$principal.org_id"
+      }
+    },
+    "update_assignment_rules": {
+      "table": "assignment_rules",
+      "op": "update",
+      "unique": [
+        "name"
+      ]
+    },
+    "list_escalation_rules": {
+      "table": "escalation_rule",
+      "op": "list"
+    },
+    "add_new_escalation_rule": {
+      "table": "escalation_rule",
+      "op": "create",
+      "unique": [
+        [
+          "escalate_from",
+          "escalate_to"
+        ]
+      ],
+      "defaults": {
+        "org_id": "$principal.org_id"
+      }
+    },
+    "remove_escalation_rule": {
+      "table": "escalation_rule",
+      "op": "delete"
+    },
+    "get_count_of_case_priority_wise": {
+      "table": "hr_case",
+      "op": "aggregate",
+      "group_by": [
+        "priority"
+      ],
+      "args": {
+        "priority_list": "priority"
+      }
+    },
+    "count_case_for_assignment_group": {
+      "table": "hr_case",
+      "op": "count"
+    },
+    "count_case_task_for_assignment_group": {
+      "table": "hr_case_task",
+      "op": "count"
+    },
+    "count_notifications_by_status": {
+      "table": "notification",
+      "op": "aggregate",
+      "group_by": [
+        "status"
+      ]
+    },
+    "count_notifications_by_case": {
+      "table": "notification",
+      "op": "count",
+      "args": {
+        "case_ids": "hr_case_id"
+      }
+    },
+    "avg_notifications_by_case": {
+      "op": "handler"
+    },
+    "count_notifications_by_type": {
+      "table": "notification",
+      "op": "aggregate",
+      "group_by": [
+        "type"
+      ]
+    },
+    "find_notifications_for_email": {
+      "table": "notification",
+      "op": "list"
+    },
+    "find_notifications_sent_for_incident": {
+      "table": "notification",
+      "op": "list"
+    },
+    "find_notifications": {
+      "table": "notification",
+      "op": "list",
+      "args": {
+        "sys_created_on": {
+          "column": "created_at",
+          "cmp": "date_eq"
+        }
+      }
+    },
+    "send_notification": {
+      "table": "notification",
+      "op": "create",
+      "defaults": {
+        "org_id": "$principal.org_id"
+      }
+    },
+    "update_notification": {
+      "table": "notification",
+      "op": "update"
+    },
+    "delete_notifications": {
+      "table": "notification",
+      "op": "delete",
+      "match": "filters",
+      "args": {
+        "sys_created_on": {
+          "column": "created_at",
+          "cmp": "date_eq"
+        }
+      }
+    },
+    "list_hr_case_tasks": {
+      "table": "hr_case_task",
+      "op": "list",
+      "args": {
+        "assigned_to": {
+          "column": "assigned_to",
+          "by": "display"
+        },
+        "assignment_group": {
+          "column": "assignment_group",
+          "by": "display"
+        },
+        "hr_service": {
+          "column": "hr_service",
+          "by": "display"
+        },
+        "external_url": {
+          "cmp": "like"
+        },
+        "short_description": {
+          "cmp": "like"
+        },
+        "worknotes": {
+          "cmp": "like"
+        }
+      }
+    },
+    "create_hr_case_task": {
+      "table": "hr_case_task",
+      "op": "create",
+      "args": {
+        "assigned_to": {
+          "column": "assigned_to",
+          "by": "display"
+        },
+        "assignment_group": {
+          "column": "assignment_group",
+          "by": "display"
+        },
+        "hr_service": {
+          "column": "hr_service",
+          "by": "display"
+        }
+      },
+      "defaults": {
+        "active": true,
+        "org_id": "$principal.org_id"
+      }
+    },
+    "update_hr_case_task": {
+      "table": "hr_case_task",
+      "op": "update",
+      "args": {
+        "assigned_to": {
+          "column": "assigned_to",
+          "by": "display"
+        },
+        "assignment_group": {
+          "column": "assignment_group",
+          "by": "display"
+        },
+        "hr_service": {
+          "column": "hr_service",
+          "by": "display"
+        }
+      },
+      "unique": [
+        "number"
+      ]
+    }
+  }
+}

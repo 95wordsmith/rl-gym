@@ -146,11 +146,13 @@ def _table_layouts(db: GymDatabase) -> list[tuple[str, list[str], list[str]]]:
     ]
 
 
-def dump_database(db: GymDatabase, *, for_hash: bool = False) -> dict[str, TableDump]:
-    """Load every table. ``for_hash`` additionally includes the hashed internal tables."""
+def dump_database(db: GymDatabase, *, for_hash: bool = False, only: set[str] | None = None) -> dict[str, TableDump]:
+    """Load every table (or just ``only``). ``for_hash`` additionally includes the hashed internal tables."""
     dump: dict[str, TableDump] = {}
     for name, columns, pk in _table_layouts(db):
         if is_internal(name) and not (for_hash and name in HASHED_INTERNAL_TABLES):
+            continue
+        if only is not None and name not in only:
             continue
         table = TableDump(columns=columns, pk=pk)
         select = ", ".join(quote_ident(column) for column in columns)
@@ -177,15 +179,106 @@ def dump_database(db: GymDatabase, *, for_hash: bool = False) -> dict[str, Table
     return dump
 
 
+def _hash_table(digest: Any, name: str, table: TableDump) -> None:
+    digest.update(b"\x00T" + name.encode("utf-8") + b"\x00" + canonical_json(table.columns).encode("utf-8") + b"\x00")
+    payload = json.dumps(table.sorted_rows(), separators=(",", ":"), ensure_ascii=False, default=_json_bytes)
+    digest.update(payload.encode("utf-8"))
+
+
 def hash_dump(dump: dict[str, TableDump]) -> str:
     """SHA-256 over table names, column lists and rows in identity order (file layout is irrelevant)."""
     digest = hashlib.sha256()
     for name in sorted(dump):
-        table = dump[name]
-        digest.update(b"\x00T" + name.encode("utf-8") + b"\x00" + canonical_json(table.columns).encode("utf-8") + b"\x00")
-        payload = json.dumps(table.sorted_rows(), separators=(",", ":"), ensure_ascii=False, default=_json_bytes)
-        digest.update(payload.encode("utf-8"))
+        _hash_table(digest, name, dump[name])
     return digest.hexdigest()
+
+
+def table_hashes(db: GymDatabase, *, only: set[str] | None = None) -> dict[str, str]:
+    """One logical hash per table — the same ingredients as :func:`state_hash`, table by table.
+
+    Two states are equal exactly when they have the same tables with the same hashes, so comparing
+    only the tables that were written to is enough to tell whether anything changed.
+    """
+    hashes: dict[str, str] = {}
+    for name, table in dump_database(db, for_hash=True, only=only).items():
+        digest = hashlib.sha256()
+        _hash_table(digest, name, table)
+        hashes[name] = digest.hexdigest()
+    return hashes
+
+
+class ChangeTracker:
+    """Notes which tables one connection writes to, so "did this call change anything?" is cheap to answer.
+
+    It uses *temporary* triggers and a temporary note table. Both live in the connection's private
+    scratch space: the database file, its schema and its state hash stay exactly as they are, and a
+    write that is rolled back leaves no note. SQLite only — elsewhere (and whenever the table layout
+    changed underneath it) :meth:`touched` answers ``None``, meaning "compare everything".
+
+    The notes describe what *this connection* wrote. An environment that runs its tools somewhere else
+    (a sandboxed gym: the database travels to a container and comes back as a new file) closes this
+    connection on the way, so :meth:`changed` takes the database to look at now and compares
+    everything whenever that is no longer the connection it watched.
+    """
+
+    NOTES = f"{INTERNAL_TABLE_PREFIX}touched"
+
+    def __init__(self, db: GymDatabase) -> None:
+        self.db = db
+        self.supported = db.dialect == "sqlite"
+        self._schema_version: Any = None
+        if self.supported:
+            try:
+                self._install()
+            except Exception:  # noqa: BLE001 - tracking is an optimisation; without it everything is compared
+                self.supported = False
+
+    def _install(self) -> None:
+        connection = self.db.connection
+        connection.exec_driver_sql(f"CREATE TEMP TABLE IF NOT EXISTS {quote_ident(self.NOTES)} (name TEXT)")
+        connection.exec_driver_sql(f"DELETE FROM temp.{quote_ident(self.NOTES)}")
+        for name, _columns, _pk in _table_layouts(self.db):
+            if is_internal(name) and name not in HASHED_INTERNAL_TABLES:
+                continue
+            literal = "'" + name.replace("'", "''") + "'"
+            for event in ("INSERT", "UPDATE", "DELETE"):
+                trigger = quote_ident(f"{INTERNAL_TABLE_PREFIX}touch_{event.lower()}_{name}")
+                # No uniqueness on the note table: a conflict there would otherwise inherit the
+                # calling statement's ON CONFLICT rule and could fail the tool's own statement.
+                connection.exec_driver_sql(
+                    f"CREATE TEMP TRIGGER IF NOT EXISTS {trigger} AFTER {event} ON main.{quote_ident(name)} "
+                    f"WHEN NOT EXISTS (SELECT 1 FROM {quote_ident(self.NOTES)} WHERE name = {literal}) "
+                    f"BEGIN INSERT INTO {quote_ident(self.NOTES)} (name) VALUES ({literal}); END"
+                )
+        self._schema_version = connection.exec_driver_sql("PRAGMA main.schema_version").scalar()
+        if connection.in_transaction():
+            connection.commit()
+
+    def touched(self) -> set[str] | None:
+        """Tables written to since the tracker was created; ``None`` when that cannot be told."""
+        if not self.supported:
+            return None
+        try:
+            connection = self.db.connection
+            if connection.exec_driver_sql("PRAGMA main.schema_version").scalar() != self._schema_version:
+                return None
+            return {row[0] for row in connection.exec_driver_sql(f"SELECT DISTINCT name FROM temp.{quote_ident(self.NOTES)}")}
+        except Exception:  # noqa: BLE001
+            return None
+
+    def changed(self, before: dict[str, str], db: GymDatabase | None = None) -> bool:
+        """Whether the state differs from ``before`` (per-table hashes taken when the tracker started).
+
+        ``db`` is the database as it is served now (``environment.db``). When that is another
+        connection than the watched one, the notes say nothing about it and every table is compared.
+        """
+        current = db if db is not None else self.db
+        touched = self.touched() if current is self.db else None
+        if touched is None:
+            return table_hashes(current) != before
+        if not touched:
+            return False
+        return any(table_hashes(current, only={name}).get(name) != before.get(name) for name in sorted(touched))
 
 
 def state_hash(db: GymDatabase) -> str:

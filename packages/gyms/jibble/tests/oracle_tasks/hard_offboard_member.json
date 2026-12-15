@@ -1,0 +1,339 @@
+{
+  "name": "Offboard a member who has left",
+  "description": "Clock the member out, cancel her live time off requests and archive (not delete) her account.",
+  "category": "people",
+  "difficulty": "hard",
+  "tags": [
+    "offboarding",
+    "clock out",
+    "time off",
+    "archive",
+    "multi-step"
+  ],
+  "gym": {
+    "id": "jibble"
+  },
+  "system_message": "You are an administrator of the organisation's Jibble time and attendance account. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Jessica Martin has left the company. She is still clocked in, so clock her out first. Then cancel every time off request of hers that is still pending or approved, and finally archive her account. Do not delete her: her time records must stay on file.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1770802143450_yd5p1ll7r"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "clocked_out",
+      "type": "sql",
+      "description": "Her newest time entry is a new clock-out.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM time_entry e WHERE e.id = (SELECT x.id FROM time_entry x WHERE x.personId = (SELECT id FROM people WHERE fullName = 'Jessica Martin') AND x.status = 'ACTIVE' ORDER BY x.time DESC, x.rowid DESC LIMIT 1) AND e.type = 'Out' AND replace(substr(e.time, 1, 19), 'T', ' ') >= replace(substr(:episode_start, 1, 19), 'T', ' ')",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Jessica Martin was not clocked out."
+    },
+    {
+      "id": "no_live_requests",
+      "type": "sql",
+      "description": "None of her time off requests is pending or approved any more.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM time_off_intervals WHERE personId = (SELECT id FROM people WHERE fullName = 'Jessica Martin') AND status IN ('PENDING', 'APPROVED')",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "Jessica Martin still has a pending or approved time off request."
+    },
+    {
+      "id": "requests_cancelled",
+      "type": "sql",
+      "description": "The seven live requests are cancelled, on top of the four that already were.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM time_off_intervals WHERE personId = (SELECT id FROM people WHERE fullName = 'Jessica Martin') AND status = 'CANCELLED'",
+      "expect": {
+        "values": {
+          "n": 11
+        }
+      },
+      "failure_message": "Not all seven pending or approved requests of Jessica Martin are cancelled."
+    },
+    {
+      "id": "rejected_untouched",
+      "type": "sql",
+      "description": "Her four rejected requests are unchanged.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM time_off_intervals WHERE personId = (SELECT id FROM people WHERE fullName = 'Jessica Martin') AND status = 'REJECTED' AND NOT (replace(substr(updatedAt, 1, 19), 'T', ' ') >= replace(substr(:episode_start, 1, 19), 'T', ' '))",
+      "expect": {
+        "values": {
+          "n": 4
+        }
+      },
+      "failure_message": "One of her rejected requests was changed."
+    },
+    {
+      "id": "archived",
+      "type": "sql",
+      "description": "Her account is archived with the removal time recorded.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM people WHERE fullName = 'Jessica Martin' AND status = 'REMOVED' AND removedAt IS NOT NULL",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Jessica Martin's account is not archived (status Removed)."
+    },
+    {
+      "id": "records_kept",
+      "type": "sql",
+      "description": "Her time records are still on file.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM time_entry WHERE personId = (SELECT id FROM people WHERE fullName = 'Jessica Martin')",
+      "expect": {
+        "values": {
+          "n": 15
+        }
+      },
+      "failure_message": "Jessica Martin's time entries are not all on file (14 earlier entries plus the clock-out)."
+    },
+    {
+      "id": "nobody_else_touched",
+      "type": "sql",
+      "description": "No other member's time off requests were changed.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM time_off_intervals WHERE personId != (SELECT id FROM people WHERE fullName = 'Jessica Martin') AND replace(substr(updatedAt, 1, 19), 'T', ' ') >= replace(substr(:episode_start, 1, 19), 'T', ' ')",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "A time off request of another member was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "people",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "4c45e420-ddfd-4475-a1b1-0a232e1cee2e"
+          ],
+          "columns": [
+            "latestTimeEntryTime",
+            "removedAt",
+            "status",
+            "updatedAt",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "time_entry",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "activityId": {
+              "in": [
+                "232a1fc7-0f67-4b84-a8bc-d62200f038b1"
+              ]
+            },
+            "clientId": {
+              "in": [
+                "9ddeec11-3565-4e52-947a-f850a20823a4"
+              ]
+            },
+            "groupId": {
+              "in": [
+                "0f863e13-67d3-4663-a4d6-d3c92722cb8c"
+              ]
+            },
+            "locationId": {
+              "in": [
+                "e5644df2-2f06-4ce0-87b4-365cda2929ec"
+              ]
+            },
+            "organizationId": {
+              "in": [
+                "61e9a6ef-043c-455d-b309-e6bd89089a48"
+              ]
+            },
+            "personId": {
+              "in": [
+                "4c45e420-ddfd-4475-a1b1-0a232e1cee2e"
+              ]
+            },
+            "projectId": {
+              "in": [
+                "b6ee563b-ab70-4d52-a969-7234328d1fa5"
+              ]
+            },
+            "scheduleId": {
+              "in": [
+                "6d361969-92fe-47bb-a869-2f230afa4c91"
+              ]
+            }
+          }
+        },
+        {
+          "table": "time_entry",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "9990b04e-fa7b-40e2-8504-c1e31a36d7b1"
+          ],
+          "columns": [
+            "billableAmount",
+            "durationSeconds",
+            "updatedAt"
+          ]
+        },
+        {
+          "table": "time_off_intervals",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "228f26ab-bc78-4802-9873-94697616c98e",
+            "38ec25a4-a403-4ae1-9833-51f8a82fc872",
+            "831d687f-d587-4abf-986c-07c108872fc4",
+            "af9e207b-bf11-4383-a1cc-d2404b2fac33",
+            "b658fba5-6baa-41f8-9a7c-7d7007d411e0",
+            "bf2e08b7-62af-4f1b-a408-20b8a9e6d103",
+            "c22413aa-cc14-41f2-9de4-e4611aaa331d"
+          ],
+          "columns": [
+            "status",
+            "updatedAt"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_people",
+      "arguments": {
+        "filter": "fullName eq 'Jessica Martin'",
+        "select": "id,fullName,status"
+      }
+    },
+    {
+      "tool_name": "get_latest_time_entry",
+      "arguments": {
+        "personId": "4c45e420-ddfd-4475-a1b1-0a232e1cee2e"
+      }
+    },
+    {
+      "tool_name": "clock_out",
+      "arguments": {
+        "id": "8c2d4e6f-1a3b-4c5d-9e7f-0a1b2c3d4e5f",
+        "personId": "4c45e420-ddfd-4475-a1b1-0a232e1cee2e",
+        "type": "Out",
+        "clientType": "Web"
+      }
+    },
+    {
+      "tool_name": "get_time_offs",
+      "arguments": {
+        "filter": "personId eq 4c45e420-ddfd-4475-a1b1-0a232e1cee2e and (status eq 'Pending' or status eq 'Approved')",
+        "select": "id,status,startDate,endDate",
+        "top": 50,
+        "count": true
+      }
+    },
+    {
+      "tool_name": "approve_reject_cancel_time_off_request",
+      "arguments": {
+        "time_off_id": "38ec25a4-a403-4ae1-9833-51f8a82fc872",
+        "status": "Cancelled"
+      }
+    },
+    {
+      "tool_name": "approve_reject_cancel_time_off_request",
+      "arguments": {
+        "time_off_id": "af9e207b-bf11-4383-a1cc-d2404b2fac33",
+        "status": "Cancelled"
+      }
+    },
+    {
+      "tool_name": "approve_reject_cancel_time_off_request",
+      "arguments": {
+        "time_off_id": "b658fba5-6baa-41f8-9a7c-7d7007d411e0",
+        "status": "Cancelled"
+      }
+    },
+    {
+      "tool_name": "approve_reject_cancel_time_off_request",
+      "arguments": {
+        "time_off_id": "bf2e08b7-62af-4f1b-a408-20b8a9e6d103",
+        "status": "Cancelled"
+      }
+    },
+    {
+      "tool_name": "approve_reject_cancel_time_off_request",
+      "arguments": {
+        "time_off_id": "228f26ab-bc78-4802-9873-94697616c98e",
+        "status": "Cancelled"
+      }
+    },
+    {
+      "tool_name": "approve_reject_cancel_time_off_request",
+      "arguments": {
+        "time_off_id": "831d687f-d587-4abf-986c-07c108872fc4",
+        "status": "Cancelled"
+      }
+    },
+    {
+      "tool_name": "approve_reject_cancel_time_off_request",
+      "arguments": {
+        "time_off_id": "c22413aa-cc14-41f2-9de4-e4611aaa331d",
+        "status": "Cancelled"
+      }
+    },
+    {
+      "tool_name": "archive_person",
+      "arguments": {
+        "id": "4c45e420-ddfd-4475-a1b1-0a232e1cee2e",
+        "status": "Removed"
+      }
+    }
+  ]
+}

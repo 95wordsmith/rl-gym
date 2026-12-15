@@ -73,8 +73,12 @@ async def register_package_tasks(session: AsyncSession, package: GymPackage, *, 
             session.add(row)
             changed.append(task.id)
         elif row.definition != definition:
+            # A newer package - or a newer version of this program, whose task model has more fields - replaces
+            # the stored definition. The old report is about the old definition: drop it, so that start-up
+            # validates the task again (validation.stale_task_ids) instead of leaving it a draft for good.
             row.definition = definition
             row.validation_status = "draft"
+            row.validation_report = None
             changed.append(task.id)
         row.name = task.name
         row.description = task.description

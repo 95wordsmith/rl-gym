@@ -104,6 +104,10 @@ class GymPackage:
         must_exist(manifest.runtime.entrypoint, "runtime.entrypoint")
         must_exist(manifest.database.schema_file, "database.schema")
         must_exist(manifest.database.seed, "database.seed")
+        for seed in manifest.database.seeds:
+            must_exist(seed.file, f"database.seeds[{seed.id}].file")
+            if seed.file and not seed.file.endswith((".sql", ".py")):
+                problems.append(f"database.seeds[{seed.id}].file must be a .sql script or a .py generator")
         must_exist(manifest.environment.init_script, "environment.init_script")
         must_exist(manifest.environment.instructions, "environment.instructions")
         must_exist(manifest.environment.views, "environment.views")
@@ -317,9 +321,13 @@ class GymPackage:
         rel = self.manifest.environment.init_script
         return self._import(rel, "init") if rel else None
 
-    def load_seed_module(self) -> ModuleType | None:
-        rel = self.manifest.database.seed
-        return self._import(rel, "seed") if rel and rel.endswith(".py") else None
+    def load_seed_module(self, rel: str | None = None) -> ModuleType | None:
+        """Import a ``.py`` seed generator (default: the package's default seed)."""
+        rel = rel if rel is not None else self.manifest.database.default_seed().file
+        if not rel or not rel.endswith(".py"):
+            return None
+        label = "seed_" + "".join(ch if ch.isalnum() else "_" for ch in rel)
+        return self._import(rel, label)
 
     # ------------------------------------------------------------------ transport
     def to_zip_bytes(self) -> bytes:

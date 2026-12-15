@@ -1,0 +1,1177 @@
+{
+  "tables": {
+    "users": {
+      "hide": [
+        "api_key"
+      ]
+    },
+    "automation_rule_actions": {
+      "hide": [
+        "api_key"
+      ]
+    },
+    "contacts": {
+      "lookup": {
+        "email": {
+          "via": "user_id",
+          "column": "email"
+        }
+      },
+      "search": [
+        "name"
+      ],
+      "display": [
+        "name"
+      ]
+    },
+    "tickets": {
+      "derive": {
+        "description_text": {
+          "text_of": "description"
+        }
+      }
+    },
+    "conversations": {
+      "derive": {
+        "body_text": {
+          "text_of": "body"
+        }
+      }
+    },
+    "ticket_summaries": {
+      "derive": {
+        "body_text": {
+          "text_of": "body"
+        }
+      }
+    },
+    "canned_responses": {
+      "derive": {
+        "content": {
+          "text_of": "content_html"
+        }
+      }
+    },
+    "solution_articles": {
+      "derive": {
+        "description_text": {
+          "text_of": "description"
+        }
+      }
+    },
+    "skills": {
+      "auto": {
+        "rank": {
+          "strategy": "next"
+        }
+      }
+    },
+    "sla_policies": {
+      "auto": {
+        "position": {
+          "strategy": "next"
+        }
+      }
+    },
+    "forums": {
+      "auto": {
+        "position": {
+          "strategy": "next"
+        }
+      }
+    },
+    "automation_rules": {
+      "auto": {
+        "position": {
+          "strategy": "next",
+          "within": [
+            "automation_type_id"
+          ]
+        }
+      }
+    }
+  },
+  "tools": {
+    "create_contact": {
+      "op": "handler",
+      "generic": {
+        "table": "contacts",
+        "op": "create",
+        "ignore": [
+          "email",
+          "avatar"
+        ],
+        "args": {
+          "other_companies": {
+            "children": {
+              "table": "contacts_other_companies",
+              "parent": "contact_id",
+              "value": "company_id"
+            }
+          }
+        },
+        "unique": [
+          "twitter_id",
+          "unique_external_id"
+        ],
+        "require_any": [
+          [
+            "email",
+            "phone",
+            "mobile",
+            "unique_external_id",
+            "twitter_id",
+            "social_handler"
+          ]
+        ],
+        "defaults": {
+          "active": true,
+          "deleted": false,
+          "language": "en",
+          "contact_type": "Contact",
+          "view_all_tickets": false
+        },
+        "include": {
+          "other_companies": {
+            "table": "contacts_other_companies",
+            "fk": "contact_id",
+            "value": "company_id"
+          }
+        }
+      }
+    },
+    "get_contact": {
+      "table": "contacts",
+      "op": "get",
+      "include": {
+        "other_companies": {
+          "table": "contacts_other_companies",
+          "fk": "contact_id",
+          "value": "company_id"
+        },
+        "avatar": {
+          "table": "contact_avatars",
+          "fk": "contact_id"
+        }
+      }
+    },
+    "get_contact_by_email": {
+      "table": "contacts",
+      "op": "get",
+      "include": {
+        "other_companies": {
+          "table": "contacts_other_companies",
+          "fk": "contact_id",
+          "value": "company_id"
+        }
+      }
+    },
+    "update_contact": {
+      "op": "handler",
+      "generic": {
+        "table": "contacts",
+        "op": "update",
+        "ignore": [
+          "email",
+          "avatar"
+        ],
+        "args": {
+          "other_companies": {
+            "children": {
+              "table": "contacts_other_companies",
+              "parent": "contact_id",
+              "value": "company_id"
+            }
+          }
+        },
+        "unique": [
+          "twitter_id",
+          "unique_external_id"
+        ],
+        "include": {
+          "other_companies": {
+            "table": "contacts_other_companies",
+            "fk": "contact_id",
+            "value": "company_id"
+          }
+        }
+      }
+    },
+    "delete_contact": {
+      "op": "action",
+      "table": "contacts",
+      "key": [
+        "contact_id"
+      ],
+      "set": {
+        "deleted": true
+      },
+      "when": {
+        "deleted": [
+          false,
+          0
+        ]
+      },
+      "when_message": "This contact is already deleted."
+    },
+    "make_agent": {
+      "op": "handler"
+    },
+    "filter_contacts": {
+      "table": "contacts",
+      "op": "list",
+      "where": {
+        "deleted": false
+      },
+      "default_limit": 30,
+      "args": {
+        "query": {
+          "role": "fielded_filter",
+          "aliases": {
+            "tag": {
+              "column": "tags",
+              "contains": true
+            },
+            "email": {
+              "column": "user_id",
+              "via": {
+                "table": "users",
+                "key": "id",
+                "column": "email"
+              }
+            }
+          }
+        }
+      }
+    },
+    "add_contact_to_company": {
+      "op": "handler"
+    },
+    "restore_contact": {
+      "op": "action",
+      "table": "contacts",
+      "key": [
+        "id"
+      ],
+      "set": {
+        "deleted": false
+      },
+      "when": {
+        "deleted": [
+          true,
+          1
+        ]
+      },
+      "when_message": "This contact is not deleted, so there is nothing to restore."
+    },
+    "search_contacts": {
+      "table": "contacts",
+      "op": "list",
+      "where": {
+        "deleted": false
+      },
+      "args": {
+        "term": {
+          "column": "name",
+          "cmp": "word_prefix"
+        }
+      }
+    },
+    "list_contacts": {
+      "table": "contacts",
+      "op": "list",
+      "default_limit": 30,
+      "args": {
+        "state": {
+          "role": "preset",
+          "default": {
+            "deleted": false
+          },
+          "presets": {
+            "deleted": {
+              "deleted": true
+            },
+            "verified": {
+              "active": true,
+              "deleted": false
+            },
+            "unverified": {
+              "active": false,
+              "deleted": false
+            },
+            "blocked": {
+              "sql": "1 = 0"
+            }
+          }
+        },
+        "contact_type": {
+          "column": "contact_type",
+          "cmp": "ieq"
+        }
+      }
+    },
+    "create_forum_category": {
+      "table": "forum_categories",
+      "op": "create"
+    },
+    "list_forum_categories": {
+      "table": "forum_categories",
+      "op": "list"
+    },
+    "list_forums_in_category": {
+      "op": "handler",
+      "generic": {
+        "table": "forums",
+        "op": "list",
+        "args": {
+          "id": "forum_category_id"
+        },
+        "order": "position"
+      }
+    },
+    "create_admin_group": {
+      "table": "admin_groups",
+      "op": "create",
+      "defaults": {
+        "allow_agents_to_change_availability": false
+      }
+    },
+    "list_admin_groups": {
+      "table": "admin_groups",
+      "op": "list"
+    },
+    "update_admin_group": {
+      "table": "admin_groups",
+      "op": "update"
+    },
+    "modify_agents_in_group": {
+      "op": "handler"
+    },
+    "create_forum": {
+      "op": "handler",
+      "generic": {
+        "table": "forums",
+        "op": "create",
+        "args": {
+          "category_id": "forum_category_id"
+        },
+        "unique": [
+          "name"
+        ],
+        "defaults": {
+          "posts_count": 0,
+          "topics_count": 0
+        }
+      }
+    },
+    "create_solution_category": {
+      "table": "solution_categories",
+      "op": "create"
+    },
+    "list_all_solution_categories": {
+      "table": "solution_categories",
+      "op": "list"
+    },
+    "create_group": {
+      "table": "groups",
+      "op": "create",
+      "unique": [
+        "name"
+      ],
+      "defaults": {
+        "auto_ticket_assign": 0,
+        "unassigned_for": "30m"
+      },
+      "args": {
+        "agent_ids": {
+          "children": {
+            "table": "agent_groups",
+            "parent": "group_id",
+            "value": "agent_id"
+          }
+        }
+      },
+      "include": {
+        "agent_ids": {
+          "table": "agent_groups",
+          "fk": "group_id",
+          "value": "agent_id"
+        }
+      }
+    },
+    "get_group": {
+      "table": "groups",
+      "op": "get",
+      "include": {
+        "agent_ids": {
+          "table": "agent_groups",
+          "fk": "group_id",
+          "value": "agent_id"
+        }
+      }
+    },
+    "list_all_groups": {
+      "table": "groups",
+      "op": "list",
+      "include": {
+        "agent_ids": {
+          "table": "agent_groups",
+          "fk": "group_id",
+          "value": "agent_id"
+        }
+      }
+    },
+    "update_group": {
+      "table": "groups",
+      "op": "update",
+      "unique": [
+        "name"
+      ],
+      "args": {
+        "agent_ids": {
+          "children": {
+            "table": "agent_groups",
+            "parent": "group_id",
+            "value": "agent_id"
+          }
+        }
+      },
+      "include": {
+        "agent_ids": {
+          "table": "agent_groups",
+          "fk": "group_id",
+          "value": "agent_id"
+        }
+      }
+    },
+    "delete_group": {
+      "table": "groups",
+      "op": "delete",
+      "detach": true
+    },
+    "list_roles": {
+      "table": "roles",
+      "op": "list"
+    },
+    "get_role": {
+      "table": "roles",
+      "op": "get"
+    },
+    "list_business_hours": {
+      "table": "business_hours",
+      "op": "list"
+    },
+    "get_business_hour": {
+      "table": "business_hours",
+      "op": "get",
+      "include": {
+        "schedules": {
+          "table": "business_hour_schedules",
+          "fk": "business_hour_id"
+        },
+        "holidays": {
+          "table": "business_hour_holidays",
+          "fk": "business_hour_id",
+          "order": "holiday_date"
+        }
+      }
+    },
+    "list_skills": {
+      "table": "skills",
+      "op": "list",
+      "order": "rank",
+      "include": {
+        "agents": {
+          "table": "skill_agents",
+          "fk": "skill_id",
+          "value": "agent_id"
+        }
+      }
+    },
+    "get_skill": {
+      "table": "skills",
+      "op": "get",
+      "include": {
+        "agents": {
+          "table": "skill_agents",
+          "fk": "skill_id",
+          "value": "agent_id"
+        },
+        "conditions": {
+          "table": "skill_conditions",
+          "fk": "skill_id"
+        }
+      }
+    },
+    "create_skill": {
+      "table": "skills",
+      "op": "create",
+      "defaults": {
+        "match_type": "all"
+      },
+      "args": {
+        "agents": {
+          "children": {
+            "table": "skill_agents",
+            "parent": "skill_id",
+            "fields": {
+              "id": "agent_id"
+            }
+          }
+        },
+        "conditions": {
+          "children": {
+            "table": "skill_conditions",
+            "parent": "skill_id"
+          }
+        }
+      },
+      "include": {
+        "agents": {
+          "table": "skill_agents",
+          "fk": "skill_id",
+          "value": "agent_id"
+        },
+        "conditions": {
+          "table": "skill_conditions",
+          "fk": "skill_id"
+        }
+      }
+    },
+    "update_skill": {
+      "table": "skills",
+      "op": "update",
+      "args": {
+        "agents": {
+          "children": {
+            "table": "skill_agents",
+            "parent": "skill_id",
+            "fields": {
+              "id": "agent_id"
+            }
+          }
+        },
+        "conditions": {
+          "children": {
+            "table": "skill_conditions",
+            "parent": "skill_id"
+          }
+        }
+      },
+      "include": {
+        "agents": {
+          "table": "skill_agents",
+          "fk": "skill_id",
+          "value": "agent_id"
+        },
+        "conditions": {
+          "table": "skill_conditions",
+          "fk": "skill_id"
+        }
+      }
+    },
+    "list_sla_policies": {
+      "table": "sla_policies",
+      "op": "list",
+      "order": "position",
+      "include": {
+        "sla_target": {
+          "table": "sla_policy_targets",
+          "fk": "policy_id",
+          "order": "priority"
+        },
+        "applicable_to": {
+          "table": "sla_policy_applicable_to",
+          "fk": "policy_id"
+        },
+        "escalation_response": {
+          "table": "sla_policy_escalation_response",
+          "fk": "policy_id"
+        },
+        "escalation_levels": {
+          "table": "sla_policy_escalation_levels",
+          "fk": "policy_id",
+          "order": "level"
+        }
+      }
+    },
+    "create_sla_policy": {
+      "op": "handler"
+    },
+    "create_company": {
+      "table": "companies",
+      "op": "create",
+      "unique": [
+        "name"
+      ]
+    },
+    "get_company": {
+      "table": "companies",
+      "op": "get"
+    },
+    "get_company_by_name": {
+      "table": "companies",
+      "op": "get",
+      "key": [
+        "name"
+      ],
+      "args": {
+        "name": {
+          "column": "name",
+          "cmp": "ieq"
+        }
+      }
+    },
+    "update_company": {
+      "table": "companies",
+      "op": "update",
+      "unique": [
+        "name"
+      ]
+    },
+    "delete_company": {
+      "table": "companies",
+      "op": "delete",
+      "detach": true
+    },
+    "list_companies": {
+      "table": "companies",
+      "op": "list"
+    },
+    "search_companies": {
+      "table": "companies",
+      "op": "list",
+      "default_limit": 30,
+      "args": {
+        "query": {
+          "role": "fielded_filter",
+          "aliases": {
+            "domain": {
+              "column": "domains",
+              "contains": true
+            }
+          }
+        }
+      }
+    },
+    "list_folders_in_solution_category": {
+      "table": "solution_folders",
+      "op": "list"
+    },
+    "create_solution_folder": {
+      "op": "handler",
+      "generic": {
+        "table": "solution_folders",
+        "op": "create",
+        "args": {
+          "id": "category_id"
+        },
+        "unique": [
+          "name"
+        ],
+        "defaults": {
+          "visibility": 1,
+          "articles_count": 0,
+          "sub_folders_count": 0
+        }
+      }
+    },
+    "create_solution_article": {
+      "op": "handler",
+      "generic": {
+        "table": "solution_articles",
+        "op": "create",
+        "defaults": {
+          "type": 1,
+          "hits": 0,
+          "thumbs_up": 0,
+          "thumbs_down": 0
+        }
+      }
+    },
+    "update_solution_article": {
+      "op": "handler",
+      "generic": {
+        "table": "solution_articles",
+        "op": "update"
+      }
+    },
+    "create_time_entry_for_ticket": {
+      "op": "handler",
+      "generic": {
+        "table": "time_entries",
+        "op": "create",
+        "defaults": {
+          "billable": true
+        }
+      }
+    },
+    "list_automation_rules": {
+      "op": "handler",
+      "generic": {
+        "table": "automation_rules",
+        "op": "list",
+        "order": "position"
+      }
+    },
+    "create_automation_rule": {
+      "op": "handler"
+    },
+    "create_canned_response": {
+      "table": "canned_responses",
+      "op": "create",
+      "defaults": {
+        "visibility": 0
+      }
+    },
+    "get_canned_response": {
+      "table": "canned_responses",
+      "op": "get"
+    },
+    "update_canned_response": {
+      "table": "canned_responses",
+      "op": "update"
+    },
+    "list_canned_response_folders": {
+      "table": "canned_response_folders",
+      "op": "list"
+    },
+    "list_responses_in_canned_response_folder": {
+      "op": "handler",
+      "generic": {
+        "table": "canned_responses",
+        "op": "list",
+        "args": {
+          "id": "folder_id"
+        }
+      }
+    },
+    "create_ticket": {
+      "op": "handler",
+      "generic": {
+        "table": "tickets",
+        "op": "create",
+        "ignore": [
+          "attachments",
+          "related_ticket_ids"
+        ],
+        "defaults": {
+          "status": 2,
+          "priority": 1,
+          "source": 2,
+          "deleted": false,
+          "spam": false,
+          "urgent": false,
+          "is_escalated": false,
+          "fr_escalated": false,
+          "archived": false
+        }
+      }
+    },
+    "get_ticket_by_id": {
+      "op": "handler",
+      "generic": {
+        "table": "tickets",
+        "op": "get",
+        "include": {
+          "conversations": {
+            "table": "conversations",
+            "fk": "ticket_id",
+            "order": "created_at, id",
+            "limit": 10,
+            "on_request": true
+          },
+          "requester": {
+            "table": "contacts",
+            "via": "requester_id",
+            "columns": [
+              "id",
+              "name",
+              "email",
+              "phone",
+              "mobile"
+            ],
+            "on_request": true
+          },
+          "company": {
+            "table": "companies",
+            "via": "company_id",
+            "columns": [
+              "id",
+              "name"
+            ],
+            "on_request": true
+          }
+        }
+      }
+    },
+    "list_all_tickets": {
+      "op": "handler",
+      "generic": {
+        "table": "tickets",
+        "op": "list",
+        "default_limit": 30,
+        "ignore": [
+          "include"
+        ],
+        "max_limit": 100,
+        "args": {
+          "filter": {
+            "role": "preset",
+            "default": {
+              "deleted": false,
+              "spam": false
+            },
+            "presets": {
+              "new_and_my_open": {
+                "sql": "status = 2 AND deleted = 0 AND spam = 0 AND (responder_id IS NULL OR responder_id IN (SELECT a.id FROM agents a JOIN contacts c ON c.id = a.contact_id WHERE c.user_id = :me))",
+                "params": {
+                  "me": "$principal.id"
+                }
+              },
+              "watching": {
+                "sql": "deleted = 0 AND spam = 0 AND id IN (SELECT ticket_id FROM watchers WHERE user_id = :me)",
+                "params": {
+                  "me": "$principal.id"
+                }
+              },
+              "spam": {
+                "spam": true
+              },
+              "deleted": {
+                "deleted": true
+              }
+            }
+          }
+        },
+        "odata": true
+      }
+    },
+    "search_tickets": {
+      "table": "tickets",
+      "op": "list",
+      "where": {
+        "deleted": false,
+        "spam": false
+      },
+      "default_limit": 30,
+      "order": "created_at DESC",
+      "args": {
+        "query": {
+          "role": "fielded_filter",
+          "aliases": {
+            "tag": {
+              "column": "tags",
+              "contains": true
+            },
+            "agent_id": "responder_id"
+          }
+        }
+      }
+    },
+    "update_ticket": {
+      "op": "handler",
+      "generic": {
+        "table": "tickets",
+        "op": "update",
+        "ignore": [
+          "attachments"
+        ],
+        "when": {
+          "deleted": [
+            false,
+            0
+          ],
+          "spam": [
+            false,
+            0
+          ]
+        },
+        "when_message": "A ticket that is deleted or marked as spam cannot be updated; restore it first."
+      }
+    },
+    "delete_ticket": {
+      "op": "action",
+      "table": "tickets",
+      "key": [
+        "id"
+      ],
+      "set": {
+        "deleted": true
+      },
+      "when": {
+        "deleted": [
+          false,
+          0
+        ]
+      },
+      "when_message": "This ticket is already in the trash."
+    },
+    "restore_ticket": {
+      "op": "action",
+      "table": "tickets",
+      "key": [
+        "id"
+      ],
+      "set": {
+        "deleted": false
+      },
+      "when": {
+        "deleted": [
+          true,
+          1
+        ]
+      },
+      "when_message": "This ticket is not in the trash, so there is nothing to restore."
+    },
+    "bulk_update_tickets": {
+      "op": "handler"
+    },
+    "merge_tickets": {
+      "op": "handler"
+    },
+    "get_watchers": {
+      "table": "watchers",
+      "op": "list"
+    },
+    "watch_ticket": {
+      "op": "handler",
+      "generic": {
+        "table": "watchers",
+        "op": "create",
+        "unique": [
+          [
+            "ticket_id",
+            "user_id"
+          ]
+        ]
+      }
+    },
+    "add_ticket_access": {
+      "op": "handler"
+    },
+    "get_ticket_access": {
+      "op": "handler"
+    },
+    "create_agent": {
+      "op": "handler"
+    },
+    "get_agent": {
+      "table": "agents",
+      "op": "get",
+      "include": {
+        "contact": {
+          "table": "contacts",
+          "via": "contact_id"
+        },
+        "group_ids": {
+          "table": "agent_groups",
+          "fk": "agent_id",
+          "value": "group_id"
+        },
+        "role_ids": {
+          "table": "agent_roles",
+          "fk": "agent_id",
+          "value": "role_id"
+        },
+        "skill_ids": {
+          "table": "skill_agents",
+          "fk": "agent_id",
+          "value": "skill_id"
+        }
+      }
+    },
+    "update_agent": {
+      "op": "handler",
+      "generic": {
+        "table": "agents",
+        "op": "update",
+        "ignore": [
+          "email",
+          "language",
+          "time_zone"
+        ],
+        "args": {
+          "skill_ids": {
+            "children": {
+              "table": "skill_agents",
+              "parent": "agent_id",
+              "value": "skill_id"
+            }
+          },
+          "group_ids": {
+            "children": {
+              "table": "agent_groups",
+              "parent": "agent_id",
+              "value": "group_id"
+            }
+          },
+          "role_ids": {
+            "children": {
+              "table": "agent_roles",
+              "parent": "agent_id",
+              "value": "role_id"
+            }
+          }
+        },
+        "include": {
+          "contact": {
+            "table": "contacts",
+            "via": "contact_id"
+          },
+          "group_ids": {
+            "table": "agent_groups",
+            "fk": "agent_id",
+            "value": "group_id"
+          },
+          "role_ids": {
+            "table": "agent_roles",
+            "fk": "agent_id",
+            "value": "role_id"
+          },
+          "skill_ids": {
+            "table": "skill_agents",
+            "fk": "agent_id",
+            "value": "skill_id"
+          }
+        }
+      }
+    },
+    "list_agents": {
+      "table": "agents",
+      "op": "list",
+      "args": {
+        "email": {
+          "column": "contact_id",
+          "by": [
+            "email"
+          ],
+          "strict": true
+        },
+        "mobile": {
+          "column": "contact_id",
+          "by": [
+            "mobile"
+          ],
+          "strict": true
+        },
+        "phone": {
+          "column": "contact_id",
+          "by": [
+            "phone"
+          ],
+          "strict": true
+        },
+        "state": {
+          "role": "preset",
+          "presets": {
+            "fulltime": {
+              "occasional": false
+            },
+            "occasional": {
+              "occasional": true
+            }
+          }
+        }
+      },
+      "include": {
+        "contact": {
+          "table": "contacts",
+          "via": "contact_id"
+        }
+      }
+    },
+    "delete_agent": {
+      "table": "agents",
+      "op": "delete",
+      "detach": true
+    },
+    "search_agents": {
+      "op": "list",
+      "table": "agents",
+      "ignore": [
+        "term"
+      ],
+      "where_sql": "contact_id IN (SELECT c.id FROM contacts c LEFT JOIN users u ON u.id = c.user_id WHERE LOWER(c.name) LIKE LOWER(:term) || '%' OR LOWER(c.name) LIKE '% ' || LOWER(:term) || '%' OR LOWER(u.email) LIKE LOWER(:term) || '%')",
+      "where_params": {
+        "term": "$arg.term"
+      },
+      "include": {
+        "contact": {
+          "table": "contacts",
+          "via": "contact_id"
+        }
+      }
+    },
+    "get_conversations_of_a_ticket": {
+      "op": "handler",
+      "generic": {
+        "table": "conversations",
+        "op": "list",
+        "args": {
+          "id": "ticket_id"
+        },
+        "order": "created_at, id",
+        "default_limit": 30
+      }
+    },
+    "update_conversation": {
+      "op": "handler",
+      "generic": {
+        "table": "conversations",
+        "op": "update",
+        "ignore": [
+          "attachments"
+        ]
+      }
+    },
+    "delete_conversation": {
+      "table": "conversations",
+      "op": "delete",
+      "cascade": [
+        "conversation_attachments.conversation_id"
+      ]
+    },
+    "create_reply_to_ticket": {
+      "op": "handler"
+    },
+    "create_note_to_ticket": {
+      "op": "handler"
+    },
+    "get_satisfaction_ratings": {
+      "table": "satisfaction_ratings",
+      "op": "list"
+    },
+    "get_ticket_summary": {
+      "table": "ticket_summaries",
+      "op": "get",
+      "key": [
+        "id"
+      ],
+      "args": {
+        "id": "ticket_id"
+      }
+    },
+    "update_ticket_summary": {
+      "op": "handler"
+    },
+    "get_archived_ticket": {
+      "table": "tickets",
+      "op": "get",
+      "where": {
+        "archived": true
+      }
+    },
+    "get_archived_ticket_conversations": {
+      "op": "handler",
+      "generic": {
+        "table": "conversations",
+        "op": "list",
+        "args": {
+          "id": "ticket_id"
+        },
+        "order": "created_at, id"
+      }
+    }
+  }
+}

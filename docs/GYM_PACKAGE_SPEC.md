@@ -20,7 +20,8 @@ my_gym/
   README.md                     documentation shown on the gym's Docs page (required)
   database/schema.sql           DDL (required)
   migrations/*.sql              optional, applied in name order after the schema
-  seed/seed.sql | seed/generate.py   deterministic seed data
+  seed/seed.sql | seed/generate.py   deterministic seed data (one seed database), or
+  database/seeds/<id>.sql | .py      one file per seed database (several)
   environment/INSTRUCTIONS.md   rules of the environment, given to the agent
   environment/init.py           optional per-episode hook
   environment/views.json        optional gym-aware state views for the UI
@@ -89,8 +90,45 @@ The seed **must be deterministic**: use only `rng` and `initial_time` — never 
 `uuid4` or unseeded randomness. Building the database twice must give the same logical state hash
 (checked by validation). Timestamps are ISO-8601 UTC strings with a `Z` suffix (`rlgym_sdk.to_iso`).
 
-The platform adds three bookkeeping tables (`_rlgym_meta`, `_rlgym_sequences`, `_rlgym_steps`). They
-are invisible to diffs and verifiers; do not touch them.
+The platform adds bookkeeping tables (`_rlgym_meta`, `_rlgym_sequences`, `_rlgym_steps`, `_rlgym_seed`).
+They are invisible to diffs and verifiers; do not touch them.
+
+### Several seed databases
+
+A gym has one schema and any number of seed databases. Instead of `database.seed`, list them:
+
+```json
+"database": {
+  "engine": "sqlite",
+  "schema": "database/schema.sql",
+  "seeds": [
+    { "id": "main",  "name": "Main office",  "file": "database/seeds/main.sql", "default": true },
+    { "id": "small", "name": "Small team",   "file": "database/seeds/small.sql",
+      "initial_time": "2026-03-03T10:00:00Z",
+      "acting_principal": { "user_ref": "people:17", "role": "admin" },
+      "source": { "exported": "2026-03-03T07:08:51Z" } }
+  ]
+}
+```
+
+- `id` matches `^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$`. The entry marked `default` is the gym's default seed (the first entry, if none is marked).
+- `file` is a `.sql` script or a `.py` generator, as above; `null` means "schema only".
+- `initial_time` and `acting_principal` override the gym's for episodes on this database. `source` is
+  free-form provenance shown in the UI.
+- A manifest with the single `seed` key is read as one seed database with the id `default`.
+- `acting_principal` may carry a `fallback_query` — a read-only `SELECT` returning the primary key of the
+  user to act as when `user_ref` does not exist in a database. It is what lets one rule work for seed
+  databases with different user ids.
+
+Every seed must fit the schema: all statements load, all foreign keys hold, and the acting user exists.
+A task chooses its data with `initial_state`: `{"type": "gym_default"}` (the default seed, which an
+administrator can change) or `{"type": "seed_database", "seed_id": "small"}`.
+
+**More seed databases can be added to an installed gym without changing the package** — upload a `.sql`
+script of `INSERT` statements or a SQLite file in *Gyms → the gym → Databases*, with
+`POST /api/gyms/{id}/seeds`, or with `python -m rlgym_platform.cli add-seed`. An uploaded seed is data
+only: it runs under an authorizer that permits inserts into the gym's tables and nothing else (see
+[SECURITY.md](SECURITY.md)).
 
 ## 4. Tools
 
@@ -278,12 +316,70 @@ on the outcome (final state), not on the path the agent took.
 ```
 
 Each case runs on a fresh environment. `data` / `meta` / `error_details` map dotted paths (list index
-`0`, length `#`) to matchers. For failing calls and read-only tools the harness asserts that the logical
+`0`, length `#`) to matchers.
+
+**Look-ups.** A case that has to work on every seed database must not hard-code ids. Anywhere in
+`arguments`, `setup[].arguments`, `expect.data`, `expect.meta` and `expect.error_details`, a value can be
+looked up in the database under test just before the call:
+
+```json
+"arguments": { "userId": { "$sql": "SELECT id FROM people WHERE role = 'Member' ORDER BY id LIMIT 1" } }
+```
+
+| Form | Value |
+|---|---|
+| `{"$sql": "SELECT …"}` | first column of the first row |
+| `{"$sql": "…", "as": "string"}` | the same, converted: `string`, `integer`, `number`, `boolean` or `json` |
+| `{"$sql": "… LIMIT 200", "matches": "^HRC\\d{7}$"}` | the first row whose value matches the pattern (the shape the tool's input schema accepts) |
+| `{"$sql": "…", "default": null}` | the default instead of a skip when no row is found |
+| `{"$principal": "id"}` | a field of the acting user's row |
+
+- The query must be a single read-only `SELECT`; it passes the same guard as the SQL console. It may use
+  `:principal_id` for the acting user's id.
+- A look-up that finds no row makes the case **skipped** on that database — the data has no such record —
+  not failed.
+
+Run the cases with `uv run gymctl test-tools <gym> [--seed ID | --all-seeds] [--tool NAME]`, from the gym's
+**Databases** tab, or with `POST /api/gyms/{id}/tool-tests`. For failing calls and read-only tools the harness asserts that the logical
 state hash did not change (override with `unchanged`). Output-schema violations fail the case.
 
 Required coverage: every tool has a **success** case and an **invalid input** (`VALIDATION_ERROR`) case;
 a tool guarded by a permission that some role lacks has a **`PERMISSION_DENIED`** case; every tool
 listed in `state_machine_tools` has an **`INVALID_TRANSITION`** case.
+
+### Importing a gym from MCP tool definitions
+
+`uv run gymctl import-mcp <source> <dest>` builds a package from a folder that holds a tool file
+(`*-tools.json`: name, description, `inputSchema` per tool) and one or more data-only seed scripts
+(`db_<id>_seed.sql`). `<source>` is never modified.
+
+```
+<dest>/
+  import.json              your settings for this import — the only file you edit (kept across runs)
+  gym.json                 generated manifest, one `database.seeds[]` entry per seed file
+  database/schema.sql      table layout inferred from the seed data
+  database/seeds/<id>.sql  the seed files, unchanged
+  tools/tools.json         tool definitions in the platform's format
+  tools/bindings.json      per tool: the operation on a table it was bound to, and how
+  tools/__init__.py        loads the declarative tools plus tools/handlers.py
+  tools/handlers.py        hand-written tools (created empty, never overwritten)
+  tests/tool_cases.json    generated cases (+ the hand-written ones from import.json)
+  IMPORT_REPORT.md         what was read, inferred, configured — and what is unresolved
+```
+
+Each tool is bound to a declarative operation (`list`, `get`, `create`, `update`, `action`, `delete` on a
+table — `rlgym_sdk.declarative`) or to a handler. The report lists every binding with its origin:
+`auto (high)`, `auto (medium)`, `configured` (stated in `import.json`) or `handler`. A tool that cannot be
+bound with confidence is **unresolved**; the importer does not invent behaviour for it.
+
+`import.json` keys: `id`, `name`, `version`, `domain`, `description`, `about`, `instructions`, `rules`,
+`principal` (acting user and role permissions), `tables` (`label`, and `hide` for columns that must never
+appear in a tool result), `schema` (corrections to the inferred layout), `tools` (bindings that override
+the guess), `definitions`, `create_defaults`, `limits`, `cases` (extra tool tests).
+
+An imported gym is a **reconstruction**: it does what the tool descriptions say on the exported data.
+Where the descriptions are silent, the behaviour was chosen and is recorded in the report. The manifest,
+README and reference page of every imported gym say so.
 
 ## 7. Generated HTTP API
 

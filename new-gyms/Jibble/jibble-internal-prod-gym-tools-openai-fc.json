@@ -1,0 +1,3950 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "get_roles",
+      "description": "Get roles from Jibble API (Admin Only)",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "filter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "OData filter expression to filter roles",
+            "title": "Filter"
+          },
+          "select": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "OData select expression to select entities from roles",
+            "title": "Select"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "change_users_role",
+      "description": "Change a user's role in Jibble",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "userRoles": {
+            "description": "List of role assignments for the user",
+            "items": {
+              "properties": {
+                "userId": {
+                  "description": "UUID of the user",
+                  "title": "Userid",
+                  "type": "string"
+                },
+                "roleId": {
+                  "description": "UUID of the role",
+                  "title": "Roleid",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "userId",
+                "roleId"
+              ],
+              "title": "UserRoleAssignment",
+              "type": "object"
+            },
+            "minItems": 1,
+            "title": "Userroles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "userRoles"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_organizations",
+      "description": "Retrieve a list of organizations based on the requesting user context.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_people",
+      "description": "Get people (members) from the organization of the requesting Admin.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "select": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "OData select parameter",
+            "title": "Select"
+          },
+          "expand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "OData expand parameter",
+            "title": "Expand"
+          },
+          "filter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "OData filter parameter",
+            "title": "Filter"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": false,
+            "description": "OData count parameter",
+            "title": "Count"
+          },
+          "skip": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 0,
+            "description": "OData skip parameter",
+            "title": "Skip"
+          },
+          "top": {
+            "anyOf": [
+              {
+                "maximum": 1000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 10,
+            "description": "OData top parameter",
+            "title": "Top"
+          },
+          "orderBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "OData orderBy parameter",
+            "title": "Orderby"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_person",
+      "description": "Create a new person (member) in the organization of the requesting Admin.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "UUID of the person to create",
+            "title": "Id"
+          },
+          "email": {
+            "description": "Email address of the person to create",
+            "title": "Email",
+            "type": "string"
+          },
+          "fullName": {
+            "description": "Full name of the person to create",
+            "title": "Fullname",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "Member",
+            "description": "Role of the person to create",
+            "title": "Role"
+          },
+          "SendInviteEmail": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": false,
+            "description": "Whether to send an invite email to the person",
+            "title": "Sendinviteemail"
+          }
+        },
+        "required": [
+          "email",
+          "fullName"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_person",
+      "description": "Update an existing person (member) in the organization of the requesting Admin.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "UUID of the person to update",
+            "title": "Id",
+            "type": "string"
+          },
+          "fullName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Full name of the person",
+            "title": "Fullname"
+          },
+          "preferredName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Preferred name of the person",
+            "title": "Preferredname"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Email address of the person",
+            "title": "Email"
+          },
+          "phoneNumber": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Phone number of the person",
+            "title": "Phonenumber"
+          },
+          "countryCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Country code for the phone number",
+            "title": "Countrycode"
+          },
+          "groupId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "UUID of the group to assign the person to",
+            "title": "Groupid"
+          },
+          "scheduleId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "UUID of the schedule to assign to the person",
+            "title": "Scheduleid"
+          },
+          "locations": {
+            "anyOf": [
+              {
+                "items": {
+                  "properties": {
+                    "locationId": {
+                      "description": "UUID of the location",
+                      "title": "Locationid",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "locationId"
+                  ],
+                  "title": "LocationItem",
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "List of location assignments",
+            "title": "Locations"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Status of the person (use 'Removed' for archiving)",
+            "title": "Status"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "archive_person",
+      "description": "Archive a person (member) in the organization of the requesting Admin.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "UUID of the person to archive",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "Removed",
+            "description": "Archive status must be 'Removed'",
+            "title": "Status"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "delete_person",
+      "description": "Delete a person (member) from the organization of the requesting Admin.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "UUID of the person to delete",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "add_project",
+      "description": "Add a new Project - Create a new project in the Jibble API",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "Name of the project",
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "clientId": {
+            "description": "UUID of the client",
+            "title": "Clientid",
+            "type": "string"
+          },
+          "locationId": {
+            "description": "UUID of the location",
+            "title": "Locationid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "clientId",
+          "locationId"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "check_projects",
+      "description": "Check Projects - Get a list of projects",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "check_projects_with_client_and_location_details",
+      "description": "Check Projects - Get a list of projects",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "expand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Expand expression to include related entities (e.g., \"client($select=id,name),location($select=id,name)\")",
+            "title": "Expand"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "change_project_client_to_null",
+      "description": "Change Project Client to Null in the Jibble API - Set the client ID of a project to null",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "description": "UUID of the client",
+            "title": "Clientid",
+            "type": "string"
+          },
+          "projectId": {
+            "description": "UUID of the project",
+            "title": "Projectid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clientId",
+          "projectId"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "add_person_to_project",
+      "description": "Add Person to Project in the Jibble API - Assign one or more people to a project",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "units": {
+            "description": "List of unit assignments to the project. Each unit is a dictionary with a unitId and projectId.",
+            "items": {
+              "properties": {
+                "unitId": {
+                  "description": "UUID of the unit",
+                  "title": "Unitid",
+                  "type": "string"
+                },
+                "projectId": {
+                  "description": "UUID of the project",
+                  "title": "Projectid",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "unitId",
+                "projectId"
+              ],
+              "title": "UnitAssignment",
+              "type": "object"
+            },
+            "minItems": 1,
+            "title": "Units",
+            "type": "array"
+          }
+        },
+        "required": [
+          "units"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_time_entries",
+      "description": "Retrieves a list of raw time entries with OData query support. Supports filtering by date, person, status, and more. Can expand related entities (activity, project, person) and select specific fields.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": false,
+            "description": "Include total count",
+            "title": "Count"
+          },
+          "expand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Expand related entities",
+            "title": "Expand"
+          },
+          "filter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "OData filter expression",
+            "title": "Filter"
+          },
+          "orderby": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Order by field",
+            "title": "Orderby"
+          },
+          "skip": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 0,
+            "description": "Skip N records",
+            "title": "Skip"
+          },
+          "top": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 100,
+            "description": "Take N records",
+            "title": "Top"
+          },
+          "select": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Select specific fields",
+            "title": "Select"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_hour_entries",
+      "description": "Retrieves a list of raw hour entries with OData query support. Supports filtering by date, person, and other fields. Can expand related entities (activity, project) and select specific fields.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": false,
+            "title": "Count",
+            "description": "Count"
+          },
+          "expand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expand",
+            "description": "Expand"
+          },
+          "filter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Filter",
+            "description": "Filter"
+          },
+          "orderby": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Orderby",
+            "description": "Orderby"
+          },
+          "skip": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 0,
+            "title": "Skip",
+            "description": "Skip"
+          },
+          "top": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 100,
+            "title": "Top",
+            "description": "Top"
+          },
+          "select": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Select",
+            "description": "Select"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "clock_in_basic",
+      "description": "Creates a basic clock-in time entry with optional coordinates. Allows specifying activity, project, and geolocation information.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Unique ID for the time entry (UUID)",
+            "title": "Id",
+            "type": "string"
+          },
+          "personId": {
+            "description": "ID of the person clocking in",
+            "title": "Personid",
+            "type": "string"
+          },
+          "type": {
+            "const": "In",
+            "default": "In",
+            "description": "Entry type (must be 'In')",
+            "title": "Type",
+            "type": "string"
+          },
+          "activityId": {
+            "description": "Activity ID",
+            "title": "Activityid",
+            "type": "string"
+          },
+          "projectId": {
+            "description": "Project ID",
+            "title": "Projectid",
+            "type": "string"
+          },
+          "clientType": {
+            "default": "Web",
+            "description": "Client type",
+            "enum": [
+              "Web",
+              "Mobile",
+              "API",
+              "Kiosk"
+            ],
+            "title": "Clienttype",
+            "type": "string"
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Platform information",
+            "title": "Platform"
+          },
+          "coordinates": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "GPS coordinates",
+            "title": "Coordinates"
+          }
+        },
+        "required": [
+          "id",
+          "personId",
+          "activityId",
+          "projectId"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "clock_in_with_location",
+      "description": "Creates a clock-in time entry with a specific location ID. Use this when the person is clocking in at a predefined location.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Unique ID for the time entry (UUID)",
+            "title": "Id",
+            "type": "string"
+          },
+          "personId": {
+            "description": "ID of the person clocking in",
+            "title": "Personid",
+            "type": "string"
+          },
+          "type": {
+            "const": "In",
+            "default": "In",
+            "description": "Entry type (must be 'In')",
+            "title": "Type",
+            "type": "string"
+          },
+          "activityId": {
+            "description": "Activity ID",
+            "title": "Activityid",
+            "type": "string"
+          },
+          "projectId": {
+            "description": "Project ID",
+            "title": "Projectid",
+            "type": "string"
+          },
+          "clientType": {
+            "default": "Web",
+            "description": "Client type",
+            "enum": [
+              "Web",
+              "Mobile",
+              "API",
+              "Kiosk"
+            ],
+            "title": "Clienttype",
+            "type": "string"
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Platform information",
+            "title": "Platform"
+          },
+          "locationId": {
+            "description": "Location ID",
+            "title": "Locationid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "personId",
+          "activityId",
+          "projectId",
+          "locationId"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "clock_in_with_auto_out",
+      "description": "Creates a clock-in time entry with automatic clock-out time. The system will automatically clock out the person at the specified time.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Unique ID for the time entry (UUID)",
+            "title": "Id",
+            "type": "string"
+          },
+          "personId": {
+            "description": "ID of the person clocking in",
+            "title": "Personid",
+            "type": "string"
+          },
+          "type": {
+            "const": "In",
+            "default": "In",
+            "description": "Entry type (must be 'In')",
+            "title": "Type",
+            "type": "string"
+          },
+          "activityId": {
+            "description": "Activity ID",
+            "title": "Activityid",
+            "type": "string"
+          },
+          "projectId": {
+            "description": "Project ID",
+            "title": "Projectid",
+            "type": "string"
+          },
+          "clientType": {
+            "default": "Web",
+            "description": "Client type",
+            "enum": [
+              "Web",
+              "Mobile",
+              "API",
+              "Kiosk"
+            ],
+            "title": "Clienttype",
+            "type": "string"
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Platform information",
+            "title": "Platform"
+          },
+          "autoClockOutTime": {
+            "description": "Auto clock out time (ISO 8601 format)",
+            "title": "Autoclockouttime",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "personId",
+          "activityId",
+          "projectId",
+          "autoClockOutTime"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "clock_out",
+      "description": "Creates a clock-out time entry. This marks the end of a work session.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Unique ID for the time entry (UUID)",
+            "title": "Id",
+            "type": "string"
+          },
+          "personId": {
+            "description": "ID of the person clocking out",
+            "title": "Personid",
+            "type": "string"
+          },
+          "type": {
+            "const": "Out",
+            "default": "Out",
+            "description": "Entry type (must be 'Out')",
+            "title": "Type",
+            "type": "string"
+          },
+          "clientType": {
+            "default": "Web",
+            "description": "Client type",
+            "enum": [
+              "Web",
+              "Mobile",
+              "API",
+              "Kiosk"
+            ],
+            "title": "Clienttype",
+            "type": "string"
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Platform information",
+            "title": "Platform"
+          }
+        },
+        "required": [
+          "id",
+          "personId"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_time_entry",
+      "description": "Updates an existing time entry. Can update activity ID and note.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "timeEntryId": {
+            "description": "ID of the time entry to update",
+            "minLength": 1,
+            "title": "Timeentryid",
+            "type": "string"
+          },
+          "activityId": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Activity ID",
+            "title": "Activityid"
+          },
+          "note": {
+            "description": "Note for the time entry",
+            "maxLength": 5000,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timeEntryId",
+          "note"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "delete_time_entry",
+      "description": "Deletes (archives) a time entry by setting its status to 'Archived'.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "timeEntryId": {
+            "description": "ID of the time entry to delete",
+            "minLength": 1,
+            "title": "Timeentryid",
+            "type": "string"
+          },
+          "status": {
+            "default": "Archived",
+            "description": "Status (must be 'Archived')",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timeEntryId"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_current_totals",
+      "description": "Returns real-time counts of people currently clocked in, out, or on break. Can filter by kiosk, person name, group, location, schedule, and scope.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "kioskId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter by kiosk ID",
+            "title": "Kioskid"
+          },
+          "personFullName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter by person name",
+            "title": "Personfullname"
+          },
+          "groupId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter by group ID",
+            "title": "Groupid"
+          },
+          "locationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter by location ID",
+            "title": "Locationid"
+          },
+          "scheduleId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter by schedule ID",
+            "title": "Scheduleid"
+          },
+          "scope": {
+            "default": "everyone",
+            "description": "Scope of users",
+            "enum": [
+              "me",
+              "everyone",
+              "managedByMe"
+            ],
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_latest_time_entry",
+      "description": "Retrieves the most recent time entry for a specific person.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "description": "Person ID",
+            "minLength": 1,
+            "title": "Personid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "personId"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_recent_activities",
+      "description": "Retrieves recent activity records for a specific person with an optional count limit.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "description": "Person ID",
+            "minLength": 1,
+            "title": "Personid",
+            "type": "string"
+          },
+          "count": {
+            "default": 10,
+            "description": "Number of recent activities to retrieve",
+            "minimum": 1,
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "personId"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_recent_projects",
+      "description": "Retrieves the most recent projects associated with a given person ID.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "description": "Person ID",
+            "minLength": 1,
+            "title": "Personid",
+            "type": "string"
+          },
+          "count": {
+            "default": 10,
+            "description": "Number of recent projects to retrieve",
+            "minimum": 1,
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "personId"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_people_with_recent_activities",
+      "description": "Retrieves a list of people with their most recent activity and project information. Returns details like latest time entry, project name, and activity name for each person.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "select": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Comma-separated list of fields to return",
+            "title": "Select"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_people_clocked_in",
+      "description": "Retrieves a list of people currently clocked in (active). Filters for users with an active 'In' time entry and returns their ID and full name.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "filter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter expression (e.g., 'isActive eq true')",
+            "title": "Filter"
+          },
+          "select": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Comma-separated list of fields to return",
+            "title": "Select"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_locations",
+      "description": "Retrieve a list of locations with optional filtering and field selection.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "filter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "OData filter expression",
+            "title": "Filter"
+          },
+          "select": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "OData select expression",
+            "title": "Select"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_location",
+      "description": "Create a new location with the provided details.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Location name",
+            "title": "Name"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Location code",
+            "title": "Code"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Location address",
+            "title": "Address"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ACTIVE",
+                  "INACTIVE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Location status",
+            "title": "Status"
+          },
+          "geoFence": {
+            "anyOf": [
+              {
+                "properties": {
+                  "radius": {
+                    "default": null,
+                    "description": "Geofence radius",
+                    "title": "Radius",
+                    "type": "number"
+                  },
+                  "units": {
+                    "default": null,
+                    "description": "Geofence units",
+                    "enum": [
+                      "MILES",
+                      "KILOMETERS",
+                      "Miles",
+                      "Kilometers"
+                    ],
+                    "title": "Units",
+                    "type": "string"
+                  }
+                },
+                "title": "GeoFence",
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Geofence information"
+          },
+          "coordinates": {
+            "anyOf": [
+              {
+                "properties": {
+                  "latitude": {
+                    "anyOf": [
+                      {
+                        "maximum": 90,
+                        "minimum": -90,
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Latitude coordinate",
+                    "title": "Latitude"
+                  },
+                  "longitude": {
+                    "anyOf": [
+                      {
+                        "maximum": 180,
+                        "minimum": -180,
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Longitude coordinate",
+                    "title": "Longitude"
+                  }
+                },
+                "title": "Coordinates",
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Location coordinates"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_location",
+      "description": "Update an existing location with the provided details.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Location name",
+            "title": "Name"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Location code",
+            "title": "Code"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Location address",
+            "title": "Address"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ACTIVE",
+                  "INACTIVE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Location status",
+            "title": "Status"
+          },
+          "geoFence": {
+            "anyOf": [
+              {
+                "properties": {
+                  "radius": {
+                    "default": null,
+                    "description": "Geofence radius",
+                    "title": "Radius",
+                    "type": "number"
+                  },
+                  "units": {
+                    "default": null,
+                    "description": "Geofence units",
+                    "enum": [
+                      "MILES",
+                      "KILOMETERS",
+                      "Miles",
+                      "Kilometers"
+                    ],
+                    "title": "Units",
+                    "type": "string"
+                  }
+                },
+                "title": "GeoFence",
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Geofence information"
+          },
+          "coordinates": {
+            "anyOf": [
+              {
+                "properties": {
+                  "latitude": {
+                    "anyOf": [
+                      {
+                        "maximum": 90,
+                        "minimum": -90,
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Latitude coordinate",
+                    "title": "Latitude"
+                  },
+                  "longitude": {
+                    "anyOf": [
+                      {
+                        "maximum": 180,
+                        "minimum": -180,
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "Longitude coordinate",
+                    "title": "Longitude"
+                  }
+                },
+                "title": "Coordinates",
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Location coordinates"
+          },
+          "location_id": {
+            "description": "ID of the location to update",
+            "title": "Location Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "delete_location",
+      "description": "Delete a location by its ID.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "location_id": {
+            "description": "ID of the location to delete",
+            "title": "Location Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_positions",
+      "description": "Get positions from the Jibble API within the requesting user's organization.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_position",
+      "description": "Create a new position in the Jibble API within the requesting user's organization.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "Position name (required, cannot be empty)",
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Position description",
+            "title": "Description"
+          },
+          "organizationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Organization ID",
+            "title": "Organizationid"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "edit_position",
+      "description": "Edits Position details in the Jibble API.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Position name",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Position description",
+            "title": "Description"
+          },
+          "organizationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Organization ID",
+            "title": "Organizationid"
+          },
+          "positionId": {
+            "description": "UUID of the position to update",
+            "title": "Positionid",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Position status",
+            "title": "Status"
+          }
+        },
+        "required": [
+          "positionId"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "assign_position_to_member",
+      "description": "Assigns Position to a Member in the Jibble API.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "memberId": {
+            "description": "Member ID to whom the position will be assigned",
+            "title": "Memberid",
+            "type": "string"
+          },
+          "positionId": {
+            "description": "Position ID to assign to the member",
+            "title": "Positionid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "memberId",
+          "positionId"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_activities",
+      "description": "Retrieve a list of activities with optional filtering and selection of fields.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "select": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Fields to select in the response",
+            "title": "Select"
+          },
+          "filter_param": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter criteria for activities",
+            "title": "Filter Param"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_activity",
+      "description": "Create a new activity in the organization of the requesting Admin.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "Activity name",
+            "examples": [
+              "My New Activity"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Activity code",
+            "title": "Code"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Activity description",
+            "title": "Description"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Activity color",
+            "title": "Color"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Active",
+                  "Inactive"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Activity status",
+            "title": "Status"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_activity",
+      "description": "Update an existing activity in the organization of the requesting Admin.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "activityId": {
+            "description": "UUID of the activity to update",
+            "title": "Activityid",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Activity name",
+            "title": "Name"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Activity code",
+            "title": "Code"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Activity description",
+            "title": "Description"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Activity color",
+            "title": "Color"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Active",
+                  "Inactive"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Activity status",
+            "title": "Status"
+          }
+        },
+        "required": [
+          "activityId"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_groups",
+      "description": "Retrieve a list of groups with optional field selection.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "select": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "OData select expression",
+            "title": "Select"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_group",
+      "description": "Create a new group in the Jibble API. The ID and organizationId are automatically generated from user context.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "Name of the group",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_group",
+      "description": "Update an existing group in the Jibble API",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "group_id": {
+            "description": "ID of the group to update",
+            "title": "Group Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Name of the group",
+            "title": "Name"
+          }
+        },
+        "required": [
+          "group_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_clients",
+      "description": "Get the clients of an organization.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_client",
+      "description": "Create a new Client for an organization.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "Name of the client",
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Unique Id of the client",
+            "title": "Client Id"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_kiosk",
+      "description": "Retrieve a specific kiosk by its unique identifier from Jibble API",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "kiosk_id": {
+            "description": "Unique identifier of the kiosk",
+            "title": "Kiosk Id",
+            "type": "string"
+          },
+          "expand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Expand related entities",
+            "title": "Expand"
+          }
+        },
+        "required": [
+          "kiosk_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_kiosk",
+      "description": "Create a new kiosk in Jibble API",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "description": "Unique identifier of the location where the kiosk is set up.",
+            "title": "Locationid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Name of the kiosk",
+            "title": "Name",
+            "type": "string"
+          },
+          "masterPinCode": {
+            "description": "Master pin code for the kiosk",
+            "maxLength": 4,
+            "minLength": 4,
+            "title": "Masterpincode",
+            "type": "string"
+          },
+          "organizationId": {
+            "default": null,
+            "description": "Organization ID for the kiosk",
+            "title": "Organizationid",
+            "type": "string"
+          },
+          "people": {
+            "description": "List of people assigned to the kiosk",
+            "items": {
+              "properties": {
+                "personId": {
+                  "description": "Unique identifier of the person",
+                  "title": "Personid",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "personId"
+              ],
+              "title": "PeopleItem",
+              "type": "object"
+            },
+            "title": "People",
+            "type": "array"
+          }
+        },
+        "required": [
+          "locationId",
+          "name",
+          "masterPinCode",
+          "people"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_calendars",
+      "description": "Get calendars from the Jibble API",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "select": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Select",
+            "description": "Select"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_holidays_from_calendar",
+      "description": "Get Holidays from Calendar. Supports query params: filter, count, skip, top, select.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "filter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Filter",
+            "description": "Filter"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Count",
+            "description": "Count"
+          },
+          "skip": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 0,
+            "title": "Skip",
+            "description": "Skip"
+          },
+          "top": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 10,
+            "title": "Top",
+            "description": "Top"
+          },
+          "select": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Select",
+            "description": "Select"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "add_holiday",
+      "description": "Add a holiday to a calendar.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "Holiday name",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "date": {
+            "description": "Holiday date (YYYY-MM-DD)",
+            "title": "Date",
+            "type": "string"
+          },
+          "calendarId": {
+            "description": "Calendar ID",
+            "title": "Calendarid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "date",
+          "calendarId"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "remove_holiday",
+      "description": "Remove Holiday by its id",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "holiday_id": {
+            "description": "Holiday id (UUID)",
+            "title": "Holiday Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "holiday_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_time_off_policies",
+      "description": "Get time off policies from Jibble API",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "filter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "OData filter expression",
+            "title": "Filter"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_time_offs",
+      "description": "Get time offs from Jibble API",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": false,
+            "description": "Return count of filtered collection",
+            "title": "Count"
+          },
+          "expand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Expand nested objects",
+            "title": "Expand"
+          },
+          "filter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter by condition",
+            "title": "Filter"
+          },
+          "orderby": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Fields by which need to sort entities in the response",
+            "title": "Orderby"
+          },
+          "skip": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 0,
+            "description": "Pagination parameter to skip certain amount of records",
+            "title": "Skip"
+          },
+          "top": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 10,
+            "description": "Pagination parameter, number of entities to retrieve in one call",
+            "title": "Top"
+          },
+          "select": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Select specific fields to return",
+            "title": "Select"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_time_off_request",
+      "description": "Create a new time off request in Jibble API",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "Type of time off, e.g., FullDay or Hours",
+            "enum": [
+              "FullDay",
+              "Hours"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "personId": {
+            "description": "ID of the person requesting time off",
+            "minLength": 1,
+            "title": "Personid",
+            "type": "string"
+          },
+          "policyId": {
+            "description": "ID of the time off policy",
+            "minLength": 1,
+            "title": "Policyid",
+            "type": "string"
+          },
+          "startDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Start date of the time off in ISO format",
+            "title": "Startdate"
+          },
+          "endDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "End date of the time off in ISO format",
+            "title": "Enddate"
+          },
+          "startTime": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Start time for Hours kind",
+            "title": "Starttime"
+          },
+          "endTime": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "End time for Hours kind",
+            "title": "Endtime"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional note for the time off request",
+            "title": "Note"
+          }
+        },
+        "required": [
+          "kind",
+          "personId",
+          "policyId"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "edit_time_off_request",
+      "description": "Edit an existing time off request in Jibble API",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "time_off_id": {
+            "description": "Time off interval ID. Must be a valid UUID.",
+            "title": "Time Off Id",
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "FullDay",
+                  "Hours"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Type of time off, e.g., FullDay or Hours",
+            "title": "Kind"
+          },
+          "personId": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "ID of the person requesting time off",
+            "title": "Personid"
+          },
+          "policyId": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "ID of the time off policy",
+            "title": "Policyid"
+          },
+          "startDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Start date of the time off in ISO format",
+            "title": "Startdate"
+          },
+          "endDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "End date of the time off in ISO format",
+            "title": "Enddate"
+          },
+          "startTime": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Start time for Hours kind",
+            "title": "Starttime"
+          },
+          "endTime": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "End time for Hours kind",
+            "title": "Endtime"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional note for the time off request",
+            "title": "Note"
+          }
+        },
+        "required": [
+          "time_off_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "approve_reject_cancel_time_off_request",
+      "description": "Approve, reject, or cancel a time off request in Jibble API",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "time_off_id": {
+            "description": "Time off interval ID. Must be a valid UUID.",
+            "title": "Time Off Id",
+            "type": "string"
+          },
+          "status": {
+            "description": "Status to update the time off request to",
+            "enum": [
+              "Approved",
+              "Rejected",
+              "Cancelled",
+              "Pending"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "time_off_id",
+          "status"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_tracked_time_report",
+      "description": "Get time tracking reports grouped by various entities (Date, Member, Client, Project, Activity). Supports nested grouping with subGroupBy parameter. Use expand parameter to include entity details. Filter by personids, projectids, activityIds, clientIds, groupIds, locationIds, or scheduleIds.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "from_date": {
+            "description": "Start datetime (ISO 8601: 2021-12-20T08:00:00.000Z)",
+            "format": "date-time",
+            "title": "From Date",
+            "type": "string"
+          },
+          "to_date": {
+            "description": "End datetime (ISO 8601: 2021-12-27T08:00:00.000Z)",
+            "format": "date-time",
+            "title": "To Date",
+            "type": "string"
+          },
+          "groupBy": {
+            "description": "Entity to group by",
+            "enum": [
+              "Date",
+              "Member",
+              "Client",
+              "Project",
+              "Activity"
+            ],
+            "title": "Groupby",
+            "type": "string"
+          },
+          "subGroupBy": {
+            "description": "Nested grouping entity",
+            "enum": [
+              "None",
+              "Date",
+              "Member",
+              "Client",
+              "Project",
+              "Activity"
+            ],
+            "title": "Subgroupby",
+            "type": "string"
+          },
+          "expand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Expand nested objects",
+            "title": "Expand"
+          },
+          "personids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter by Person IDs",
+            "title": "Personids"
+          },
+          "projectids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter by Project IDs",
+            "title": "Projectids"
+          },
+          "activityIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter by Activity IDs",
+            "title": "Activityids"
+          },
+          "clientIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter by Client IDs",
+            "title": "Clientids"
+          },
+          "groupIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter by Group IDs",
+            "title": "Groupids"
+          },
+          "locationIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter by Location IDs",
+            "title": "Locationids"
+          },
+          "scheduleIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter by Schedule IDs",
+            "title": "Scheduleids"
+          }
+        },
+        "required": [
+          "from_date",
+          "to_date",
+          "groupBy",
+          "subGroupBy"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "start_attendance_report_export",
+      "description": "Start an export job that generates a time attendance report for the specified date range and filters, with configurable output sections and format. Returns an export log ID that can be used to download the file once generation is complete.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "fileFormat": {
+            "const": "Xlsx",
+            "description": "Output format (currently only Xlsx)",
+            "title": "Fileformat",
+            "type": "string"
+          },
+          "from_date": {
+            "description": "Start date (YYYY-MM-DD)",
+            "format": "date-time",
+            "title": "From Date",
+            "type": "string"
+          },
+          "to_date": {
+            "description": "End date (YYYY-MM-DD)",
+            "format": "date-time",
+            "title": "To Date",
+            "type": "string"
+          },
+          "doIncludeIndividualReports": {
+            "default": false,
+            "description": "Include individual reports",
+            "title": "Doincludeindividualreports",
+            "type": "boolean"
+          },
+          "doIncludeRawTimeEntries": {
+            "default": false,
+            "description": "Include raw time entries",
+            "title": "Doincluderawtimeentries",
+            "type": "boolean"
+          },
+          "doIncludeRawTimesheets": {
+            "default": false,
+            "description": "Include raw timesheets",
+            "title": "Doincluderawtimesheets",
+            "type": "boolean"
+          },
+          "doIncludeSummaryByDate": {
+            "default": false,
+            "description": "Include summary by date",
+            "title": "Doincludesummarybydate",
+            "type": "boolean"
+          },
+          "groupIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter by Group IDs",
+            "title": "Groupids"
+          },
+          "personIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter by Person IDs",
+            "title": "Personids"
+          },
+          "scheduleIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Filter by Schedule IDs",
+            "title": "Scheduleids"
+          }
+        },
+        "required": [
+          "fileFormat",
+          "from_date",
+          "to_date"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_approval_configurations",
+      "description": "Lists all available Approval configurations (Pay Period Definitions) for the user's organization. Requires x-jibble-user-token authentication.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_pay_period_summary",
+      "description": "Get Summary of Approval Periods for members. Supports OData filtering by endDate, startDate, status, personId, etc.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "default": true,
+            "title": "Count",
+            "type": "boolean",
+            "description": "Count"
+          },
+          "skip": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 0,
+            "title": "Skip",
+            "description": "Skip"
+          },
+          "top": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 20,
+            "title": "Top",
+            "description": "Top"
+          },
+          "filter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Filter",
+            "description": "Filter"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_pay_period_details",
+      "description": "Gets detailed information of Approval (Pay Period) with breakdown per day. Returns daily time tracking information including worked hours, overtime, breaks, etc. Supports filtering days by date range using $select parameter.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "payPeriodId": {
+            "description": "Pay period ID",
+            "minLength": 1,
+            "title": "Payperiodid",
+            "type": "string"
+          },
+          "select": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Select specific fields and filter days",
+            "title": "Select"
+          }
+        },
+        "required": [
+          "payPeriodId"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "change_pay_period_status",
+      "description": "Changes status of the PayPeriod. Valid statuses are: Approved, Reopened, Rejected.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "payPeriodId": {
+            "description": "Pay period ID",
+            "minLength": 1,
+            "title": "Payperiodid",
+            "type": "string"
+          },
+          "newStatus": {
+            "description": "New status",
+            "enum": [
+              "Approved",
+              "Reopened",
+              "Rejected"
+            ],
+            "title": "Newstatus",
+            "type": "string"
+          }
+        },
+        "required": [
+          "payPeriodId",
+          "newStatus"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_timesheets",
+      "description": "Retrieves timesheet data for given date and period (Day, Week, Month). Can filter by person, expand person details, and search by name/email.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "description": "Date to query from (YYYY-MM-DD)",
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "period": {
+            "description": "Period: Day, Week, or Month",
+            "enum": [
+              "Day",
+              "Week",
+              "Month"
+            ],
+            "title": "Period",
+            "type": "string"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": false,
+            "title": "Count",
+            "description": "Count"
+          },
+          "expand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expand",
+            "description": "Expand"
+          },
+          "orderby": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Orderby",
+            "description": "Orderby"
+          },
+          "skip": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 0,
+            "title": "Skip",
+            "description": "Skip"
+          },
+          "top": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 20,
+            "title": "Top",
+            "description": "Top"
+          },
+          "searchTerm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Searchterm",
+            "description": "Searchterm"
+          },
+          "filter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Filter",
+            "description": "Filter"
+          }
+        },
+        "required": [
+          "date",
+          "period"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_timesheets_summary",
+      "description": "Gets daily timesheets summary for a given date range and given persons. May omit personIds to return data for all members.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "description": "Period: Day, Week, Month, or Custom",
+            "enum": [
+              "Custom",
+              "Day",
+              "Week",
+              "Month"
+            ],
+            "title": "Period",
+            "type": "string"
+          },
+          "date": {
+            "description": "Start date (YYYY-MM-DD)",
+            "title": "Date",
+            "type": "string"
+          },
+          "endDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "End date (YYYY-MM-DD). Only allowed when period is 'Custom'. Maximum 30 days from the start date.",
+            "title": "Enddate"
+          },
+          "personIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "List of person IDs to filter by",
+            "title": "Personids"
+          }
+        },
+        "required": [
+          "period",
+          "date"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_schedules",
+      "description": "Get the Schedules of an organization.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_schedule",
+      "description": "Create a Schedule Object.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "Display name of the schedule",
+            "title": "Name",
+            "type": "string"
+          },
+          "workArrangement": {
+            "description": "Fixed or Flexible",
+            "enum": [
+              "Fixed",
+              "Flexible"
+            ],
+            "title": "Workarrangement",
+            "type": "string"
+          },
+          "daySchedules": {
+            "description": "Settings for particular day",
+            "items": {
+              "properties": {
+                "day": {
+                  "description": "Day of the week",
+                  "enum": [
+                    "Monday",
+                    "Tuesday",
+                    "Wednesday",
+                    "Thursday",
+                    "Friday",
+                    "Saturday",
+                    "Sunday"
+                  ],
+                  "title": "Day",
+                  "type": "string"
+                },
+                "from_": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Time of the day from which fixed day should start (HH:MM:SS format)",
+                  "title": "From"
+                },
+                "to": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Time of the end of the fixed day (HH:MM:SS format)",
+                  "title": "To"
+                },
+                "duration": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Duration of the flexible day (ISO 8601)",
+                  "title": "Duration"
+                }
+              },
+              "required": [
+                "day"
+              ],
+              "title": "DayScheduleBase",
+              "type": "object"
+            },
+            "title": "Dayschedules",
+            "type": "array"
+          },
+          "breaksType": {
+            "description": "Paid or Unpaid",
+            "enum": [
+              "Paid",
+              "Unpaid"
+            ],
+            "title": "Breakstype",
+            "type": "string"
+          },
+          "breaks": {
+            "description": "Collection of breaks",
+            "items": {
+              "properties": {
+                "id": {
+                  "description": "Unique Id of the break",
+                  "title": "Id",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "Display name of the break",
+                  "title": "Name",
+                  "type": "string"
+                },
+                "duration": {
+                  "description": "Duration of the break (ISO 8601)",
+                  "title": "Duration",
+                  "type": "string"
+                },
+                "allowToBeTakenFromTo": {
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": false,
+                  "description": "Flag indicating if break can be anytime or during particular time",
+                  "title": "Allowtobetakenfromto"
+                },
+                "from_": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Time of the day since when break can be taken (HH:MM:SS format)",
+                  "title": "From"
+                },
+                "to": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Time of the day until when break can be taken (HH:MM:SS format)",
+                  "title": "To"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "duration"
+              ],
+              "title": "BreakBase",
+              "type": "object"
+            },
+            "title": "Breaks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "workArrangement",
+          "breaksType"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_schedule",
+      "description": "Update a Schedule of an organization.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "schedule_id": {
+            "description": "Unique Id of the schedule to be updated",
+            "minLength": 1,
+            "title": "Schedule Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Name",
+            "description": "Name"
+          },
+          "workArrangement": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Fixed",
+                  "Flexible"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Workarrangement",
+            "description": "Workarrangement"
+          },
+          "daySchedules": {
+            "anyOf": [
+              {
+                "items": {
+                  "properties": {
+                    "day": {
+                      "description": "Day of the week",
+                      "enum": [
+                        "Monday",
+                        "Tuesday",
+                        "Wednesday",
+                        "Thursday",
+                        "Friday",
+                        "Saturday",
+                        "Sunday"
+                      ],
+                      "title": "Day",
+                      "type": "string"
+                    },
+                    "from_": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "Time of the day from which fixed day should start (HH:MM:SS format)",
+                      "title": "From"
+                    },
+                    "to": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "Time of the end of the fixed day (HH:MM:SS format)",
+                      "title": "To"
+                    },
+                    "duration": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "Duration of the flexible day (ISO 8601)",
+                      "title": "Duration"
+                    }
+                  },
+                  "required": [
+                    "day"
+                  ],
+                  "title": "DayScheduleBase",
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Dayschedules",
+            "description": "Dayschedules"
+          },
+          "breaksType": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Paid",
+                  "Unpaid"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Breakstype",
+            "description": "Breakstype"
+          },
+          "breaks": {
+            "anyOf": [
+              {
+                "items": {
+                  "properties": {
+                    "id": {
+                      "description": "Unique Id of the break",
+                      "title": "Id",
+                      "type": "string"
+                    },
+                    "name": {
+                      "description": "Display name of the break",
+                      "title": "Name",
+                      "type": "string"
+                    },
+                    "duration": {
+                      "description": "Duration of the break (ISO 8601)",
+                      "title": "Duration",
+                      "type": "string"
+                    },
+                    "allowToBeTakenFromTo": {
+                      "anyOf": [
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": false,
+                      "description": "Flag indicating if break can be anytime or during particular time",
+                      "title": "Allowtobetakenfromto"
+                    },
+                    "from_": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "Time of the day since when break can be taken (HH:MM:SS format)",
+                      "title": "From"
+                    },
+                    "to": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "Time of the day until when break can be taken (HH:MM:SS format)",
+                      "title": "To"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "duration"
+                  ],
+                  "title": "BreakBase",
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Breaks",
+            "description": "Breaks"
+          }
+        },
+        "required": [
+          "schedule_id"
+        ]
+      }
+    }
+  }
+]

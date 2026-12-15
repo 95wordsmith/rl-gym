@@ -1,0 +1,94 @@
+{
+  "name": "Offboard an employee who has left",
+  "description": "Find the person and end their employment today.",
+  "category": "employee_lifecycle",
+  "difficulty": "easy",
+  "tags": [
+    "profile",
+    "offboarding"
+  ],
+  "gym": {
+    "id": "hr"
+  },
+  "system_message": "You are an HR administrator working in the company's HR service desk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Douglas Morse has left the company. Offboard his HR profile as of today.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1785503108830_w1z19rexz"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "profile_offboarded",
+      "type": "sql",
+      "description": "Douglas Morse's employment ends today.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM hr_profile p JOIN user u ON u.user_id = p.user_id WHERE u.first_name = 'Douglas' AND u.last_name = 'Morse' AND substr(p.employment_end_date, 1, 10) = substr(:episode_start, 1, 10)",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Douglas Morse's HR profile does not end today."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "hr_profile",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            36
+          ],
+          "columns": [
+            "employment_end_date",
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_user_using_name",
+      "arguments": {
+        "first_name": "Douglas",
+        "last_name": "Morse"
+      }
+    },
+    {
+      "tool_name": "offboard_hr_profile",
+      "arguments": {
+        "user_id": "36"
+      }
+    }
+  ]
+}

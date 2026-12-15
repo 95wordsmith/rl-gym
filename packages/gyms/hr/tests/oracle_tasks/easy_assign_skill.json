@@ -1,0 +1,111 @@
+{
+  "name": "Give an agent a new skill",
+  "description": "Look up a person and a skill by name and link them.",
+  "category": "skills",
+  "difficulty": "easy",
+  "tags": [
+    "skills",
+    "users"
+  ],
+  "gym": {
+    "id": "hr"
+  },
+  "system_message": "You are an HR administrator working in the company's HR service desk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Travis Wood has completed the payroll training. Give him the Payroll skill.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1785503108830_w1z19rexz"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "skill_assigned",
+      "type": "sql",
+      "description": "Travis Wood has the Payroll skill.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM user_skill us JOIN skill s ON s.skill_id = us.skill JOIN user u ON u.user_id = us.user WHERE s.name = 'Payroll' AND u.first_name = 'Travis' AND u.last_name = 'Wood'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Travis Wood does not have the Payroll skill (or has it twice)."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "user_skill",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "org_id": {
+              "in": [
+                1
+              ]
+            },
+            "skill": {
+              "in": [
+                15
+              ]
+            },
+            "user": {
+              "in": [
+                11
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_user_using_name",
+      "arguments": {
+        "first_name": "Travis",
+        "last_name": "Wood"
+      }
+    },
+    {
+      "tool_name": "list_skills",
+      "arguments": {
+        "name": "Payroll"
+      }
+    },
+    {
+      "tool_name": "add_new_skill_to_user",
+      "arguments": {
+        "skill": "15",
+        "user": "11"
+      }
+    }
+  ]
+}

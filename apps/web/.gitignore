@@ -8,3 +8,4 @@ test-results/
 *.tsbuildinfo
 .next-e2e/
 e2e/.accounts.json
+e2e/.seed-helpdesk.sql

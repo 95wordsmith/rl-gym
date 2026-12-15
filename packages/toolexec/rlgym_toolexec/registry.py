@@ -19,8 +19,41 @@ def _with_definitions(schema: dict[str, Any], definitions: dict[str, Any]) -> di
     return merged
 
 
+def _explain(error: Any) -> list[Any]:
+    """Replace an ``anyOf`` / ``oneOf`` failure by the reason its closest alternative failed.
+
+    On its own such a failure only says "... is not valid under any of the given schemas", which hides the
+    real cause for the very common "optional object" shape ``anyOf: [{...object...}, {"type": "null"}]``.
+    The alternatives that reject the value for its type alone (the ``null`` branch, usually) are set aside
+    and the errors of the best remaining one are reported instead.
+    """
+    if error.validator not in ("anyOf", "oneOf") or not error.context:
+        return [error]
+    branches: dict[Any, list[Any]] = {}
+    for sub in error.context:
+        branches.setdefault(sub.relative_schema_path[0], []).append(sub)
+
+    def wrong_type(subs: list[Any]) -> bool:
+        return any(sub.validator == "type" and not sub.relative_path for sub in subs)
+
+    candidates = [subs for subs in branches.values() if not wrong_type(subs)]
+    if not candidates:
+        expected: list[str] = []
+        for subs in branches.values():
+            for sub in subs:
+                if sub.validator == "type" and not sub.relative_path:
+                    wanted = sub.validator_value if isinstance(sub.validator_value, list) else [sub.validator_value]
+                    expected.extend(str(name) for name in wanted if str(name) not in expected)
+        if expected:
+            error.message = f"{error.instance!r} is not of type {' or '.join(repr(name) for name in expected)}"
+        return [error]
+    closest = min(candidates, key=len)
+    return [detail for sub in closest for detail in _explain(sub)]
+
+
 def _format_errors(validator: Draft202012Validator, instance: Any) -> list[dict[str, str]]:
-    errors = sorted(validator.iter_errors(instance), key=lambda e: [str(p) for p in e.absolute_path])
+    errors = [detail for error in validator.iter_errors(instance) for detail in _explain(error)]
+    errors.sort(key=lambda e: [str(p) for p in e.absolute_path])
     formatted = []
     for error in errors[:MAX_REPORTED_ERRORS]:
         path = "/".join(str(p) for p in error.absolute_path) or "(root)"

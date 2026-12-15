@@ -1,0 +1,216 @@
+{
+  "name": "Add lines to a draft requisition and submit it",
+  "description": "Find a draft requisition by its number, add one catalog line and one write-in line, then submit it with a comment.",
+  "category": "procurement",
+  "difficulty": "medium",
+  "tags": [
+    "procurement",
+    "requisition",
+    "submit"
+  ],
+  "gym": {
+    "id": "workday"
+  },
+  "system_message": "You are John Smith (worker WRK_001), an administrator in TechCorp's Workday tenant. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Sarah Johnson's draft requisition REQ-2023-004 is missing two lines. Add 2 Adjustable Monitor Stands (the catalog item, at its catalog price) and a write-in goods line for 3 units of \"Cable set\" at 12.50 each. Then submit the requisition with the comment \"Needed before the board meeting\".",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1772163273743_6w9st8dgs"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "stands_line",
+      "type": "sql",
+      "description": "The requisition has a line for 2 Adjustable Monitor Stands at 50.00 each.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM requisition_lines l JOIN requisition_line_details d ON d.line_id = l.line_id WHERE l.requisition_id = '1f9443af1bd5ea139d2fc6e77755f081' AND d.item_id = '2570e8e709ee4ea5e1bb29318e691584' AND l.quantity = 2 AND l.unit_price = 50 AND l.line_amount = 100",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "REQ-2023-004 has no line for 2 Adjustable Monitor Stands at the catalog price of 50.00 (100.00 in total)."
+    },
+    {
+      "id": "cable_line",
+      "type": "sql",
+      "description": "The requisition has a write-in line for 3 cable sets at 12.50 each.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM requisition_lines WHERE requisition_id = '1f9443af1bd5ea139d2fc6e77755f081' AND item_description = 'Cable set' AND quantity = 3 AND unit_price = 12.5 AND line_amount = 37.5",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "REQ-2023-004 has no line 'Cable set' for 3 units at 12.50 (37.50 in total)."
+    },
+    {
+      "id": "three_lines",
+      "type": "sql",
+      "description": "The requisition has exactly three lines now.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM requisition_lines WHERE requisition_id = '1f9443af1bd5ea139d2fc6e77755f081'",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "REQ-2023-004 does not have exactly three lines."
+    },
+    {
+      "id": "requisition_submitted",
+      "type": "sql",
+      "description": "The requisition is submitted and its total is 5,137.50.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM requisitions WHERE requisition_id = '1f9443af1bd5ea139d2fc6e77755f081' AND status = 'Submitted' AND ABS(total_amount - 5137.5) < 0.005",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "REQ-2023-004 is not Submitted with a total of 5137.50."
+    },
+    {
+      "id": "comment_recorded",
+      "type": "sql",
+      "description": "The submission carries the comment.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM requisition_events WHERE requisition_id = '1f9443af1bd5ea139d2fc6e77755f081' AND comment = 'Needed before the board meeting'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The submission was not recorded with the requested comment."
+    },
+    {
+      "id": "others_untouched",
+      "type": "sql",
+      "description": "The other requisitions are as they were.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM requisitions WHERE status = 'Approved' OR (status = 'Submitted' AND requisition_number = 'REQ-2023-005')",
+      "expect": {
+        "values": {
+          "n": 5
+        }
+      },
+      "failure_message": "Another requisition was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "requisition_events",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "requisition_id": {
+              "in": [
+                "1f9443af1bd5ea139d2fc6e77755f081"
+              ]
+            }
+          }
+        },
+        {
+          "table": "requisition_line_details",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "requisition_lines",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "requisition_id": {
+              "in": [
+                "1f9443af1bd5ea139d2fc6e77755f081"
+              ]
+            }
+          }
+        },
+        {
+          "table": "requisitions",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "1f9443af1bd5ea139d2fc6e77755f081"
+          ],
+          "columns": [
+            "status",
+            "total_amount",
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_requisitions",
+      "arguments": {}
+    },
+    {
+      "tool_name": "create_requisition_lines",
+      "arguments": {
+        "ID": "1f9443af1bd5ea139d2fc6e77755f081",
+        "item": {
+          "id": "2570e8e709ee4ea5e1bb29318e691584"
+        },
+        "quantity": "2"
+      }
+    },
+    {
+      "tool_name": "create_requisition_lines",
+      "arguments": {
+        "ID": "1f9443af1bd5ea139d2fc6e77755f081",
+        "itemDescription": "Cable set",
+        "quantity": "3",
+        "unitCost": "12.50",
+        "writeInGoods": true
+      }
+    },
+    {
+      "tool_name": "submit_requisition_event",
+      "arguments": {
+        "ID": "1f9443af1bd5ea139d2fc6e77755f081",
+        "comment": "Needed before the board meeting"
+      }
+    }
+  ]
+}

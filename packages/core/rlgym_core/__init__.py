@@ -46,6 +46,8 @@ from .llm import (
     Usage,
 )
 from .manifest import (
+    DEFAULT_SEED_ID,
+    SEED_ID_PATTERN,
     ActingPrincipal,
     DatabaseSpec,
     EnvironmentSpec,
@@ -53,6 +55,7 @@ from .manifest import (
     GymManifest,
     GymView,
     RuntimeSpec,
+    SeedDatabaseSpec,
 )
 from .state import ColumnInfo, ForeignKeyInfo, RowChange, SchemaInfo, StateDiff, TableInfo, summarize_changes
 from .task import (

@@ -1,0 +1,3017 @@
+{
+  "state_machine_tools": [
+    "update_ticket",
+    "create_reply_to_ticket",
+    "create_note_to_ticket",
+    "update_conversation",
+    "merge_tickets",
+    "delete_contact",
+    "restore_contact",
+    "delete_ticket",
+    "restore_ticket"
+  ],
+  "cases": [
+    {
+      "id": "create_contact__ok",
+      "tool": "create_contact",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "Tool test create_contact",
+        "twitter_id": "Tool test create_contact",
+        "unique_external_id": "Tool test create_contact"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_contact__invalid",
+      "tool": "create_contact",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_contact__ok",
+      "tool": "get_contact",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"contacts\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_contact__invalid",
+      "tool": "get_contact",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_contact__not_found",
+      "tool": "get_contact",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": 987654321
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_contact_by_email__ok",
+      "tool": "get_contact_by_email",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "email": {
+          "$sql": "SELECT TRIM(COALESCE(t.\"email\", '')) FROM \"users\" t WHERE TRIM(COALESCE(t.\"email\", '')) != '' AND EXISTS (SELECT 1 FROM \"contacts\" x WHERE x.\"user_id\" IS NOT NULL AND x.\"user_id\" = t.\"id\") ORDER BY t.\"id\" LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_contact_by_email__invalid",
+      "tool": "get_contact_by_email",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_contact_by_email__not_found",
+      "tool": "get_contact_by_email",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "email": "987654321"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "update_contact__ok",
+      "tool": "update_contact",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"contacts\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        },
+        "name": "Tool test update_contact"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_contact__invalid",
+      "tool": "update_contact",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_contact__not_found",
+      "tool": "update_contact",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": 987654321,
+        "name": "Tool test update_contact"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "delete_contact__ok",
+      "tool": "delete_contact",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "contact_id": {
+          "$sql": "SELECT \"id\" FROM \"contacts\" WHERE \"deleted\" IN (0, 0) AND \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "delete_contact__invalid",
+      "tool": "delete_contact",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "delete_contact__not_found",
+      "tool": "delete_contact",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "contact_id": 987654321
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "delete_contact__wrong_state",
+      "tool": "delete_contact",
+      "description": "Generated: refused when deleted is not False / 0.",
+      "arguments": {
+        "contact_id": {
+          "$sql": "SELECT \"id\" FROM \"contacts\" WHERE \"deleted\" NOT IN (0, 0) AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "make_agent__ok",
+      "tool": "make_agent",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT c.id FROM contacts c WHERE c.deleted = 0 AND c.user_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM agents a WHERE a.contact_id = c.id) ORDER BY c.id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "make_agent__invalid",
+      "tool": "make_agent",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "filter_contacts__ok",
+      "tool": "filter_contacts",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "query": "active:true AND language:'en'"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "filter_contacts__invalid",
+      "tool": "filter_contacts",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "add_contact_to_company__ok",
+      "tool": "add_contact_to_company",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "contact_id": {
+          "$sql": "SELECT id FROM contacts WHERE deleted = 0 ORDER BY id LIMIT 1"
+        },
+        "company_id": {
+          "$sql": "SELECT c.id FROM companies c WHERE c.id NOT IN (SELECT company_id FROM contacts_other_companies WHERE contact_id = (SELECT id FROM contacts WHERE deleted = 0 ORDER BY id LIMIT 1)) AND c.id IS NOT (SELECT company_id FROM contacts WHERE id = (SELECT id FROM contacts WHERE deleted = 0 ORDER BY id LIMIT 1)) ORDER BY c.id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "add_contact_to_company__invalid",
+      "tool": "add_contact_to_company",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "restore_contact__ok",
+      "tool": "restore_contact",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"contacts\" WHERE \"deleted\" IN (1, 1) AND \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "restore_contact__invalid",
+      "tool": "restore_contact",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "restore_contact__not_found",
+      "tool": "restore_contact",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": 987654321
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "restore_contact__wrong_state",
+      "tool": "restore_contact",
+      "description": "Generated: refused when deleted is not True / 1.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"contacts\" WHERE \"deleted\" NOT IN (1, 1) AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "search_contacts__ok",
+      "tool": "search_contacts",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "term": {
+          "$sql": "SELECT \"name\" FROM \"contacts\" WHERE \"deleted\" = 0 AND \"name\" IS NOT NULL AND \"name\" IS NOT NULL AND \"name\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "search_contacts__invalid",
+      "tool": "search_contacts",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_contacts__ok",
+      "tool": "list_contacts",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_contacts__invalid",
+      "tool": "list_contacts",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_forum_category__ok",
+      "tool": "create_forum_category",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "Tool test create_forum_category"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_forum_category__invalid",
+      "tool": "create_forum_category",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_forum_categories__ok",
+      "tool": "list_forum_categories",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_forum_categories__invalid",
+      "tool": "list_forum_categories",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_forums_in_category__ok",
+      "tool": "list_forums_in_category",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"forum_category_id\" FROM \"forums\" WHERE \"forum_category_id\" IS NOT NULL AND \"forum_category_id\" IS NOT NULL AND \"forum_category_id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "list_forums_in_category__invalid",
+      "tool": "list_forums_in_category",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_admin_group__ok",
+      "tool": "create_admin_group",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "Tool test create_admin_group"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_admin_group__invalid",
+      "tool": "create_admin_group",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_admin_groups__ok",
+      "tool": "list_admin_groups",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_admin_groups__invalid",
+      "tool": "list_admin_groups",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_admin_group__ok",
+      "tool": "update_admin_group",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"admin_groups\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        },
+        "name": "Tool test update_admin_group"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_admin_group__invalid",
+      "tool": "update_admin_group",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_admin_group__not_found",
+      "tool": "update_admin_group",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": 987654321,
+        "name": "Tool test update_admin_group"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "modify_agents_in_group__ok",
+      "tool": "modify_agents_in_group",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT id FROM admin_groups ORDER BY id LIMIT 1"
+        },
+        "agents": [
+          {
+            "id": {
+              "$sql": "SELECT a.id FROM agents a WHERE NOT EXISTS (SELECT 1 FROM json_each(COALESCE((SELECT agent_ids FROM admin_groups ORDER BY id LIMIT 1), '[]')) j WHERE j.value = a.id) ORDER BY a.id LIMIT 1"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "modify_agents_in_group__invalid",
+      "tool": "modify_agents_in_group",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_forum__ok",
+      "tool": "create_forum",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "category_id": {
+          "$sql": "SELECT \"forum_category_id\" FROM \"forums\" WHERE \"forum_category_id\" IS NOT NULL AND \"forum_category_id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        },
+        "name": "Tool test create_forum",
+        "forum_type": 1,
+        "forum_visibility": 1
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_forum__invalid",
+      "tool": "create_forum",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_solution_category__ok",
+      "tool": "create_solution_category",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "Tool test create_solution_category"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_solution_category__invalid",
+      "tool": "create_solution_category",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_all_solution_categories__ok",
+      "tool": "list_all_solution_categories",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_all_solution_categories__invalid",
+      "tool": "list_all_solution_categories",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_group__ok",
+      "tool": "create_group",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "Tool test create_group"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_group__invalid",
+      "tool": "create_group",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_group__ok",
+      "tool": "get_group",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"groups\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_group__invalid",
+      "tool": "get_group",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_group__not_found",
+      "tool": "get_group",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": 987654321
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "list_all_groups__ok",
+      "tool": "list_all_groups",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_all_groups__invalid",
+      "tool": "list_all_groups",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_group__ok",
+      "tool": "update_group",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"groups\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        },
+        "name": "Tool test update_group"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_group__invalid",
+      "tool": "update_group",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_group__not_found",
+      "tool": "update_group",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": 987654321,
+        "name": "Tool test update_group"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "delete_group__ok",
+      "tool": "delete_group",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT id FROM groups ORDER BY id DESC LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "delete_group__invalid",
+      "tool": "delete_group",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_roles__ok",
+      "tool": "list_roles",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_roles__invalid",
+      "tool": "list_roles",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_role__ok",
+      "tool": "get_role",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"roles\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_role__invalid",
+      "tool": "get_role",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_role__not_found",
+      "tool": "get_role",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": 987654321
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "list_business_hours__ok",
+      "tool": "list_business_hours",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_business_hours__invalid",
+      "tool": "list_business_hours",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_business_hour__ok",
+      "tool": "get_business_hour",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"business_hours\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_business_hour__invalid",
+      "tool": "get_business_hour",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_business_hour__not_found",
+      "tool": "get_business_hour",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": 987654321
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "list_skills__ok",
+      "tool": "list_skills",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_skills__invalid",
+      "tool": "list_skills",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_skill__ok",
+      "tool": "get_skill",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"skills\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_skill__invalid",
+      "tool": "get_skill",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_skill__not_found",
+      "tool": "get_skill",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": 987654321
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "create_skill__ok",
+      "tool": "create_skill",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "Tool test create_skill"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_skill__invalid",
+      "tool": "create_skill",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_skill__ok",
+      "tool": "update_skill",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"skills\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        },
+        "name": "Tool test update_skill"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_skill__invalid",
+      "tool": "update_skill",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_skill__not_found",
+      "tool": "update_skill",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": 987654321,
+        "name": "Tool test update_skill"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "list_sla_policies__ok",
+      "tool": "list_sla_policies",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_sla_policies__invalid",
+      "tool": "list_sla_policies",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_sla_policy__ok",
+      "tool": "create_sla_policy",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "Priority customers",
+        "sla_target": {
+          "priority_1": {
+            "respond_within": 3600,
+            "resolve_within": 86400,
+            "business_hours": true,
+            "escalation_enabled": false
+          },
+          "priority_2": {
+            "respond_within": 3600,
+            "resolve_within": 86400,
+            "business_hours": true,
+            "escalation_enabled": false
+          },
+          "priority_3": {
+            "respond_within": 3600,
+            "resolve_within": 86400,
+            "business_hours": true,
+            "escalation_enabled": false
+          },
+          "priority_4": {
+            "respond_within": 3600,
+            "resolve_within": 86400,
+            "business_hours": true,
+            "escalation_enabled": false
+          }
+        },
+        "applicable_to": {
+          "ticket_types": [
+            "Incident"
+          ]
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_sla_policy__invalid",
+      "tool": "create_sla_policy",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_company__ok",
+      "tool": "create_company",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": "Tool test create_company"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_company__invalid",
+      "tool": "create_company",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_company__ok",
+      "tool": "get_company",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"companies\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_company__invalid",
+      "tool": "get_company",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_company__not_found",
+      "tool": "get_company",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": 987654321
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_company_by_name__ok",
+      "tool": "get_company_by_name",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "name": {
+          "$sql": "SELECT \"name\" FROM \"companies\" WHERE \"name\" IS NOT NULL AND \"name\" IS NOT NULL AND \"name\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_company_by_name__invalid",
+      "tool": "get_company_by_name",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_company_by_name__not_found",
+      "tool": "get_company_by_name",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "name": "no-such-record-zzz"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "update_company__ok",
+      "tool": "update_company",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"companies\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        },
+        "name": "Tool test update_company"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_company__invalid",
+      "tool": "update_company",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_company__not_found",
+      "tool": "update_company",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": 987654321,
+        "name": "Tool test update_company"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "delete_company__ok",
+      "tool": "delete_company",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT id FROM companies ORDER BY id DESC LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "delete_company__invalid",
+      "tool": "delete_company",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_companies__ok",
+      "tool": "list_companies",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_companies__invalid",
+      "tool": "list_companies",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "search_companies__ok",
+      "tool": "search_companies",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "query": {
+          "$sql": "SELECT 'domain:''' || j.value || '''' FROM companies c, json_each(c.domains) j ORDER BY c.id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "search_companies__invalid",
+      "tool": "search_companies",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_folders_in_solution_category__ok",
+      "tool": "list_folders_in_solution_category",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "category_id": {
+          "$sql": "SELECT \"category_id\" FROM \"solution_folders\" WHERE \"category_id\" IS NOT NULL AND \"category_id\" IS NOT NULL AND \"category_id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "list_folders_in_solution_category__invalid",
+      "tool": "list_folders_in_solution_category",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_solution_folder__ok",
+      "tool": "create_solution_folder",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"category_id\" FROM \"solution_folders\" WHERE \"category_id\" IS NOT NULL AND \"category_id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        },
+        "name": "Tool test create_solution_folder"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_solution_folder__invalid",
+      "tool": "create_solution_folder",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_solution_article__ok",
+      "tool": "create_solution_article",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "folder_id": {
+          "$sql": "SELECT \"folder_id\" FROM \"solution_articles\" WHERE \"folder_id\" IS NOT NULL AND \"folder_id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        },
+        "title": "Tool test create_solution_article",
+        "description": "Tool test create_solution_article",
+        "status": 1
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_solution_article__invalid",
+      "tool": "create_solution_article",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_solution_article__ok",
+      "tool": "update_solution_article",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"solution_articles\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        },
+        "title": "Tool test update_solution_article"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_solution_article__invalid",
+      "tool": "update_solution_article",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_solution_article__not_found",
+      "tool": "update_solution_article",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": 987654321,
+        "title": "Tool test update_solution_article"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "create_time_entry_for_ticket__ok",
+      "tool": "create_time_entry_for_ticket",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ticket_id": {
+          "$sql": "SELECT id FROM tickets WHERE deleted = 0 AND spam = 0 ORDER BY id LIMIT 1"
+        },
+        "time_spent": "01:30",
+        "note": "Investigated the login problem with the customer."
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "create_time_entry_for_ticket__invalid",
+      "tool": "create_time_entry_for_ticket",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_automation_rules__ok",
+      "tool": "list_automation_rules",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "automation_type_id": {
+          "$sql": "SELECT \"automation_type_id\" FROM \"automation_rules\" WHERE \"automation_type_id\" IS NOT NULL AND \"automation_type_id\" IS NOT NULL AND \"automation_type_id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "list_automation_rules__invalid",
+      "tool": "list_automation_rules",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_automation_rule__ok",
+      "tool": "create_automation_rule",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "automation_type_id": 1,
+        "name": "Tag urgent tickets",
+        "conditions": [
+          {
+            "name": "Urgent tickets",
+            "match_type": "all",
+            "properties": [
+              {
+                "resource_type": "ticket",
+                "field_name": "priority",
+                "operator": "in",
+                "value": "4"
+              }
+            ]
+          }
+        ],
+        "actions": [
+          {
+            "field_name": "add_tag",
+            "value": "urgent"
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_automation_rule__invalid",
+      "tool": "create_automation_rule",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_canned_response__ok",
+      "tool": "create_canned_response",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "title": "Tool test create_canned_response",
+        "content_html": {
+          "$sql": "SELECT \"content_html\" FROM \"canned_responses\" WHERE \"content_html\" IS NOT NULL AND \"content_html\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "string"
+        },
+        "visibility": 0,
+        "folder_id": {
+          "$sql": "SELECT \"folder_id\" FROM \"canned_responses\" WHERE \"folder_id\" IS NOT NULL AND \"folder_id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_canned_response__invalid",
+      "tool": "create_canned_response",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_canned_response__ok",
+      "tool": "get_canned_response",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"canned_responses\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_canned_response__invalid",
+      "tool": "get_canned_response",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_canned_response__not_found",
+      "tool": "get_canned_response",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": 987654321
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "update_canned_response__ok",
+      "tool": "update_canned_response",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"canned_responses\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        },
+        "title": "Tool test update_canned_response"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_canned_response__invalid",
+      "tool": "update_canned_response",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_canned_response__not_found",
+      "tool": "update_canned_response",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": 987654321,
+        "title": "Tool test update_canned_response"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "list_canned_response_folders__ok",
+      "tool": "list_canned_response_folders",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_canned_response_folders__invalid",
+      "tool": "list_canned_response_folders",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_responses_in_canned_response_folder__ok",
+      "tool": "list_responses_in_canned_response_folder",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"folder_id\" FROM \"canned_responses\" WHERE \"folder_id\" IS NOT NULL AND \"folder_id\" IS NOT NULL AND \"folder_id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "list_responses_in_canned_response_folder__invalid",
+      "tool": "list_responses_in_canned_response_folder",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_ticket__ok",
+      "tool": "create_ticket",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "subject": "Printer on floor 3 is offline",
+        "description": "<div>The shared printer shows as offline since this morning.</div>",
+        "email": {
+          "$sql": "SELECT u.email FROM contacts c JOIN users u ON u.id = c.user_id WHERE c.deleted = 0 ORDER BY c.id LIMIT 1"
+        },
+        "priority": 2
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "create_ticket__invalid",
+      "tool": "create_ticket",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_ticket_by_id__ok",
+      "tool": "get_ticket_by_id",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"tickets\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_ticket_by_id__invalid",
+      "tool": "get_ticket_by_id",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_ticket_by_id__not_found",
+      "tool": "get_ticket_by_id",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": 987654321
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "list_all_tickets__ok",
+      "tool": "list_all_tickets",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_all_tickets__invalid",
+      "tool": "list_all_tickets",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "search_tickets__ok",
+      "tool": "search_tickets",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "query": "status:2 AND priority:>2"
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "search_tickets__invalid",
+      "tool": "search_tickets",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_ticket__ok",
+      "tool": "update_ticket",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"tickets\" WHERE \"deleted\" IN (0, 0) AND \"spam\" IN (0, 0) AND \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        },
+        "name": "Tool test update_ticket"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_ticket__invalid",
+      "tool": "update_ticket",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_ticket__not_found",
+      "tool": "update_ticket",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": 987654321,
+        "name": "Tool test update_ticket"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "delete_ticket__ok",
+      "tool": "delete_ticket",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"tickets\" WHERE \"deleted\" IN (0, 0) AND \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "delete_ticket__invalid",
+      "tool": "delete_ticket",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "delete_ticket__not_found",
+      "tool": "delete_ticket",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": 987654321
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "delete_ticket__wrong_state",
+      "tool": "delete_ticket",
+      "description": "Generated: refused when deleted is not False / 0.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"tickets\" WHERE \"deleted\" NOT IN (0, 0) AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "restore_ticket__ok",
+      "tool": "restore_ticket",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"tickets\" WHERE \"deleted\" IN (1, 1) AND \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "restore_ticket__invalid",
+      "tool": "restore_ticket",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "restore_ticket__not_found",
+      "tool": "restore_ticket",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": 987654321
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "restore_ticket__wrong_state",
+      "tool": "restore_ticket",
+      "description": "Generated: refused when deleted is not True / 1.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"tickets\" WHERE \"deleted\" NOT IN (1, 1) AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "bulk_update_tickets__ok",
+      "tool": "bulk_update_tickets",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "bulk_action": {
+          "ids": [
+            {
+              "$sql": "SELECT id FROM tickets WHERE deleted = 0 AND spam = 0 AND priority != 3 ORDER BY id LIMIT 1"
+            },
+            {
+              "$sql": "SELECT id FROM tickets WHERE deleted = 0 AND spam = 0 AND priority != 3 ORDER BY id LIMIT 1 OFFSET 1"
+            }
+          ],
+          "properties": {
+            "priority": 3
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "data": {
+          "updated": 2
+        }
+      }
+    },
+    {
+      "id": "bulk_update_tickets__invalid",
+      "tool": "bulk_update_tickets",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "merge_tickets__ok",
+      "tool": "merge_tickets",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "primary_id": {
+          "$sql": "SELECT id FROM tickets WHERE deleted = 0 AND spam = 0 ORDER BY id LIMIT 1"
+        },
+        "ticket_ids": [
+          {
+            "$sql": "SELECT id FROM tickets WHERE deleted = 0 AND spam = 0 ORDER BY id LIMIT 1 OFFSET 1"
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false,
+        "data": {
+          "merged": true
+        }
+      }
+    },
+    {
+      "id": "merge_tickets__invalid",
+      "tool": "merge_tickets",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_watchers__ok",
+      "tool": "get_watchers",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ticket_id": {
+          "$sql": "SELECT \"ticket_id\" FROM \"watchers\" WHERE \"ticket_id\" IS NOT NULL AND \"ticket_id\" IS NOT NULL AND \"ticket_id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_watchers__invalid",
+      "tool": "get_watchers",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "watch_ticket__ok",
+      "tool": "watch_ticket",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ticket_id": {
+          "$sql": "SELECT \"id\" FROM \"tickets\" WHERE 1 = 1 ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        },
+        "user_id": {
+          "$sql": "SELECT t.\"id\" FROM \"users\" t WHERE NOT EXISTS (SELECT 1 FROM \"watchers\" l WHERE l.\"user_id\" = t.\"id\" AND l.\"ticket_id\" = (SELECT \"id\" FROM \"tickets\" WHERE 1 = 1 ORDER BY \"id\" LIMIT 1)) ORDER BY t.\"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "watch_ticket__invalid",
+      "tool": "watch_ticket",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "add_ticket_access__ok",
+      "tool": "add_ticket_access",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT id FROM tickets ORDER BY id LIMIT 1"
+        },
+        "user_ids": [
+          {
+            "$sql": "SELECT u.id FROM users u WHERE NOT EXISTS (SELECT 1 FROM ticket_accesses a, json_each(a.user_ids) j WHERE a.ticket_id = (SELECT id FROM tickets ORDER BY id LIMIT 1) AND j.value = u.id) ORDER BY u.id LIMIT 1"
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "add_ticket_access__invalid",
+      "tool": "add_ticket_access",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_ticket_access__ok",
+      "tool": "get_ticket_access",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT ticket_id FROM ticket_accesses ORDER BY id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": true
+      }
+    },
+    {
+      "id": "get_ticket_access__invalid",
+      "tool": "get_ticket_access",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_agent__ok",
+      "tool": "create_agent",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "email": "new.agent@example.com",
+        "ticket_scope": 1
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_agent__invalid",
+      "tool": "create_agent",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_agent__ok",
+      "tool": "get_agent",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "agent_id": {
+          "$sql": "SELECT \"id\" FROM \"agents\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_agent__invalid",
+      "tool": "get_agent",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_agent__not_found",
+      "tool": "get_agent",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "agent_id": 987654321
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "update_agent__ok",
+      "tool": "update_agent",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "agent_id": {
+          "$sql": "SELECT \"id\" FROM \"agents\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        },
+        "occasional": {
+          "$sql": "SELECT \"occasional\" FROM \"agents\" WHERE \"occasional\" IS NOT NULL AND \"occasional\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "boolean"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_agent__invalid",
+      "tool": "update_agent",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_agent__not_found",
+      "tool": "update_agent",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "agent_id": 987654321,
+        "occasional": {
+          "$sql": "SELECT \"occasional\" FROM \"agents\" WHERE \"occasional\" IS NOT NULL AND \"occasional\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "boolean"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "list_agents__ok",
+      "tool": "list_agents",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {},
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "list_agents__invalid",
+      "tool": "list_agents",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "delete_agent__ok",
+      "tool": "delete_agent",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "agent_id": {
+          "$sql": "SELECT id FROM agents ORDER BY id DESC LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "delete_agent__invalid",
+      "tool": "delete_agent",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "search_agents__ok",
+      "tool": "search_agents",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "term": "Tool test search_agents"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "search_agents__invalid",
+      "tool": "search_agents",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_conversations_of_a_ticket__ok",
+      "tool": "get_conversations_of_a_ticket",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"ticket_id\" FROM \"conversations\" WHERE \"ticket_id\" IS NOT NULL AND \"ticket_id\" IS NOT NULL AND \"ticket_id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_conversations_of_a_ticket__invalid",
+      "tool": "get_conversations_of_a_ticket",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_conversation__ok",
+      "tool": "update_conversation",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"conversations\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        },
+        "body": "Tool test update_conversation"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "update_conversation__invalid",
+      "tool": "update_conversation",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_conversation__not_found",
+      "tool": "update_conversation",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": 987654321,
+        "body": "Tool test update_conversation"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "delete_conversation__ok",
+      "tool": "delete_conversation",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"conversations\" WHERE \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "delete_conversation__invalid",
+      "tool": "delete_conversation",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "delete_conversation__not_found",
+      "tool": "delete_conversation",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": 987654321
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "create_reply_to_ticket__ok",
+      "tool": "create_reply_to_ticket",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT id FROM tickets WHERE deleted = 0 AND spam = 0 ORDER BY id LIMIT 1"
+        },
+        "body": "<p>We are looking into this and will update you shortly.</p>"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_reply_to_ticket__invalid",
+      "tool": "create_reply_to_ticket",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_note_to_ticket__ok",
+      "tool": "create_note_to_ticket",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ticket_id": {
+          "$sql": "SELECT id FROM tickets WHERE deleted = 0 AND spam = 0 ORDER BY id LIMIT 1"
+        },
+        "body": "<p>Customer called again; escalating to the billing team.</p>"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_note_to_ticket__invalid",
+      "tool": "create_note_to_ticket",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_satisfaction_ratings__ok",
+      "tool": "get_satisfaction_ratings",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "ticket_id": {
+          "$sql": "SELECT \"ticket_id\" FROM \"satisfaction_ratings\" WHERE \"ticket_id\" IS NOT NULL AND \"ticket_id\" IS NOT NULL AND \"ticket_id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "get_satisfaction_ratings__invalid",
+      "tool": "get_satisfaction_ratings",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_ticket_summary__ok",
+      "tool": "get_ticket_summary",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"ticket_id\" FROM \"ticket_summaries\" WHERE \"ticket_id\" IS NOT NULL AND \"ticket_id\" IS NOT NULL AND \"ticket_id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_ticket_summary__invalid",
+      "tool": "get_ticket_summary",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_ticket_summary__not_found",
+      "tool": "get_ticket_summary",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": 987654321
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "update_ticket_summary__ok",
+      "tool": "update_ticket_summary",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT id FROM tickets ORDER BY id LIMIT 1"
+        },
+        "body": "<p>Customer cannot log in; a password reset link was sent.</p>"
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "update_ticket_summary__invalid",
+      "tool": "update_ticket_summary",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_archived_ticket__ok",
+      "tool": "get_archived_ticket",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT \"id\" FROM \"tickets\" WHERE \"archived\" = 1 AND \"id\" IS NOT NULL AND \"id\" IS NOT NULL AND \"id\" != '' ORDER BY \"id\" LIMIT 1",
+          "as": "integer"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_archived_ticket__invalid",
+      "tool": "get_archived_ticket",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "get_archived_ticket__not_found",
+      "tool": "get_archived_ticket",
+      "description": "Generated: an identifier that does not exist is reported as NOT_FOUND.",
+      "arguments": {
+        "id": 987654321
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "NOT_FOUND"
+      }
+    },
+    {
+      "id": "get_archived_ticket_conversations__ok",
+      "tool": "get_archived_ticket_conversations",
+      "description": "Generated: a valid call succeeds.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT t.id FROM tickets t WHERE t.archived = 1 AND EXISTS (SELECT 1 FROM conversations c WHERE c.ticket_id = t.id) ORDER BY t.id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "get_archived_ticket_conversations__invalid",
+      "tool": "get_archived_ticket_conversations",
+      "description": "Generated: an unknown argument is rejected before the tool runs.",
+      "arguments": {
+        "unexpected_argument": true
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "update_ticket__in_trash",
+      "tool": "update_ticket",
+      "description": "A ticket in the trash cannot be updated.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT id FROM tickets WHERE deleted = 1 ORDER BY id LIMIT 1"
+        },
+        "priority": 2
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "create_reply_to_ticket__in_trash",
+      "tool": "create_reply_to_ticket",
+      "description": "No reply can be added to a ticket in the trash.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT id FROM tickets WHERE deleted = 1 ORDER BY id LIMIT 1"
+        },
+        "body": "<p>Hello</p>"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "create_note_to_ticket__in_trash",
+      "tool": "create_note_to_ticket",
+      "description": "No note can be added to a ticket in the trash.",
+      "arguments": {
+        "ticket_id": {
+          "$sql": "SELECT id FROM tickets WHERE deleted = 1 ORDER BY id LIMIT 1"
+        },
+        "body": "<p>Hello</p>"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "update_conversation__reply",
+      "tool": "update_conversation",
+      "description": "Only notes can be edited, not replies.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT id FROM conversations WHERE source != 2 ORDER BY id LIMIT 1"
+        },
+        "body": "<p>Edited</p>"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "merge_tickets__in_trash",
+      "tool": "merge_tickets",
+      "description": "A ticket in the trash cannot be merged.",
+      "arguments": {
+        "primary_id": {
+          "$sql": "SELECT id FROM tickets WHERE deleted = 0 AND spam = 0 ORDER BY id LIMIT 1"
+        },
+        "ticket_ids": [
+          {
+            "$sql": "SELECT id FROM tickets WHERE deleted = 1 ORDER BY id LIMIT 1"
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "INVALID_TRANSITION"
+      }
+    },
+    {
+      "id": "merge_tickets__into_itself",
+      "tool": "merge_tickets",
+      "description": "The primary ticket cannot be merged into itself.",
+      "arguments": {
+        "primary_id": {
+          "$sql": "SELECT id FROM tickets WHERE deleted = 0 AND spam = 0 ORDER BY id LIMIT 1"
+        },
+        "ticket_ids": [
+          {
+            "$sql": "SELECT id FROM tickets WHERE deleted = 0 AND spam = 0 ORDER BY id LIMIT 1"
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "make_agent__already_agent",
+      "tool": "make_agent",
+      "description": "A contact who is already an agent cannot be converted again.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT contact_id FROM agents ORDER BY id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      }
+    },
+    {
+      "id": "create_contact__duplicate_email",
+      "tool": "create_contact",
+      "description": "Two contacts cannot share an e-mail address.",
+      "arguments": {
+        "name": "Duplicate Person",
+        "email": {
+          "$sql": "SELECT u.email FROM contacts c JOIN users u ON u.id = c.user_id ORDER BY c.id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      }
+    },
+    {
+      "id": "create_contact__no_way_to_reach",
+      "tool": "create_contact",
+      "description": "A contact needs an e-mail, phone, mobile, external id, Twitter handle or social handle.",
+      "arguments": {
+        "name": "Nameless Reach"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "create_group__duplicate_name",
+      "tool": "create_group",
+      "description": "Group names are unique.",
+      "arguments": {
+        "name": {
+          "$sql": "SELECT name FROM groups ORDER BY id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      }
+    },
+    {
+      "id": "watch_ticket__twice",
+      "tool": "watch_ticket",
+      "description": "A user can watch a ticket only once.",
+      "arguments": {
+        "ticket_id": {
+          "$sql": "SELECT ticket_id FROM watchers ORDER BY id LIMIT 1"
+        },
+        "user_id": {
+          "$sql": "SELECT user_id FROM watchers ORDER BY id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      }
+    },
+    {
+      "id": "search_tickets__bad_query",
+      "tool": "search_tickets",
+      "description": "A query that is not written as field:value is rejected.",
+      "arguments": {
+        "query": "status = 2"
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "search_tickets__by_tag",
+      "tool": "search_tickets",
+      "description": "Tickets can be searched by tag and date.",
+      "arguments": {
+        "query": {
+          "$sql": "SELECT 'tag:''' || j.value || ''' AND created_at:>''2020-01-01''' FROM tickets t, json_each(t.tags) j WHERE t.deleted = 0 AND t.spam = 0 ORDER BY t.id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "list_all_tickets__older",
+      "tool": "list_all_tickets",
+      "description": "With updated_since older tickets are listed too.",
+      "arguments": {
+        "updated_since": "2020-01-01T00:00:00Z",
+        "per_page": 5,
+        "include": [
+          "requester",
+          "stats",
+          "description"
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 5
+          }
+        }
+      }
+    },
+    {
+      "id": "get_ticket_by_id__everything",
+      "tool": "get_ticket_by_id",
+      "description": "A ticket with conversations, requester, company and statistics.",
+      "arguments": {
+        "id": {
+          "$sql": "SELECT t.id FROM tickets t WHERE EXISTS (SELECT 1 FROM conversations c WHERE c.ticket_id = t.id) ORDER BY t.id LIMIT 1"
+        },
+        "include": [
+          "conversations",
+          "requester",
+          "company",
+          "stats"
+        ]
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "create_time_entry_for_ticket__second_timer",
+      "tool": "create_time_entry_for_ticket",
+      "description": "An agent can have only one timer running.",
+      "arguments": {
+        "ticket_id": {
+          "$sql": "SELECT id FROM tickets WHERE deleted = 0 AND spam = 0 ORDER BY id LIMIT 1"
+        },
+        "agent_id": {
+          "$sql": "SELECT agent_id FROM time_entries WHERE timer_running = 1 AND agent_id IS NOT NULL ORDER BY id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "CONFLICT"
+      }
+    },
+    {
+      "id": "create_ticket__new_requester",
+      "tool": "create_ticket",
+      "description": "An unknown e-mail address creates the requester contact.",
+      "arguments": {
+        "subject": "Invoice shows the wrong amount",
+        "description": "<p>My March invoice is twice the usual amount.</p>",
+        "email": "first.time.caller@example.org",
+        "name": "First Caller",
+        "priority": 3,
+        "tags": [
+          "billing"
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "unchanged": false
+      }
+    },
+    {
+      "id": "create_forum__companies_needed",
+      "tool": "create_forum",
+      "description": "A forum for specific companies must name the companies.",
+      "arguments": {
+        "category_id": {
+          "$sql": "SELECT id FROM forum_categories ORDER BY id LIMIT 1"
+        },
+        "name": "Partner Lounge",
+        "forum_type": 1,
+        "forum_visibility": 4
+      },
+      "expect": {
+        "ok": false,
+        "error_code": "VALIDATION_ERROR"
+      }
+    },
+    {
+      "id": "list_contacts__deleted",
+      "tool": "list_contacts",
+      "description": "Deleted contacts are listed only on request.",
+      "arguments": {
+        "state": "deleted"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "id": "search_agents__by_name",
+      "tool": "search_agents",
+      "description": "Agents are found by the start of a name.",
+      "arguments": {
+        "term": {
+          "$sql": "SELECT substr(c.name, 1, 3) FROM agents a JOIN contacts c ON c.id = a.contact_id ORDER BY a.id LIMIT 1"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "data": {
+          "total": {
+            "gte": 1
+          }
+        }
+      }
+    }
+  ]
+}

@@ -148,6 +148,9 @@ class EpisodeStatus(BaseModel):
     final_answer: str | None = None
     principal: dict[str, Any] = Field(default_factory=dict)
     config: EpisodeConfig = Field(default_factory=EpisodeConfig)
+    #: What this episode was started from, as an ``InitialStateRef`` — with "the gym's default" already
+    #: replaced by the seed database that was the default at that moment. A plain reset returns to it.
+    initial_state: dict[str, Any] | None = None
     initial_snapshot_hash: str | None = None
     final_snapshot_hash: str | None = None
     shaping_total: float = 0.0

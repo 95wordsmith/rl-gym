@@ -16,8 +16,9 @@ from rlgym_core import InitialStateRef, to_iso, utcnow
 from .environment import Environment, EpisodeConfigError, EpisodeEvaluator
 from .package import GymPackage, UntrustedPackageError
 from .registry import GymRegistry
+from .seeds import SeedCatalog, SeedNotFound
 from .snapshots import SnapshotStore
-from .sqlite_backend import ensure_template
+from .sqlite_backend import SeedSource, build_template, ensure_template, package_default_seed, template_file
 
 INSTANCE_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 INSTANCE_FILE = "instance.json"
@@ -59,34 +60,80 @@ class EnvManager:
         self.templates_dir = self.data_dir / "templates"
         self.envs_dir = self.data_dir / "envs"
         self.store = SnapshotStore(self.data_dir / "snapshots")
+        #: Seed databases per gym: the package's own plus the ones uploaded at runtime.
+        self.seeds = SeedCatalog(self.data_dir)
         self.external_resolver = external_resolver
         self.sandbox_env_factory = sandbox_env_factory
         self.envs_dir.mkdir(parents=True, exist_ok=True)
         self.templates_dir.mkdir(parents=True, exist_ok=True)
 
     # ------------------------------------------------------------------ templates & sources
-    def template_path(self, package: GymPackage) -> Path:
-        if not package.trusted:
-            dest = self.templates_dir / package.id / f"{package.version}-{package.package_hash[:16]}.sqlite"
+    def seed(self, package: GymPackage, seed_id: str | None = None) -> SeedSource:
+        """A seed database of ``package`` (``None`` = the gym's current default)."""
+        return self.seeds.get(package, seed_id)
+
+    def _is_sandbox_built(self, package: GymPackage, seed: SeedSource) -> bool:
+        """Templates that need package code of an untrusted gym are built inside the sandbox."""
+        if package.trusted or seed.origin != "package":
+            return False
+        return seed.kind == "py" or seed.id == package.manifest.database.default_seed().id
+
+    def needs_sandbox_build(self, package: GymPackage, seed: SeedSource) -> bool:
+        """True when the template of ``seed`` needs package code of an untrusted gym (built in the sandbox)."""
+        return self._is_sandbox_built(package, seed)
+
+    def template_path(self, package: GymPackage, seed_id: str | None = None) -> Path:
+        seed = self.seeds.get(package, seed_id)
+        if self._is_sandbox_built(package, seed):
+            dest = template_file(self.templates_dir, package, seed)
             if not dest.exists():
                 raise UntrustedPackageError(
                     f"template for untrusted gym {package.ref} must be built in the sandbox before use"
                 )
             return dest
-        return ensure_template(package, self.templates_dir)
+        if seed.origin == "package" and seed.id == package.manifest.database.default_seed().id:
+            return ensure_template(package, self.templates_dir)
+        return ensure_template(package, self.templates_dir, seed)
 
-    def template_dest(self, package: GymPackage) -> Path:
-        return self.templates_dir / package.id / f"{package.version}-{package.package_hash[:16]}.sqlite"
+    def template_dest(self, package: GymPackage, seed_id: str | None = None) -> Path:
+        return template_file(self.templates_dir, package, self.seeds.get(package, seed_id))
 
-    def rebuild_template(self, package: GymPackage) -> Path:
-        """Reset a gym's template to its seed (``make reset-gyms``)."""
-        dest = self.template_dest(package)
-        dest.unlink(missing_ok=True)
-        return self.template_path(package)
+    def package_template_dest(self, package: GymPackage) -> Path:
+        """Template of the package's *own* default seed (what the sandbox builds for uploaded gyms)."""
+        return template_file(self.templates_dir, package, package_default_seed(package))
+
+    def rebuild_template(self, package: GymPackage, seed_id: str | None = None) -> Path:
+        """Reset one seed database of a gym to its seed: the template is rebuilt from scratch."""
+        seed = self.seeds.get(package, seed_id)
+        dest = template_file(self.templates_dir, package, seed)
+        if self._is_sandbox_built(package, seed):
+            dest.unlink(missing_ok=True)
+            return self.template_path(package, seed.id)
+        # Build next to the old file and swap, so a failed rebuild keeps the working template.
+        fresh = dest.with_name(f".{dest.name}.rebuild")
+        try:
+            build_template(package, fresh, seed)
+            dest.unlink(missing_ok=True)
+            fresh.replace(dest)
+        finally:
+            fresh.unlink(missing_ok=True)
+        return dest
+
+    def rebuild_all_templates(self, package: GymPackage) -> dict[str, Path]:
+        """Reset every seed database of a gym. Returns ``seed id → template path``."""
+        return {seed.id: self.rebuild_template(package, seed.id) for seed in self.seeds.list(package)}
+
+    def drop_template(self, package: GymPackage, seed: SeedSource) -> None:
+        template_file(self.templates_dir, package, seed).unlink(missing_ok=True)
 
     def resolve_source(self, package: GymPackage, initial_state: InitialStateRef) -> Path:
         if initial_state.type == "gym_default":
             return self.template_path(package)
+        if initial_state.type == "seed_database":
+            try:
+                return self.template_path(package, initial_state.seed_id)
+            except SeedNotFound as exc:
+                raise EpisodeConfigError(str(exc)) from exc
         if self.external_resolver is not None:
             resolved = self.external_resolver(package, initial_state)
             if resolved is not None:

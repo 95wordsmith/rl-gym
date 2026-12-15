@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-12-11. This file states what was actually built and verified, how, and what was not._
+_Last updated: 2026-12-15. This file states what was actually built and verified, how, and what was not._
 
 Legend: ✅ implemented and verified as described · 🟡 implemented, with the stated gap · ⛔ not built
 
@@ -10,7 +10,7 @@ Legend: ✅ implemented and verified as described · 🟡 implemented, with the 
 |---|---|---|---|
 | 1 | Foundation: monorepo, contracts, platform database, auth, config, compose | ✅ | `docker compose up --build` starts Postgres, Redis, migrations, API, worker, sandbox runner and web UI; auth/RBAC tests |
 | 2 | Environment runtime; Helpdesk and E-commerce gyms | ✅ | env-contract tests over HTTP; `gymctl validate --strict` for both gyms |
-| 3 | Evaluation engine, oracle validation | ✅ | `tests/unit/evaluation`, validation of all 50 oracle tasks, worked example task present in Helpdesk |
+| 3 | Evaluation engine, oracle validation | ✅ | `tests/unit/evaluation`, validation of all oracle tasks, worked example task present in Helpdesk |
 | 4 | Model providers, agent engine, queue, SSE | 🟡 | scripted + **real Ollama run** through queue and SSE; hosted providers tested against wire fixtures only (no API keys here) |
 | 5 | Messaging, CRM, Project Management gyms | ✅ | `gymctl validate --strict` for all three; `tests/gyms` |
 | 6 | Task UI, templates, live monitoring, Tool Explorer | ✅ | browser tests (`apps/web/e2e`) against an isolated test API |
@@ -18,17 +18,25 @@ Legend: ✅ implemented and verified as described · 🟡 implemented, with the 
 | 8 | History, comparison, rollouts, analytics, dashboard, exports | ✅ | API tests incl. mixed-result metrics and schema-validated exports; browser tests |
 | 9 | Custom gym upload, validation, registration | 🟡 | full flow tested through the API with the real sandbox; the wizard UI itself was not driven in a browser test |
 | 10 | Hardening, security, docs | 🟡 | containment tests, RBAC matrix test, docs written; gaps listed under "Not done / partial" |
+| 11 | Later request: seven imported gyms, several seed databases per gym, reset, tool tests against any database, handbook | 🟡 | see "Imported gyms, seed databases, tool tests, handbook" below; one short live model run on an imported gym succeeded with 3 of its 89 tools exposed — no run with a gym's full tool list completed on this machine |
 
-## Core milestone (after Phase 5): what the core consists of
+## What the platform consists of
 
-| Gym | Tools | Tables | Seeded rows | Tool test cases | Oracle tasks (easy / medium / hard) |
-|---|---|---|---|---|---|
-| helpdesk | 20 | 13 | 3,988 | 125 | 10 (3 / 4 / 3) |
-| messaging | 24 | 9 | 4,445 | 130 | 10 (3 / 4 / 3) |
-| crm | 25 | 8 | 4,627 | 156 | 10 (3 / 4 / 3) |
-| projects | 23 | 11 | 4,924 | 130 | 10 (3 / 4 / 3) |
-| ecommerce | 23 | 13 | 4,680 | 154 | 10 (3 / 4 / 3) |
-| **total** | **115** | | **22,664** | **695** | **50, all validated** |
+| Gym | Origin | Tools | Tables | Seed databases | Rows (default seed) | Tool test cases | Oracle tasks (easy / medium / hard) |
+|---|---|---:|---:|---:|---:|---:|---|
+| helpdesk | written for the platform | 20 | 13 | 1 | 3,988 | 125 | 10 (3 / 4 / 3) |
+| messaging | written for the platform | 24 | 9 | 1 | 4,445 | 130 | 10 (3 / 4 / 3) |
+| crm | written for the platform | 25 | 8 | 1 | 4,627 | 156 | 10 (3 / 4 / 3) |
+| projects | written for the platform | 23 | 11 | 1 | 4,924 | 130 | 10 (3 / 4 / 3) |
+| ecommerce | written for the platform | 23 | 13 | 1 | 4,680 | 154 | 10 (3 / 4 / 3) |
+| itsm | imported | 93 | 24 | 2 | 6,666 | 219 | 8 (3 / 3 / 2) |
+| hr | imported | 89 | 26 | 3 | 1,388 | 209 | 8 (3 / 3 / 2) |
+| freshdesk | imported | 84 | 63 | 2 | 18,096 | 220 | 8 (3 / 3 / 2) |
+| jibble | imported | 65 | 21 | 3 | 3,723 | 209 | 8 (3 / 3 / 2) |
+| doordash | imported | 80 | 57 | 1 | 64,229 | 219 | 8 (3 / 3 / 2) |
+| paypal | imported | 115 | 53 | 1 | 518 | 374 | 8 (3 / 3 / 2) |
+| workday | imported | 85 | 147 | 1 | 1,947 | 303 | 8 (3 / 3 / 2) |
+| **total** | | **726** | **445** | **18** | **119,231** | **2,448** | **106** |
 
 Every oracle task passes the Section 10 checks (solvable by its oracle solution with reward 1.0, fails when
 nothing is done, deterministic across two runs, collateral-damage check present). The spec's worked example
@@ -38,29 +46,91 @@ Core pieces: contracts + JSON Schemas (`packages/core`, `schemas/`), environment
 copies, content-addressed snapshots and diffs, tool execution pipeline, evaluation engine, agent loop,
 provider adapters, oracle validation, `gymctl`.
 
+## Imported gyms, seed databases, tool tests, handbook
+
+What was asked for after the original build, and what exists now:
+
+| Asked for | Built | Where |
+|---|---|---|
+| Incorporate the seven gyms in `new-gyms/`, staying extensible | An importer (`gymctl import-mcp`) that turns MCP tool definitions + data-only seed SQL into a normal gym package: schema inferred from the data, each tool bound to a declarative table operation or a hand-written handler, every binding and every guess listed in `IMPORT_REPORT.md`, all human decisions in `import.json`. The seven gyms are its output plus their `import.json` / `tools/handlers.py`. 0 unresolved tools in each. | `packages/agent/rlgym_agent/importer/`, `packages/sdk/rlgym_sdk/declarative/`, `packages/gyms/{itsm,hr,freshdesk,jibble,doordash,paypal,workday}` |
+| Several databases per gym; adding one = uploading a seed that matches the schema | One schema, any number of named seed databases per gym (`database.seeds[]`); upload of a `.sql` script or SQLite file with a fit check that explains every refusal; per-seed start time and acting user; default seed selectable; tasks can name a seed. | `packages/envruntime/rlgym_envruntime/{seeds,seedsql}.py`, `db_mgmt/seeds.py`, `/api/gyms/{id}/seeds*`, `cli add-seed / list-seeds / set-default-seed / remove-seed`, *Gyms → gym → Databases* |
+| Reset any of these databases at any time | Reset one seed, every seed of a gym, or every gym (rebuild from the seed file); reset of a single working instance to its own starting state. | `POST /api/gyms/{id}/seeds/{seed}/reset`, `…/seeds/reset`, `cli reset-gyms [GYM…] [--database SEED]`, `gymctl reset-db`, **Reset** in the Databases tab and the Tool Explorer |
+| A module that tests the tools executing against their databases | Data-driven test runner with look-ups, so the same cases run on every seed database, including uploaded ones; reports per case and per tool; skipped ≠ failed. | `packages/envruntime/rlgym_envruntime/testing.py`, `gym_mgmt/tooltests.py`, `/api/gyms/{id}/tool-tests*`, `cli test-tools`, `gymctl test-tools`, **Run tool tests** in the Databases tab |
+| Documentation a non-professional can read, covering every feature and workflow | A handbook: 15 chapters, a glossary and one generated reference page per gym. | `docs/handbook/` |
+
+Found and fixed while doing this (each has a test):
+
+- Changing a gym's default seed did not mark tasks on "the gym's default" as needing validation → they are now
+  re-validated on the new data, and a task that cannot be solved there becomes `invalid` (D-47).
+- **Reset** in the Tool Explorer moved a session started from another seed or a snapshot onto the gym default
+  → a plain reset now returns an instance to its own starting state (D-48).
+- Tool tests of a sandboxed (uploaded) gym crashed on a closed connection (D-51).
+- Closing an environment while a tool call was still running on another thread could crash the whole process
+  (seen as an access violation in a test worker) → operations on one environment now take turns (D-59).
+- The server accepted 10-character passwords while the UI said 12 (D-60).
+- The shared test database was published with a rename that could fail on Windows when several test workers
+  built it at once.
+- **The test-suite loaded an AI model by itself.** Its live Ollama tests ran whenever a server answered and
+  picked the smallest installed model; the server loaded it at its maximum context (131,072 tokens, 18.5 GB)
+  and the machine nearly ran out of memory. They are opt-in now and always request a small context (D-61).
+  `dev.py test` also no longer starts one worker per CPU core (24 here, over 4 GB): at most 8 (D-63).
+- A first-administrator password shorter than the new minimum stopped the platform from starting → it starts,
+  and the log says what to do (D-62).
+- The "Database to test" list of the Tool tests tab was not refreshed after a seed database was added, deleted
+  or made the default (it caught up only after ten seconds) → refreshed with the change.
+- A browser test looked for the field labelled "Name" and found two once the task form gained the option
+  "A named seed database" → the test now asks for the text box.
+- **Updating an existing installation left its older tasks as drafts for good.** Found when the running Docker
+  stack was rebuilt on the new code: the task format had gained fields, so the stored definitions of the 50
+  tasks of the five original gyms were replaced and set to *draft* — but they kept the finished report of the
+  old definition, and start-up only queued drafts that had no finished report. A replaced task now loses its
+  old report, and start-up validates every draft that has a reference solution (D-64,
+  `tests/integration/test_startup.py`; two of its tests fail without the fix).
+- **Validating many tasks at once was far slower than one after another.** Seen on the same occasion: the
+  worker held 12 validations at a time and none finished for the first eight minutes. A validation is
+  processor work inside one Python process — eight at once took 358 s for the DoorDash gym, against about 100 s
+  one after another. Bulk validation is now a single job that goes through its tasks in turn, and it occupies
+  one worker slot instead of all of them, so a run started meanwhile does not wait behind it (D-65).
+
 ## Verification that was run, and its result
 
-All on this machine (Windows 11, Python 3.12 via uv, Node 26, Docker 29.6), after the last code change unless
-noted.
+All on this machine (Windows 11, Python 3.12 via uv, Node 26, Docker 29.6).
+
+**After the last code change (2026-12-15):**
 
 | Command | Result |
 |---|---|
-| `uv run python scripts/dev.py test` (unit, gyms, integration, security) | **3,992 passed, 1 skipped** (the skip needs `RLGYM_OLLAMA_THINKING_MODEL`) |
-| `uv run python scripts/dev.py test-sandbox` (real containers) | **15 passed**: 11 containment tests, 4 upload-flow tests |
-| `uv run gymctl validate packages/gyms/<gym> --strict` × 5 | `VALID` for helpdesk, messaging, crm, projects, ecommerce |
-| `uv run gymctl validate examples/gym-package/todo_list --sandbox` | `VALID` (39 tool cases, 3 oracle tasks incl. a Python verifier, inside the container) |
+| `uv run pytest tests/unit tests/gyms tests/integration tests/security -n 4` — the tests that `dev.py test` runs, here with 4 worker processes | **6,109 passed, 6 skipped** in 4 min 11 s (the six skips are the opt-in live-model tests, see D-61) |
+| `RLGYM_TEST_SANDBOX=1 uv run pytest tests/sandbox` — real containers, on `rlgym-sandbox:latest` as rebuilt from the current code for the stack | **15 passed** in 2 min 33 s (final code, after the two start-up fixes; no container left behind). An earlier run the same day, before those fixes: 15 passed in 1 min 44 s |
 | `uv run ruff check .` | All checks passed |
-| `uv run python -m rlgym_platform.cli migrate` then `schema-check` on PostgreSQL 16 | at head; "No new upgrade operations detected" |
+| `uv run python scripts/gen_gym_docs.py --check` | 13 gym reference pages are up to date |
+| `uv run pytest tests/gyms/test_gym_docs.py` — every relative link and anchor of the handbook, generated pages current | 14 passed |
+| `uv run python -m rlgym_platform.cli export-schemas schemas` | 23 schema files written |
 | `cd apps/web && npm run typecheck && npm run lint && npm test` | clean; 9 unit tests passed |
-| `cd apps/web && npm run build` | succeeded (21 routes) |
-| `cd apps/web && E2E_BROWSER_CHANNEL=msedge npm run e2e` | **11 passed** |
+| `cd apps/web && E2E_BROWSER_CHANNEL=msedge npm run e2e` | **12 passed** in 1.0 min (final code, alone, after the two start-up fixes and the Models-page label). Earlier runs the same day: 12 passed in 1.9 min before those changes; before that 9 of 11 passed — one selector made ambiguous by the new task-form option, and a second test that failed only as a consequence (fixed in the test); then 11 of 12 — the SQL-console test lost typed text while a Docker build was running (see known issue 12; the test now enters its text in one step) |
+| `cd apps/web && npm run build` | succeeded (22 routes) |
+| `docker build -f docker/backend.Dockerfile -t rlgym-backend:current-check .` (a separate tag; the running stack and its images were not touched), then commands inside that image | built; inside it, without network: 12 gym folders, `migrate` at head, `seed` registered all gyms with no load errors and 106 tasks awaiting validation, `list-seeds` showed every seed database built; `gymctl test-tools` passed for HR (2 tools, 5 cases) and for Jibble on each of its three seed databases (65 tools, 209 cases each). The image was removed afterwards |
+| One live episode with a local model on an imported gym | succeeded — details under "Not done / partial" |
+
+`tests/gyms` is where the gyms themselves are checked, for all twelve: the strict package checks, every tool
+test case on every seed database, and oracle validation of every ready-made task.
+
+**Run for the original build (2026-12-11) and not repeated after the later work.** The platform's own
+database layout (`models.py`, migrations) did not change since, so the migration results still apply; the
+others are stated for completeness and should be treated as "was true then":
+
+| Command | Result then |
+|---|---|
+| `uv run gymctl validate examples/gym-package/todo_list --sandbox` | `VALID` (39 tool cases, 3 oracle tasks incl. a Python verifier, inside the container) |
+| `uv run python -m rlgym_platform.cli migrate` then `schema-check` on PostgreSQL 16 | at head; "No new upgrade operations detected" |
 | `docker compose up -d --build` | all services up; API, sandbox runner healthy; UI `/login` 200 |
 | `uv run python scripts/dev.py setup` / `seed` / `reset-gyms` / `dev` | each ran successfully (dev: API + worker + UI came up and executed a run) |
 
-Checks done by script against running stacks (not part of the test-suite):
+Checks done by script against running stacks for the original build (not part of the test-suite, not repeated):
 
 - **Docker stack, scripted run:** created through the API, executed by the Arq worker, followed over SSE:
-  22 events in order, verifiers passed, 7-row diff. First start validated all 50 tasks on the worker.
+  22 events in order, verifiers passed, 7-row diff. First start validated all 50 tasks of the five gyms that
+  existed then on the worker.
 - **Real model (API + worker on the host, PostgreSQL + Redis in Docker):** `ollama/qwen3:14b` registered through
   the API; connection test reported native tool calling; run of `helpdesk.easy_raise_priority` **succeeded**
   (reward 1.0, 1 tool call, 6,487 input / 209 output tokens, 24.7 s), streamed live. This is one run of one
@@ -70,18 +140,63 @@ Checks done by script against running stacks (not part of the test-suite):
   limit, password never returned.
 
 What the browser tests cover: sign-in and redirects, role-dependent UI, gym documentation page, SQL console
-(read and refused write), Tool Explorer (create instance, call tools, validation error, diff, reset), running a
+(read and refused write), Tool Explorer (create instance, call tools, validation error, diff, reset), seed
+databases (refused file, upload, reset, tool tests on the new database, delete), running a
 task and reading trajectory / state / diff / evaluation / configuration, run history filters and comparison,
 task duplicate → edit → preview → verifier dry-run → save and validate, a rollout with repeats and its
 metrics, dashboard and analytics with the scripted-run toggle, model connection test failure.
 
 ## Not done / partial — read this before relying on it
 
+About the imported gyms, seed databases and tool tests:
+
+- **The imported gyms are reconstructions.** Their tools do what the tool *descriptions* in `new-gyms/` say,
+  on the exported data. The original services' code was not available; where a description is silent (exact
+  error wording, ordering of unsorted lists, rare corners) the behaviour was chosen and recorded in each gym's
+  `IMPORT_REPORT.md`. They are practice versions of those applications, not copies of them.
+- **Tool tests show self-consistency, not fidelity.** Most cases of the imported gyms were generated from the
+  bindings ("a valid call succeeds", "an unknown id is refused", …) and then reviewed; they prove that the tools
+  behave as bound on every seed database, not that the binding matches the original product.
+- **Live model on an imported gym: one short run, kept deliberately small.** `ornith:9b-q8_0` (local Ollama,
+  native tool calling, context window 8192, thinking off) ran a copy of the HR task *Raise the priority of an
+  HR case* limited to 3 of the gym's 89 tools, on a throwaway local instance. Connection test: "native tool
+  calling works" (29 s including loading the model). Run: **succeeded** — reward 1.0, 2 tool calls
+  (`find_hr_case_by_number`, `update_hr_case`), all three verifiers passed, no collateral damage, 6,898 input /
+  222 output tokens, 18 s. This shows the path works end to end on an imported gym. It says nothing about how
+  models do with a gym's full tool list: three earlier attempts with `qwen3:14b` and all 65–93 tools exposed
+  ended `timed_out` at the 300 s limit on this machine and were not repeated.
+- **The running Docker stack was rebuilt and restarted on the new code (2026-12-15), at the user's request.**
+  Before: a backup of the platform database, `data/backups/platform-before-rebuild-2026-12-15.sql` (restoring
+  it into a scratch database gave the exact earlier counts; the scratch database was dropped). The four images
+  were rebuilt one at a time and the stack restarted; the backend image was rebuilt once more with the two
+  start-up fixes listed above. After: API and readiness checks answer, 12 gyms are registered, `list-seeds`
+  shows their seed databases, **all 106 tasks are validated** by the live worker (the 56 new ones in 22
+  minutes under the old twelve-at-once scheme, the 50 older ones in 28 seconds after the fix), no errors in
+  the API or worker log. Unchanged: 8 runs, 8 snapshots, 9 tool sessions, 1 user, 3 models. **Not done:** the
+  live application was not opened signed-in (no account was available to the assistant), and no run was
+  started on it. **No way back by image:** Docker deleted the previous images when the new ones were built, so
+  going back means the last commit's code plus the backup. The two Ollama models registered there have no
+  context window set (the Models page marks them).
+- **Browser tests cover the new screens with one scenario.** A Playwright test, on the Helpdesk gym: a seed
+  file that does not fit is refused with the reason; one that fits is uploaded, reset, used for tool tests (a
+  ticket tool passes on it, a knowledge-base tool fails because that data has no knowledge base) and deleted.
+  "Make default", "Reset all", the start time / acting user fields and the stored-report list are covered by
+  API tests only. The imported gyms are not opened in a browser test: the test platform holds the Helpdesk gym
+  only.
+- **Seed upload accepts SQLite and SQL files only.** CSV / spreadsheet import was not built.
+- **A PostgreSQL-backed gym database is still not supported** (D-41); the seed mechanism is SQLite.
+
+About the original build:
+
 1. **Hosted providers were never called.** No OpenAI / Anthropic / Gemini keys exist on this machine. Their
    adapters are tested against hand-written wire fixtures that follow the providers' documented formats
    (`tests/unit/providers`). Treat them as unverified against the real services until a connection test passes
    with a real key. Live provider tests exist only for Ollama: its native API and its OpenAI-compatible `/v1`
-   endpoint (`tests/unit/providers/test_providers_ollama_live.py`, run when Ollama is reachable).
+   endpoint (`tests/unit/providers/test_providers_ollama_live.py`). They are **opt-in** since 2026-12-15
+   (`RLGYM_OLLAMA_MODEL=<model>`): run by default they loaded the smallest installed model at the server's
+   default context, which on this machine was 131,072 tokens and 18.5 GB of memory. They last passed (6 of 6:
+   five with the automatically chosen `llama3.2`, the reasoning test with `qwen3:14b`) before that change and
+   were not run again afterwards.
 2. **LLM-judge verifier (optional, Part B): not wired.** The contract and the evaluation hook exist, but the
    platform configures no judge model. Such a verifier is reported as not evaluated, is labelled
    non-deterministic and never affects success. The UI no longer offers it for new verifiers.
@@ -104,28 +219,42 @@ metrics, dashboard and analytics with the scripted-run toggle, model connection 
     accessibility audit. Form labels are associated with their inputs (the browser tests depend on it).
 11. **`make` itself was not run** (not installed here); each target was run as
     `uv run python scripts/dev.py <target>`, which is all the Makefile does.
-12. **No git commits were made.**
+12. **The code editor can lose text typed while the browser is stalled.** Seen once, in a browser test that
+    typed a query key by key while a Docker build was loading the machine: part of the query was missing
+    afterwards. The editor (SQL console, JSON fields) is a controlled component, and a re-render that arrives late
+    can put back the text of a moment ago. Not seen in normal use, and not fixed; the browser test now enters its
+    text in one step.
+13. **No git commits were made.**
 
 ## How this was built (relevant for trust)
 
-The four gyms other than Helpdesk, the provider adapters and the unit tests for core / sdk / toolexec /
+The four hand-written gyms other than Helpdesk, the provider adapters and the unit tests for core / sdk / toolexec /
 envruntime were written by parallel agents working from the specification and the Helpdesk gym as a pattern.
 Their output was accepted on evidence — the strict validator, the tool test cases, oracle validation and the
 test-suite above — not by reading every line. One of them also edited engine code while writing tests
 (identifier validation, parameter-name collisions in the query builder, crash containment and output-size edge
 cases in the tool executor, cross-platform package hashing); those edits were read and kept.
 
+The seven imported gyms are the output of the importer run on `new-gyms/`. Everything that was decided by
+hand is in each gym's `import.json` and `tools/handlers.py`, and each `IMPORT_REPORT.md` lists every tool with
+how it was bound. They were accepted on the same kind of evidence — tool tests on every seed database, the
+strict validator, oracle validation of their 56 tasks — and not on a comparison with the original services,
+which was not possible.
+
 ## Known issues
 
 - Uploaded gyms pay one container start per tool call (about 2–4 s here); built-in gyms run in-process.
-- The first start validates 50 tasks one every two seconds (about two minutes) so that runs started meanwhile
-  are not stuck behind them.
+- The first start validates 106 tasks one after another in a single background job; tasks show
+  *Validating…* until their turn. If the worker alone is restarted meanwhile, the remaining tasks keep that
+  label until the platform is started again (start-up queues every task still waiting).
+- Local models are slow on the large gyms: the description of every allowed tool is sent on every step
+  (65–115 tools for the imported gyms). Restrict a task's **Allowed tools**; see the handbook, chapter 15.
 - Rate limits use fixed one-minute windows.
 - `apps/web/AGENTS.md` is generated by `next dev`; it is not part of the application.
 
 ## Where to look
 
-- Start and use: [README.md](README.md)
+- Start and use: [README.md](README.md) · the plain-language handbook: [docs/handbook/](docs/handbook/README.md)
 - Decisions and their reasons: [docs/DECISIONS.md](docs/DECISIONS.md)
 - Security model and residual risks: [docs/SECURITY.md](docs/SECURITY.md)
 - API map: [docs/API.md](docs/API.md) · gym package format: [docs/GYM_PACKAGE_SPEC.md](docs/GYM_PACKAGE_SPEC.md)

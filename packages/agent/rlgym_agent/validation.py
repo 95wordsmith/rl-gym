@@ -7,6 +7,8 @@ throwaway isolated database copy — the same code path a model run takes.
 from __future__ import annotations
 
 import asyncio
+import json
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Any
@@ -99,6 +101,22 @@ def _mentionable(value: Any) -> str | None:
     return text if len(text) >= 4 else None
 
 
+def _identifier_like(text: str) -> bool:
+    """Identifiers carry a digit (``tkt_000123``, ``HRC0000713``, a UUID); plain words are vocabulary."""
+    return any(character.isdigit() for character in text)
+
+
+def _result_values(content: str | None) -> set[str]:
+    """Every complete field value a tool result showed (a word inside a longer text does not count)."""
+    if not content:
+        return set()
+    try:
+        document = json.loads(content)
+    except ValueError:
+        return {content.strip()}
+    return {str(leaf).strip() for leaf in _leaves(document) if leaf is not None and not isinstance(leaf, bool)}
+
+
 def _free_parameters(schema: dict[str, Any] | None) -> set[str] | None:
     """Top-level parameters whose values are *not* a closed vocabulary (enums and booleans cannot leak)."""
     if not schema:
@@ -118,18 +136,21 @@ def _free_parameters(schema: dict[str, Any] | None) -> set[str] | None:
 def prompt_hygiene(
     task: TaskDefinition, run: ScriptedRun | None, input_schemas: dict[str, dict[str, Any]] | None = None
 ) -> ValidationCheck:
-    """Warn when the prompt contains values the oracle had to *look up* (spec §10.5, non-blocking).
+    """Warn when the prompt contains identifiers the oracle had to *look up* (spec §10.5, non-blocking).
 
-    A value counts as looked up when a tool result showed it before the oracle first used it as an
-    argument. Values the oracle uses straight away (ticket numbers the requester named, …) are
-    givens, and closed vocabularies (enum / boolean parameters) are never leaks.
+    A value counts as looked up when a tool result showed it — as the complete value of a field, not
+    as a word inside a longer text — before the oracle first used it as an argument. Values the
+    oracle uses straight away (ticket numbers the requester named, …) are givens. Ordinary language
+    is never a leak: closed vocabularies (enum / boolean parameters, or values the parameter's own
+    description spells out, such as "Impact level (high, medium, low)") and plain words without a
+    digit ("Problem", "billing") are how a request is phrased, not identifiers to discover.
     """
     label = "Prompt does not leak values the agent must discover"
     prompt = f"{task.system_message}\n{task.user_prompt}".lower()
     in_prompt: list[str] = []
     discovered: list[str] = []
     used_before: set[str] = set()
-    seen_results = ""
+    seen_results: set[str] = set()
     results = list(run.tool_results) if run is not None else []
     calls = [s for s in run.steps if s.type == StepType.tool_call] if run is not None else []
     for index, action in enumerate(task.oracle_solution or []):
@@ -138,24 +159,28 @@ def prompt_hygiene(
         if index < len(calls) and calls[index].arguments is not None:
             arguments = calls[index].arguments or {}
         free = _free_parameters((input_schemas or {}).get(action.tool_name))
+        properties = ((input_schemas or {}).get(action.tool_name) or {}).get("properties") or {}
         for name, value in arguments.items():
             if free is not None and name not in free:
                 continue
+            documented = str((properties.get(name) or {}).get("description") or "").lower() if isinstance(properties.get(name), dict) else ""
             for leaf in _leaves(value):
                 text = _mentionable(leaf)
                 if text is None:
                     continue
                 key = text.lower()
+                if documented and re.search(rf"(?<![\w-]){re.escape(key)}(?![\w-])", documented):
+                    continue  # a value the parameter's own description spells out is vocabulary, not a discovery
                 first_use = key not in used_before
                 used_before.add(key)
                 if key not in prompt:
                     continue
                 if text not in in_prompt:
                     in_prompt.append(text)
-                if first_use and key in seen_results and text not in discovered:
+                if first_use and _identifier_like(text) and text in seen_results and text not in discovered:
                     discovered.append(text)
         if index < len(results):
-            seen_results += "\n" + (results[index].content or "").lower()
+            seen_results |= _result_values(results[index].content)
     if discovered:
         return ValidationCheck(
             id="prompt_hygiene",

@@ -1,0 +1,200 @@
+{
+  "name": "Hand over a colleague's open cases and tasks",
+  "description": "Open work is spread over cases and tasks in several states; finished work and assignment groups must stay untouched.",
+  "category": "workload_management",
+  "difficulty": "hard",
+  "tags": [
+    "case",
+    "task",
+    "filtering",
+    "multi-record"
+  ],
+  "gym": {
+    "id": "hr"
+  },
+  "system_message": "You are an HR administrator working in the company's HR service desk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Ryan Allen is going on extended leave. Hand over everything of his that is still open to Samantha Stone: reassign every case assigned to him that is not closed or cancelled, set the work notes of each of those cases to \"Handed over from Ryan Allen\", and reassign his case tasks that are not closed or cancelled as well. Keep each case in its current assignment group and leave his finished work alone.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1785503108830_w1z19rexz"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "cases_handed_over",
+      "type": "sql",
+      "description": "The three open cases belong to Samantha Stone and carry the hand-over note.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM hr_case c JOIN user u ON u.user_id = c.assigned_to WHERE c.number IN ('HRC0000722', 'HRC0000744', 'HRC0000766') AND u.first_name = 'Samantha' AND u.last_name = 'Stone' AND c.worknotes LIKE '%Handed over from Ryan Allen%'",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "Not all three open cases were handed over with the note."
+    },
+    {
+      "id": "groups_kept",
+      "type": "sql",
+      "description": "Each case is still in its original assignment group.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM hr_case c JOIN user_group g ON g.group_id = c.assignment_group WHERE (c.number IN ('HRC0000722', 'HRC0000766') AND g.name = 'Field Ops - North') OR (c.number = 'HRC0000744' AND g.name = 'Onsite Support HQ')",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "A handed-over case was moved to another assignment group."
+    },
+    {
+      "id": "tasks_handed_over",
+      "type": "sql",
+      "description": "The three open tasks belong to Samantha Stone.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM hr_case_task t JOIN user u ON u.user_id = t.assigned_to WHERE t.number IN ('HRT0001027', 'HRT0001028', 'HRT0001029') AND u.first_name = 'Samantha' AND u.last_name = 'Stone'",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "Not all three open tasks were handed over."
+    },
+    {
+      "id": "finished_tasks_untouched",
+      "type": "sql",
+      "description": "Ryan Allen's finished tasks are still his.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM hr_case_task t JOIN user u ON u.user_id = t.assigned_to WHERE t.number IN ('HRT0001082', 'HRT0001083', 'HRT0001084') AND u.first_name = 'Ryan' AND u.last_name = 'Allen'",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "A finished task of Ryan Allen was reassigned."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "hr_case",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            12,
+            34,
+            56
+          ],
+          "columns": [
+            "assigned_to",
+            "updated_at",
+            "worknotes"
+          ]
+        },
+        {
+          "table": "hr_case_task",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            28,
+            29,
+            30
+          ],
+          "columns": [
+            "assigned_to",
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_cases_assigned_to",
+      "arguments": {
+        "assigned_to": "Ryan Allen"
+      }
+    },
+    {
+      "tool_name": "list_hr_case_tasks",
+      "arguments": {
+        "assigned_to": "Ryan Allen"
+      }
+    },
+    {
+      "tool_name": "update_hr_case",
+      "arguments": {
+        "hr_case_id": "12",
+        "assigned_to": "Samantha Stone",
+        "worknotes": "Handed over from Ryan Allen"
+      }
+    },
+    {
+      "tool_name": "update_hr_case",
+      "arguments": {
+        "hr_case_id": "34",
+        "assigned_to": "Samantha Stone",
+        "worknotes": "Handed over from Ryan Allen"
+      }
+    },
+    {
+      "tool_name": "update_hr_case",
+      "arguments": {
+        "hr_case_id": "56",
+        "assigned_to": "Samantha Stone",
+        "worknotes": "Handed over from Ryan Allen"
+      }
+    },
+    {
+      "tool_name": "update_hr_case_task",
+      "arguments": {
+        "hr_case_task_id": "28",
+        "assigned_to": "Samantha Stone"
+      }
+    },
+    {
+      "tool_name": "update_hr_case_task",
+      "arguments": {
+        "hr_case_task_id": "29",
+        "assigned_to": "Samantha Stone"
+      }
+    },
+    {
+      "tool_name": "update_hr_case_task",
+      "arguments": {
+        "hr_case_task_id": "30",
+        "assigned_to": "Samantha Stone"
+      }
+    }
+  ]
+}

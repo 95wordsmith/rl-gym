@@ -1,0 +1,119 @@
+{
+  "name": "Add a private note to a ticket",
+  "description": "Record an internal note that the customer cannot see.",
+  "category": "conversations",
+  "difficulty": "easy",
+  "tags": [
+    "ticket",
+    "note"
+  ],
+  "gym": {
+    "id": "freshdesk"
+  },
+  "system_message": "You are a support administrator working in the company's Freshdesk helpdesk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Add a private note to ticket 154 that says: \"Customer confirmed the problem also happens in the mobile app.\"",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1774940792871_o9fw8qexo"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "note_added",
+      "type": "sql",
+      "description": "Ticket 154 has the new private note.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM conversations c WHERE c.ticket_id = 154 AND c.private = 1 AND c.source = 2 AND c.body LIKE '%Customer confirmed the problem also happens in the mobile app.%' AND replace(substr(c.created_at, 1, 19), 'T', ' ') >= replace(substr(:episode_start, 1, 19), 'T', ' ')",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Ticket 154 has no new private note with the requested text."
+    },
+    {
+      "id": "only_one_note",
+      "type": "sql",
+      "description": "Exactly one conversation entry was added.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM conversations c WHERE replace(substr(c.created_at, 1, 19), 'T', ' ') >= replace(substr(:episode_start, 1, 19), 'T', ' ')",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "More than one conversation entry was added."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "conversations",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "ticket_id": {
+              "in": [
+                154
+              ]
+            },
+            "user_id": {
+              "in": [
+                1
+              ]
+            }
+          }
+        },
+        {
+          "table": "tickets",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            154
+          ],
+          "columns": [
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "create_note_to_ticket",
+      "arguments": {
+        "ticket_id": 154,
+        "body": "Customer confirmed the problem also happens in the mobile app."
+      }
+    }
+  ]
+}

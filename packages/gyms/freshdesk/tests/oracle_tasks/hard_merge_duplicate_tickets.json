@@ -1,0 +1,210 @@
+{
+  "name": "Merge a customer's duplicate tickets",
+  "description": "Only one of the customer's other open tickets carries the tag; the surviving ticket is then re-classified, re-assigned (group and agent by name) and re-tagged without losing its tags.",
+  "category": "ticket_merging",
+  "difficulty": "hard",
+  "tags": [
+    "ticket",
+    "merge",
+    "tags",
+    "assignment",
+    "multi-record"
+  ],
+  "gym": {
+    "id": "freshdesk"
+  },
+  "system_message": "You are a support administrator working in the company's Freshdesk helpdesk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Michelle Scott (michelle_scott@comcast.net) has raised her payment problem more than once. Among her open tickets, merge every other ticket that is tagged \"payment\" into her urgent ticket, so that the urgent ticket is the one that remains. Then, on the urgent ticket, set the type to Problem, assign it to the Billing Support group and to the agent Kevin Lee (kevinl1@hotmail.com), and add the tag \"merged\" while keeping its existing tags. Her other tickets must stay as they are.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1774940792871_o9fw8qexo"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "duplicate_closed",
+      "type": "sql",
+      "description": "The duplicate ticket 257 is closed.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tickets WHERE id = 257 AND status = 5",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Ticket 257 was not closed by the merge."
+    },
+    {
+      "id": "merge_recorded",
+      "type": "sql",
+      "description": "Both tickets carry the note the merge leaves behind.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(DISTINCT c.ticket_id) AS n FROM conversations c WHERE c.ticket_id IN (70, 257) AND c.source = 2 AND replace(substr(c.created_at, 1, 19), 'T', ' ') >= replace(substr(:episode_start, 1, 19), 'T', ' ')",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "The two tickets were not merged (the merge notes are missing)."
+    },
+    {
+      "id": "primary_reassigned",
+      "type": "sql",
+      "description": "Ticket 70 is an open, urgent Problem in Billing Support, assigned to Kevin Lee.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tickets t JOIN groups g ON g.id = t.group_id JOIN agents a ON a.id = t.responder_id JOIN contacts c ON c.id = a.contact_id JOIN users u ON u.id = c.user_id WHERE t.id = 70 AND t.type = 'Problem' AND g.name = 'Billing Support' AND LOWER(u.email) = 'kevinl1@hotmail.com' AND t.status = 2 AND t.priority = 4",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Ticket 70 does not have the requested type, group and agent (or it is no longer open and urgent)."
+    },
+    {
+      "id": "tags_kept_and_added",
+      "type": "sql",
+      "description": "Ticket 70 has its three original tags plus merged.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT CASE WHEN json_array_length(t.tags) = 4 THEN (SELECT COUNT(DISTINCT j.value) FROM json_each(t.tags) j WHERE j.value IN ('checkout', 'payment', 'gateway', 'merged')) ELSE -1 END AS n FROM tickets t WHERE t.id = 70",
+      "expect": {
+        "values": {
+          "n": 4
+        }
+      },
+      "failure_message": "Ticket 70's tags are not exactly: checkout, payment, gateway, merged."
+    },
+    {
+      "id": "other_ticket_untouched",
+      "type": "sql",
+      "description": "Her open shopping-cart ticket is unchanged.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tickets WHERE id = 154 AND status = 2 AND priority = 2 AND responder_id IS NULL AND NOT (replace(substr(updated_at, 1, 19), 'T', ' ') >= replace(substr(:episode_start, 1, 19), 'T', ' '))",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Ticket 154, which is not about payments, was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "conversations",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "ticket_id": {
+              "in": [
+                257,
+                70
+              ]
+            },
+            "user_id": {
+              "in": [
+                1
+              ]
+            }
+          }
+        },
+        {
+          "table": "tickets",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            257,
+            70
+          ],
+          "columns": [
+            "group_id",
+            "responder_id",
+            "status",
+            "tags",
+            "type",
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_contact_by_email",
+      "arguments": {
+        "email": "michelle_scott@comcast.net"
+      }
+    },
+    {
+      "tool_name": "search_tickets",
+      "arguments": {
+        "query": "requester_id:1 AND status:2"
+      }
+    },
+    {
+      "tool_name": "list_agents",
+      "arguments": {
+        "email": "kevinl1@hotmail.com"
+      }
+    },
+    {
+      "tool_name": "list_all_groups",
+      "arguments": {}
+    },
+    {
+      "tool_name": "merge_tickets",
+      "arguments": {
+        "primary_id": 70,
+        "ticket_ids": [
+          257
+        ]
+      }
+    },
+    {
+      "tool_name": "update_ticket",
+      "arguments": {
+        "id": 70,
+        "type": "Problem",
+        "group_id": 3,
+        "responder_id": 70,
+        "tags": [
+          "checkout",
+          "payment",
+          "gateway",
+          "merged"
+        ]
+      }
+    }
+  ]
+}

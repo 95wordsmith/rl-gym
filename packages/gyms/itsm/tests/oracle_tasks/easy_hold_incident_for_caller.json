@@ -1,0 +1,112 @@
+{
+  "name": "Put an incident on hold while waiting for the caller",
+  "description": "Find one incident by its number and change its state, hold reason and work note.",
+  "category": "incident_updates",
+  "difficulty": "easy",
+  "tags": [
+    "incident",
+    "status"
+  ],
+  "gym": {
+    "id": "itsm"
+  },
+  "system_message": "You are an administrator of the company's IT service desk. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Incident INC0000003 cannot move forward until the caller gets back to us. Put it on hold with the reason \"Awaiting Caller\" and set its work notes to \"Waiting for the caller to confirm a time for the unlock.\"",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1777567629523_90522egw7"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "on_hold_awaiting_caller",
+      "type": "sql",
+      "description": "INC0000003 is on hold awaiting the caller.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM incident WHERE number = 'INC0000003' AND status = 'on_hold' AND on_hold_reason = 'Awaiting Caller'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "INC0000003 is not on hold with the reason Awaiting Caller."
+    },
+    {
+      "id": "work_note_recorded",
+      "type": "sql",
+      "description": "The work note mentions the pending confirmation.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM incident WHERE number = 'INC0000003' AND worknotes LIKE '%confirm a time%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The work note was not recorded on INC0000003."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "incident",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "4f6355a05e2549c1b17016b4cae9636c"
+          ],
+          "columns": [
+            "on_hold_reason",
+            "status",
+            "updated_at",
+            "worknotes"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "find_incident_by_number",
+      "arguments": {
+        "number": "INC0000003"
+      }
+    },
+    {
+      "tool_name": "update_incident",
+      "arguments": {
+        "incident_id": "4f6355a05e2549c1b17016b4cae9636c",
+        "status": "on_hold",
+        "on_hold_reason": "Awaiting Caller",
+        "worknotes": "Waiting for the caller to confirm a time for the unlock."
+      }
+    }
+  ]
+}

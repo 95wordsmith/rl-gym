@@ -9,6 +9,7 @@ from sqlalchemy import inspect, select
 
 from .context import PlatformContext
 from .db import Base
+from .errors import DomainError
 from .gym_mgmt.sync import sync_builtin_gyms
 from .model_mgmt.service import ensure_scripted_model
 from .models import User
@@ -53,11 +54,21 @@ async def ensure_admin(platform: PlatformContext) -> str | None:
     settings = platform.settings
     if not settings.admin_email or not settings.admin_password:
         return None
-    async with platform.session() as session:
-        user, created = await users.bootstrap_admin(session, settings.admin_email, settings.admin_password)
-        if created:
-            logger.info("created the administrator account %s from the environment", user.email)
-        return user.email if created else None
+    try:
+        async with platform.session() as session:
+            user, created = await users.bootstrap_admin(session, settings.admin_email, settings.admin_password)
+    except DomainError as exc:
+        # A password that breaks the rules must not keep the platform from starting: say what to do instead.
+        logger.error(
+            "the administrator account %s was NOT created: %s Correct RLGYM_ADMIN_EMAIL / RLGYM_ADMIN_PASSWORD and start again, "
+            "or run: python -m rlgym_platform.cli create-admin <email>",
+            settings.admin_email,
+            exc,
+        )
+        return None
+    if created:
+        logger.info("created the administrator account %s from the environment", user.email)
+    return user.email if created else None
 
 
 async def has_users(platform: PlatformContext) -> bool:

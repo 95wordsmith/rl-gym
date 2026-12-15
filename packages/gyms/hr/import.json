@@ -1,0 +1,228 @@
+{
+  "id": "hr",
+  "name": "HR Service Delivery",
+  "version": "1.0.0",
+  "domain": "hr_service_delivery",
+  "description": "ServiceNow-style HR service desk: HR cases and case tasks, HR services and templates, employee profiles, skills, assignment and escalation rules, surveys, knowledge articles, users, groups and roles.",
+  "about": "A ServiceNow-style HR service desk. You act as an HR administrator and work with HR cases and their tasks and checklists, the catalogue of HR services (topic categories, topic details, services, templates and criteria), employee HR profiles, skills, assignment and escalation rules, surveys, knowledge articles, notifications, users, groups and roles.\n\nThe sample data covers several organisations but links records across them (a case in one organisation is opened for a person in another), so this gym does not hide other organisations' records; org_id is an ordinary column.",
+  "instructions": "You are an HR administrator working in an HR service desk (ServiceNow HR Service Delivery style). HR cases carry a number (HRC…) and tasks a number (HRT…) as well as a numeric id; most tools want the numeric id, so look a record up first. People, groups, services and skills are referenced by numeric id as well.",
+  "rules": [
+    "Case and task states are draft, ready, awaiting_approval, work_in_progress, suspended, awaiting_acceptance, closed_complete, closed_incomplete and cancelled.",
+    "The data covers several organisations; a record's org_id says which one it belongs to."
+  ],
+  "principal": {
+    "user_ref": "user:39",
+    "role": "admin",
+    "fallback_query": "SELECT user_id FROM user WHERE role = 'admin' AND active = 1 ORDER BY user_id LIMIT 1"
+  },
+  "create_defaults": {
+    "opened_by": "$principal.id",
+    "org_id": "$principal.org_id"
+  },
+  "tables": {
+    "user": {
+      "hide": [
+        "static_token"
+      ],
+      "order": "user_id"
+    },
+    "hr_case": {
+      "order": "number"
+    },
+    "hr_case_task": {
+      "order": "number"
+    },
+    "knowledge": {
+      "label": "knowledge_article",
+      "order": "kb_number"
+    }
+  },
+  "schema": {
+    "fks": {
+      "escalation_rule.escalate_from": "user_group",
+      "escalation_rule.escalate_to": "user_group",
+      "hr_case_task.parent_case": "hr_case",
+      "hr_profile.manager": "hr_profile"
+    }
+  },
+  "tools": {
+    "update_hr_case": {
+      "key": [
+        "hr_case_id",
+        "number"
+      ],
+      "ignore": [
+        "created_before",
+        "created_after"
+      ]
+    },
+    "delete_hr_service": {
+      "op": "action",
+      "table": "hr_service",
+      "key": [
+        "hr_service_id",
+        "service_name"
+      ],
+      "set": {
+        "active": false
+      },
+      "when": {
+        "active": [
+          true,
+          1
+        ]
+      },
+      "when_message": "This HR service is already inactive."
+    },
+    "find_my_cases_to_approve": {
+      "op": "list",
+      "table": "hr_case",
+      "where": {
+        "approver": "$principal.id",
+        "request_status": "requested"
+      }
+    },
+    "get_cases_assigned_to": {
+      "require_any": [
+        "assignment_group",
+        "assigned_to"
+      ]
+    },
+    "count_notifications_by_case": {
+      "op": "count",
+      "table": "notification",
+      "args": {
+        "case_ids": "hr_case_id"
+      }
+    },
+    "avg_notifications_by_case": {
+      "op": "handler"
+    },
+    "find_notifications": {
+      "args": {
+        "sys_created_on": {
+          "column": "created_at",
+          "cmp": "date_eq"
+        }
+      }
+    },
+    "delete_notifications": {
+      "args": {
+        "sys_created_on": {
+          "column": "created_at",
+          "cmp": "date_eq"
+        }
+      }
+    },
+    "find_notifications_sent_for_incident": {
+      "op": "list",
+      "table": "notification"
+    },
+    "add_new_topic_detail": {
+      "table": "topic_detail"
+    },
+    "get_count_of_case_priority_wise": {
+      "op": "aggregate",
+      "table": "hr_case",
+      "group_by": [
+        "priority"
+      ],
+      "args": {
+        "priority_list": "priority"
+      }
+    },
+    "offboard_hr_profile": {
+      "op": "action",
+      "table": "hr_profile",
+      "key": [
+        "hr_profile_id",
+        "number",
+        "personal_email",
+        "user_id"
+      ],
+      "set": {
+        "employment_end_date": "$today"
+      }
+    },
+    "offboard_hr_profiles": {
+      "op": "handler"
+    },
+    "onboard_new_hr_profile": {
+      "op": "handler",
+      "generic": {
+        "op": "create",
+        "table": "hr_profile",
+        "unique": [
+          "user_id",
+          "personal_email",
+          "national_tax_id"
+        ]
+      }
+    },
+    "update_hr_profile": {
+      "op": "handler",
+      "generic": {
+        "op": "update",
+        "table": "hr_profile",
+        "key": [
+          "hr_profile_id",
+          "number",
+          "user_id"
+        ],
+        "unique": [
+          "personal_email",
+          "national_tax_id"
+        ]
+      }
+    },
+    "register_hr_criteria": {
+      "op": "handler",
+      "generic": "auto"
+    },
+    "update_hr_criteria": {
+      "op": "handler",
+      "generic": "auto"
+    }
+  },
+  "definitions": {
+    "offboard_hr_profiles": {
+      "read_only": false
+    },
+    "avg_notifications_by_case": {
+      "read_only": true
+    }
+  },
+  "cases": {
+    "setup": {
+      "onboard_new_hr_profile": [
+        {
+          "tool": "add_new_user",
+          "arguments": {
+            "first_name": "Tool",
+            "last_name": "Tester",
+            "email": "tool.tester@example.com",
+            "role": "employee"
+          }
+        }
+      ]
+    },
+    "arguments": {
+      "onboard_new_hr_profile": {
+        "user_id": {
+          "$sql": "SELECT MAX(user_id) FROM user",
+          "as": "string"
+        },
+        "personal_email": "tool.tester.home@example.com",
+        "national_tax_id": "987"
+      },
+      "offboard_hr_profiles": {
+        "position": "QA"
+      }
+    },
+    "expect": {
+      "onboard_new_hr_profile": {
+        "unchanged": false
+      }
+    }
+  }
+}

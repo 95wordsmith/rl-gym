@@ -4,6 +4,18 @@
       "additionalProperties": false,
       "description": "``user_ref`` is ``<table>:<primary key>`` of a seeded user row.",
       "properties": {
+        "fallback_query": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fallback Query"
+        },
         "role": {
           "anyOf": [
             {

@@ -1,0 +1,738 @@
+{
+  "scope": {
+    "column": "org_id",
+    "value": "$principal.org_id"
+  },
+  "tables": {
+    "change": {
+      "auto": {
+        "number": {
+          "prefix": "CHG",
+          "width": 7,
+          "detect": true
+        }
+      },
+      "order": "number"
+    },
+    "incident": {
+      "auto": {
+        "number": {
+          "prefix": "INC",
+          "width": 7,
+          "detect": true
+        }
+      },
+      "derive": {
+        "service_display": {
+          "via": "service",
+          "column": "name"
+        },
+        "service_offering_display": {
+          "via": "service_offering",
+          "column": "name"
+        },
+        "configuration_item_display": {
+          "via": "configuration_item",
+          "column": "name"
+        },
+        "assigned_to_display": {
+          "via": "assigned_to",
+          "column": "user_name"
+        },
+        "assignment_group_display": {
+          "via": "assignment_group",
+          "column": "name"
+        },
+        "parent_incident_display": {
+          "via": "parent_incident",
+          "column": "number"
+        },
+        "problem_display": {
+          "via": "problem",
+          "column": "number"
+        },
+        "change_request_display": {
+          "via": "change_request",
+          "column": "number"
+        },
+        "incident_template_display": {
+          "via": "incident_template",
+          "column": "name"
+        }
+      },
+      "order": "number"
+    },
+    "knowledge": {
+      "auto": {
+        "kb_number": {
+          "prefix": "KB",
+          "width": 7,
+          "detect": true
+        }
+      },
+      "label": "knowledge_article",
+      "order": "kb_number"
+    },
+    "problem": {
+      "auto": {
+        "number": {
+          "prefix": "PRB",
+          "width": 7,
+          "detect": true
+        }
+      },
+      "order": "number"
+    },
+    "users": {
+      "label": "user",
+      "hide": [
+        "static_token"
+      ],
+      "order": "user_name"
+    }
+  },
+  "tools": {
+    "get_user_using_email": {
+      "table": "users",
+      "op": "get"
+    },
+    "get_user": {
+      "table": "users",
+      "op": "get"
+    },
+    "get_user_using_name": {
+      "table": "users",
+      "op": "get"
+    },
+    "list_users": {
+      "table": "users",
+      "op": "list"
+    },
+    "add_new_user": {
+      "op": "handler",
+      "generic": {
+        "table": "users",
+        "op": "create",
+        "unique": [
+          "email",
+          "user_name"
+        ]
+      }
+    },
+    "update_user_details": {
+      "table": "users",
+      "op": "update",
+      "args": {
+        "company_id": "org_id"
+      },
+      "unique": [
+        "user_name"
+      ],
+      "reject_unchanged": true
+    },
+    "list_user_groups": {
+      "table": "user_group",
+      "op": "list",
+      "args": {
+        "name": {
+          "cmp": "like"
+        }
+      }
+    },
+    "find_group_by_name": {
+      "table": "user_group",
+      "op": "list"
+    },
+    "add_new_user_group": {
+      "table": "user_group",
+      "op": "create",
+      "unique": [
+        "name"
+      ],
+      "defaults": {
+        "active": true
+      }
+    },
+    "update_user_group": {
+      "table": "user_group",
+      "op": "update",
+      "unique": [
+        "name"
+      ],
+      "reject_unchanged": true
+    },
+    "add_new_group_member": {
+      "table": "user_group_member",
+      "op": "create",
+      "unique": [
+        [
+          "group_id",
+          "user_id"
+        ]
+      ]
+    },
+    "remove_group_membership": {
+      "table": "user_group_member",
+      "op": "delete",
+      "match": "filters"
+    },
+    "list_group_members": {
+      "table": "user_group_member",
+      "op": "list"
+    },
+    "find_location_by_given_name": {
+      "table": "location",
+      "op": "get"
+    },
+    "find_locations": {
+      "table": "location",
+      "op": "list"
+    },
+    "add_location": {
+      "table": "location",
+      "op": "create",
+      "unique": [
+        "name"
+      ],
+      "defaults": {
+        "active": true
+      }
+    },
+    "get_location_by_id": {
+      "table": "location",
+      "op": "get"
+    },
+    "update_location": {
+      "table": "location",
+      "op": "update",
+      "unique": [
+        "name"
+      ],
+      "reject_unchanged": true
+    },
+    "create_new_incident_template": {
+      "table": "incident_template",
+      "op": "create",
+      "args": {
+        "change_request_values": {
+          "fields": {
+            "caller_id": "caller_id",
+            "short_description": "short_description",
+            "channel": "channel",
+            "category": "category",
+            "impact": "impact",
+            "urgency": "urgency",
+            "priority": "priority",
+            "configuration_item": "configuration_item",
+            "service": "service",
+            "service_offering": "service_offering"
+          }
+        }
+      },
+      "unique": [
+        "name"
+      ],
+      "defaults": {
+        "active": true
+      }
+    },
+    "update_incident_template": {
+      "table": "incident_template",
+      "op": "update",
+      "args": {
+        "change_request_values": {
+          "fields": {
+            "caller_id": "caller_id",
+            "short_description": "short_description",
+            "channel": "channel",
+            "category": "category",
+            "impact": "impact",
+            "urgency": "urgency",
+            "priority": "priority",
+            "configuration_item": "configuration_item",
+            "service": "service",
+            "service_offering": "service_offering"
+          }
+        }
+      },
+      "unique": [
+        "name"
+      ],
+      "reject_unchanged": true
+    },
+    "get_incident_template_by_name": {
+      "table": "incident_template",
+      "op": "get"
+    },
+    "get_incident_templates": {
+      "table": "incident_template",
+      "op": "list"
+    },
+    "register_configuration_item": {
+      "table": "configuration_item",
+      "op": "create",
+      "unique": [
+        "serial_number",
+        "name"
+      ]
+    },
+    "update_configuration_item": {
+      "table": "configuration_item",
+      "op": "update",
+      "unique": [
+        "serial_number"
+      ],
+      "reject_unchanged": true
+    },
+    "find_configuration_item_by_serial_number": {
+      "table": "configuration_item",
+      "op": "get"
+    },
+    "find_configuration_items": {
+      "table": "configuration_item",
+      "op": "list"
+    },
+    "find_services": {
+      "table": "service",
+      "op": "list",
+      "args": {
+        "name": {
+          "cmp": "like"
+        }
+      }
+    },
+    "find_service_by_name": {
+      "table": "service",
+      "op": "get"
+    },
+    "add_new_service": {
+      "table": "service",
+      "op": "create",
+      "unique": [
+        "name"
+      ]
+    },
+    "update_service": {
+      "table": "service",
+      "op": "update",
+      "unique": [
+        "name"
+      ],
+      "reject_unchanged": true
+    },
+    "create_change": {
+      "table": "change",
+      "op": "create",
+      "defaults": {
+        "requested_by": "$principal.id"
+      }
+    },
+    "update_change": {
+      "table": "change",
+      "op": "update"
+    },
+    "find_change_by_number": {
+      "table": "change",
+      "op": "get"
+    },
+    "list_changes": {
+      "table": "change",
+      "op": "list",
+      "args": {
+        "short_description": {
+          "cmp": "like"
+        },
+        "description": {
+          "cmp": "like"
+        },
+        "implementation_plan": {
+          "cmp": "like"
+        },
+        "testing_plan": {
+          "cmp": "like"
+        },
+        "close_notes": {
+          "cmp": "like"
+        }
+      }
+    },
+    "get_changes_assigned_to": {
+      "table": "change",
+      "op": "list"
+    },
+    "create_problem": {
+      "table": "problem",
+      "op": "create",
+      "defaults": {
+        "opened_by": "$principal.id"
+      }
+    },
+    "update_problem": {
+      "table": "problem",
+      "op": "update",
+      "key": [
+        "problem_id",
+        "number"
+      ],
+      "reject_unchanged": true
+    },
+    "find_problem_by_number": {
+      "table": "problem",
+      "op": "get"
+    },
+    "list_problems": {
+      "table": "problem",
+      "op": "list"
+    },
+    "get_problems_assigned_to": {
+      "table": "problem",
+      "op": "list"
+    },
+    "find_incident_by_number": {
+      "table": "incident",
+      "op": "get"
+    },
+    "find_incident_by_id": {
+      "table": "incident",
+      "op": "get"
+    },
+    "list_incidents": {
+      "table": "incident",
+      "op": "list",
+      "args": {
+        "called_id": "caller_id"
+      }
+    },
+    "get_incidents_assigned_to": {
+      "table": "incident",
+      "op": "list"
+    },
+    "create_incident": {
+      "op": "handler",
+      "generic": {
+        "table": "incident",
+        "op": "create",
+        "defaults": {
+          "status": "new",
+          "category": "inquiry-help",
+          "impact": "low",
+          "urgency": "low",
+          "priority": "planning"
+        }
+      }
+    },
+    "update_incident": {
+      "op": "handler",
+      "generic": {
+        "table": "incident",
+        "op": "update"
+      }
+    },
+    "list_child_incidents": {
+      "table": "child_incident",
+      "op": "list"
+    },
+    "find_parent_incident": {
+      "table": "child_incident",
+      "op": "get"
+    },
+    "add_child_incident": {
+      "op": "handler",
+      "generic": {
+        "table": "child_incident",
+        "op": "create",
+        "unique": [
+          [
+            "parent_incident",
+            "child_incident"
+          ]
+        ]
+      }
+    },
+    "add_child_incidents": {
+      "op": "handler"
+    },
+    "update_child_incident": {
+      "op": "handler",
+      "generic": {
+        "table": "child_incident",
+        "op": "update"
+      }
+    },
+    "remove_child_incident": {
+      "op": "handler"
+    },
+    "get_count_of_incident_priority_wise": {
+      "table": "incident",
+      "op": "aggregate",
+      "group_by": [
+        "priority"
+      ],
+      "args": {
+        "priority_list": "priority"
+      }
+    },
+    "count_incident_for_assignment_group": {
+      "table": "incident",
+      "op": "count"
+    },
+    "find_service_offerings": {
+      "table": "service_offering",
+      "op": "list",
+      "args": {
+        "parent": "business_service",
+        "name": {
+          "cmp": "like"
+        },
+        "short_description": {
+          "cmp": "like"
+        }
+      }
+    },
+    "find_service_offering_by_name": {
+      "table": "service_offering",
+      "op": "list"
+    },
+    "register_new_service_offering": {
+      "table": "service_offering",
+      "op": "create",
+      "args": {
+        "parent": "business_service"
+      },
+      "unique": [
+        "name"
+      ]
+    },
+    "update_service_offering": {
+      "table": "service_offering",
+      "op": "update",
+      "args": {
+        "parent": "business_service"
+      },
+      "unique": [
+        "name"
+      ],
+      "reject_unchanged": true
+    },
+    "retrieve_knowledge_articles": {
+      "table": "knowledge",
+      "op": "list",
+      "args": {
+        "title": {
+          "cmp": "like"
+        },
+        "body": {
+          "cmp": "like"
+        }
+      }
+    },
+    "create_knowledge_article": {
+      "table": "knowledge",
+      "op": "create",
+      "defaults": {
+        "state": "published",
+        "visibility": "internal"
+      }
+    },
+    "update_knowledge_article": {
+      "table": "knowledge",
+      "op": "update",
+      "key": [
+        "knowledge_id",
+        "kb_number"
+      ]
+    },
+    "find_incident_knowledge_links": {
+      "table": "incident_knowledge",
+      "op": "list"
+    },
+    "link_knowledge_to_incident": {
+      "table": "incident_knowledge",
+      "op": "create",
+      "unique": [
+        [
+          "incident_id",
+          "knowledge_id"
+        ]
+      ]
+    },
+    "remove_knowledge_link_to_incident": {
+      "table": "incident_knowledge",
+      "op": "delete",
+      "match": "filters"
+    },
+    "add_new_sla_definition": {
+      "table": "sla_definition",
+      "op": "create",
+      "unique": [
+        "name"
+      ]
+    },
+    "update_sla_definition": {
+      "table": "sla_definition",
+      "op": "update",
+      "unique": [
+        "name"
+      ]
+    },
+    "find_sla_definition_by_name": {
+      "table": "sla_definition",
+      "op": "get"
+    },
+    "find_sla_definitions": {
+      "table": "sla_definition",
+      "op": "list"
+    },
+    "total_sum_of_target_mins_per_priority": {
+      "table": "sla_definition",
+      "op": "aggregate",
+      "measure": "sum:target_mins",
+      "group_by": [
+        "applies_to_priority"
+      ],
+      "value_key": "total_target_mins",
+      "args": {
+        "priority": "applies_to_priority"
+      }
+    },
+    "average_target_mins_per_priority": {
+      "table": "sla_definition",
+      "op": "aggregate",
+      "measure": "avg:target_mins",
+      "group_by": [
+        "applies_to_priority"
+      ],
+      "value_key": "average_target_mins",
+      "args": {
+        "priority": "applies_to_priority"
+      }
+    },
+    "count_notifications_by_status": {
+      "table": "notification",
+      "op": "aggregate",
+      "group_by": [
+        "status"
+      ]
+    },
+    "count_notifications_by_incident": {
+      "table": "notification",
+      "op": "aggregate",
+      "group_by": [
+        "incident_id"
+      ]
+    },
+    "average_notifications_by_incident": {
+      "op": "handler"
+    },
+    "count_notifications_by_type": {
+      "table": "notification",
+      "op": "aggregate",
+      "group_by": [
+        "type"
+      ]
+    },
+    "find_notifications_for_email": {
+      "table": "notification",
+      "op": "list"
+    },
+    "find_notifications_sent_for_incident": {
+      "table": "notification",
+      "op": "list"
+    },
+    "find_notifications": {
+      "table": "notification",
+      "op": "list"
+    },
+    "send_notification": {
+      "table": "notification",
+      "op": "create",
+      "defaults": {
+        "status": "queued"
+      }
+    },
+    "update_notification": {
+      "table": "notification",
+      "op": "update"
+    },
+    "delete_notification": {
+      "table": "notification",
+      "op": "delete"
+    },
+    "map_change_request": {
+      "table": "change_request_mapping",
+      "op": "create"
+    },
+    "list_change_request_mappings": {
+      "table": "change_request_mapping",
+      "op": "list"
+    },
+    "find_change_request_mappings_for_incident": {
+      "table": "change_request_mapping",
+      "op": "list"
+    },
+    "find_change_request_mappings_for_problem": {
+      "table": "change_request_mapping",
+      "op": "list"
+    },
+    "delete_change_request_mappings": {
+      "table": "change_request_mapping",
+      "op": "delete",
+      "match": "filters"
+    },
+    "link_affected_ci_to_incident": {
+      "table": "incident_affected_cis",
+      "op": "create",
+      "unique": [
+        [
+          "configuration_item",
+          "incident_id"
+        ]
+      ]
+    },
+    "list_incident_affected_cis": {
+      "table": "incident_affected_cis",
+      "op": "list"
+    },
+    "remove_affected_ci_from_incident": {
+      "table": "incident_affected_cis",
+      "op": "delete",
+      "match": "filters"
+    },
+    "find_incident_slas": {
+      "table": "incident_sla",
+      "op": "list"
+    },
+    "find_stage_wise_breached_incident_sla_counts": {
+      "table": "incident_sla",
+      "op": "aggregate",
+      "group_by": [
+        "stage"
+      ],
+      "where": {
+        "has_breached": true
+      },
+      "args": {
+        "stages": "stage"
+      }
+    },
+    "link_new_incident_sla": {
+      "table": "incident_sla",
+      "op": "create",
+      "unique": [
+        [
+          "incident_id",
+          "sla_def_id"
+        ]
+      ]
+    },
+    "update_incident_sla_details": {
+      "table": "incident_sla",
+      "op": "update"
+    },
+    "delete_incident_slas": {
+      "table": "incident_sla",
+      "op": "delete",
+      "match": "filters"
+    }
+  }
+}

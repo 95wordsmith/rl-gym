@@ -551,3 +551,38 @@ def test_finished_episode_can_be_inspected_after_reopening(fresh_manager):
     assert (view.initial_hash, view.final_hash) == expected and view.status.final_answer == "archived"
     assert [(change.table, change.op, change.pk) for change in reopened.diff().changes] == [("note_log", "insert", None), ("notes", "update", "N-008")]
     reopened.release()
+
+
+def test_closing_waits_for_the_step_that_is_still_running(fresh_manager, monkeypatch):
+    """A cancelled run is cleaned up from another thread while its tool call is still in flight.
+
+    Closing a SQLite connection that is executing a statement crashes the interpreter, so the clean-up
+    has to queue behind the step instead of pulling the database away from under it.
+    """
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    env = fresh_manager.create("faulty", instance_id="busy")
+    env.reset()
+    inside, may_finish = threading.Event(), threading.Event()
+    run_tool = env.executor.execute
+
+    def slow_tool(*args, **kwargs):
+        inside.set()
+        assert may_finish.wait(30)
+        return run_tool(*args, **kwargs)
+
+    monkeypatch.setattr(env.executor, "execute", slow_tool)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        step = pool.submit(call, env, "update_note", note_id="N-008", status="archived")
+        assert inside.wait(30)
+        closing = pool.submit(env.close)
+        with pytest.raises(TimeoutError):
+            closing.result(timeout=0.3)  # still queued behind the step
+        may_finish.set()
+        result = step.result(timeout=30)
+        closing.result(timeout=30)
+    assert data_of(result)["note"]["status"] == "archived"  # the step finished on an open database
+    assert env.status.status == "closed"
+    assert state_error(lambda: call(env, "list_notes")).code == "EPISODE_OVER"
+    env.release()

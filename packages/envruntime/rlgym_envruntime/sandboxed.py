@@ -328,7 +328,7 @@ class SandboxEnvironment(Environment):
 
 def install_template(manager: Any, package: GymPackage, transport: SandboxTransport, *, force: bool = False, data: bytes | None = None) -> Path:
     """Build an untrusted gym's template in the sandbox and store it where the manager expects it."""
-    dest: Path = manager.template_dest(package)
+    dest: Path = manager.package_template_dest(package)
     if dest.exists() and not force:
         return dest
     if data is None:

@@ -1,0 +1,361 @@
+{
+  "id": "itsm",
+  "name": "IT Service Management",
+  "version": "1.0.0",
+  "domain": "it_service_management",
+  "description": "ServiceNow-style IT service desk: incidents, problems, changes, configuration items, SLAs, knowledge articles, users, groups and roles across several organisations.",
+  "about": "A ServiceNow-style IT service desk. You act as an administrator of one organisation and work with its incidents, problems, change requests, configuration items (CIs), services and service offerings, SLA definitions, knowledge articles, notifications, users, groups and locations.\n\nThe data holds several organisations. Like a real multi-tenant service desk, you only ever see and change the records of the organisation the acting user belongs to; new records are created in that organisation.",
+  "instructions": "You are an administrator of an IT service desk (ServiceNow style) and work for one organisation. Incidents, problems and changes carry a number (INC…, PRB…, CHG…) as well as an internal id; most tools want the id, so look the record up by number first. People, groups, services, offerings and configuration items are referenced by id as well.",
+  "rules": [
+    "You only see the records of your own organisation. A record of another organisation is reported as not found.",
+    "Incident states are new, in_progress, on_hold, resolved, closed and canceled; priority runs from critical to planning."
+  ],
+  "principal": {
+    "user_ref": "users:af3880eb438c4e3498fd196bf8a3b120",
+    "role": "admin",
+    "fallback_query": "SELECT user_id FROM users WHERE role = 'admin' AND active = 1 ORDER BY user_name, user_id LIMIT 1"
+  },
+  "scope": {
+    "column": "org_id",
+    "value": "$principal.org_id"
+  },
+  "create_defaults": {
+    "requested_by": "$principal.id",
+    "opened_by": "$principal.id"
+  },
+  "tables": {
+    "users": {
+      "label": "user",
+      "hide": [
+        "static_token"
+      ],
+      "order": "user_name"
+    },
+    "incident": {
+      "order": "number"
+    },
+    "problem": {
+      "order": "number"
+    },
+    "change": {
+      "order": "number"
+    },
+    "knowledge": {
+      "label": "knowledge_article",
+      "order": "kb_number"
+    }
+  },
+  "tools": {
+    "list_incidents": {
+      "args": {
+        "called_id": "caller_id"
+      }
+    },
+    "update_user_details": {
+      "args": {
+        "company_id": "org_id"
+      }
+    },
+    "find_service_offerings": {
+      "args": {
+        "parent": "business_service"
+      }
+    },
+    "register_new_service_offering": {
+      "args": {
+        "parent": "business_service"
+      }
+    },
+    "update_service_offering": {
+      "args": {
+        "parent": "business_service"
+      }
+    },
+    "create_new_incident_template": {
+      "table": "incident_template",
+      "args": {
+        "change_request_values": {
+          "fields": {
+            "caller_id": "caller_id",
+            "short_description": "short_description",
+            "channel": "channel",
+            "category": "category",
+            "impact": "impact",
+            "urgency": "urgency",
+            "priority": "priority",
+            "configuration_item": "configuration_item",
+            "service": "service",
+            "service_offering": "service_offering"
+          }
+        }
+      }
+    },
+    "update_incident_template": {
+      "table": "incident_template",
+      "args": {
+        "change_request_values": {
+          "fields": {
+            "caller_id": "caller_id",
+            "short_description": "short_description",
+            "channel": "channel",
+            "category": "category",
+            "impact": "impact",
+            "urgency": "urgency",
+            "priority": "priority",
+            "configuration_item": "configuration_item",
+            "service": "service",
+            "service_offering": "service_offering"
+          }
+        }
+      }
+    },
+    "average_target_mins_per_priority": {
+      "op": "aggregate",
+      "table": "sla_definition",
+      "group_by": [
+        "applies_to_priority"
+      ],
+      "measure": "avg:target_mins",
+      "value_key": "average_target_mins",
+      "args": {
+        "priority": "applies_to_priority"
+      }
+    },
+    "total_sum_of_target_mins_per_priority": {
+      "op": "aggregate",
+      "table": "sla_definition",
+      "group_by": [
+        "applies_to_priority"
+      ],
+      "measure": "sum:target_mins",
+      "value_key": "total_target_mins",
+      "args": {
+        "priority": "applies_to_priority"
+      }
+    },
+    "find_stage_wise_breached_incident_sla_counts": {
+      "op": "aggregate",
+      "table": "incident_sla",
+      "group_by": [
+        "stage"
+      ],
+      "where": {
+        "has_breached": true
+      },
+      "args": {
+        "stages": "stage"
+      }
+    },
+    "get_count_of_incident_priority_wise": {
+      "op": "aggregate",
+      "table": "incident",
+      "group_by": [
+        "priority"
+      ],
+      "args": {
+        "priority_list": "priority"
+      }
+    },
+    "average_notifications_by_incident": {
+      "op": "handler"
+    },
+    "add_child_incidents": {
+      "op": "handler"
+    },
+    "add_new_user": {
+      "op": "handler",
+      "generic": {
+        "op": "create",
+        "table": "users",
+        "unique": [
+          "email",
+          "user_name"
+        ]
+      }
+    },
+    "add_child_incident": {
+      "op": "handler",
+      "generic": {
+        "op": "create",
+        "table": "child_incident"
+      }
+    },
+    "update_child_incident": {
+      "op": "handler",
+      "generic": {
+        "op": "update",
+        "table": "child_incident"
+      }
+    },
+    "remove_child_incident": {
+      "op": "handler"
+    },
+    "create_incident": {
+      "op": "handler",
+      "generic": "auto"
+    },
+    "update_incident": {
+      "op": "handler",
+      "generic": "auto"
+    }
+  },
+  "definitions": {
+    "remove_child_incident": {
+      "read_only": false
+    },
+    "add_child_incidents": {
+      "read_only": false
+    },
+    "average_notifications_by_incident": {
+      "read_only": true
+    }
+  },
+  "cases": {
+    "arguments": {
+      "add_child_incident": {
+        "parent_incident": {
+          "$sql": "SELECT incident_id FROM incident WHERE org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) AND parent_incident IS NULL AND incident_id NOT IN (SELECT parent_incident FROM child_incident) ORDER BY number LIMIT 1"
+        },
+        "child_incident": {
+          "$sql": "SELECT incident_id FROM incident WHERE org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) AND parent_incident IS NULL AND incident_id NOT IN (SELECT parent_incident FROM child_incident) ORDER BY number LIMIT 1 OFFSET 1"
+        }
+      },
+      "add_child_incidents": {
+        "parent_incident": {
+          "$sql": "SELECT incident_id FROM incident WHERE org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) AND parent_incident IS NULL AND incident_id NOT IN (SELECT parent_incident FROM child_incident) ORDER BY number LIMIT 1"
+        },
+        "child_incidents": [
+          {
+            "$sql": "SELECT incident_id FROM incident WHERE org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) AND parent_incident IS NULL AND incident_id NOT IN (SELECT parent_incident FROM child_incident) ORDER BY number LIMIT 1 OFFSET 1"
+          },
+          {
+            "$sql": "SELECT incident_id FROM incident WHERE org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) AND parent_incident IS NULL AND incident_id NOT IN (SELECT parent_incident FROM child_incident) ORDER BY number LIMIT 1 OFFSET 2"
+          }
+        ]
+      },
+      "update_child_incident": {
+        "child_incident_mapping_id": {
+          "$sql": "SELECT c.child_incident_mapping_id FROM child_incident c JOIN incident i ON i.incident_id = c.child_incident WHERE i.org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) ORDER BY i.number LIMIT 1"
+        },
+        "parent_incident": {
+          "$sql": "SELECT incident_id FROM incident WHERE org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) AND parent_incident IS NULL AND incident_id NOT IN (SELECT parent_incident FROM child_incident) ORDER BY number LIMIT 1"
+        },
+        "child_incident": {
+          "$sql": "SELECT c.child_incident FROM child_incident c JOIN incident i ON i.incident_id = c.child_incident WHERE i.org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) ORDER BY i.number LIMIT 1"
+        }
+      },
+      "remove_child_incident": {
+        "child_incident": {
+          "$sql": "SELECT c.child_incident FROM child_incident c JOIN incident i ON i.incident_id = c.child_incident WHERE i.org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) ORDER BY i.number LIMIT 1"
+        }
+      }
+    },
+    "expect": {
+      "add_child_incident": {
+        "unchanged": false
+      },
+      "add_child_incidents": {
+        "unchanged": false,
+        "data": {
+          "created": 2
+        }
+      },
+      "update_child_incident": {
+        "unchanged": false
+      },
+      "remove_child_incident": {
+        "unchanged": false,
+        "data": {
+          "deleted": 1
+        }
+      }
+    },
+    "extra": [
+      {
+        "id": "add_child_incident__own_parent",
+        "tool": "add_child_incident",
+        "description": "An incident cannot be its own parent.",
+        "arguments": {
+          "parent_incident": {
+            "$sql": "SELECT incident_id FROM incident WHERE org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) AND parent_incident IS NULL AND incident_id NOT IN (SELECT parent_incident FROM child_incident) ORDER BY number LIMIT 1"
+          },
+          "child_incident": {
+            "$sql": "SELECT incident_id FROM incident WHERE org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) AND parent_incident IS NULL AND incident_id NOT IN (SELECT parent_incident FROM child_incident) ORDER BY number LIMIT 1"
+          }
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "VALIDATION_ERROR"
+        }
+      },
+      {
+        "id": "add_child_incident__second_parent",
+        "tool": "add_child_incident",
+        "description": "An incident that already has a parent cannot get a second one.",
+        "arguments": {
+          "parent_incident": {
+            "$sql": "SELECT incident_id FROM incident WHERE org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) AND parent_incident IS NULL AND incident_id NOT IN (SELECT parent_incident FROM child_incident) ORDER BY number LIMIT 1"
+          },
+          "child_incident": {
+            "$sql": "SELECT c.child_incident FROM child_incident c JOIN incident i ON i.incident_id = c.child_incident WHERE i.org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) ORDER BY i.number LIMIT 1"
+          }
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "CONFLICT"
+        }
+      },
+      {
+        "id": "find_incident_by_id__other_organisation",
+        "tool": "find_incident_by_id",
+        "description": "Records of another organisation are not visible.",
+        "arguments": {
+          "incident_id": {
+            "$sql": "SELECT incident_id FROM incident WHERE NOT (org_id = (SELECT org_id FROM users WHERE user_id = :principal_id)) ORDER BY number LIMIT 1"
+          }
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "NOT_FOUND"
+        }
+      },
+      {
+        "id": "update_incident__parent_keeps_link",
+        "tool": "update_incident",
+        "description": "Setting a parent on an incident also records the child link.",
+        "arguments": {
+          "incident_id": {
+            "$sql": "SELECT incident_id FROM incident WHERE org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) AND parent_incident IS NULL AND incident_id NOT IN (SELECT parent_incident FROM child_incident) ORDER BY number LIMIT 1 OFFSET 1"
+          },
+          "parent_incident": {
+            "$sql": "SELECT incident_id FROM incident WHERE org_id = (SELECT org_id FROM users WHERE user_id = :principal_id) AND parent_incident IS NULL AND incident_id NOT IN (SELECT parent_incident FROM child_incident) ORDER BY number LIMIT 1"
+          }
+        },
+        "expect": {
+          "ok": true,
+          "unchanged": false,
+          "state": [
+            {
+              "sql": "SELECT COUNT(*) AS n FROM incident i JOIN child_incident c ON c.child_incident = i.incident_id AND c.parent_incident = i.parent_incident",
+              "expect": {
+                "values": {
+                  "n": {
+                    "gte": 1
+                  }
+                }
+              }
+            },
+            {
+              "sql": "SELECT (SELECT COUNT(*) FROM incident WHERE parent_incident IS NOT NULL) - (SELECT COUNT(*) FROM child_incident) AS n",
+              "expect": {
+                "values": {
+                  "n": 0
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

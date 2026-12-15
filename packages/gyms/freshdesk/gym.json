@@ -1,0 +1,70 @@
+{
+  "schema_version": "1.0",
+  "id": "freshdesk",
+  "name": "Freshdesk Helpdesk",
+  "version": "1.0.0",
+  "description": "Freshdesk-style customer support desk: tickets, conversations, contacts, companies, agents, groups, skills, SLA policies, automation rules, canned responses, a solutions knowledge base and community forums.",
+  "domain": "customer_support",
+  "author": "Imported with gymctl import-mcp",
+  "license": "",
+  "runtime": {
+    "language": "python",
+    "python_version": "3.11",
+    "entrypoint": "tools/__init__.py",
+    "dependencies": []
+  },
+  "database": {
+    "engine": "sqlite",
+    "schema": "database/schema.sql",
+    "seeds": [
+      {
+        "id": "db_1774940792871_o9fw8qexo",
+        "name": "Seed_31_03_2026",
+        "description": "",
+        "file": "database/seeds/db_1774940792871_o9fw8qexo.sql",
+        "default": true,
+        "initial_time": "2026-03-31T13:00:00Z",
+        "source": {
+          "database_id": "db_1774940792871_o9fw8qexo",
+          "server": "freshdesk-internal",
+          "exported": "2026-03-31T07:07:27Z",
+          "file": "db_1774940792871_o9fw8qexo_seed.sql"
+        }
+      },
+      {
+        "id": "db_1775155211069_3tm4a2grm",
+        "name": "freshdesk_seed_02_04_26",
+        "description": "",
+        "file": "database/seeds/db_1775155211069_3tm4a2grm.sql",
+        "default": false,
+        "initial_time": "2026-04-02T22:00:00Z",
+        "source": {
+          "database_id": "db_1775155211069_3tm4a2grm",
+          "server": "freshdesk-internal",
+          "exported": "2026-04-02T18:40:37Z",
+          "file": "db_1775155211069_3tm4a2grm_seed.sql"
+        }
+      }
+    ],
+    "required_tables": []
+  },
+  "environment": {
+    "initial_time": "2026-03-31T13:00:00Z",
+    "time_advance_per_step_seconds": 1,
+    "acting_principal": {
+      "user_ref": "users:1",
+      "role": "admin",
+      "fallback_query": "SELECT id FROM users WHERE is_admin = 1 AND is_active = 1 ORDER BY id LIMIT 1"
+    },
+    "instructions": "environment/instructions.md",
+    "roles": {}
+  },
+  "tools": "tools/tools.json",
+  "oracle_tasks": "tests/oracle_tasks/",
+  "docs": "README.md",
+  "limits": {
+    "max_tool_output_chars": 12000,
+    "default_page_size": 20,
+    "max_page_size": 100
+  }
+}

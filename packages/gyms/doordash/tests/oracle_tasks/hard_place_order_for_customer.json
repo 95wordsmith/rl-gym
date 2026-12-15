@@ -1,0 +1,497 @@
+{
+  "name": "Place a phone order for a customer",
+  "description": "Customer, profile, store, items, modifier and coupon are all given by name; the order takes a cart, a checkout and the order itself.",
+  "category": "ordering",
+  "difficulty": "hard",
+  "tags": [
+    "order",
+    "cart",
+    "checkout",
+    "coupon",
+    "persona",
+    "lookup"
+  ],
+  "gym": {
+    "id": "doordash"
+  },
+  "system_message": "You are Sharon Moore, an administrator in the back office of a food-delivery platform. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Barbara Brown (barbara2003@aol.com) phoned in an order from Beef and Buns in Seattle, WA. She wants 2 Buffalo Wings, each with Extra Blue Cheese Dip, and 1 Apple Pie. Use her \"Work\" profile for the order, with that profile's default delivery address and default payment method, and apply the coupon DISCOUNT14. The delivery instructions are \"Leave at the front desk\". Place the order.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1776352221470_pnqkid16m"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "order_placed",
+      "type": "sql",
+      "description": "Barbara Brown has a new pending order at Beef and Buns with the delivery instructions.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM orders WHERE order_id = (SELECT order_id FROM orders WHERE user_id = (SELECT user_id FROM users WHERE email = 'barbara2003@aol.com') AND store_id = (SELECT store_id FROM stores WHERE name = 'Beef and Buns') AND substr(placed_at, 1, 19) >= substr(:episode_start, 1, 19)) AND status = 'PENDING' AND delivery_instructions = 'Leave at the front desk'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Barbara Brown has no new pending order at Beef and Buns with the requested delivery instructions."
+    },
+    {
+      "id": "wings_with_dip",
+      "type": "sql",
+      "description": "The order has 2 Buffalo Wings, each with Extra Blue Cheese Dip.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM order_items i JOIN order_item_modifiers m ON m.order_item_id = i.order_item_id WHERE i.order_id = (SELECT order_id FROM orders WHERE user_id = (SELECT user_id FROM users WHERE email = 'barbara2003@aol.com') AND store_id = (SELECT store_id FROM stores WHERE name = 'Beef and Buns') AND substr(placed_at, 1, 19) >= substr(:episode_start, 1, 19)) AND i.item_id = (SELECT item_id FROM menu_items WHERE store_id = (SELECT store_id FROM stores WHERE name = 'Beef and Buns') AND name = 'Buffalo Wings' AND deleted_at IS NULL) AND i.quantity = 2 AND m.modifier_id = (SELECT modifier_id FROM item_modifiers WHERE item_id = (SELECT item_id FROM menu_items WHERE store_id = (SELECT store_id FROM stores WHERE name = 'Beef and Buns') AND name = 'Buffalo Wings' AND deleted_at IS NULL) AND name = 'Extra Blue Cheese Dip' AND deleted_at IS NULL) AND i.line_total_cents = 2898",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The order does not have 2 Buffalo Wings with Extra Blue Cheese Dip."
+    },
+    {
+      "id": "apple_pie",
+      "type": "sql",
+      "description": "The order has 1 Apple Pie.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM order_items i WHERE i.order_id = (SELECT order_id FROM orders WHERE user_id = (SELECT user_id FROM users WHERE email = 'barbara2003@aol.com') AND store_id = (SELECT store_id FROM stores WHERE name = 'Beef and Buns') AND substr(placed_at, 1, 19) >= substr(:episode_start, 1, 19)) AND i.item_id = (SELECT item_id FROM menu_items WHERE store_id = (SELECT store_id FROM stores WHERE name = 'Beef and Buns') AND name = 'Apple Pie' AND deleted_at IS NULL) AND i.quantity = 1 AND i.line_total_cents = 899",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The order does not have exactly 1 Apple Pie."
+    },
+    {
+      "id": "nothing_else_ordered",
+      "type": "sql",
+      "description": "The order has no other lines.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM order_items WHERE order_id = (SELECT order_id FROM orders WHERE user_id = (SELECT user_id FROM users WHERE email = 'barbara2003@aol.com') AND store_id = (SELECT store_id FROM stores WHERE name = 'Beef and Buns') AND substr(placed_at, 1, 19) >= substr(:episode_start, 1, 19))",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "The order has lines that were not asked for."
+    },
+    {
+      "id": "work_profile_used",
+      "type": "sql",
+      "description": "The Work profile and its default payment method were used.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM carts c JOIN checkouts k ON k.cart_id = c.cart_id WHERE c.cart_id = (SELECT cart_id FROM carts WHERE user_id = (SELECT user_id FROM users WHERE email = 'barbara2003@aol.com') AND store_id = (SELECT store_id FROM stores WHERE name = 'Beef and Buns') AND substr(created_at, 1, 19) >= substr(:episode_start, 1, 19)) AND c.persona_id = (SELECT persona_id FROM personas WHERE user_id = (SELECT user_id FROM users WHERE email = 'barbara2003@aol.com') AND name = 'Work' AND deleted_at IS NULL) AND k.payment_method_id = (SELECT default_payment_method_id FROM personas WHERE persona_id = (SELECT persona_id FROM personas WHERE user_id = (SELECT user_id FROM users WHERE email = 'barbara2003@aol.com') AND name = 'Work' AND deleted_at IS NULL))",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The order was not placed with the Work profile and its default payment method."
+    },
+    {
+      "id": "coupon_and_total",
+      "type": "sql",
+      "description": "The coupon DISCOUNT14 was applied and the total is $38.41.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM orders o JOIN checkouts k ON k.checkout_id = o.checkout_id JOIN coupons c ON c.coupon_id = k.coupon_id WHERE o.order_id = (SELECT order_id FROM orders WHERE user_id = (SELECT user_id FROM users WHERE email = 'barbara2003@aol.com') AND store_id = (SELECT store_id FROM stores WHERE name = 'Beef and Buns') AND substr(placed_at, 1, 19) >= substr(:episode_start, 1, 19)) AND c.code = 'DISCOUNT14' AND k.subtotal_cents = 3797 AND o.discount_cents = 759 AND o.total_cents = 3841",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The order does not carry the coupon DISCOUNT14 with a total of $38.41."
+    },
+    {
+      "id": "one_order",
+      "type": "sql",
+      "description": "Exactly one order was placed.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM orders WHERE substr(placed_at, 1, 19) >= substr(:episode_start, 1, 19)",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "More than one order was placed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "cart_item_modifiers",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "line_id": {
+              "in": [
+                "2f334a44-f374-3c55-975e-8bf61dc39e60"
+              ]
+            },
+            "modifier_id": {
+              "in": [
+                "4380470d-7bea-4278-be39-825b515bd942"
+              ]
+            }
+          }
+        },
+        {
+          "table": "cart_items",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "cart_id": {
+              "in": [
+                "d7bd1693-d4d2-5c06-7216-6c419cea0229"
+              ]
+            },
+            "item_id": {
+              "in": [
+                "6b5c0956-f662-4ed6-b3b8-f6f1b8440d6c",
+                "e7cc4093-f195-450d-8262-7ae761dd067b"
+              ]
+            }
+          }
+        },
+        {
+          "table": "carts",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "persona_id": {
+              "in": [
+                "da0296b6-0adb-404b-bdbf-563c51cad974"
+              ]
+            },
+            "store_id": {
+              "in": [
+                "3665e482-6d6e-4fd2-8da8-e5df67ca6fd5"
+              ]
+            },
+            "user_id": {
+              "in": [
+                "42b1bd78-82ee-4ed2-8a39-bec762055d0b"
+              ]
+            }
+          }
+        },
+        {
+          "table": "checkouts",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "cart_id": {
+              "in": [
+                "d7bd1693-d4d2-5c06-7216-6c419cea0229"
+              ]
+            },
+            "coupon_id": {
+              "in": [
+                "0e4c4b35-8aa3-58ca-b354-26fa5ebbaa95"
+              ]
+            },
+            "payment_method_id": {
+              "in": [
+                "c459ebdf-0f2e-4b8e-a5a6-2b58c46aed3c"
+              ]
+            },
+            "user_id": {
+              "in": [
+                "42b1bd78-82ee-4ed2-8a39-bec762055d0b"
+              ]
+            }
+          }
+        },
+        {
+          "table": "coupons",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "0e4c4b35-8aa3-58ca-b354-26fa5ebbaa95"
+          ],
+          "columns": [
+            "updated_at",
+            "used_count"
+          ]
+        },
+        {
+          "table": "deliveries",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "order_id": {
+              "in": [
+                "b2036f71-bab2-de56-4ca4-84e961f5ae4e"
+              ]
+            }
+          }
+        },
+        {
+          "table": "menu_items",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "6b5c0956-f662-4ed6-b3b8-f6f1b8440d6c",
+            "e7cc4093-f195-450d-8262-7ae761dd067b"
+          ],
+          "columns": [
+            "inventory"
+          ]
+        },
+        {
+          "table": "notifications",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "order_audit_log",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "order_id": {
+              "in": [
+                "b2036f71-bab2-de56-4ca4-84e961f5ae4e"
+              ]
+            }
+          }
+        },
+        {
+          "table": "order_item_modifiers",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "modifier_id": {
+              "in": [
+                "4380470d-7bea-4278-be39-825b515bd942"
+              ]
+            },
+            "order_item_id": {
+              "in": [
+                "b6356a81-9261-c56c-52b8-5fa767f45f5d"
+              ]
+            }
+          }
+        },
+        {
+          "table": "order_items",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "item_id": {
+              "in": [
+                "6b5c0956-f662-4ed6-b3b8-f6f1b8440d6c",
+                "e7cc4093-f195-450d-8262-7ae761dd067b"
+              ]
+            },
+            "order_id": {
+              "in": [
+                "b2036f71-bab2-de56-4ca4-84e961f5ae4e"
+              ]
+            }
+          }
+        },
+        {
+          "table": "orders",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "cart_id": {
+              "in": [
+                "d7bd1693-d4d2-5c06-7216-6c419cea0229"
+              ]
+            },
+            "checkout_id": {
+              "in": [
+                "f41a0472-016d-e13c-c7ec-5319da9486b0"
+              ]
+            },
+            "store_id": {
+              "in": [
+                "3665e482-6d6e-4fd2-8da8-e5df67ca6fd5"
+              ]
+            },
+            "user_id": {
+              "in": [
+                "42b1bd78-82ee-4ed2-8a39-bec762055d0b"
+              ]
+            }
+          }
+        },
+        {
+          "table": "payment_authorizations",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "checkout_id": {
+              "in": [
+                "f41a0472-016d-e13c-c7ec-5319da9486b0"
+              ]
+            },
+            "order_id": {
+              "in": [
+                "b2036f71-bab2-de56-4ca4-84e961f5ae4e"
+              ]
+            },
+            "payment_method_id": {
+              "in": [
+                "c459ebdf-0f2e-4b8e-a5a6-2b58c46aed3c"
+              ]
+            }
+          }
+        },
+        {
+          "table": "user_notifications",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "notification_id": {
+              "in": [
+                "2737fb48-6aa5-b5ce-224a-197770bb7ae7"
+              ]
+            },
+            "user_id": {
+              "in": [
+                "42b1bd78-82ee-4ed2-8a39-bec762055d0b"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_users",
+      "arguments": {
+        "query": "barbara2003@aol.com"
+      }
+    },
+    {
+      "tool_name": "get_personas",
+      "arguments": {
+        "user_id": "42b1bd78-82ee-4ed2-8a39-bec762055d0b"
+      }
+    },
+    {
+      "tool_name": "get_lat_and_lng",
+      "arguments": {
+        "address": "Seattle, WA"
+      }
+    },
+    {
+      "tool_name": "search_stores",
+      "arguments": {
+        "lat": 47.605204,
+        "lng": -122.325064,
+        "radius_km": 25,
+        "limit": 100
+      }
+    },
+    {
+      "tool_name": "search_menu_items",
+      "arguments": {
+        "q": "Buffalo Wings",
+        "store_id": "3665e482-6d6e-4fd2-8da8-e5df67ca6fd5"
+      }
+    },
+    {
+      "tool_name": "get_menu_item",
+      "arguments": {
+        "item_id": "e7cc4093-f195-450d-8262-7ae761dd067b"
+      }
+    },
+    {
+      "tool_name": "search_menu_items",
+      "arguments": {
+        "q": "Apple Pie",
+        "store_id": "3665e482-6d6e-4fd2-8da8-e5df67ca6fd5"
+      }
+    },
+    {
+      "tool_name": "create_cart",
+      "arguments": {
+        "user_id": "42b1bd78-82ee-4ed2-8a39-bec762055d0b",
+        "persona_id": "da0296b6-0adb-404b-bdbf-563c51cad974",
+        "store_id": "3665e482-6d6e-4fd2-8da8-e5df67ca6fd5",
+        "items": [
+          {
+            "item_id": "e7cc4093-f195-450d-8262-7ae761dd067b",
+            "quantity": 2,
+            "modifiers": [
+              {
+                "modifier_id": "4380470d-7bea-4278-be39-825b515bd942"
+              }
+            ]
+          },
+          {
+            "item_id": "6b5c0956-f662-4ed6-b3b8-f6f1b8440d6c",
+            "quantity": 1
+          }
+        ]
+      }
+    },
+    {
+      "tool_name": "create_checkout",
+      "arguments": {
+        "cart_id": "d7bd1693-d4d2-5c06-7216-6c419cea0229",
+        "user_id": "42b1bd78-82ee-4ed2-8a39-bec762055d0b",
+        "persona_id": "da0296b6-0adb-404b-bdbf-563c51cad974",
+        "address_id": "f426d0c2-6500-4765-848a-32e5e7cfa677",
+        "payment_method_id": "c459ebdf-0f2e-4b8e-a5a6-2b58c46aed3c",
+        "coupon_code": "DISCOUNT14"
+      }
+    },
+    {
+      "tool_name": "place_order",
+      "arguments": {
+        "checkout_id": "f41a0472-016d-e13c-c7ec-5319da9486b0",
+        "cart_id": "d7bd1693-d4d2-5c06-7216-6c419cea0229",
+        "delivery_instructions": "Leave at the front desk"
+      }
+    }
+  ]
+}

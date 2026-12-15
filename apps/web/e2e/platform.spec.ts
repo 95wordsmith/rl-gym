@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { EASY_TASK, SCRIPTED_MODEL, runTask, signIn, snap } from "./helpers";
+import { EASY_TASK, SCRIPTED_MODEL, SEED_FILE, runTask, setEditorText, signIn, snap } from "./helpers";
 
 test.describe("authentication and roles", () => {
   test("anonymous visitors are sent to the sign-in page and wrong passwords are refused", async ({ page }) => {
@@ -61,16 +61,11 @@ test.describe("gyms, tools and databases", () => {
     await signIn(page);
     await page.goto("/gyms/helpdesk?tab=database");
     await page.getByRole("tab", { name: "SQL console" }).click();
-    const editor = page.locator(".monaco-editor").first();
-    await editor.click();
-    await page.keyboard.press("ControlOrMeta+A");
-    await page.keyboard.type("SELECT status, COUNT(*) AS n FROM tickets GROUP BY status ORDER BY status");
+    await setEditorText(page, "SELECT status, COUNT(*) AS n FROM tickets GROUP BY status ORDER BY status");
     await page.getByRole("button", { name: "Run query" }).click();
     await expect(page.getByRole("columnheader", { name: "status" })).toBeVisible();
     await expect(page.getByRole("cell", { name: "solved" })).toBeVisible();
-    await editor.click();
-    await page.keyboard.press("ControlOrMeta+A");
-    await page.keyboard.type("DELETE FROM tickets");
+    await setEditorText(page, "DELETE FROM tickets");
     await page.getByRole("button", { name: "Run query" }).click();
     await expect(page.locator("p[role=alert]")).toBeVisible();
     await snap(page, "sql-console-refused");
@@ -104,6 +99,53 @@ test.describe("gyms, tools and databases", () => {
     await page.getByRole("button", { name: "Reset" }).click();
     await page.getByRole("tab", { name: /Changes since reset/ }).click();
     await expect(page.getByText("No differences")).toBeVisible();
+  });
+
+  test("seed databases: a file that fits is added, reset, used for tool tests and deleted; one that does not fit is refused", async ({ page }) => {
+    test.setTimeout(240_000);
+    await signIn(page, "admin");
+    await page.goto("/gyms/helpdesk?tab=database");
+    await expect(page.getByText("Seed databases").first()).toBeVisible();
+    await page.getByRole("button", { name: "Add seed database" }).click();
+    const dialog = page.getByRole("dialog", { name: "Add a seed database" });
+
+    // Data for a table the gym does not have is refused, with the reason, before anything is stored.
+    await dialog.getByLabel("Seed file").setInputFiles({ name: "wrong.sql", mimeType: "text/plain", buffer: Buffer.from("INSERT INTO no_such_table (id) VALUES (1);\n") });
+    await dialog.getByRole("button", { name: "Check file" }).click();
+    await expect(dialog.getByText("This file does not fit the gym's database.")).toBeVisible({ timeout: 60_000 });
+
+    // The gym's own data without the knowledge base fits.
+    await dialog.getByLabel("Seed file").setInputFiles(SEED_FILE);
+    await dialog.getByPlaceholder("Europe office").fill("E2E office");
+    await dialog.getByRole("button", { name: "Check file" }).click();
+    await expect(dialog.getByText(/This file fits the gym's database/)).toBeVisible({ timeout: 60_000 });
+    await dialog.getByRole("button", { name: "Add database" }).click();
+    await expect(page.getByText(/Seed database “E2E office” added/)).toBeVisible({ timeout: 60_000 });
+    const row = page.getByRole("row", { name: /E2E office/ });
+    await expect(row).toBeVisible();
+    await snap(page, "gym-seed-databases");
+
+    // Reset: the database is rebuilt from the uploaded file.
+    await row.getByRole("button", { name: "Reset" }).click();
+    await page.getByRole("dialog", { name: /Reset “E2E office” to its seed/ }).getByRole("button", { name: "Reset" }).click();
+    await expect(page.getByText("Database rebuilt from its seed")).toBeVisible({ timeout: 60_000 });
+
+    // The tools are tested against the new database: a ticket tool passes on it, a knowledge-base tool cannot.
+    await page.getByRole("tab", { name: "Tool tests" }).click();
+    await page.getByLabel("Database to test").selectOption({ label: "E2E office" });
+    await page.getByLabel("Tools to test").selectOption("set_ticket_priority");
+    await page.getByRole("button", { name: "Run tests" }).click();
+    await expect(page.getByText(/All tool tests passed/)).toBeVisible({ timeout: 120_000 });
+    await snap(page, "gym-tool-tests");
+    await page.getByLabel("Tools to test").selectOption("get_kb_article");
+    await page.getByRole("button", { name: "Run tests" }).click();
+    await expect(page.getByText(/tool test case\(s\) failed/)).toBeVisible({ timeout: 120_000 });
+
+    await page.getByRole("tab", { name: /Databases/ }).click();
+    await row.getByRole("button", { name: "Delete E2E office" }).click();
+    await page.getByRole("dialog", { name: /Delete the seed database “E2E office”/ }).getByRole("button", { name: "Delete database" }).click();
+    await expect(page.getByText("Seed database deleted")).toBeVisible({ timeout: 60_000 });
+    await expect(row).toHaveCount(0);
   });
 });
 
@@ -170,7 +212,8 @@ test.describe("tasks", () => {
     await page.getByRole("button", { name: "Duplicate" }).click();
     await page.waitForURL(/\/tasks\/[0-9A-Z]{26}\/edit$/);
     await expect(page.getByText("Task info")).toBeVisible();
-    await page.getByLabel("Name").fill("E2E: raise priority (copy)");
+    // By role: the form's "A named seed database" option has "name" in its label too.
+    await page.getByRole("textbox", { name: "Name" }).fill("E2E: raise priority (copy)");
     await snap(page, "task-form");
 
     await page.getByRole("button", { name: "Preview assembled instructions" }).click();
@@ -231,7 +274,7 @@ test.describe("rollouts and analytics", () => {
   });
 });
 
-test("models: the scripted provider is labelled, and an unreachable endpoint is reported as such", async ({ page }) => {
+test("models: the scripted provider is labelled, an unreachable endpoint is reported, a local model without a context window is marked", async ({ page }) => {
   await signIn(page);
   await page.goto("/models");
   await expect(page.getByText("scripted · test").first()).toBeVisible();
@@ -244,4 +287,16 @@ test("models: the scripted provider is labelled, and an unreachable endpoint is 
   await dialog.getByRole("button", { name: "Test connection" }).click();
   await expect(dialog.getByText("Connection failed")).toBeVisible({ timeout: 30_000 });
   await snap(page, "model-test-failed");
+
+  // A local model saved without a context window is marked in the list until it gets one.
+  await dialog.getByRole("button", { name: "Register model" }).click();
+  const row = page.getByRole("row", { name: /Unreachable local model/ });
+  await expect(row.getByText("no context window")).toBeVisible();
+  await page.getByRole("button", { name: "Edit Unreachable local model" }).click();
+  const edit = page.getByRole("dialog");
+  await edit.getByLabel("Context window").fill("8192");
+  await edit.getByRole("button", { name: "Save changes" }).click();
+  await expect(edit).toHaveCount(0);
+  await expect(row).toBeVisible();
+  await expect(row.getByText("no context window")).toHaveCount(0);
 });
