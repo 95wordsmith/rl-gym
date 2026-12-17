@@ -159,6 +159,17 @@
           ],
           "default": null
         },
+        "step_changes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StateDiffSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "step_index": {
           "title": "Step Index",
           "type": "integer"

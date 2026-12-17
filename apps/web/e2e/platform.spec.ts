@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { EASY_TASK, SCRIPTED_MODEL, SEED_FILE, runTask, setEditorText, signIn, snap } from "./helpers";
+import { callTool, chooseTool, EASY_TASK, MEDIUM_TASK, SCRIPTED_MODEL, SEED_FILE, runTask, setEditorText, signIn, snap } from "./helpers";
 
 test.describe("authentication and roles", () => {
   test("anonymous visitors are sent to the sign-in page and wrong passwords are refused", async ({ page }) => {
@@ -71,7 +71,7 @@ test.describe("gyms, tools and databases", () => {
     await snap(page, "sql-console-refused");
   });
 
-  test("Tool Explorer: create an instance, call tools, see the result and the state diff", async ({ page }) => {
+  test("Tool Explorer: create an instance, read a tool's schema, call it with ready-made arguments, see the state diff", async ({ page }) => {
     await signIn(page);
     await page.goto("/tools?gym=helpdesk");
     await page.getByRole("button", { name: "New instance" }).first().click();
@@ -79,24 +79,39 @@ test.describe("gyms, tools and databases", () => {
     await page.getByRole("dialog").getByRole("button", { name: "Create" }).click();
     await expect(page.getByText(/acting as/)).toBeVisible();
 
-    await page.getByRole("button", { name: "set_ticket_priority" }).click();
-    await page.getByLabel("ticket_id").fill("T-1107");
-    await page.getByLabel("priority").selectOption("urgent");
-    await page.getByRole("button", { name: "Execute" }).click();
-    await expect(page.getByText(/2 row change\(s\)/)).toBeVisible();
+    // The description names every parameter with its type and the values it allows.
+    const runner = page.getByTestId("tool-runner");
+    await chooseTool(runner, "set_ticket_priority");
+    const schema = runner.getByTestId("tool-schema");
+    for (const text of ["ticket_id", "priority", "string", "required", "low", "urgent"]) await expect(schema.getByText(text).first()).toBeVisible();
+    await schema.getByRole("tab", { name: "When it refuses" }).click();
+    await expect(schema.getByText("NOT_FOUND")).toBeVisible();
+
+    // The arguments are filled in with a call that works on this database, as a form and as JSON.
+    await expect(runner.getByText("works on this database")).toBeVisible();
+    await expect(runner.getByLabel(/^ticket_id/)).toHaveValue(/^T-\d+$/);
+    await runner.getByRole("switch", { name: "Edit as JSON" }).click();
+    await expect(runner.locator(".monaco-editor").first()).toContainText(/"ticket_id":\s"T-\d+"/); // the editor shows non-breaking spaces
+    await runner.getByRole("button", { name: /^Execute/ }).click();
+    await expect(runner.getByTestId("tool-result").getByText("ok", { exact: true })).toBeVisible();
+    await runner.getByRole("switch", { name: "Edit as JSON" }).click();
+    await page.getByRole("button", { name: "Reset", exact: true }).click();
+
+    await callTool(runner, "set_ticket_priority", { ticket_id: "T-1107", priority: "urgent" });
+    await expect(runner.getByText("2 rows changed")).toBeVisible();
     await snap(page, "tool-explorer");
 
     // An invalid call is a tool error with a standard code, not a crash.
-    await page.getByLabel("priority").selectOption("");
-    await page.getByRole("button", { name: "Execute" }).click();
-    await expect(page.getByText("VALIDATION_ERROR").first()).toBeVisible();
+    await runner.getByLabel(/^priority/).selectOption("");
+    await runner.getByRole("button", { name: /^Execute/ }).click();
+    await expect(runner.getByTestId("tool-result").getByText("VALIDATION_ERROR").first()).toBeVisible();
 
     await page.getByRole("tab", { name: /Changes since reset/ }).click();
     await expect(page.getByText("ticket_events").first()).toBeVisible();
     await page.getByRole("tab", { name: /Recorded calls/ }).click();
     await expect(page.getByText("Oracle solution from this session")).toBeVisible();
 
-    await page.getByRole("button", { name: "Reset" }).click();
+    await page.getByRole("button", { name: "Reset", exact: true }).click();
     await page.getByRole("tab", { name: /Changes since reset/ }).click();
     await expect(page.getByText("No differences")).toBeVisible();
   });
@@ -186,7 +201,7 @@ test.describe("runs", () => {
   test("history filters and side-by-side comparison", async ({ page }) => {
     await signIn(page);
     await runTask(page);
-    await runTask(page, "Close out a duplicate ticket");
+    await runTask(page, MEDIUM_TASK);
     await page.goto("/runs");
     await expect(page.getByRole("link", { name: EASY_TASK }).first()).toBeVisible();
     await page.getByLabel("Difficulty").selectOption("medium");
@@ -221,10 +236,9 @@ test.describe("tasks", () => {
     await expect(preview.getByText(/Tools \(20\)/)).toBeVisible();
     await preview.getByRole("button", { name: "Close" }).click();
 
-    await page.getByRole("button", { name: "Test verifiers against current state" }).click();
-    const dryRun = page.getByRole("dialog", { name: "Verifier dry run" });
-    await expect(dryRun.getByText("Failure")).toBeVisible(); // nothing has been done to the initial state
-    await dryRun.getByRole("button", { name: "Close" }).click();
+    // Each verifier is tried before and after the golden solution.
+    await page.getByRole("button", { name: "Run all verifiers" }).click();
+    await expect(page.getByTestId("trial-summary")).toHaveAttribute("data-good", "true", { timeout: 60_000 });
 
     await page.getByRole("button", { name: "Save and validate" }).click();
     await page.waitForURL(/\/tasks\/[0-9A-Z]{26}$/);

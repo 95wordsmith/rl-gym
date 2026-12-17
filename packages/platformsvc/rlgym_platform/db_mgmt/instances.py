@@ -12,7 +12,13 @@ from typing import Any, TypeVar
 
 from pydantic import ValidationError
 from rlgym_core import EpisodeConfig, InitialStateRef, Limits, TaskDefinition, parse_action
-from rlgym_envruntime import Environment, EpisodeConfigError, EpisodeStateError, InstanceNotFound
+from rlgym_envruntime import (
+    Environment,
+    EpisodeConfigError,
+    EpisodeStateError,
+    InstanceNotFound,
+    environment_samples,
+)
 from rlgym_evaluation import make_task_evaluator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,11 +33,14 @@ from . import browse
 
 T = TypeVar("T")
 USER_KINDS = ("explorer", "api", "recording")
+#: Instances a person may step, reset and delete. The task form's working copies are among them, but they are
+#: made by the task workbench and not listed with the Tool Explorer's.
+OWN_KINDS = (*USER_KINDS, "workbench")
 #: Generous limits for manually driven instances; a task attached to the instance brings its own.
 EXPLORER_LIMITS = Limits(max_steps=1000, max_tool_calls=5000, max_seconds=86400, max_tokens=1_000_000_000)
 
 
-def _lock(platform: PlatformContext, instance_id: str) -> asyncio.Lock:
+def instance_lock(platform: PlatformContext, instance_id: str) -> asyncio.Lock:
     locks: dict[str, asyncio.Lock] = platform.extras.setdefault("instance_locks", {})
     return locks.setdefault(instance_id, asyncio.Lock())
 
@@ -44,8 +53,9 @@ async def get_row(session: AsyncSession, instance_id: str) -> EnvInstance:
 
 
 def _require_user_instance(row: EnvInstance) -> None:
-    if row.kind not in USER_KINDS:
-        raise Conflict("This environment belongs to a run. Runs are isolated: create a separate instance to explore.")
+    if row.kind not in OWN_KINDS:
+        owner = "a chat session" if row.kind == "chat" else "a run"
+        raise Conflict(f"This environment belongs to {owner}, which nobody else may change. Create a separate instance to explore.")
 
 
 async def _task_for(platform: PlatformContext, session: AsyncSession, row: EnvInstance) -> TaskDefinition | None:
@@ -60,7 +70,7 @@ async def _task_for(platform: PlatformContext, session: AsyncSession, row: EnvIn
     return definition
 
 
-async def _with_env(platform: PlatformContext, instance_id: str, task: TaskDefinition | None, work: Callable[[Environment], T]) -> T:
+async def with_env(platform: PlatformContext, instance_id: str, task: TaskDefinition | None, work: Callable[[Environment], T]) -> T:
     """Open the instance, run blocking ``work`` in a thread (serialised per instance), release the file."""
 
     def run() -> T:
@@ -78,7 +88,7 @@ async def _with_env(platform: PlatformContext, instance_id: str, task: TaskDefin
         finally:
             env.release()
 
-    async with _lock(platform, instance_id):
+    async with instance_lock(platform, instance_id):
         return await asyncio.to_thread(run)
 
 
@@ -163,7 +173,7 @@ async def create_instance(
         env = platform.envs.create(package.id, package.version, instance_id=instance_id, kind=kind, label=row.label, evaluator=evaluator)
         try:
             observation = env.reset(seed=seed or 0, initial_state=ref, episode_config=config)
-            return {"observation": observation.model_dump(mode="json"), "episode": _episode_info(env)}
+            return {"observation": observation.model_dump(mode="json"), "episode": episode_info(env)}
         except EpisodeConfigError as exc:
             env.release()
             platform.envs.delete(instance_id)
@@ -198,7 +208,7 @@ async def reset_instance(
     package = await explorable_package(platform, session, row.gym_id, row.gym_version)
     recorded: dict[str, Any] = {}
     if task is None and (initial_state is None or seed is None or episode_config is None):
-        recorded = await _with_env(platform, instance_id, None, _recorded_start)
+        recorded = await with_env(platform, instance_id, None, _recorded_start)
     if initial_state is None and task is not None:
         ref = task.initial_state
     else:
@@ -221,9 +231,9 @@ async def reset_instance(
 
     def work(env: Environment) -> dict[str, Any]:
         observation = env.reset(seed=seed or 0, initial_state=ref, episode_config=config)
-        return {"observation": observation.model_dump(mode="json"), "episode": _episode_info(env)}
+        return {"observation": observation.model_dump(mode="json"), "episode": episode_info(env)}
 
-    result = await _with_env(platform, instance_id, task, work)
+    result = await with_env(platform, instance_id, task, work)
     row.status = "active"
     row.last_used_at = utcnow()
     return result
@@ -244,9 +254,9 @@ async def step_instance(platform: PlatformContext, session: AsyncSession, instan
 
     def work(env: Environment) -> dict[str, Any]:
         result = env.step(parsed)
-        return {**result.model_dump(mode="json"), "episode": _episode_info(env)}
+        return {**result.model_dump(mode="json"), "episode": episode_info(env)}
 
-    result = await _with_env(platform, instance_id, task, work)
+    result = await with_env(platform, instance_id, task, work)
     row.last_used_at = utcnow()
     if result["terminated"] or result["truncated"]:
         row.status = "finished"
@@ -261,7 +271,7 @@ async def close_instance(platform: PlatformContext, session: AsyncSession, insta
         env.close()
         return {"closed": True}
 
-    result = await _with_env(platform, instance_id, None, work)
+    result = await with_env(platform, instance_id, None, work)
     row.status = "finished"
     row.last_used_at = utcnow()
     return result
@@ -270,7 +280,7 @@ async def close_instance(platform: PlatformContext, session: AsyncSession, insta
 async def delete_instance(platform: PlatformContext, session: AsyncSession, instance_id: str) -> None:
     row = await get_row(session, instance_id)
     _require_user_instance(row)
-    async with _lock(platform, instance_id):
+    async with instance_lock(platform, instance_id):
         await asyncio.to_thread(platform.envs.delete, instance_id)
     row.status = "deleted"
     row.deleted_at = utcnow()
@@ -280,7 +290,7 @@ async def delete_instance(platform: PlatformContext, session: AsyncSession, inst
 async def list_instances(
     session: AsyncSession, *, kind: str | None = None, gym_id: str | None = None, include_runs: bool = False
 ) -> list[EnvInstance]:
-    statement = select(EnvInstance).where(EnvInstance.status != "deleted").order_by(EnvInstance.created_at.desc())
+    statement = select(EnvInstance).where(EnvInstance.status != "deleted").order_by(EnvInstance.last_used_at.desc(), EnvInstance.created_at.desc())
     if kind:
         statement = statement.where(EnvInstance.kind == kind)
     elif not include_runs:
@@ -291,7 +301,7 @@ async def list_instances(
 
 
 # --------------------------------------------------------------------------- inspection (any instance, read-only)
-def _episode_info(env: Environment) -> dict[str, Any]:
+def episode_info(env: Environment) -> dict[str, Any]:
     try:
         status = env.status
     except EpisodeStateError:
@@ -315,28 +325,41 @@ def _episode_info(env: Environment) -> dict[str, Any]:
 
 async def instance_detail(platform: PlatformContext, session: AsyncSession, instance_id: str) -> dict[str, Any]:
     row = await get_row(session, instance_id)
-    episode = await _with_env(platform, instance_id, None, _episode_info)
+    episode = await with_env(platform, instance_id, None, episode_info)
     return {"instance": serialize(row), "episode": episode}
 
 
 async def instance_trajectory(platform: PlatformContext, session: AsyncSession, instance_id: str) -> dict[str, Any]:
     """The instance's recorded tool calls, plus the same calls in oracle-solution form (spec §14-I)."""
     await get_row(session, instance_id)
-    steps = await _with_env(platform, instance_id, None, lambda env: env.trajectory())
+    steps = await with_env(platform, instance_id, None, lambda env: env.trajectory())
     oracle = [{"tool_name": step["tool_name"], "arguments": step["arguments"]} for step in steps if step.get("status") == "ok"]
     return {"steps": steps, "oracle_solution": oracle, "skipped_failed_calls": len(steps) - len(oracle)}
+
+
+async def instance_tool_samples(platform: PlatformContext, session: AsyncSession, instance_id: str, tool_name: str) -> dict[str, Any]:
+    """Ready-made arguments for one tool, tried on the instance's current state (each trial call is undone)."""
+    await get_row(session, instance_id)
+
+    def work(env: Environment) -> dict[str, Any]:
+        try:
+            return environment_samples(env, tool_name)
+        except KeyError:
+            raise NotFound(f"Gym {env.package.id!r} has no tool {tool_name!r}.") from None
+
+    return await with_env(platform, instance_id, None, work)
 
 
 async def instance_snapshot(platform: PlatformContext, session: AsyncSession, instance_id: str) -> dict[str, Any]:
     """``state_snapshot()`` of the episode interface: content-addressed snapshot of the current state."""
     await get_row(session, instance_id)
-    ref = await _with_env(platform, instance_id, None, lambda env: env.state_snapshot())
+    ref = await with_env(platform, instance_id, None, lambda env: env.state_snapshot())
     return ref.model_dump(mode="json", exclude={"uri"})
 
 
 async def instance_diff(platform: PlatformContext, session: AsyncSession, instance_id: str, *, max_rows: int = 500) -> dict[str, Any]:
     await get_row(session, instance_id)
-    diff = await _with_env(platform, instance_id, None, lambda env: env.diff(max_rows=max_rows))
+    diff = await with_env(platform, instance_id, None, lambda env: env.diff(max_rows=max_rows))
     return diff.model_dump(mode="json")
 
 
@@ -400,7 +423,7 @@ async def instance_state(
     only_changed: bool = False,
 ) -> dict[str, Any]:
     await get_row(session, instance_id)
-    return await _with_env(
+    return await with_env(
         platform,
         instance_id,
         None,

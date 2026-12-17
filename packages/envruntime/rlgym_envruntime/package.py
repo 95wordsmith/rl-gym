@@ -23,6 +23,10 @@ from rlgym_toolexec import ToolRegistry
 MANIFEST_NAME = "gym.json"
 _SKIP_DIRS = {"__pycache__", ".git", ".pytest_cache", ".ruff_cache", "node_modules", ".venv"}
 _SKIP_SUFFIXES = {".pyc", ".pyo"}
+#: The system message that new tasks and chats for this gym start from (optional). It is advice for people: an
+#: episode only ever sees the text stored in its own task or chat. So it does not count towards the package hash,
+#: and rewording it neither invalidates validated tasks nor blocks exact re-runs (D-67).
+SYSTEM_MESSAGE_FILE = "environment/system_message.md"
 
 
 class GymPackageError(Exception):
@@ -55,8 +59,11 @@ def iter_package_files(root: Path):
 
 
 def compute_package_hash(root: Path) -> str:
+    """The identity of everything that can influence an episode."""
     digest = hashlib.sha256()
     for rel, path in iter_package_files(root):
+        if rel == SYSTEM_MESSAGE_FILE:
+            continue
         digest.update(rel.encode("utf-8"))
         digest.update(b"\0")
         # Normalise line endings so the hash is identical on Windows and Linux checkouts.
@@ -172,6 +179,12 @@ class GymPackage:
     @cached_property
     def instructions(self) -> str:
         return self.read_text(self.manifest.environment.instructions).strip()
+
+    @cached_property
+    def system_message(self) -> str:
+        """The default system message the gym's author wrote (empty if there is none)."""
+        path = self.root / SYSTEM_MESSAGE_FILE
+        return path.read_text(encoding="utf-8").strip() if path.is_file() else ""
 
     @cached_property
     def readme(self) -> str:

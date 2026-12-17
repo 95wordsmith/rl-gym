@@ -35,8 +35,13 @@ about it is athletic.
 | [PayPal Merchant Platform](gyms/paypal.md) | A merchant's payments account: orders, payouts, subscriptions, invoices, disputes. | 115 | imported |
 | [Workday HR and Finance](gyms/workday.md) | A company's HR and finance system: people, time off, approvals, expenses, purchasing, recruiting. | 85 | imported |
 
+<!-- ui:skip -->
 Each name links to a reference page listing every table, every tool, every database and every ready-made
 task of that gym. Those pages are generated from the gyms themselves, so they are always current.
+<!-- /ui:skip -->
+<!-- ui:only
+Each name leads to the gym's own page, with every table, tool, database and ready-made task.
+-->
 
 The product names describe the *style* of application being simulated. None of these gyms is connected to
 the real product, and none was made or endorsed by its maker.
@@ -51,9 +56,9 @@ the real product, and none was made or endorsed by its maker.
 - The seven **imported** gyms were built from two things supplied from outside: a published list of tool
   definitions (the name, description and inputs of each tool) and exported data files. The platform's
   importer worked out the table layout from the data and rebuilt each tool to do what its description says.
-  **The original program code was not available**, so the behaviour is a careful reconstruction, not a copy.
+  **The original program code was not available**, so the behaviour is a careful reconstruction, not a copy.<!-- ui:skip -->
   Each imported gym has an `IMPORT_REPORT.md` recording what was decided and why.
-  [Chapter 11](11-building-a-gym.md) explains the importer.
+  [Chapter 13](13-building-a-gym.md) explains the importer.<!-- /ui:skip -->
 
 ## The gym list
 
@@ -62,25 +67,45 @@ and where it came from:
 
 - **built-in** — shipped with the platform; its tools run directly.
 - **uploaded · sandboxed** — added by someone through the upload wizard; everything it does runs inside a
-  locked-down container ([chapter 13](13-security.md)).
+  locked-down container ([chapter 15](15-security.md)).
 
 Two buttons sit above the list: **Example gym package** downloads a small, complete gym you can study or
-copy, and **Register gym** starts the upload wizard ([chapter 11](11-building-a-gym.md#uploading-a-gym-through-the-browser)).
+copy, and **Register gym** starts the upload wizard ([chapter 13](13-building-a-gym.md#uploading-a-gym-through-the-browser)).
 
 ## A gym's own page
 
-Click a gym to open its page. Two buttons at the top take you straight to work: **Tool Explorer** (try this
-gym's tools by hand) and **New task** (write a job for an agent in this gym). Below them are seven tabs.
+Click a gym to open its page. Three buttons at the top take you straight to work: **Tool Explorer** (try this
+gym's tools by hand), **Chat** (talk to a model in this gym) and **New task** (write a job for an agent in this
+gym). Below them are seven tabs.
 
 | Tab | What you find there |
 |---|---|
-| **Overview** | *Supported operations* — everything an agent can do here, with the tools that change data marked. *Environment instructions* — the briefing every agent gets. *Roles and permissions* — which kinds of user may use which tools. *Facts* — id, version, numbers. *Views* — friendlier ways of looking at the data, if the gym defines any. |
+| **Overview** | *Supported operations* — everything an agent can do here, with the tools that change data marked. *[Default system message](#the-default-system-message)* — who the agent is and how it should work. *Environment instructions* — the briefing every agent gets. *Roles and permissions* — which kinds of user may use which tools. *Facts* — id, version, numbers. *Views* — friendlier ways of looking at the data, if the gym defines any. |
 | **Tools** | Every tool, with its description, its inputs (which are required, what type each is), what it returns, an example call, and a **Try** button that opens it in the Tool Explorer. Labels mark tools that return long lists page by page (*paginated*), that are safe to repeat (*idempotent*) or that follow a fixed sequence of states (*state machine*). |
 | **Databases** | The gym's seed databases: browse them, add one, reset one, choose the default. See [chapter 4](04-databases.md). |
 | **Tool tests** | Run the gym's own tests of its tools against any of its databases. See [chapter 5](05-tools.md#testing-the-tools-against-a-database). |
 | **Oracle tasks** | The ready-made tasks that ship with the gym, with difficulty, category and tags. ("Oracle" means each one comes with a known-correct reference solution.) |
 | **Documentation** | The gym's own write-up, and its *manifest* — the file (`gym.json`) that declares what the gym consists of. |
 | **Versions** | Every version of the gym that has been registered, with its status, and the latest validation report. |
+
+### The default system message
+
+A **system message** tells an agent who it is and how it should work, before any request arrives: *"You are a
+support agent in the company's help desk. Look a customer up before you act on their ticket…"* A good one
+depends on the gym: careful work looks different at a help desk and in a payments department.
+
+Every gym therefore comes with a system message of its own. It describes the role, the habits of good work in
+that field and what to do when something is unclear. It does not name any tool and does not give away any
+answer, so it suits every task of the gym.
+
+It is used in two places: a new [task](08-tasks.md#section-d--system-message) and a new
+[chat session](07-chat.md#starting-a-session) start with this text, and you can change it there for that one task
+or session.
+
+To change the default itself, press **Edit** on the card **Default system message** (the *researcher* role is
+needed). From then on new tasks and sessions start with your text; existing ones keep the text they were saved
+with. **Restore the original** brings back the text that came with the gym. A gym that brings none gets a
+general text, and says so.
 
 ## Versions and their status
 
@@ -118,7 +143,7 @@ you can [reset it](04-databases.md#resetting-a-database) at any time.
 [seed database](04-databases.md#adding-a-seed-database), or start a task from a
 [snapshot](04-databases.md#snapshots).
 
-**Can I add my own gym?** Yes — see [chapter 11](11-building-a-gym.md).
+**Can I add my own gym?** Yes — see [chapter 13](13-building-a-gym.md).
 
 **How do I know a gym's tools really work?** Every gym ships test cases for its tools, and you can run them
 yourself at any time: **Gyms → the gym → Tool tests**.

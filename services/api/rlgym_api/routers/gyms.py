@@ -15,7 +15,7 @@ from rlgym_platform.context import PlatformContext
 from rlgym_platform.db_mgmt import browse, snapshots
 from rlgym_platform.db_mgmt import seeds as seed_service
 from rlgym_platform.errors import Forbidden, NotFound, Unavailable
-from rlgym_platform.gym_mgmt import service, tooltests, upload, validation
+from rlgym_platform.gym_mgmt import service, system_messages, tooltests, upload, validation
 from rlgym_platform.models import Gym, User
 from rlgym_platform.platform_mgmt import settings as platform_settings
 from rlgym_platform.security import safe_filename
@@ -45,6 +45,13 @@ class DefaultSeedBody(BaseModel):
 
     #: The seed database that "the gym's default database" means from now on. ``null`` = the package's own default.
     seed_id: str | None = Field(None, max_length=80)
+
+
+class SystemMessageBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    #: The text new tasks and chats start from. ``null`` = go back to the one the gym ships.
+    content: str | None = Field(None, max_length=system_messages.MAX_CHARS)
 
 
 class ToolTestBody(BaseModel):
@@ -153,6 +160,39 @@ async def gym_tools(gym_id: str, version: str | None = None, _: User = Depends(v
     async with platform.session() as session:
         package = await service.explorable_package(platform, session, gym_id, version)
     return {"gym_id": package.id, "version": package.version, "items": service.list_tools(package)}
+
+
+@router.get("/gyms/{gym_id}/tools/{tool_name}/samples", tags=["gyms"], summary="Ready-made arguments for a tool, with values from a seed database")
+async def gym_tool_samples(
+    gym_id: str,
+    tool_name: str,
+    version: str | None = None,
+    seed_id: str | None = Query(None, max_length=80),
+    _: User = Depends(viewer),
+    platform: PlatformContext = Depends(get_platform),
+) -> dict[str, Any]:
+    async with platform.session() as session:
+        package = await service.explorable_package(platform, session, gym_id, version)
+    return await service.seed_tool_samples(platform, package, tool_name, seed_id)
+
+
+@router.get("/gyms/{gym_id}/system-message", tags=["gyms"], summary="The system message that new tasks and chats of this gym start from")
+async def get_system_message(gym_id: str, version: str | None = None, _: User = Depends(viewer), platform: PlatformContext = Depends(get_platform)) -> dict[str, Any]:
+    async with platform.session() as session:
+        package = await service.explorable_package(platform, session, gym_id, version)
+        return await system_messages.describe(session, package)
+
+
+@router.put("/gyms/{gym_id}/system-message", tags=["gyms"], summary="Change the gym's default system message, or restore the one it ships")
+async def set_system_message(
+    gym_id: str, body: SystemMessageBody, request: Request, actor: User = Depends(researcher), platform: PlatformContext = Depends(get_platform)
+) -> dict[str, Any]:
+    """Existing tasks and chats keep the text they were saved with."""
+    async with platform.session() as session:
+        package = await service.explorable_package(platform, session, gym_id, None)
+        result = await system_messages.save(session, package, body.content, actor)
+        await log_action(session, request, "gym.system_message_changed", actor=actor, target_type="gym", target_id=gym_id, detail={"source": result["source"]})
+    return result
 
 
 # --------------------------------------------------------------------------- template database

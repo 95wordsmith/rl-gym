@@ -25,8 +25,8 @@ training-export records, …) are defined by the contracts in `packages/core` an
   `401` not signed in · `403` role too low · `404` not found · `409` state conflict (e.g. the run has already
   finished) · `413` upload too large · `422` invalid input · `429` rate limited (`Retry-After`).
 - **Lists** return `{items, total, page, page_size, has_more}` and accept `page`, `page_size`.
-- **Long work is asynchronous:** runs, batches and validations are queued (`201` / `202`) and executed by
-  workers. Poll the resource or follow its event stream.
+- **Long work is asynchronous:** runs, batches, validations, reviews and the answers in a chat are queued
+  (`201` / `202`) and executed by workers. Poll the resource or follow its event stream.
 - A tool call that fails is **not** an HTTP error: `step` returns `200` with `info.tool_status = "error"` and a
   standard `info.error_code` (`VALIDATION_ERROR`, `NOT_FOUND`, `PERMISSION_DENIED`, `INVALID_TRANSITION`,
   `CONFLICT`, `LIMIT_EXCEEDED`, `WRITE_DISABLED`, `INTERNAL_ERROR`) — exactly what a model would see.
@@ -39,6 +39,7 @@ training-export records, …) are defined by the contracts in `packages/core` an
 | `POST /envs/{id}/reset` | `{seed?, initial_state?, episode_config?}` → first observation |
 | `POST /envs/{id}/step` | `{"tool_name": "...", "arguments": {...}}` or `{"type": "final_answer", "content": "..."}` → `{observation, reward, terminated, truncated, info}` |
 | `POST /envs/{id}/tools/{tool}` | shorthand for a tool step; the body is the tool's arguments |
+| `GET /envs/{id}/tools/{tool}/samples` | ready-made arguments for a tool, tried on the instance's current state (see [Sample arguments](#sample-arguments)) |
 | `POST /envs/{id}/close` | end the episode (the instance stays inspectable) |
 | `GET /envs/{id}` · `/state` · `/diff` · `/trajectory` | episode status; tables and rows with change markers; row-level diff against the initial snapshot; recorded calls (and the successful ones as an oracle solution) |
 | `POST /envs/{id}/snapshot` · `/snapshots` | the contract's `state_snapshot()`; save a named snapshot |
@@ -46,6 +47,27 @@ training-export records, …) are defined by the contracts in `packages/core` an
 
 With `task_id`, the task's initial state, acting principal, tool policy and limits apply, and the final step's
 `reward` and `info.evaluation` come from the task's verifiers. Same seed + same actions ⇒ same state hash.
+
+`info.state_diff` sums up everything that differs from the start of the episode; `info.step_changes` only what
+this one step changed (`null` when the step could not change anything).
+
+### Sample arguments
+
+`GET /envs/{id}/tools/{tool}/samples` and `GET /api/gyms/{id}/tools/{tool}/samples?seed_id=&version=` return
+
+```json
+{"tool_name": "set_ticket_priority",
+ "samples": [{"label": "…", "origin": "author | test_case | generated", "arguments": {"ticket_id": "T-1001", "priority": "low"},
+              "works": true, "note": "", "before": []}],
+ "errors": []}
+```
+
+`works` says whether the call succeeded when it was tried on that instance: `true`, `false` (`note` has the
+reason) or `null` (not tried). A trial is always undone. It is always `null` for samples from a seed database, where
+values are only looked up, and for the tools of uploaded gyms, whose containers cannot undo a call.
+`before` lists calls that have to be made first, because the database does not yet contain what this call needs.
+`errors` lists the ways the tool is known to refuse a call, taken from its test cases: `[{"code": "NOT_FOUND",
+"when": ["…"]}]`.
 
 ## Runs
 
@@ -84,14 +106,59 @@ with `n ≥ k`. A rate with no counted run is `null`.
 | | |
 |---|---|
 | `GET /api/gyms` · `/gyms/{id}` · `/gyms/{id}/tools` · `GET /api/tools` | gyms, documentation data, tool definitions; all tools across gyms |
+| `GET|PUT /api/gyms/{id}/system-message` | the system message new tasks and chats of the gym start from: `{content, source, …}`; `PUT {"content": "…"}` replaces it, `{"content": null}` restores the one the gym ships. Existing tasks and chats keep theirs |
 | `GET /api/gyms/{id}/database` · `…/tables/{table}` · `POST …/query` · `POST …/reset` (admin) | schema, rows and read-only SQL of one seed database (`?seed_id=`, default: the gym's default one); `reset` rebuilds it from its seed (`?all_seeds=true` for every one) |
 | `POST /api/gyms/upload` → `…/versions/{v}/tools` → `…/database` (+ `/check`, `PUT`) → `POST …/validate` → `POST …/activate` (admin) | the registration flow of an uploaded package |
 | `GET /api/gyms/example-package` | the example gym as a ZIP |
 | `GET|POST /api/models`, `PATCH|DELETE /api/models/{id}`, `POST /api/models/test`, `POST /api/models/{id}/test`, `GET /api/models/ollama/local` | model registry; connection tests make one real provider call; credentials are write-only |
-| `GET|POST /api/tasks`, `GET|PUT|DELETE /api/tasks/{id}`, `POST …/duplicate`, `POST …/validate`, `POST /api/tasks/preview`, `POST /api/tasks/test-verifiers`, `GET /api/tasks/facets` | tasks, oracle validation, the assembled instructions, verifier dry-run |
+| `GET|POST /api/tasks`, `GET|PUT|DELETE /api/tasks/{id}`, `POST …/duplicate`, `POST …/validate`, `POST /api/tasks/preview`, `POST /api/tasks/test-verifiers`, `GET /api/tasks/facets` | tasks (with `last_review`), oracle validation, the assembled instructions, verifier dry-run |
+| `POST /api/tasks/workbench` · `/verifiers` · `/suggestion` · `/check` | trying out a task that is not saved yet, see [The task workbench](#the-task-workbench) |
 | `GET|POST /api/templates`, `PUT|DELETE /api/templates/{id}` | system-message templates |
 | `GET /api/databases`, `POST /api/databases/upload|import|connect`, `GET …/{id}`, `…/tables/{t}`, `POST …/query|test|snapshot`, `GET …/compatibility?gym_id=` | registered databases |
 | `GET /api/snapshots`, `GET …/{id}`, `GET /api/snapshots/compare?a=&b=`, `POST …/{id}/restore`, `DELETE …/{id}` | snapshots: browse, diff, open as a new instance |
+
+## The task workbench
+
+Everything the task form does before a task is saved. Every body carries the `definition` as it stands; nothing
+is stored except the working copy.
+
+| | |
+|---|---|
+| `POST /api/tasks/workbench` | `{definition, instance_id?, with_solution?}` → `{instance, episode, solution, changes}`: a private copy of exactly the database the task starts from (or the given copy, started again), with the golden solution carried out on it unless `with_solution` is `false`. The copy is an ordinary instance: call tools with `POST /envs/{id}/step`, read it with `…/state` and `…/diff`. Only `definition.gym` is required |
+| `POST /api/tasks/workbench/verifiers` | `{definition, verifier_ids?, instance_id?}` → per verifier the results on the untouched database (`before`) and after the golden solution (`after`), or on the working copy as it is (`now`), and a `verdict`: `works`, `guard`, `always_passes`, `inverted`, `fails`, `error`, `no_solution`, `solution_failed`, `not_run` |
+| `POST /api/tasks/workbench/suggestion` | `{definition}` → `{verifiers, changes, truncated}`: verifiers that describe what the golden solution changed |
+| `POST /api/tasks/workbench/check` | `{definition}` → the validation report of the unsaved task |
+
+## Chat
+
+A chat session is a conversation with a model inside a gym: its settings, its own copy of a seed database, and
+every step that was taken. Nothing is evaluated.
+
+| | |
+|---|---|
+| `GET /api/chat/sessions?mine=&q=&gym_id=` | sessions, the latest conversation first |
+| `POST /api/chat/sessions` | `{name?, settings, message?}` → `201` with the session. `settings`: `model_id`, `gym` (`{id, version?}`), and optionally `initial_state`, `episode`, `acting_principal_override`, `system_message` (left out: the gym's default), `tool_policy`, `limits` (per answer), `sampling`, `context_window` |
+| `GET|PATCH|DELETE /api/chat/sessions/{id}` | read; rename or change settings (`{name?, settings?, start_over?}`; once there is a conversation, another gym, starting database, seed, clock or acting user needs `start_over: true`, which deletes the conversation and makes a new database copy); delete with the conversation and the database copy |
+| `POST /api/chat/sessions/{id}/messages` | `{"content": "…"}` → `202`; the model answers in the background and sees the conversation so far |
+| `POST …/continue` · `POST …/stop` | let the model go on after a limit, a stop or an error; stop the answer being written |
+| `POST …/reset` | `{database?, settings?, conversation?}`, in any combination: the database copy back to its start, the settings back to those the session was created with, the conversation emptied |
+| `POST …/duplicate` | a new session with the same settings and an untouched database |
+| `GET …/events?after=&limit=` · `GET …/stream` | the steps so far; **server-sent events** of the answer being written (`Last-Event-ID` or `?after=<seq>`) |
+| `GET …/context` · `GET …/export` | what the model sees (assembled instructions, tools, history); the whole session as JSON |
+
+Everyone may read a session; only its owner and administrators may change it. `409` while an answer is being
+written. The database copy is an instance like any other: `GET /envs/{instance_id}/state` and `/diff`.
+
+## Task reviews
+
+| | |
+|---|---|
+| `GET /api/tasks/{id}/reviews?run_id=` | the reviews of a task, newest first |
+| `POST /api/tasks/{id}/reviews` | `{model_id?, run_id?, focus?}` → `202`. Without a model only the automatic checks are made; `run_id` adds one finished run of the task |
+| `GET|DELETE /api/reviews/{id}` · `POST /api/reviews/{id}/cancel` | one review (checks, scores, findings, the reviewed definition); delete or stop it (the person who asked for it, or an administrator) |
+
+`verdict` is `ready`, `needs_attention` or `not_valid`. Only a failed automatic check leads to `not_valid`; the
+opinion of a model can at most ask for attention. `outdated` is `true` once the task or its gym has changed.
 
 ## Seed databases and tool tests
 

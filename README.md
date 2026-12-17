@@ -12,8 +12,16 @@ the agent says it did.
 - **Seed databases** — a gym can have several starting databases. Adding one is uploading a `.sql` script or
   a SQLite file that fits the gym's schema; any of them can be reset to its seed at any time, chosen as the
   gym's default, or named by a task as its starting state.
-- **Tool tests** — every gym carries data-driven test cases (2,448 in total) that run its tools against any
+- **Tool tests** — every gym carries data-driven test cases (2,449 in total) that run its tools against any
   of its databases, from the UI, the API or the command line.
+- **Tool Explorer** — call any tool by hand: its description with types and allowed values, and arguments that
+  are already filled in with values that work on the open database.
+- **Task form that proves the task** — solve the task by performing the tool calls, run each verifier before and
+  after that golden solution, and validate the whole task, all before it is saved.
+- **Chat** — talk to a model inside a gym over any number of follow-up messages and watch every step. Sessions
+  keep their own settings and database copy, and can be reset, duplicated and deleted.
+- **Task reviews** — automatic checks for weak tasks, optionally with the opinion of a model you choose, and a
+  history per task.
 - **Uniform environment contract** — `reset / step / close` with observations, rewards, `terminated` /
   `truncated`, deterministic seeds, isolated per-run databases, content-addressed snapshots and row-level
   diffs. Also over HTTP, for external RL trainers.
@@ -23,11 +31,12 @@ the agent says it did.
   oracle validation proves a task is solvable, non-trivial and deterministic before it counts.
 - **Rollouts** — tasks × models × repeats with success rate, pass@k, pass^k, failure breakdowns, and exports
   (CSV / JSON / training JSONL in native, OpenAI and Anthropic message formats).
-- **UI** — live run monitoring (SSE), database browser with change highlighting, Tool Explorer, task builder,
-  run comparison, dashboard, analytics, gym registration wizard, users / roles / audit log.
+- **UI** — live run monitoring (SSE), database browser with change highlighting, run comparison, dashboard,
+  analytics, gym registration wizard, users / roles / audit log, and the handbook with a search.
 
 **New here? Read the [handbook](docs/handbook/README.md)** — every feature and workflow explained in plain
-language, with a page per gym.
+language, with a page per gym. The application shows the same handbook under **Handbook**; the book symbol at the
+top of a page opens the fitting chapter.
 
 Status, what was verified and how, and what is not done: **[PROGRESS.md](PROGRESS.md)**.
 
@@ -68,15 +77,19 @@ firewall), or use the development setup below, where the API and worker run on t
 1. Sign in with the administrator from `.env`.
 2. **Models → Register model**: pick *Ollama* and one of your installed models (or a hosted provider and its
    API key), press *Test connection*, save.
-3. **Tasks**: open a validated task of a built-in gym, press **Run**, choose the model. The run page streams
+3. **Chat → New session**: choose the model, a gym and a seed database, and ask for something. Every tool call
+   and every changed row appears in the conversation.
+4. **Tasks**: open a validated task of a built-in gym, press **Run**, choose the model. The run page streams
    the trajectory live; the *Environment state* tab shows the rows the agent changed; *Evaluation* shows each
-   verifier with expected and actual values.
-4. **Rollouts & Benchmarks → New rollout**: run a benchmark (e.g. `helpdesk-v1`) with several repeats to get
+   verifier with expected and actual values. **Review** looks for weak points of the task itself.
+5. **Tasks → New task**: write the request, solve it in section H, try the verifiers in section I, check the
+   whole task in section J, save.
+6. **Rollouts & Benchmarks → New rollout**: run a benchmark (e.g. `helpdesk-v1`) with several repeats to get
    pass@k / pass^k.
-5. **Tools**: call any tool by hand in an isolated environment instance and see the state diff.
-6. **Gyms → a gym → Databases**: see its seed databases, add one from a file, reset one, choose the default,
+7. **Tools**: call any tool by hand in an isolated environment instance and see the state diff.
+8. **Gyms → a gym → Databases**: see its seed databases, add one from a file, reset one, choose the default,
    and run the gym's tool tests against any of them.
-7. **Gyms → Register gym**: download the example package, upload it, validate it in the sandbox, activate it.
+9. **Gyms → Register gym**: download the example package, upload it, validate it in the sandbox, activate it.
 
 The model called *Scripted oracle replay (testing only)* is not a model: it replays a task's reference
 solution to test the pipeline. Its runs are labelled everywhere and are excluded from the dashboard, analytics
@@ -118,6 +131,7 @@ More commands:
 | `uv run gymctl pack <path>` | build the ZIP for upload |
 | `uv run python -m rlgym_platform.cli --help` | operator commands: `migrate`, `create-admin`, `seed`, `cleanup`, `gen-keys`, `list-seeds`, `add-seed`, `set-default-seed`, `remove-seed`, `reset-gyms`, `test-tools`, … |
 | `uv run python scripts/gen_gym_docs.py [--check]` | regenerate the per-gym reference pages of the handbook |
+| `uv run python scripts/gen_web_handbook.py [--check]` | prepare the handbook for the application; run it after every change in `docs/handbook` |
 
 ## Driving an environment over HTTP
 
@@ -143,19 +157,19 @@ packages/envruntime    environments, isolation, snapshots, diffs, gym packages, 
 packages/evaluation    verifiers and evaluation reports
 packages/providers     model adapters (Ollama, OpenAI, Anthropic, Gemini, OpenAI-compatible, scripted)
 packages/agent         the agent loop, oracle validation, gymctl
-packages/platformsvc   platform services: persistence, auth, tasks, runs, rollouts, analytics, exports
+packages/platformsvc   platform services: persistence, auth, tasks, runs, chat, reviews, rollouts, analytics, exports
 packages/gyms/*        the twelve gyms (five hand-written, seven imported — each imported one keeps its
                        import.json settings and an IMPORT_REPORT.md)
 new-gyms/              the source material of the imported gyms (tool definitions + seed SQL; read-only input)
 services/api           FastAPI application
-services/worker        Arq worker (runs, batches, validations, clean-up)
+services/worker        Arq worker (runs, chat answers, batches, validations, reviews, clean-up)
 sandbox/               harness (inside the container), runner service, image
 apps/web               Next.js UI
 examples/gym-package   a small complete gym to copy from
 schemas/               exported JSON Schemas
 tests/                 unit · gyms · integration · security · sandbox
 docs/                  PLAN, DECISIONS, GYM_PACKAGE_SPEC, API, SECURITY
-docs/handbook/         the plain-language handbook (15 chapters, glossary, one page per gym)
+docs/handbook/         the plain-language handbook (17 chapters, glossary, one page per gym); also shown in the UI
 ```
 
 ## Documentation

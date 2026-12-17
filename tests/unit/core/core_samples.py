@@ -204,6 +204,7 @@ STEP_INFO: dict[str, Any] = {
     "shaping_delta": -0.01,
     "shaping_reason": "tool_error",
     "state_diff": DIFF_SUMMARY,
+    "step_changes": DIFF_SUMMARY,
     "termination_reason": "final_answer",
     "events": [{"event": "audit", "table": "note_log"}],
     "gym_bugs": ["get_note: output does not match output_schema"],

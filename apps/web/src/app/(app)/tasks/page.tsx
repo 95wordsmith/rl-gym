@@ -6,6 +6,7 @@ import Link from "next/link";
 import * as React from "react";
 
 import { DifficultyBadge, Empty, ErrorState, Loading, PageHeader, ScriptedBadge, StatusBadge, ValidationBadge } from "@/components/common";
+import { LastReviewBadge } from "@/components/task-reviews";
 import { Badge, Button, Card, Input, Select } from "@/components/ui/primitives";
 import { Pagination, Table, Td, Th, Tr } from "@/components/ui/table";
 import { api } from "@/lib/api";
@@ -135,6 +136,7 @@ export default function TasksPage() {
                   <Th>Category</Th>
                   <Th>Benchmark</Th>
                   <Th>Validation</Th>
+                  <Th>Review</Th>
                   <Th>Last run</Th>
                   <Th className="text-right">Updated</Th>
                 </tr>
@@ -152,7 +154,7 @@ export default function TasksPage() {
                       <Link href={`/gyms/${task.gym_id}`} className="hover:underline">
                         {task.gym_id}
                       </Link>
-                      <span className="text-xs text-subtle"> @{task.gym_version}</span>
+                      {task.gym_version && <span className="text-xs text-subtle"> @{task.gym_version}</span>}
                     </Td>
                     <Td>
                       <DifficultyBadge difficulty={task.difficulty} />
@@ -164,6 +166,9 @@ export default function TasksPage() {
                         <ValidationBadge status={task.validation_status} pending={task.validation_pending} stale={task.validation_stale} />
                         {task.source === "builtin" && <Badge tone="outline">built-in</Badge>}
                       </span>
+                    </Td>
+                    <Td>
+                      <LastReviewBadge taskId={task.id} review={task.last_review} />
                     </Td>
                     <Td>
                       {task.last_run ? (

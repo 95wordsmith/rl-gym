@@ -36,6 +36,7 @@ def assemble_system_message(
     current_time: str,
     writes_allowed: bool = True,
     submit_tool_enabled: bool = False,
+    conversation: bool = False,
 ) -> str:
     sections: list[str] = []
     if system_message.strip():
@@ -48,7 +49,7 @@ def assemble_system_message(
         "You can only observe and change the environment through the provided tools.",
     ]
     if not writes_allowed:
-        env_lines.append("This task is read-only: tools that modify state are disabled.")
+        env_lines.append(f"This {'conversation' if conversation else 'task'} is read-only: tools that modify state are disabled.")
     sections.append("\n".join(env_lines))
 
     who = principal.get("name") or principal.get("user_id")
@@ -65,6 +66,13 @@ def assemble_system_message(
     if instructions.strip():
         sections.append("# Environment instructions\n" + instructions.strip())
 
+    if conversation:
+        sections.append(
+            "# Conversation\n"
+            "Work with the tools until you can answer, then reply without calling a tool. The person may write again "
+            "afterwards: the conversation goes on in the same environment, with every change you have made so far."
+        )
+        return "\n\n".join(sections)
     if submit_tool_enabled:
         done = (
             f"When the task is fully complete, call the `{SUBMIT_FINAL_ANSWER_TOOL}` tool with a short summary. "

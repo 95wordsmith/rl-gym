@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { CopyButton, Empty, ErrorState, JsonPanel, Loading, Notice, PageHeader } from "@/components/common";
 import { DbBrowser, DiffView, type DbSource } from "@/components/db-browser";
 import { ToolRunner } from "@/components/tool-runner";
+import { ToolBadges, ToolSchema } from "@/components/tool-schema";
 import { ConfirmDialog, Dialog, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/overlay";
 import { Badge, Button, Card, CardHeader, Field, Input, Mono, Select } from "@/components/ui/primitives";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
@@ -22,7 +23,8 @@ function Explorer() {
   const can = useCan();
   const queryClient = useQueryClient();
   const [chosenGym, setGymId] = React.useState(search.get("gym") ?? "");
-  const [instanceId, setInstanceId] = React.useState(search.get("instance") ?? "");
+  /** `null` until the user chooses: then the most recently used instance of the gym is open. */
+  const [picked, setPicked] = React.useState<string | null>(search.get("instance"));
   const [createOpen, setCreateOpen] = React.useState(false);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   const [draft, setDraft] = React.useState({ label: "", kind: search.get("kind") === "recording" ? "recording" : "explorer", source: "default", snapshot_id: "", seed_id: "", seed: "" });
@@ -33,6 +35,8 @@ function Explorer() {
   const gymId: string = chosenGym || (gyms.data?.items ?? []).find((item: any) => item.active_version)?.id || "";
   const gym = useQuery({ queryKey: ["gym", gymId], queryFn: () => api(`/gyms/${gymId}`), enabled: !!gymId });
   const instances = useQuery({ queryKey: ["envs", gymId], queryFn: () => api("/envs", { params: { gym_id: gymId } }), enabled: !!gymId });
+  const list: any[] = instances.data?.items ?? [];
+  const instanceId: string = picked ?? list[0]?.id ?? "";
   const snapshots = useQuery({ queryKey: ["snapshots", gymId], queryFn: () => api("/snapshots", { params: { gym_id: gymId, page_size: 100 } }), enabled: !!gymId && createOpen });
   // `revision` changes after every tool call. The previous data stays on screen while the new state loads,
   // so the tool form and its result are not torn down by a refresh.
@@ -63,7 +67,7 @@ function Explorer() {
         },
       }),
     onSuccess: (created) => {
-      setInstanceId(created.instance.id);
+      setPicked(created.instance.id);
       setCreateOpen(false);
       refresh();
       toast.success("Environment instance created");
@@ -81,7 +85,7 @@ function Explorer() {
   const remove = useMutation({
     mutationFn: () => api(`/envs/${instanceId}`, { method: "DELETE" }),
     onSuccess: () => {
-      setInstanceId("");
+      setPicked(null);
       setDeleteOpen(false);
       refresh();
       toast.success("Instance deleted");
@@ -94,7 +98,6 @@ function Explorer() {
     onError: (error) => toast.error(errorMessage(error)),
   });
 
-  const list: any[] = instances.data?.items ?? [];
   const episode = instance.data?.episode;
   const ended = episode && episode.status !== "active" && episode.status !== "running";
   const source: DbSource | null = state.data
@@ -116,7 +119,7 @@ function Explorer() {
               value={gymId}
               onChange={(event) => {
                 setGymId(event.target.value);
-                setInstanceId("");
+                setPicked(null);
               }}
             >
               <option value="">Choose a gym…</option>
@@ -128,7 +131,7 @@ function Explorer() {
             </Select>
           </Field>
           <Field label="Environment instance" className="min-w-64 flex-1" hint="An isolated copy of the gym's database. Explorer instances never touch a run.">
-            <Select value={instanceId} onChange={(event) => setInstanceId(event.target.value)} disabled={!gymId}>
+            <Select value={instanceId} onChange={(event) => setPicked(event.target.value)} disabled={!gymId}>
               <option value="">{list.length ? "Choose an instance…" : "No instances yet — create one"}</option>
               {list.map((item: any) => (
                 <option key={item.id} value={item.id}>
@@ -196,6 +199,7 @@ function Explorer() {
               key={instanceId}
               instanceId={instanceId}
               tools={gym.data.tools}
+              initialTool={gym.data.tools.some((item: any) => item.name === search.get("tool")) ? (search.get("tool") ?? undefined) : undefined}
               onExecuted={refresh}
               disabled={!can.write ? "Your role can view environments but not execute tools." : ended ? "This episode has ended. Reset the instance to continue." : undefined}
             />
@@ -222,7 +226,7 @@ function Explorer() {
                   <Card>
                     <CardHeader
                       title="Oracle solution from this session"
-                      description={`The ${trajectory.data.oracle_solution.length} successful call(s), in order${trajectory.data.skipped_failed_calls ? `; ${trajectory.data.skipped_failed_calls} failed call(s) left out` : ""}. Load it in the task form (section I) or copy the JSON.`}
+                      description={`The ${trajectory.data.oracle_solution.length} successful call(s), in order${trajectory.data.skipped_failed_calls ? `; ${trajectory.data.skipped_failed_calls} failed call(s) left out` : ""}. To use it in a task, take it over in the task form (Golden solution → Edit as JSON).`}
                       actions={<CopyButton value={JSON.stringify(trajectory.data.oracle_solution, null, 2)} label="Copy oracle solution JSON" />}
                     />
                     <div className="p-3">
@@ -331,6 +335,25 @@ function Explorer() {
   );
 }
 
+/** One tool of the catalogue: schema, what it returns, how it refuses, and a sample call from the gym's database. */
+function CatalogueEntry({ tool }: { tool: any }) {
+  const samples = useQuery({ queryKey: ["catalogue-samples", tool.gym_id, tool.name], queryFn: () => api(`/gyms/${tool.gym_id}/tools/${tool.name}/samples`), retry: false, staleTime: 60_000 });
+  const sample = samples.data?.samples?.[0];
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <ToolBadges tool={tool} />
+      </div>
+      <p className="whitespace-pre-line text-[13px]">{tool.description}</p>
+      <ToolSchema tool={tool} errors={samples.data?.errors} />
+      {sample && <JsonPanel label={`Sample call — ${sample.label}`} value={sample.arguments} defaultOpen maxHeight={260} />}
+      <Button asChild size="sm" variant="primary" className="self-start">
+        <Link href={`/tools?gym=${tool.gym_id}&tool=${tool.name}`}>Try it in the Tool Explorer</Link>
+      </Button>
+    </div>
+  );
+}
+
 function Catalogue() {
   const [q, setQ] = React.useState("");
   const [gymId, setGymId] = React.useState("");
@@ -400,39 +423,9 @@ function Catalogue() {
           </tbody>
         </Table>
       )}
-      <Dialog open={!!open} onOpenChange={(value) => !value && setOpen(null)} title={open?.name ?? ""} description={open ? `${open.gym_name} · ${open.read_only ? "read-only" : "changes state"}` : undefined} size="lg">
+      <Dialog open={!!open} onOpenChange={(value) => !value && setOpen(null)} title={open?.name ?? ""} description={open ? open.gym_name : undefined} size="xl">
         {open && (
-          <div className="flex flex-col gap-3">
-            <p className="text-[13px]">{open.description}</p>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>Parameter</Th>
-                  <Th>Type</Th>
-                  <Th>Required</Th>
-                  <Th>Description</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {open.parameters.map((parameter: any) => (
-                  <tr key={parameter.name}>
-                    <Td>
-                      <Mono>{parameter.name}</Mono>
-                    </Td>
-                    <Td className="font-mono text-[11.5px] text-muted">{parameter.enum ? parameter.enum.join(" | ") : parameter.type}</Td>
-                    <Td>{parameter.required ? "yes" : "no"}</Td>
-                    <Td className="text-xs text-muted">{parameter.description}</Td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-            <JsonPanel label="Input schema" value={open.input_schema} />
-            <JsonPanel label="Output schema" value={open.output_schema} />
-            {open.examples?.length > 0 && <JsonPanel label="Example calls" value={open.examples} defaultOpen />}
-            <Button asChild size="sm" variant="primary" className="self-start">
-              <Link href={`/tools?gym=${open.gym_id}`}>Try it in the Tool Explorer</Link>
-            </Button>
-          </div>
+<CatalogueEntry tool={open} />
         )}
       </Dialog>
     </Card>
@@ -444,13 +437,13 @@ function ToolsPage() {
   return (
     <>
       <PageHeader title="Tools" description="Call any gym tool by hand in an isolated environment instance, inspect what it returns and what it changed, or browse the tools of every gym." />
-      <Tabs defaultValue={search.get("view") === "catalogue" ? "catalogue" : "explorer"}>
+      <Tabs key={search.toString()} defaultValue={search.get("view") === "catalogue" ? "catalogue" : "explorer"}>
         <TabsList>
           <TabsTrigger value="explorer">Tool Explorer</TabsTrigger>
           <TabsTrigger value="catalogue">All tools</TabsTrigger>
         </TabsList>
         <TabsContent value="explorer">
-          {search.get("kind") === "recording" && <Notice className="mb-3">Recording an oracle solution: create an instance, execute the tool calls that solve the task, then load the session in the task form (section I).</Notice>}
+          {search.get("kind") === "recording" && <Notice className="mb-3">Recording an oracle solution: create an instance, execute the tool calls that solve the task, then take the session over in the task form (Golden solution → Edit as JSON). It is quicker to solve the task in the task form itself.</Notice>}
           <Explorer />
         </TabsContent>
         <TabsContent value="catalogue">

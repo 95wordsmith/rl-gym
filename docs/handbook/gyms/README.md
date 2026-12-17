@@ -12,13 +12,13 @@ One page per gym, generated from the gym packages (run `uv run python scripts/ge
 | [`freshdesk`](freshdesk.md) | Freshdesk Helpdesk | imported | 84 | 63 | 2 | 18,096 | 220 | 8 |
 | [`helpdesk`](helpdesk.md) | Customer Support / Helpdesk | written for the platform | 20 | 13 | 1 | 3,988 | 125 | 10 |
 | [`hr`](hr.md) | HR Service Delivery | imported | 89 | 26 | 3 | 1,388 | 209 | 8 |
-| [`itsm`](itsm.md) | IT Service Management | imported | 93 | 24 | 2 | 6,666 | 219 | 8 |
+| [`itsm`](itsm.md) | IT Service Management | imported | 93 | 24 | 2 | 6,666 | 220 | 8 |
 | [`jibble`](jibble.md) | Jibble Time & Attendance | imported | 65 | 21 | 3 | 3,723 | 209 | 8 |
 | [`messaging`](messaging.md) | Messaging & Collaboration | written for the platform | 24 | 9 | 1 | 4,445 | 130 | 10 |
 | [`paypal`](paypal.md) | PayPal Merchant Platform | imported | 115 | 53 | 1 | 518 | 374 | 8 |
 | [`projects`](projects.md) | Project Management | written for the platform | 23 | 11 | 1 | 4,924 | 130 | 10 |
 | [`workday`](workday.md) | Workday HR and Finance | imported | 85 | 147 | 1 | 1,947 | 303 | 8 |
-| **12 gyms** | | | **726** | **445** | **18** | **119,231** | **2,448** | **106** |
+| **12 gyms** | | | **726** | **445** | **18** | **119,231** | **2,449** | **106** |
 
 Counting every seed database, the gyms hold 173,306 records.
 

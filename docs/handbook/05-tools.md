@@ -58,7 +58,7 @@ There are exactly eight error codes, the same in every gym:
 | `INVALID_TRANSITION` | The step is not allowed from the current state. | Reopening a ticket that is closed for good; shipping a cancelled order. |
 | `CONFLICT` | The request clashes with what is already there. | Creating something that exists; editing an archived record. |
 | `LIMIT_EXCEEDED` | A business limit would be broken. | Refunding more than was paid; ordering more items than are in stock. |
-| `WRITE_DISABLED` | Changes are switched off for this run. | The task was set up as look-only ([chapter 7](07-tasks.md#section-g--execution)). |
+| `WRITE_DISABLED` | Changes are switched off for this run. | The task was set up as look-only ([chapter 8](08-tasks.md#section-g--execution)). |
 | `INTERNAL_ERROR` | The tool itself failed. | A defect in the gym. The platform records it as a gym bug (see below). |
 
 **A failed call changes nothing.** The platform runs every call as one all-or-nothing step. If a tool
@@ -81,13 +81,23 @@ query with filters, request a smaller page_size, or fetch a single record by id.
 
 There are two places.
 
-**Gyms → a gym → Tools** shows that gym's tools with full detail: description, every input with its type and
-whether it is required, what the tool returns, an example call, and a **Try** button.
+**Gyms → a gym → Tools** shows that gym's tools with full detail, each with a **Try** button.
 
 **Tools → All tools** is a catalogue across every gym. Filter by gym, by kind (**Read and write**,
-**Read-only**, **State-changing**), or search names and descriptions. Click a tool to see its inputs,
-permissions, *input schema* and *output schema* (the precise, machine-readable description of what goes in
-and what comes out) and its example calls. **Try it in the Tool Explorer** opens it ready to run.
+**Read-only**, **State-changing**), or search names and descriptions. Click a tool to read everything about it,
+with a sample call from the gym's own data. **Try it in the Tool Explorer** opens it ready to run.
+
+### The description of a tool
+
+Wherever a tool appears, the same panel explains it: in the catalogue, on the gym's page, in the Tool Explorer
+and in the task form. It has four parts.
+
+| Part | What it tells you |
+|---|---|
+| **Parameters** | Every input in a table: its name, whether it is *required* or *optional*, its type, what it means, the values it accepts (**One of: low, normal, high, urgent**), its limits and what is used when you leave it out. Inputs that consist of several fields can be unfolded. |
+| **What it returns** | The fields of a successful answer. |
+| **When it refuses** | The error codes this tool can answer with, and the situations that lead to each. |
+| **JSON schema** | The same in the exact, machine-readable form a model is given. |
 
 ## Trying a tool by hand
 
@@ -96,14 +106,15 @@ find out why an agent got stuck, and to prepare a task.
 
 ### 1. Create a session
 
-Open **Tools → Tool Explorer**, choose a gym, and press **New instance**. An *environment instance* is your
+Open **Tools → Tool Explorer** and choose a gym. If you have used this gym before, your latest session opens by
+itself; otherwise press **New instance**. An *environment instance* is your
 own private copy of the gym's data — "an isolated copy of the gym's database", as the screen puts it.
 Nothing you do in it affects anyone else or any run.
 
 | Field | Meaning |
 |---|---|
 | **Label** | A name so you can find the session again, e.g. *Refund flow experiments*. |
-| **Purpose** | **Explore tools** for looking around. **Record an oracle solution** when you intend to turn what you do into a task's reference solution ([chapter 7](07-tasks.md#section-i--oracle-solution)). |
+| **Purpose** | **Explore tools** for looking around. **Record an oracle solution** when you intend to turn what you do into a task's golden solution. (The shorter way is to solve the task [in the task form itself](08-tasks.md#section-h--golden-solution).) |
 | **Start from** | **The gym's default database**, **Another seed database of this gym**, or **A saved snapshot**. |
 | **Seed** | A number that fixes the identifiers the gym invents for new records. The same number gives the same identifiers every time. Leave it empty unless you need to reproduce something exactly. |
 
@@ -111,17 +122,33 @@ Press **Create**. The header then shows who you are *acting as* and what the ses
 
 ### 2. Run a tool
 
-1. Pick a tool from the list on the left (type in **Filter tools…** to narrow it down).
-2. Fill in the **Arguments**. The form is built from the tool's inputs, with required ones marked.
-   **Load an example…** fills in a call that is known to work. **Edit as JSON** is there for people who
-   prefer to type the request in its raw form.
-3. Press **Execute**.
+1. Pick a tool from the list on the left (type in **Filter tools…** to narrow it down). Its
+   [description](#the-description-of-a-tool) opens above the form; **Hide schema** folds it away.
+2. Look at the **Arguments**. They are already filled in with a call that works.
+3. Change what you like, and press **Execute**.
+
+**The arguments are ready to use.** The platform looks up values that really exist in your copy of the data,
+tries the call out, takes it back, and shows you one that works: *works on this database*. You only have to change
+the part you are interested in. (For a gym that somebody uploaded the call is not tried first, because its tools
+run in the security sandbox. Its samples are marked *not tried*.)
+
+| Control | What it does |
+|---|---|
+| The list above the form | Offers other sample calls for the same tool, where there are some. |
+| **Fresh sample** | Looks values up again, in the data as it is now. |
+| **Clear** | Empties the form. |
+| **Edit as JSON** | Shows the same arguments as text, for people who prefer to type. The sample is filled in there too, unknown names and wrong values are marked while you type, and the names of the inputs are suggested. |
+| **Run …, then …** | Appears when a tool only makes sense after another one: an order can be captured only after it was created. One press carries out the steps before it, and the arguments are filled in with what they returned. |
+
+Mistakes are named before you press anything: *a required input is missing*, *not one of the allowed values*. You
+can execute the call all the same, to see how the tool refuses it.
 
 You then see:
 
 - **Result** — the answer, in the shape described above.
 - **State changes by table** — exactly which rows this one call inserted, updated or deleted, with old and
-  new values. A read-only tool shows *no state change*.
+  new values. A read-only tool shows *no state change*. If earlier calls changed something too, a note says how
+  many rows differ from the start altogether.
 - **Audit events** — the entries the gym wrote to its own activity log, if any.
 - **Gym bugs reported by the platform** — normally absent. See [below](#when-the-platform-reports-a-gym-bug).
 
@@ -135,10 +162,10 @@ Below the tool panel:
 
 - **Database state** — browse the tables of your private copy as they are now, with a switch to show
   **Only rows changed in this episode**.
-- The list of calls you made, in order: tool, status, arguments, and the *environment time* — the gym's own
-  clock, which moves one second per call.
-- **Oracle solution from this session** — the successful calls, packaged so that they can be pasted into a
-  task. **Copy oracle solution JSON** copies them.
+- **Changes since reset** — every row that differs from the start, with old and new values.
+- **Recorded calls** — the calls you made, in order: tool, status, arguments, and the *environment time* — the
+  gym's own clock, which moves one second per call. **Oracle solution from this session** packages the successful
+  ones so that a task can use them.
 
 ### 4. Tidy up, or not
 
@@ -153,7 +180,7 @@ this period).
 
 ## Testing the tools against a database
 
-Every gym ships **test cases** for its tools — 2,448 in total across the twelve gyms. A test case is a
+Every gym ships **test cases** for its tools — 2,449 in total across the twelve gyms. A test case is a
 recipe: *call this tool with these inputs; expect this answer; expect exactly this change in the data*.
 Running them answers the question "do this gym's tools really work on this data?" without involving any AI
 model.
@@ -175,7 +202,7 @@ Open **Gyms → a gym → Tool tests**. You need the *researcher* role to run th
 3. Press **Run tests**.
 
 A large gym takes a minute or two. For a gym that was uploaded, the tools run inside the security sandbox
-([chapter 13](13-security.md)), which takes longer.
+([chapter 15](15-security.md)), which takes longer.
 
 ### Reading the result
 
@@ -213,15 +240,18 @@ database, a run, or anyone's Tool Explorer session, however many of them change 
 
 ### The same tests elsewhere
 
-The identical cases are used in four more places, so a gym cannot quietly drift:
+The identical cases are used when a gym is **validated** during registration: a gym whose tool tests fail cannot
+be activated.
+<!-- ui:skip -->
+They are also used
 
-- when a gym is **validated** during registration — a gym whose tool tests fail cannot be activated;
 - by the project's own automated tests, for the built-in gyms;
-- from the **command line**: `test-tools` ([chapter 14](14-command-line.md#testing-tools));
+- from the **command line**: `test-tools` ([chapter 16](16-command-line.md#testing-tools));
 - by `gymctl test-tools`, for someone developing a gym on their own machine
-  ([chapter 11](11-building-a-gym.md)).
+  ([chapter 13](13-building-a-gym.md)).
+<!-- /ui:skip -->
 
-Writing test cases for your own gym is covered in [chapter 11](11-building-a-gym.md#tool-test-cases).
+Writing test cases for your own gym is covered in [chapter 13](13-building-a-gym.md#tool-test-cases).
 
 ## When the platform reports a gym bug
 
@@ -245,13 +275,17 @@ messages, which a verifier can then check.
 
 **Do the imported gyms' tools behave exactly like the real products?** They do what their published
 descriptions say, on the published data. The original program code was not available, so finer points of
-behaviour were reconstructed — see [chapter 3](03-gyms.md#written-for-the-platform-and-imported--what-is-the-difference).
-Each imported gym's `IMPORT_REPORT.md` lists the decisions that were made.
+behaviour were reconstructed — see [chapter 3](03-gyms.md#written-for-the-platform-and-imported--what-is-the-difference).<!-- ui:skip -->
+Each imported gym's `IMPORT_REPORT.md` lists the decisions that were made.<!-- /ui:skip -->
+
+**The sample arguments say "refused as it stands".** Then this database has no record the tool could work on, for
+example no open dispute to answer. The arguments still have the right shape. Create such a record with another
+tool first, or choose another seed database.
 
 **Can I add a tool to an existing gym?** Not to an active version; versions never change. Add it to the
-gym's files and register a new version — [chapter 11](11-building-a-gym.md).
+gym's files and register a new version — [chapter 13](13-building-a-gym.md).
 
 **Can an agent be given only some of a gym's tools?** Yes. A task can allow a chosen list, or forbid
-particular tools — [chapter 7](07-tasks.md#section-g--execution).
+particular tools — [chapter 8](08-tasks.md#section-g--execution).
 
 Next: [connecting an AI model →](06-models.md)

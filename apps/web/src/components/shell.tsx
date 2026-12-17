@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
   BarChart3,
+  BookOpen,
   Bot,
   Boxes,
   Database,
@@ -12,6 +13,7 @@ import {
   ListChecks,
   LogOut,
   Menu,
+  MessagesSquare,
   Moon,
   Play,
   Settings,
@@ -25,6 +27,7 @@ import { useTheme } from "next-themes";
 import * as React from "react";
 
 import { api } from "@/lib/api";
+import { helpFor } from "@/lib/help";
 import { useMe } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 
@@ -38,10 +41,12 @@ const NAV = [
   { href: "/databases", label: "Databases", icon: Database },
   { href: "/tools", label: "Tools", icon: Wrench },
   { href: "/models", label: "Models", icon: Bot },
+  { href: "/chat", label: "Chat", icon: MessagesSquare },
   { href: "/tasks", label: "Tasks", icon: ListChecks },
   { href: "/runs", label: "Runs", icon: Play },
   { href: "/batches", label: "Rollouts & Benchmarks", icon: FlaskConical },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/handbook", label: "Handbook", icon: BookOpen },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -114,6 +119,21 @@ function ThemeToggle() {
   );
 }
 
+/** Opens the chapter about this page. In a new tab, so that a half-filled form stays as it is. */
+function HelpLink() {
+  const pathname = usePathname();
+  if (pathname.startsWith("/handbook")) return null;
+  return (
+    <Tooltip content="What is this page? Opens the handbook in a new tab.">
+      <Button asChild variant="ghost" size="icon">
+        <a href={helpFor(pathname)} target="_blank" rel="noopener" aria-label="Help for this page">
+          <BookOpen />
+        </a>
+      </Button>
+    </Tooltip>
+  );
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -168,6 +188,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {menuOpen ? <X /> : <Menu />}
           </Button>
           <div className="flex-1" />
+          <HelpLink />
           <ThemeToggle />
           <Dropdown>
             <DropdownTrigger asChild>

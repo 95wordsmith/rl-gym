@@ -69,6 +69,8 @@ async def run_script(
             model=model,
             sink=sink,
             validate_outputs=validate_outputs,
+            # Nobody looks at the changes after each single step, and on a large database they take most of the time.
+            step_diff=False,
         )
         outcome = await runner.run()
         return ScriptedRun(
@@ -169,10 +171,10 @@ def prompt_hygiene(
                 if text is None:
                     continue
                 key = text.lower()
-                if documented and re.search(rf"(?<![\w-]){re.escape(key)}(?![\w-])", documented):
-                    continue  # a value the parameter's own description spells out is vocabulary, not a discovery
                 first_use = key not in used_before
                 used_before.add(key)
+                if documented and re.search(rf"(?<![\w-]){re.escape(key)}(?![\w-])", documented):
+                    continue  # a value the parameter's own description spells out is vocabulary, not a discovery
                 if key not in prompt:
                     continue
                 if text not in in_prompt:

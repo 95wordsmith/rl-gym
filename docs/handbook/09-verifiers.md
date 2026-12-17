@@ -1,6 +1,6 @@
-# 8. Verifiers
+# 9. Verifiers
 
-[← Tasks](07-tasks.md) · [Handbook](README.md) · Next: [Runs →](09-runs.md)
+[← Tasks](08-tasks.md) · [Handbook](README.md) · Next: [Task reviews →](10-task-reviews.md)
 
 ## What a verifier is
 
@@ -42,7 +42,7 @@ The workhorse. You ask the database a question and say what the answer must be.
 | **Expected values** | What particular columns must contain. |
 | **Values apply to** | **First row**, **All rows** or **Any row** of the result. |
 
-From the example task in chapter 7: the query counts the tickets with id `T-1107` and priority `urgent`,
+From the [example task](08-tasks.md#an-example): the query counts the tickets with id `T-1107` and priority `urgent`,
 and the expected value of that count is `1`.
 
 Four values can be used inside a query as `:name`: `:episode_start` and `:episode_end` (when the run began
@@ -98,7 +98,7 @@ of the run and the task, and returns a verdict.
 
 Because this is program code supplied by a user, it is treated as untrusted: **it runs only inside the
 security sandbox** — no network, a read-only file system, limits on time and memory
-([chapter 13](13-security.md)). If the sandbox is not running, a task with a Python verifier cannot be
+([chapter 15](15-security.md)). If the sandbox is not running, a task with a Python verifier cannot be
 validated or evaluated; the platform says so instead of running the code unprotected.
 
 ### LLM judge
@@ -147,7 +147,8 @@ destructive one.
 
 When writing the allowed list, remember what the gym does on its own: changing a ticket usually also
 updates its "last modified" time and adds a row to its history. Those belong on the list. The easy way to
-get it right is to do the job in the Tool Explorer and read **State changes by table**.
+get it right is to solve the task in the form and press **Suggest from the solution**: the list is then written for
+you, from the changes that really happened.
 
 ## From verifiers to a result
 
@@ -159,7 +160,7 @@ state-diff verifier with several expected changes gives the share of them that a
 verifier may award part marks. With four equally weighted verifiers of which three passed, the score is
 0.75.
 
-**2. Success** — yes or no, by the rule chosen in the task's section H:
+**2. Success** — yes or no, by the rule chosen in the task's section I:
 
 | Success when | Rule |
 |---|---|
@@ -184,7 +185,7 @@ passed**, and the run's page says so.
 ## Reward shaping
 
 By default an agent is judged only on the end result. **Reward shaping** adds small penalties for sloppy
-behaviour along the way. It is off unless you switch it on in the task's section H.
+behaviour along the way. It is off unless you switch it on in the task's section I.
 
 | Penalty | Default | For |
 |---|---:|---|
@@ -199,16 +200,36 @@ finer signal than a bare pass or fail.
 
 ## Trying verifiers before you rely on them
 
-In the task form, section H:
+A verifier that is wrong spoils every run that is judged by it. The task form therefore lets you try each one as
+soon as it is written, in section I. All of it happens on private copies; nothing is saved and no model is called.
 
-- **Against the initial state** runs the verifiers on the untouched starting data. A sound task *fails*
-  here — if it passes, an agent that does nothing would pass too.
-- **Test verifiers against current state** runs them on a Tool Explorer session you choose under
-  **Environment to test against**. Do the job by hand there first, and they should all pass.
+**Run** next to a verifier tries that one; **Run all verifiers** tries them all. By default they are tried
+**before and after the golden solution**: once on the untouched starting data, and once on the data as the
+[golden solution](08-tasks.md#section-h--golden-solution) leaves it. A good verifier says *no* the first time and
+*yes* the second. The result is put in plain words:
 
-The **Verifier dry run** panel shows, for each verifier, passed or not, what was expected and what was
-found. [Validation](07-tasks.md#validation-proving-a-task-is-sound) performs both tests automatically, using
-the oracle solution.
+| Result | Meaning | What to do |
+|---|---|---|
+| **works** | Fails before and passes after the solution: it tells a solved task from an unsolved one. | Nothing. |
+| **works as a guard** | Passes both times, as a check against something unwanted should: no collateral damage, a tool that must never be called. | Nothing, but have at least one verifier that *works* besides it. |
+| **always passes** | Passes both times although it is meant to prove that something was done. | Make it stricter. An agent that does nothing would satisfy it. |
+| **fails** | Fails even after the solution. | Compare **Expected** and **Found**: either the verifier or the solution is wrong. |
+| **wrong way round** | Passes before and fails after. | It rejects what the solution does. Turn the condition around. |
+| **does not work** | It could not be carried out, for example because of a mistake in the query. | Correct the problem that is shown. |
+| **incomplete** | Something is not filled in. | Fill it in. |
+| **no solution yet** / **solution failed** | There is nothing to compare with, or a step of the solution was refused. | Record or repair the golden solution first. |
+
+**Details** shows what was expected and what was found, before and after. Above the list you read what all
+verifiers decide together: whether they *reject the untouched database and accept the golden solution*.
+
+**Trying out mistakes.** The other choice in the list, **on the working copy as it is now**, is for the opposite
+question: does the verifier notice *wrong* work? Reset the working copy in section H, set **Record** to **nothing**,
+make a typical mistake by hand (close the wrong ticket, refund too much), and run the verifiers on it. They should
+fail.
+
+**Suggestions.** **Suggest from the solution** writes verifiers from what the golden solution changed: the rows that
+must be there, and a list of everything that may change. Time stamps, generated numbers and free text are left out,
+because another correct solution would have different ones. Look the suggestions through before you add them.
 
 **Upload verifier JSON** adds verifiers from a file, for people who keep them alongside their code.
 
@@ -218,9 +239,10 @@ the oracle solution.
 of two things: the agent also changed something else (collateral damage — the tab lists every unexpected
 change), or it stopped one step short (the ticket was commented on but not closed).
 
-**Can a verifier be wrong?** Yes — it is written by a person. That is what validation is for: it proves the
-verifiers pass on a correct solution and fail on no solution. It cannot prove they reject every *incorrect*
-solution, which is why the collateral-damage check matters so much.
+**Can a verifier be wrong?** Yes — it is written by a person. That is what trying them and validation are for:
+they prove that the verifiers pass on a correct solution and fail on no solution. They cannot prove that every
+*incorrect* solution is rejected, which is why the collateral-damage check matters so much, and what a
+[review](10-task-reviews.md) looks at more closely.
 
 **Does the agent get partial credit?** In the score, yes. In success, no.
 
@@ -228,4 +250,4 @@ solution, which is why the collateral-damage check matters so much.
 Python verifier receives the whole record of the run. But a final answer is a claim, not evidence, and none
 of the ready-made tasks relies on it.
 
-Next: [running a task and reading the result →](09-runs.md)
+Next: [is the task itself any good? →](10-task-reviews.md)

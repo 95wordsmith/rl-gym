@@ -7,6 +7,7 @@ from typing import Any
 
 from rlgym_core import SchemaInfo, to_iso
 from rlgym_envruntime import (
+    DatabaseSource,
     EpisodeConfigError,
     GymNotFound,
     GymPackage,
@@ -18,6 +19,7 @@ from rlgym_envruntime import (
     principal_summary,
     read_seed_info,
     resolve_principal,
+    tool_samples,
 )
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..context import PlatformContext
 from ..errors import Conflict, NotFound
 from ..models import Gym, GymVersion, Task
+from . import system_messages
 
 #: Version states in which a gym may be explored (Tool Explorer, wizard test-runs).
 EXPLORABLE = ("active", "validated", "invalid", "uploaded", "validating")
@@ -172,6 +175,31 @@ def list_tools(package: GymPackage) -> list[dict[str, Any]]:
     return [serialize_tool(package, name) for name in package.registry.names()]
 
 
+async def seed_tool_samples(platform: PlatformContext, package: GymPackage, tool_name: str, seed_id: str | None = None) -> dict[str, Any]:
+    """Ready-made arguments for one tool with values from a seed database (nothing is called)."""
+
+    def work() -> dict[str, Any]:
+        try:
+            seed = platform.envs.seeds.get(package, seed_id)
+            path = platform.envs.template_path(package, seed.id)
+        except SeedNotFound:
+            raise NotFound(f"Gym {package.id!r} has no seed database {seed_id!r}.") from None
+        except (UntrustedPackageError, GymPackageError) as exc:
+            raise Conflict(f"The gym's database is not available yet: {exc}") from exc
+        handle = open_sqlite(path, read_only=True)
+        try:
+            principal = resolve_principal(handle.db, package.manifest, seed_default=read_seed_info(handle.db).get("acting_principal"))
+            return {**tool_samples(package, tool_name, DatabaseSource(handle.db, principal)), "seed_id": seed.id}
+        except KeyError:
+            raise NotFound(f"Gym {package.id!r} has no tool {tool_name!r}.") from None
+        except EpisodeConfigError as exc:
+            raise Conflict(str(exc)) from exc
+        finally:
+            handle.close()
+
+    return await asyncio.to_thread(work)
+
+
 def _template_facts(platform: PlatformContext, package: GymPackage, seed_id: str | None = None) -> dict[str, Any]:
     """Schema and principal read from the template of one seed database (default: the gym's default seed).
 
@@ -282,6 +310,7 @@ async def gym_detail(platform: PlatformContext, session: AsyncSession, gym_id: s
     current = next((row for row in rows if row.version == package.version), None)
     return {
         **docs,
+        "system_message": await system_messages.describe(session, package),
         "source": gym.source,
         "active_version": gym.active_version,
         "status": current.status if current else None,

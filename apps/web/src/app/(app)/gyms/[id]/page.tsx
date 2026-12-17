@@ -1,14 +1,16 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, ListPlus, Trash2, Wrench } from "lucide-react";
+import { Archive, ListPlus, MessagesSquare, Trash2, Wrench } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
 
-import { CodeBlock, DifficultyBadge, Empty, ErrorState, JsonPanel, KeyValue, Loading, Markdown, PageHeader, ValidationBadge } from "@/components/common";
+import { CodeBlock, DifficultyBadge, Empty, ErrorState, JsonPanel, KeyValue, Loading, PageHeader, ValidationBadge } from "@/components/common";
 import { GymDatabases, ToolTests } from "@/components/gym-databases";
+import { Markdown } from "@/components/markdown";
+import { GymSystemMessageCard } from "@/components/system-message";
 import { ConfirmDialog, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/overlay";
 import { Badge, Button, Card, CardBody, CardHeader, Mono } from "@/components/ui/primitives";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
@@ -67,6 +69,13 @@ export default function GymPage() {
               </Link>
             </Button>
             {can.write && (
+              <Button asChild size="sm">
+                <Link href={`/chat?gym=${id}`}>
+                  <MessagesSquare /> Chat
+                </Link>
+              </Button>
+            )}
+            {can.write && (
               <Button asChild size="sm" variant="primary">
                 <Link href={`/tasks/new?gym=${id}`}>
                   <ListPlus /> New task
@@ -122,6 +131,7 @@ export default function GymPage() {
                   </div>
                 </CardBody>
               </Card>
+              <GymSystemMessageCard gymId={gym.id} message={gym.system_message} />
               <Card>
                 <CardHeader title="Environment instructions" description="Added to the system message of every task in this gym. State machines and constraints the agent must respect are stated here." />
                 <CardBody>
@@ -212,7 +222,7 @@ export default function GymPage() {
                   description={tool.description}
                   actions={
                     <Button asChild size="sm" variant="ghost">
-                      <Link href={`/tools?gym=${id}`}>Try</Link>
+                      <Link href={`/tools?gym=${id}&tool=${tool.name}`}>Try</Link>
                     </Button>
                   }
                 />

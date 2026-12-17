@@ -355,6 +355,18 @@
             }
           ]
         }
+      },
+      {
+        "id": "remove_child_incident__not_found",
+        "tool": "remove_child_incident",
+        "description": "A link that does not exist is reported, and nothing is removed.",
+        "arguments": {
+          "child_incident_mapping_id": "0"
+        },
+        "expect": {
+          "ok": false,
+          "error_code": "NOT_FOUND"
+        }
       }
     ]
   }

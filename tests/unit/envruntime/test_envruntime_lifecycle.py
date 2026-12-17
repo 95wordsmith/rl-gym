@@ -126,6 +126,27 @@ def test_step_returns_observation_and_info(env):
         "tables": {"note_log": {"inserted": 1, "updated": 0, "deleted": 0}, "notes": {"inserted": 1, "updated": 0, "deleted": 0}},
         "total_changes": 2,
     }
+    assert info.step_changes == info.state_diff, "the first step changed everything that differs"
+
+
+def test_a_step_tells_its_own_changes_from_those_before_it(env):
+    def totals(result):
+        return result.info.step_changes.total_changes, result.info.state_diff.total_changes
+
+    assert totals(call(env, "get_note", note_id="N-001")) == (0, 0)
+    assert totals(call(env, "create_note", title="one")) == (2, 2)
+    assert totals(call(env, "get_note", note_id="N-001")) == (0, 2)
+    assert totals(call(env, "create_note", title="two")) == (2, 4)
+    assert totals(call(env, "create_note")) == (0, 4), "a refused call changes nothing"
+    # Another process takes the episode up: what happened before it is still not its own change.
+    env.release()
+    env._present_dump = env._last_summary = env._initial_dump = None
+    assert totals(call(env, "list_notes")) == (0, 4)
+    env._present_dump = env._last_summary = None
+    assert totals(call(env, "create_note", title="three")) == (2, 6)
+    # Steps without a summary are not counted to the next one.
+    env.step({"tool_name": "create_note", "arguments": {"title": "four"}}, summarize=False)
+    assert totals(call(env, "create_note", title="five")) == (2, 10)
 
 
 @pytest.mark.parametrize(
@@ -497,6 +518,7 @@ def test_second_manager_continues_a_running_episode(fresh_manager, faulty_regist
     assert data_of(created)["note"]["created_at"] == "2026-03-01T12:01:00Z", "…and so does the clock"
     assert (created.info.step_index, created.info.tool_calls_used) == (1, 2)
     assert created.info.state_diff.tables["notes"].inserted == 2, "the diff is still against the episode's initial state"
+    assert created.info.step_changes.tables["notes"].inserted == 1
     call(second, "list_notes")
     assert call(second, "list_notes").truncated, "limits are part of the persisted episode"
     second.release()

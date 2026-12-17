@@ -31,8 +31,10 @@ def job(name: str) -> Callable[[JobHandler], JobHandler]:
 
 def load_job_handlers() -> dict[str, JobHandler]:
     """Import every module that registers jobs and return the registry."""
+    from .chat_mgmt import execute as chat_execute  # noqa: F401
     from .db_mgmt import maintenance  # noqa: F401
     from .gym_mgmt import validation as gym_validation  # noqa: F401
+    from .review_mgmt import execute as review_execute  # noqa: F401
     from .rollouts import execute as batch_execute  # noqa: F401
     from .run_mgmt import execute as run_execute  # noqa: F401
     from .task_mgmt import validation as task_validation  # noqa: F401

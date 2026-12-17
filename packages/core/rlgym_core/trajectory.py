@@ -15,6 +15,8 @@ from .verifiers import VerifierResult
 
 class StepType(str, Enum):
     system_event = "system_event"
+    #: What a person wrote. Only in chat sessions: a run has exactly one prompt, kept in its configuration.
+    user_message = "user_message"
     agent_message = "agent_message"
     tool_call = "tool_call"
     tool_result = "tool_result"

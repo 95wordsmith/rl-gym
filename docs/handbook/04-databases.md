@@ -21,7 +21,7 @@ is why the platform can check an agent's work so strictly: it compares the datab
 | Name | What it is | Who can change it |
 |---|---|---|
 | **Seed database** | A named *starting state* of a gym: the data a run begins with. A gym has one or more. | Nobody during a run. An administrator can rebuild or replace it. |
-| **Private copy** | The copy a single run, or a single Tool Explorer session, works on. Made fresh from a seed database every time. | The agent (through tools) or you (through the Tool Explorer). |
+| **Private copy** | The copy that a single run, chat session, Tool Explorer session or open task form works on. Made fresh from a seed database every time. | The agent (through tools) or you (by trying tools by hand). |
 | **Snapshot** | A frozen picture of a database at one moment, kept so it can be inspected, compared or reused. | Nobody. A snapshot never changes. |
 | **Registered database** | A database of your own that you uploaded or connected, for use as a starting state or just to look at. | Nobody through the platform; access is read-only. |
 
@@ -104,7 +104,7 @@ tables: the gym already knows its layout and checks your file against it. You ne
      with the line or the table concerned.
 4. Press **Add database**. The same check runs again, the database is built, and it appears in the list.
 
-From that moment the new database can be chosen as the starting data of a [task](07-tasks.md), of a Tool
+From that moment the new database can be chosen as the starting data of a [task](08-tasks.md), of a Tool
 Explorer session, and of a [tool test](05-tools.md#testing-the-tools-against-a-database).
 
 #### What the check accepts and refuses
@@ -123,17 +123,17 @@ Explorer session, and of a [tool test](05-tools.md#testing-the-tools-against-a-d
 The last two rows are a safety measure, not a formality. A seed file is treated as untrusted: it is loaded
 under a filter that permits adding rows to the gym's own tables and nothing else, so a file cannot alter the
 gym, read other files or run commands. An uploaded SQLite file is opened read-only and its rows are copied
-across; the file itself is never used as a database. [Chapter 13](13-security.md) has the details.
+across; the file itself is never used as a database. [Chapter 15](15-security.md) has the details.
 
 #### Where do I get a file from?
 
 - **From a spreadsheet or another system:** export it as SQL `INSERT` statements, with the same table and
   column names the gym uses. The gym's reference page ([gym reference](gyms/README.md)) lists every table and
-  column, and **Schema & relationships** shows them on screen.
+  column, and **Schema & relationships** shows them on screen.<!-- ui:skip -->
 - **From an existing seed database:** each gym's own seed files are in its folder under
   `packages/gyms/<gym>/database/seeds/`. Copy one, change the rows, upload the result.
 - **From the command line:** `add-seed` does the same as the dialog — see
-  [chapter 14](14-command-line.md#seed-databases).
+  [chapter 16](16-command-line.md#seed-databases).<!-- /ui:skip -->
 
 ### Choosing the default database
 
@@ -171,12 +171,18 @@ certainty, or after something outside the platform went wrong:
 A reset is safe to run at any time, as often as you like. Building the same seed always gives the same
 database, record for record. Old runs are unaffected: each run keeps a snapshot of the data it started from.
 
-There are two other things people mean by "reset", and both exist:
+Most of the time people mean something else by "reset": putting a *private copy* back to how it started. That
+needs no administrator and takes a second.
 
-| You want to… | Do this |
+| You want to start over in… | Do this |
 |---|---|
-| Put a **Tool Explorer session** back to how it started, after trying things out | **Tools → Tool Explorer → Reset** ([chapter 5](05-tools.md#trying-a-tool-by-hand)) |
-| Rebuild seed databases **without the browser** | `reset-gyms` on the [command line](14-command-line.md#seed-databases) |
+| a **Tool Explorer session** | **Tools → Tool Explorer → Reset** ([chapter 5](05-tools.md#trying-a-tool-by-hand)) |
+| a **chat session** | **Reset** in the session: only the database, or everything ([chapter 7](07-chat.md#starting-over)) |
+| the **task form**, after solving the task by hand | **Reset** in section H ([chapter 8](08-tasks.md#section-h--golden-solution)) |
+<!-- ui:skip -->
+To rebuild seed databases without the browser, use `reset-gyms` on the
+[command line](16-command-line.md#seed-databases).
+<!-- /ui:skip -->
 
 ### Deleting a seed database
 
@@ -197,7 +203,7 @@ Two facts travel with every seed database, because a test must give the same res
   last 24 hours" therefore always means the same tickets.
 - **The acting user.** Tools act on behalf of somebody: *my* open tickets, *my* team's requests. Each seed
   database names the user the agent acts as, and that user's role decides what the agent is allowed to do.
-  A task can override this for itself ([chapter 7](07-tasks.md#section-g--execution)).
+  A task can override this for itself ([chapter 8](08-tasks.md#section-g--execution)).
 
 ## Snapshots
 
@@ -224,7 +230,7 @@ What you can do with a snapshot:
 | Click its label | Browse its tables and run read-only queries, exactly as for a seed database. |
 | Tick two, then **Compare selected** | Shows a **Snapshot diff**: every row that was *inserted*, *updated* or *deleted* between the first and the second, table by table, with the old and new values. |
 | **Restore** | Opens the snapshot as a new Tool Explorer session, so you can continue from that state by hand. The snapshot itself is not changed. |
-| Start a task from it | In the task form, **F — Initial state → Saved snapshot** ([chapter 7](07-tasks.md#section-f--initial-state)). |
+| Start a task from it | In the task form, **F — Initial state → Saved snapshot** ([chapter 8](08-tasks.md#section-f--initial-state)). |
 | **Delete** | Removes the record. The data is kept for as long as a task, a run or another snapshot still refers to the same state. A snapshot that a task starts from cannot be deleted. |
 
 A snapshot marked *data removed* is one whose stored data is no longer on disk — for example because
@@ -301,6 +307,6 @@ comparable if the starting data is fixed.)
 **How much disk space does all this use?** A private copy is as large as its seed database. The working
 copies of finished runs are removed after the retention period — seven days unless an administrator changes
 it. The snapshot of each run's final state is kept, and identical states are stored only once. See
-[chapter 12](12-admin-and-settings.md#storage-and-clean-up).
+[chapter 14](14-admin-and-settings.md#storage-and-clean-up).
 
 Next: [the tools that act on the data →](05-tools.md)

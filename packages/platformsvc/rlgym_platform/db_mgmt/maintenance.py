@@ -86,7 +86,8 @@ async def cleanup_expired(
     """Garbage-collect per-run databases past the retention window. Final-state snapshots are kept.
 
     Also removes Tool Explorer / API instances that have been idle beyond their TTL, instance directories
-    with no database row (left behind by crashes) and abandoned upload temp files.
+    with no database row (left behind by crashes) and abandoned upload temp files. The database copy of a chat
+    session stays as long as the session does: a conversation can be taken up again after weeks.
     """
     now = now or utcnow()
     async with platform.session() as session:
@@ -110,7 +111,7 @@ async def cleanup_expired(
         idle = [
             instance
             for instance in (
-                await session.scalars(select(EnvInstance).where(EnvInstance.kind != "run", EnvInstance.status != "deleted"))
+                await session.scalars(select(EnvInstance).where(EnvInstance.kind.notin_(("run", "chat")), EnvInstance.status != "deleted"))
             ).all()
             if (instance.last_used_at or instance.created_at) <= idle_cutoff
         ]

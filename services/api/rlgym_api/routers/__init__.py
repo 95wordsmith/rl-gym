@@ -1,6 +1,6 @@
 """HTTP routers. Routers hold no business logic: they authenticate, call a service, and shape the response."""
 
-from . import analytics, auth, batches, databases, envs, gyms, models, runs, system, tasks
+from . import analytics, auth, batches, chat, databases, envs, gyms, models, reviews, runs, system, tasks
 
 #: Mounted under ``/api`` in this order (static paths are declared before parameterised ones inside each router).
 ROUTERS = [
@@ -11,8 +11,10 @@ ROUTERS = [
     databases.router,
     models.router,
     tasks.router,
+    reviews.router,
     runs.router,
     batches.router,
+    chat.router,
     analytics.router,
 ]
 

@@ -18,11 +18,13 @@ from arq import cron
 from arq.connections import RedisSettings
 from arq.worker import func
 from rlgym_platform.bootstrap import schema_state
+from rlgym_platform.chat_mgmt.execute import reap_stale_chats
 from rlgym_platform.config import get_settings
 from rlgym_platform.context import PlatformContext
 from rlgym_platform.db_mgmt import maintenance
 from rlgym_platform.jobs import load_job_handlers
 from rlgym_platform.logging_setup import configure_logging
+from rlgym_platform.review_mgmt.execute import reap_stale_reviews
 
 logger = logging.getLogger("rlgym.worker")
 
@@ -66,6 +68,8 @@ async def startup(ctx: dict[str, Any]) -> None:
         )
     ctx["platform"] = platform
     reaped = await maintenance.reap_stale_runs(platform)
+    await reap_stale_chats(platform)
+    await reap_stale_reviews(platform)
     logger.info(
         "worker started",
         extra={"concurrency": settings.worker_concurrency, "sandbox": platform.sandbox is not None, "stale_runs_closed": len(reaped)},
@@ -83,7 +87,13 @@ async def reap_stale_runs(ctx: dict[str, Any]) -> int:
     reaped = await maintenance.reap_stale_runs(ctx["platform"])
     if reaped:
         logger.warning("closed %d run(s) whose worker stopped responding", len(reaped), extra={"run_ids": reaped[:20]})
-    return len(reaped)
+    chats = await reap_stale_chats(ctx["platform"])
+    if chats:
+        logger.warning("freed %d chat session(s) whose worker stopped responding", len(chats), extra={"chat_ids": chats[:20]})
+    reviews = await reap_stale_reviews(ctx["platform"])
+    if reviews:
+        logger.warning("closed %d review(s) whose worker stopped responding", len(reviews), extra={"review_ids": reviews[:20]})
+    return len(reaped) + len(chats) + len(reviews)
 
 
 async def nightly_cleanup(ctx: dict[str, Any]) -> dict[str, Any]:

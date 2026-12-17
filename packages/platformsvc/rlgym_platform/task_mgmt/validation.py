@@ -38,11 +38,11 @@ def _pending(row: Task) -> dict[str, Any]:
     return report
 
 
-#: How many oracle validations compute at the same time in one process (see ``_validation_slots``).
+#: How many oracle validations compute at the same time in one process (see ``validation_slots``).
 VALIDATION_CONCURRENCY = 1
 
 
-def _validation_slots(platform: PlatformContext) -> asyncio.Semaphore:
+def validation_slots(platform: PlatformContext) -> asyncio.Semaphore:
     """Validations take turns.
 
     A validation replays the task several times on private copies of the gym's database: CPU work in threads.
@@ -108,7 +108,7 @@ async def validate_task_job(platform: PlatformContext, task_id: str) -> dict[str
         report = _failed(error or "The task could not be loaded.", definition_hash)
     else:
         try:
-            async with _validation_slots(platform):
+            async with validation_slots(platform):
                 report = await run_oracle_checks(definition, platform.envs, python_runner=platform.python_runner)
         except Exception as exc:  # noqa: BLE001
             logger.exception("validation of task %s crashed", task_id)

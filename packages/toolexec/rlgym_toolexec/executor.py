@@ -6,6 +6,7 @@ output validation (validation mode) → truncation.
 
 from __future__ import annotations
 
+import copy
 import json
 import logging
 import time
@@ -63,7 +64,14 @@ def _shaping_for(code: str) -> ShapingKind:
     return "tool_error"
 
 
+class _Undo(Exception):
+    """Raised inside a rehearsal's transaction so that it is rolled back."""
+
+
 class ToolExecutor:
+    #: ``rehearse`` needs the call to run in this process; the sandboxed executor commits in a container.
+    can_rehearse = True
+
     def __init__(
         self,
         registry: ToolRegistry,
@@ -89,6 +97,12 @@ class ToolExecutor:
 
     def _write_blocked(self, tool: ToolDefinition) -> bool:
         return not tool.read_only and not self.policy.allow_writes
+
+    def may_write(self, name: str) -> bool:
+        """Whether a call of this tool can change the database under the present policy."""
+        return any(
+            tool.name == name and not tool.read_only and self._policy_allows(tool) and not self._write_blocked(tool) for tool in self.registry
+        )
 
     def exposed_tools(self) -> list[ToolDefinition]:
         """Tools the agent is shown, after the task's tool policy."""
@@ -172,6 +186,32 @@ class ToolExecutor:
                 with ctx.db.query_only():
                     return _wire_checked(implementation(ctx, **arguments))
             return _wire_checked(implementation(ctx, **arguments))
+
+    def rehearse(self, name: str, arguments: Any, ctx: ToolContext) -> ExecutionOutcome | None:
+        """Run a call for real and undo everything it did: "would this work right now?".
+
+        Same checks and the same code as :meth:`execute`, but the transaction is always rolled back, so
+        the database is left exactly as it was. ``None`` when this executor cannot undo a call.
+        """
+        if not self.can_rehearse:
+            return None
+        rehearsal = copy.copy(self)
+
+        def dispatch(tool: ToolDefinition, implementation: ToolImpl, args: dict[str, Any], context: ToolContext) -> Any:
+            raw: Any = None
+            try:
+                with context.db.transaction():
+                    if tool.read_only:
+                        with context.db.query_only():
+                            raw = _wire_checked(implementation(context, **args))
+                    else:
+                        raw = _wire_checked(implementation(context, **args))
+                    raise _Undo
+            except _Undo:
+                return raw
+
+        rehearsal._dispatch = dispatch  # type: ignore[method-assign]
+        return rehearsal.execute(name, copy.deepcopy(arguments), ctx)
 
     def _execute(self, name: str, arguments: Any, ctx: ToolContext) -> ExecutionOutcome:
         tool = self.registry.get(name)

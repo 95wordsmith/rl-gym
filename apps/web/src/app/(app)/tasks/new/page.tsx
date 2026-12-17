@@ -13,6 +13,7 @@ function NewTask() {
   const from = search.get("from");
   const gym = search.get("gym");
   const source = useQuery({ queryKey: ["task", from], queryFn: () => api(`/tasks/${from}`), enabled: !!from });
+  const chosen = useQuery({ queryKey: ["gym", gym], queryFn: () => api(`/gyms/${gym}`), enabled: !!gym && !from });
 
   const header = <PageHeader breadcrumb={[{ label: "Tasks", href: "/tasks" }, { label: "New task" }]} title="New task" description="Describe the request, choose the environment and say how success is verified." />;
   if (from) {
@@ -31,7 +32,11 @@ function NewTask() {
     );
   }
   const initial = emptyDefinition();
-  if (gym) initial.gym = { id: gym, version: null };
+  if (gym) {
+    if (chosen.isPending) return <Loading />;
+    // An unknown gym in the address is ignored: the form then asks for one.
+    if (chosen.data) Object.assign(initial, { gym: { id: gym, version: null }, system_message: chosen.data.system_message.content });
+  }
   return (
     <>
       {header}

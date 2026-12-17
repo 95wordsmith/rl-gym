@@ -11,7 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from rlgym_platform.context import PlatformContext
 from rlgym_platform.errors import Unavailable
 from rlgym_platform.models import User
-from rlgym_platform.task_mgmt import service, validation
+from rlgym_platform.review_mgmt import service as reviews
+from rlgym_platform.task_mgmt import service, validation, workbench
 
 from ..deps import get_platform, limited, log_action, researcher, viewer
 
@@ -37,6 +38,23 @@ class DefinitionBody(Payload):
 class VerifierTestBody(Payload):
     definition: dict[str, Any]
     #: Evaluate against the current state of this environment instance instead of replaying the oracle.
+    instance_id: str | None = None
+
+
+class WorkbenchBody(Payload):
+    #: The task as it stands in the form. It may be incomplete: only its gym is needed.
+    definition: dict[str, Any]
+    #: The working copy to start again. Left out (or no longer there): a new one is made.
+    instance_id: str | None = None
+    #: Run the golden solution on the fresh copy.
+    with_solution: bool = True
+
+
+class VerifierTrialBody(Payload):
+    definition: dict[str, Any]
+    #: Only these verifiers; all of them when left out.
+    verifier_ids: list[str] | None = Field(None, max_length=200)
+    #: Try them on this working copy as it is now, instead of before and after the golden solution.
     instance_id: str | None = None
 
 
@@ -79,7 +97,8 @@ async def list_tasks(
             source=source, tag=tag, model_id=model_id, run_status=run_status, include_archived=include_archived, sort=sort, page=page, page_size=page_size,
         )
         last = await service.last_runs(session, [row.id for row in found.items])
-        return found.to_dict(lambda row: service.serialize(platform, row, full=False, last_run=last.get(row.id)))
+        reviewed = await reviews.last_reviews(platform, session, list(found.items))
+        return found.to_dict(lambda row: {**service.serialize(platform, row, full=False, last_run=last.get(row.id)), "last_review": reviewed.get(row.id)})
 
 
 @router.get("/tasks/facets", summary="Distinct categories, benchmarks, tags… for the filter controls")
@@ -111,12 +130,37 @@ async def test_verifiers(body: VerifierTestBody, _: User = Depends(limited("vali
         return await service.test_verifiers(platform, session, body.definition, instance_id=body.instance_id)
 
 
+@router.post("/tasks/workbench", summary="Make or start again the private working copy a task is built on")
+async def start_workbench(body: WorkbenchBody, actor: User = Depends(limited("workbench")), platform: PlatformContext = Depends(get_platform)) -> dict[str, Any]:
+    async with platform.session() as session:
+        return await workbench.start(platform, session, actor, body.definition, instance_id=body.instance_id, with_solution=body.with_solution)
+
+
+@router.post("/tasks/workbench/verifiers", summary="Run the verifiers of an unsaved task before and after its golden solution")
+async def try_verifiers(body: VerifierTrialBody, _: User = Depends(limited("workbench")), platform: PlatformContext = Depends(get_platform)) -> dict[str, Any]:
+    async with platform.session() as session:
+        return await workbench.try_verifiers(platform, session, body.definition, verifier_ids=body.verifier_ids, instance_id=body.instance_id)
+
+
+@router.post("/tasks/workbench/suggestion", summary="Verifiers that describe the changes the golden solution makes")
+async def suggest_verifiers(body: DefinitionBody, _: User = Depends(limited("workbench")), platform: PlatformContext = Depends(get_platform)) -> dict[str, Any]:
+    async with platform.session() as session:
+        return await workbench.suggest(platform, session, body.definition)
+
+
+@router.post("/tasks/workbench/check", summary="Validate a task without saving it")
+async def check_task(body: DefinitionBody, _: User = Depends(limited("validate")), platform: PlatformContext = Depends(get_platform)) -> dict[str, Any]:
+    async with platform.session() as session:
+        return await workbench.check(platform, session, body.definition)
+
+
 @router.get("/tasks/{task_id}", summary="One task with its definition and validation report")
 async def get_task(task_id: str, _: User = Depends(viewer), platform: PlatformContext = Depends(get_platform)) -> dict[str, Any]:
     async with platform.session() as session:
         row = await service.get_task(session, task_id)
         last = await service.last_runs(session, [row.id])
-        return service.serialize(platform, row, last_run=last.get(row.id))
+        reviewed = await reviews.last_reviews(platform, session, [row])
+        return {**service.serialize(platform, row, last_run=last.get(row.id)), "last_review": reviewed.get(row.id)}
 
 
 @router.get("/tasks/{task_id}/export", summary="Download the task definition as JSON")

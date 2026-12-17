@@ -23,13 +23,13 @@ from rlgym_envruntime import (
 from rlgym_envruntime.sqlguard import SqlGuardError, assert_read_only_sql
 from rlgym_evaluation import evaluate_snapshots
 from rlgym_toolexec import ToolExecutor
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..context import PlatformContext
 from ..errors import Conflict, Invalid, NotFound
 from ..gym_mgmt.service import resolve_package, runnable_package
-from ..models import Database, ModelEntry, Run, Snapshot, Task, User
+from ..models import Database, ModelEntry, Run, Snapshot, Task, TaskReview, User
 from ..paging import Page, paginate
 
 SORTS = {
@@ -141,7 +141,7 @@ def _seed_of(ref: InitialStateRef | None) -> str | None:
     return ref.seed_id if ref is not None and ref.type == "seed_database" else None
 
 
-def _initial_path(platform: PlatformContext, package: GymPackage, snapshot_hash: str | None, ref: InitialStateRef | None = None) -> Path:
+def initial_path(platform: PlatformContext, package: GymPackage, snapshot_hash: str | None, ref: InitialStateRef | None = None) -> Path:
     """The database a task starts from: a stored snapshot, a named seed database or the gym's default."""
     if snapshot_hash:
         return platform.envs.store.require(snapshot_hash)
@@ -268,6 +268,7 @@ async def delete_task(session: AsyncSession, task_id: str) -> tuple[Task, bool]:
     if has_runs:
         row.archived = True
     else:
+        await session.execute(delete(TaskReview).where(TaskReview.task_id == task_id))
         await session.delete(row)
     await session.flush()
     return row, bool(has_runs)
@@ -448,7 +449,7 @@ def serialize(platform: PlatformContext, row: Task, *, full: bool = True, last_r
 # --------------------------------------------------------------------------- preview and verifier dry-run
 def _preview(platform: PlatformContext, definition: TaskDefinition, package: GymPackage, snapshot_hash: str | None) -> dict[str, Any]:
     manifest = package.manifest
-    handle = open_sqlite(_initial_path(platform, package, snapshot_hash, definition.initial_state), read_only=True)
+    handle = open_sqlite(initial_path(platform, package, snapshot_hash, definition.initial_state), read_only=True)
     try:
         # A database built from a seed knows its own start time and acting user (as Environment.reset does).
         seed_info = read_seed_info(handle.db)
@@ -491,7 +492,7 @@ async def preview_instructions(platform: PlatformContext, session: AsyncSession,
     return await asyncio.to_thread(_preview, platform, definition, package, snapshot_hash)
 
 
-def _dry_run(
+def dry_run(
     platform: PlatformContext, definition: TaskDefinition, package: GymPackage, initial_hash: str, instance_id: str | None
 ) -> dict[str, Any]:
     store = platform.envs.store
@@ -573,10 +574,10 @@ async def test_verifiers(
         store = platform.envs.store
         initial_hash = snapshot_hash
         if initial_hash is None:
-            template = _initial_path(platform, package, None, definition.initial_state)
+            template = initial_path(platform, package, None, definition.initial_state)
             initial_hash = store.known_initial(template)
             if initial_hash is None or not store.exists(initial_hash):
                 initial_hash = store.put_sqlite(template, gym_id=package.id, gym_version=package.version).snapshot_hash
-        return _dry_run(platform, definition, package, initial_hash, instance_id)
+        return dry_run(platform, definition, package, initial_hash, instance_id)
 
     return await asyncio.to_thread(work)

@@ -285,7 +285,8 @@ def test_run_statuses() -> None:
 
 
 def test_step_types() -> None:
-    assert {step_type.value for step_type in StepType} == {"system_event", "agent_message", "tool_call", "tool_result", "error"}
+    # ``user_message`` occurs in chat sessions only: a run has one prompt, which its task holds.
+    assert {step_type.value for step_type in StepType} == {"system_event", "user_message", "agent_message", "tool_call", "tool_result", "error"}
 
 
 # --------------------------------------------------------------------------- model config

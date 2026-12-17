@@ -443,6 +443,7 @@
     "StepType": {
       "enum": [
         "system_event",
+        "user_message",
         "agent_message",
         "tool_call",
         "tool_result",

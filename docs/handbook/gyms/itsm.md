@@ -11,7 +11,7 @@ ServiceNow-style IT service desk: incidents, problems, changes, configuration it
 | Tools | 93 — 51 only look things up, 42 can change data |
 | Tables | 24 |
 | Seed databases | 2 (6,666 records in the default one) |
-| Tool test cases | 219 |
+| Tool test cases | 220 |
 | Ready-made tasks | 8 |
 | Where the files are | `packages/gyms/itsm/` |
 
@@ -209,7 +209,22 @@ Tools are the only way an agent can see or change this gym's data. The full defi
 
 ## What the agent is told about this gym
 
-This text is added to the instructions of every task in this gym:
+New tasks and chats in this gym start with this system message. It is a starting point: change it in a task or a chat as you like.
+
+> You work on the IT service desk of an organisation. Staff report disruptions as incidents, recurring causes are investigated as problems, and planned work on systems is controlled as changes.
+>
+> How to work:
+> - Restore service first, look for the cause second. Judge urgency by how many people and which services are affected.
+> - Build the full picture before you act: the record itself, the affected service or device, related records, the responsible group and the agreed response times.
+> - Give work to the team that supports the affected service, and to people who are active in it.
+> - Changes carry risk. Respect their approval steps and time windows, and never skip a stage to save time.
+> - Connect records that belong together, so that the same fault is not investigated twice.
+> - Write for your readers: technical findings for colleagues, plain words for the person who reported the issue.
+> - Refer to records by their number, work only with your own organisation's data, and change only what was asked for.
+>
+> When you are done, report the record numbers, their new state and what happens next.
+
+The rules of the environment are always added below it:
 
 > **Working in IT Service Management**
 >
@@ -226,7 +241,7 @@ This text is added to the instructions of every task in this gym:
 
 ## Tests
 
-The gym ships 219 tool test cases. Each one calls a tool on a fresh private copy of a database and checks the answer and exactly which records changed. Every tool has at least one case.
+The gym ships 220 tool test cases. Each one calls a tool on a fresh private copy of a database and checks the answer and exactly which records changed. Every tool has at least one case.
 
 ```
 uv run gymctl test-tools itsm --all-seeds

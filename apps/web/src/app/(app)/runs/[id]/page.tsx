@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ban, ChevronDown, Download, Pause, Play, RotateCcw, Square } from "lucide-react";
+import { Ban, ChevronDown, ClipboardCheck, Download, Pause, Play, RotateCcw, Square } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import * as React from "react";
@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { CodeBlock, Empty, ErrorState, JsonPanel, KeyValue, Loading, Notice, PageHeader, ScriptedBadge, Stat, StatusBadge } from "@/components/common";
 import { DbBrowser, DiffView, type DbSource } from "@/components/db-browser";
 import { EvaluationSummary, Timeline, VerifierResults } from "@/components/run-parts";
+import { TaskReviews } from "@/components/task-reviews";
 import { ConfirmDialog, Dropdown, DropdownContent, DropdownItem, DropdownLabel, DropdownTrigger, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/overlay";
 import { Badge, Button, Card, CardBody, CardHeader, Mono, Select } from "@/components/ui/primitives";
 import { api, apiUrl, errorMessage } from "@/lib/api";
@@ -34,6 +35,8 @@ export default function RunPage() {
   const can = useCan();
   const [filter, setFilter] = React.useState("all");
   const [confirm, setConfirm] = React.useState<null | "stop" | "cancel">(null);
+  const [tab, setTab] = React.useState("timeline");
+  const [reviewing, setReviewing] = React.useState(false);
 
   const runQuery = useQuery({
     queryKey: ["run", id],
@@ -96,6 +99,7 @@ export default function RunPage() {
 
   const config = run.config ?? {};
   const evaluation = run.evaluation;
+  const reviewable = !active && run.status !== "cancelled";
   const elapsed = run.started_at ? (run.finished_at ? new Date(run.finished_at).getTime() : now) - new Date(run.started_at).getTime() : null;
   const tokensIn = active ? live.tokensIn : (run.tokens_in ?? 0);
   const tokensOut = active ? live.tokensOut : (run.tokens_out ?? 0);
@@ -171,6 +175,18 @@ export default function RunPage() {
                 </Button>
               </>
             )}
+            {reviewable && can.write && (
+              <Button
+                size="sm"
+                title="Did this run get the verdict it deserved? Let the platform, and a model if you like, look at it."
+                onClick={() => {
+                  setTab("reviews");
+                  setReviewing(true);
+                }}
+              >
+                <ClipboardCheck /> Review
+              </Button>
+            )}
             {!active && can.write && (
               <Dropdown>
                 <DropdownTrigger asChild>
@@ -233,7 +249,7 @@ export default function RunPage() {
         <Stat label="Seed" value={<Mono className="text-base">{run.seed}</Mono>} hint={`stream ${streamState}`} />
       </div>
 
-      <Tabs defaultValue="timeline">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="timeline">
             Trajectory <Badge tone="neutral">{events.length}</Badge>
@@ -243,6 +259,7 @@ export default function RunPage() {
             State diff {diffQuery.data && <Badge tone={diffQuery.data.summary.total_changes ? "warning" : "neutral"}>{diffQuery.data.summary.total_changes}</Badge>}
           </TabsTrigger>
           <TabsTrigger value="evaluation">Evaluation</TabsTrigger>
+          {reviewable && <TabsTrigger value="reviews">Reviews</TabsTrigger>}
           <TabsTrigger value="config">Configuration</TabsTrigger>
         </TabsList>
 
@@ -335,6 +352,10 @@ export default function RunPage() {
               )}
             </div>
           )}
+        </TabsContent>
+
+        <TabsContent value="reviews">
+          <TaskReviews taskId={run.task_id} runId={id} starting={reviewing} onStarting={setReviewing} />
         </TabsContent>
 
         <TabsContent value="config">

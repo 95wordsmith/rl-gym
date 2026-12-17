@@ -269,20 +269,27 @@ def render_gym(facts: dict[str, Any]) -> str:
         out.append("")
 
     # ---- instructions
-    instructions = re.sub(r"<!--.*?-->", "", package.instructions, flags=re.DOTALL).strip()
-    if instructions:
-        out += [
-            "## What the agent is told about this gym",
-            "",
-            "This text is added to the instructions of every task in this gym:",
-            "",
-        ]
-        for line in instructions.splitlines():
+    def quote(text: str) -> None:
+        for line in text.splitlines():
             heading = re.fullmatch(r"#{1,6}\s+(.*)", line.strip())
             if heading:  # a heading inside a quotation would end up in the page's outline
                 line = f"**{heading.group(1).strip()}**"
             out.append("> " + line.rstrip() if line.strip() else ">")
         out.append("")
+
+    instructions = re.sub(r"<!--.*?-->", "", package.instructions, flags=re.DOTALL).strip()
+    if package.system_message or instructions:
+        out += ["## What the agent is told about this gym", ""]
+    if package.system_message:
+        out += [
+            "New tasks and chats in this gym start with this system message. It is a starting point: change it in a "
+            "task or a chat as you like.",
+            "",
+        ]
+        quote(package.system_message)
+    if instructions:
+        out += ["The rules of the environment are always added below it:", ""]
+        quote(instructions)
 
     # ---- tests
     untested = [name for name, count in facts["cases_by_tool"].items() if count == 0]
@@ -319,8 +326,8 @@ def render_gym(facts: dict[str, Any]) -> str:
     else:
         out += [
             "None yet. An import brings tools and data, not tasks: a task needs a request, a reference solution and checks, and those have to be "
-            "written by someone who knows what a correct outcome is. See [Tasks](../07-tasks.md) for how to create one in the app, and "
-            "[Building a gym](../11-building-a-gym.md#adding-tasks-to-a-gym) for how to ship tasks with the gym.",
+            "written by someone who knows what a correct outcome is. See [Tasks](../08-tasks.md) for how to create one in the app, and "
+            "[Building a gym](../13-building-a-gym.md#adding-tasks-to-a-gym) for how to ship tasks with the gym.",
         ]
     out.append("")
     return "\n".join(out).rstrip() + "\n"

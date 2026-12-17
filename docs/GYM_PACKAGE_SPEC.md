@@ -23,6 +23,7 @@ my_gym/
   seed/seed.sql | seed/generate.py   deterministic seed data (one seed database), or
   database/seeds/<id>.sql | .py      one file per seed database (several)
   environment/INSTRUCTIONS.md   rules of the environment, given to the agent
+  environment/system_message.md default system message for new tasks and chats (optional)
   environment/init.py           optional per-episode hook
   environment/views.json        optional gym-aware state views for the UI
   tools/tools.json              tool definitions (required)
@@ -70,6 +71,11 @@ my_gym/
   `role`, else from the row's `role` column. A task may override the principal.
 - `roles` maps a role name to the permission strings it grants (`"*"` grants everything). Without
   `roles`, every principal holds every permission.
+- `environment/system_message.md` (no manifest entry, found by its name) is the system message that new tasks and
+  chats start from: the role, the judgement and the tone that suit this gym. Do not name tools in it; they are
+  described to the model separately. It is advice for people, not part of the environment: a task stores its own
+  copy, so the file does not count towards the package hash, and it can be replaced on the gym's page. Without it
+  a general text is built from the gym's name and description.
 - `runtime.dependencies` must already be installed in the sandbox image; packages cannot install
   software at run time (the sandbox has no network).
 - All paths are relative POSIX paths inside the package.

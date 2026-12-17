@@ -1,6 +1,6 @@
-# 10. Rollouts, benchmarks, dashboard and analytics
+# 12. Rollouts, benchmarks, dashboard and analytics
 
-[← Runs](09-runs.md) · [Handbook](README.md) · Next: [Building a gym →](11-building-a-gym.md)
+[← Runs](11-runs.md) · [Handbook](README.md) · Next: [Building a gym →](13-building-a-gym.md)
 
 A single run tells you what one model did once. To say anything about how *good* a model is, you need many
 runs: many tasks, and each task several times. This chapter covers the tools for that.
@@ -17,7 +17,7 @@ runs: many tasks, and each task several times. This chapter covers the tools for
 ## Benchmarks
 
 A benchmark is nothing more than tasks that share a **Benchmark / project** name
-([task form, section A](07-tasks.md#section-a--task-info)). Every gym's ready-made tasks form one, named
+([task form, section A](08-tasks.md#section-a--task-info)). Every gym's ready-made tasks form one, named
 after the gym: `helpdesk-v1`, `jibble-v1`, `paypal-v1` and so on — twelve in all.
 
 **Rollouts & Benchmarks** lists them under **Benchmarks**, each with its gyms, number of tasks, mix of
@@ -45,6 +45,9 @@ On **Rollouts & Benchmarks**, press **New rollout** (or **Run** next to a benchm
 
 The button shows the total before you commit: three models × ten tasks × three repeats is **Start 90
 runs**. With hosted models that is 90 runs' worth of cost.
+
+Before you spend money on a large rollout, a [review](10-task-reviews.md) of the tasks is worth its few seconds:
+a flawed task wastes every run made with it.
 
 Two cautions built into the dialog:
 
@@ -183,4 +186,4 @@ recent ones and suggests narrowing the filters for exact numbers.
   little. A fresh [seed database](04-databases.md#adding-a-seed-database) with different records is a good
   test of whether a model understood or memorised.
 
-Next: [adding a practice application of your own →](11-building-a-gym.md)
+Next: [adding a practice application of your own →](13-building-a-gym.md)

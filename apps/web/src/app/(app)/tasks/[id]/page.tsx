@@ -1,43 +1,27 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, Copy, Download, Pencil, Play, ShieldCheck, Trash2, XCircle } from "lucide-react";
+import { ClipboardCheck, Copy, Download, MessagesSquare, Pencil, Play, ShieldCheck, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
 
 import { CodeBlock, DifficultyBadge, Empty, ErrorState, JsonPanel, KeyValue, Loading, Notice, PageHeader, ScriptedBadge, ValidationBadge } from "@/components/common";
 import { RunTable } from "@/components/run-table";
+import { TaskReviews } from "@/components/task-reviews";
 import { ConfirmDialog, Dialog, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/overlay";
 import { Badge, Button, Card, CardBody, CardHeader, Field, Input, Mono, Select } from "@/components/ui/primitives";
+import { ValidationReport } from "@/components/validation-report";
 import { api, apiUrl, errorMessage } from "@/lib/api";
 import { useCan } from "@/lib/hooks";
-import { cn, dateTime, duration, num, shortHash } from "@/lib/utils";
+import { dateTime, duration, num, shortHash } from "@/lib/utils";
 
-function ValidationReport({ report }: { report: any }) {
-  if (!report) return <Empty className="py-6" title="Not validated yet" description="Validation replays the oracle solution through the real agent loop and checks that the task is solvable, non-trivial and deterministic." />;
-  if (report.pending) return <Loading label="Validation is running…" />;
-  return (
-    <ul className="divide-y divide-border">
-      {report.checks.map((check: any) => (
-        <li key={check.id} className="flex items-start gap-2.5 px-3.5 py-2">
-          {check.status === "pass" ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" /> : check.status === "warning" ? <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" /> : <XCircle className="mt-0.5 size-4 shrink-0 text-danger" />}
-          <div className="min-w-0">
-            <p className="font-medium">
-              {check.label} {!check.blocking && <Badge tone="outline">advisory</Badge>}
-            </p>
-            {check.detail && <p className={cn("whitespace-pre-wrap break-words text-xs", check.status === "pass" ? "text-muted" : check.status === "warning" ? "text-warning" : "text-danger")}>{check.detail}</p>}
-            {check.data && <div className="mt-1"><JsonPanel label="Details" value={check.data} /></div>}
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
-}
+const TABS = ["overview", "evaluation", "validation", "reviews", "runs", "json"];
 
 export default function TaskPage() {
   const { id } = useParams<{ id: string }>();
+  const search = useSearchParams();
   const router = useRouter();
   const queryClient = useQueryClient();
   const can = useCan();
@@ -45,6 +29,8 @@ export default function TaskPage() {
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   const [modelId, setModelId] = React.useState("");
   const [seed, setSeed] = React.useState("");
+  const [tab, setTab] = React.useState(() => (TABS.includes(search.get("tab") ?? "") ? search.get("tab")! : "overview"));
+  const [reviewing, setReviewing] = React.useState(false);
 
   const query = useQuery({ queryKey: ["task", id], queryFn: () => api(`/tasks/${id}`), refetchInterval: (state) => (state.state.data?.validation_pending ? 2000 : false) });
   const models = useQuery({ queryKey: ["models"], queryFn: () => api("/models"), enabled: runOpen });
@@ -118,6 +104,11 @@ export default function TaskPage() {
                 <Button size="sm" onClick={() => duplicate.mutate()} loading={duplicate.isPending}>
                   <Copy /> Duplicate
                 </Button>
+                <Button asChild size="sm" title="Play with this prompt and environment in a chat session. Nothing is scored.">
+                  <Link href={`/chat?task=${id}`}>
+                    <MessagesSquare /> Try in chat
+                  </Link>
+                </Button>
                 {!builtin && (
                   <Button asChild size="sm">
                     <Link href={`/tasks/${id}/edit`}>
@@ -127,6 +118,16 @@ export default function TaskPage() {
                 )}
                 <Button size="sm" onClick={() => validate.mutate()} loading={validate.isPending || task.validation_pending}>
                   <ShieldCheck /> Validate
+                </Button>
+                <Button
+                  size="sm"
+                  title="Let the platform, and a model if you like, judge how good this task is."
+                  onClick={() => {
+                    setTab("reviews");
+                    setReviewing(true);
+                  }}
+                >
+                  <ClipboardCheck /> Review
                 </Button>
                 {!builtin && (
                   <Button size="sm" variant="danger" onClick={() => setDeleteOpen(true)}>
@@ -149,13 +150,14 @@ export default function TaskPage() {
         </Notice>
       )}
 
-      <Tabs defaultValue="overview">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="evaluation">
             Verifiers <Badge tone="neutral">{definition.verifiers.length}</Badge>
           </TabsTrigger>
           <TabsTrigger value="validation">Validation report</TabsTrigger>
+          <TabsTrigger value="reviews">Reviews</TabsTrigger>
           <TabsTrigger value="runs">
             Runs <Badge tone="neutral">{num(runs.data?.total ?? 0)}</Badge>
           </TabsTrigger>
@@ -169,7 +171,7 @@ export default function TaskPage() {
                 <KeyValue
                   columns={4}
                   items={[
-                    ["Gym", <Link key="g" href={`/gyms/${task.gym_id}`} className="hover:underline">{task.gym_id}@{task.gym_version}</Link>],
+                    ["Gym", <Link key="g" href={`/gyms/${task.gym_id}`} className="hover:underline">{task.gym_version ? `${task.gym_id}@${task.gym_version}` : `${task.gym_id} (newest version)`}</Link>],
                     ["Category", task.category || "—"],
                     ["Benchmark", task.benchmark || "—"],
                     ["Tags", definition.tags?.length ? definition.tags.join(", ") : "—"],
@@ -252,6 +254,10 @@ export default function TaskPage() {
             />
             <ValidationReport report={task.validation_report} />
           </Card>
+        </TabsContent>
+
+        <TabsContent value="reviews">
+          <TaskReviews taskId={id} initialReview={search.get("review")} starting={reviewing} onStarting={setReviewing} />
         </TabsContent>
 
         <TabsContent value="runs">

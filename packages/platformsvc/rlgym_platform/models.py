@@ -336,7 +336,7 @@ class EnvInstance(Base):
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     gym_id: Mapped[str] = mapped_column(String(48), index=True, nullable=False)
     gym_version: Mapped[str] = mapped_column(String(64), nullable=False)
-    #: run | explorer | api | recording
+    #: run | explorer | api | recording | workbench | chat
     kind: Mapped[str] = mapped_column(String(12), default="explorer", index=True, nullable=False)
     label: Mapped[str] = mapped_column(String(200), default="", nullable=False)
     run_id: Mapped[str | None] = mapped_column(String(26), index=True)
@@ -346,4 +346,127 @@ class EnvInstance(Base):
     created_at: Mapped[datetime] = _created()
     last_used_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, nullable=False)
     deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    created_by: Mapped[str | None] = mapped_column(String(26))
+
+
+# --------------------------------------------------------------------------- chat sessions
+class ChatSession(Base):
+    """A conversation between a person and a model in a gym, with a database copy of its own (D-69)."""
+
+    __tablename__ = "chat_sessions"
+
+    id: Mapped[str] = _pk()
+    #: Empty until the person names it; the first message then lends its text.
+    name: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    gym_id: Mapped[str] = mapped_column(String(48), index=True, nullable=False)
+    gym_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    model_id: Mapped[str | None] = mapped_column(String(26), index=True)
+    #: ``ChatSettings``: model, instructions, starting database, tools, limits …
+    settings: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False)
+    #: The settings the session was created with, for "restore the original settings".
+    original_settings: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False)
+    #: Facts about the present database copy: who the agent acts as, the start time, the hash of the starting state.
+    environment: Mapped[dict[str, Any]] = mapped_column(JsonType, default=dict, nullable=False)
+    instance_id: Mapped[str | None] = mapped_column(String(64))
+    #: idle | queued | running
+    status: Mapped[str] = mapped_column(String(12), default="idle", index=True, nullable=False)
+    #: none | cancel — polled by the worker between steps and during model calls.
+    control: Mapped[str] = mapped_column(String(10), default="none", nullable=False)
+    #: Grows when the conversation is deleted ("start over"), so a page that is open drops what it shows.
+    generation: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    #: Messages the person has sent.
+    turns: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    steps: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    tool_calls: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    tokens_in: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    tokens_out: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    estimated_cost: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    #: Size of the last model call (prompt and reply) as the provider reported it: how full the context is.
+    context_tokens: Mapped[int | None] = mapped_column(Integer)
+    last_seq: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    #: How the answer to the last message ended: answered | limit | stopped | error, with details.
+    last_turn: Mapped[dict[str, Any] | None] = mapped_column(JsonType)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+    last_message_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    #: Updated by the worker that writes the answer; a stale one means that the worker died.
+    heartbeat_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    created_by: Mapped[str | None] = mapped_column(String(26), index=True)
+
+
+class ChatEvent(Base):
+    """The trajectory of a chat session, in the shape of ``run_events``. Append-only until the person starts over."""
+
+    __tablename__ = "chat_events"
+
+    session_id: Mapped[str] = mapped_column(ForeignKey("chat_sessions.id", ondelete="CASCADE"), primary_key=True)
+    seq: Mapped[int] = mapped_column(Integer, primary_key=True)
+    #: The message this event belongs to (1 = the first one).
+    turn: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    step: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    type: Mapped[str] = mapped_column(String(20), nullable=False)
+    tool_name: Mapped[str | None] = mapped_column(String(120))
+    status: Mapped[str | None] = mapped_column(String(40))
+    timestamp: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    duration_ms: Mapped[float | None] = mapped_column(Float)
+    #: The full ``TrajectoryStep`` JSON.
+    payload: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False)
+
+
+class ChatMessage(Base):
+    """What the model is sent as the history: kept apart from the events, which are for people.
+
+    A message can carry opaque provider data (signed reasoning blocks) that has to go back unchanged.
+    """
+
+    __tablename__ = "chat_messages"
+
+    session_id: Mapped[str] = mapped_column(ForeignKey("chat_sessions.id", ondelete="CASCADE"), primary_key=True)
+    position: Mapped[int] = mapped_column(Integer, primary_key=True)
+    turn: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    role: Mapped[str] = mapped_column(String(12), nullable=False)
+    #: ``provider/model`` that wrote it: provider data of one model is never sent to another.
+    model_label: Mapped[str | None] = mapped_column(String(260))
+    #: ``Message`` JSON.
+    payload: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False)
+
+
+# --------------------------------------------------------------------------- task reviews
+class TaskReview(Base):
+    """One automatic review of a task, or of a task together with one of its runs (D-70)."""
+
+    __tablename__ = "task_reviews"
+
+    id: Mapped[str] = _pk()
+    task_id: Mapped[str] = mapped_column(String(120), index=True, nullable=False)
+    #: The run that was reviewed along with the task.
+    run_id: Mapped[str | None] = mapped_column(String(26), index=True)
+    #: What exactly was reviewed. When they differ from the task's present ones, the review is out of date.
+    definition_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    package_hash: Mapped[str | None] = mapped_column(String(64))
+    #: The reviewing model; ``None`` when only the automatic checks were asked for.
+    model_id: Mapped[str | None] = mapped_column(String(26))
+    model_label: Mapped[str] = mapped_column(String(260), default="", nullable=False)
+    model_display_name: Mapped[str] = mapped_column(String(160), default="", nullable=False)
+    #: queued | running | completed | error | cancelled
+    status: Mapped[str] = mapped_column(String(12), default="queued", index=True, nullable=False)
+    #: none | cancel
+    control: Mapped[str] = mapped_column(String(10), default="none", nullable=False)
+    #: ready | needs_attention | not_valid
+    verdict: Mapped[str | None] = mapped_column(String(16))
+    #: Mean of the reviewer's scores (1–5).
+    score: Mapped[float | None] = mapped_column(Float)
+    #: Options of the request and the frozen task and model configuration.
+    config: Mapped[dict[str, Any]] = mapped_column(JsonType, default=dict, nullable=False)
+    #: Checks, scores, findings and the summary.
+    report: Mapped[dict[str, Any] | None] = mapped_column(JsonType)
+    tokens_in: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    tokens_out: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    estimated_cost: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    duration_ms: Mapped[float | None] = mapped_column(Float)
+    error: Mapped[dict[str, Any] | None] = mapped_column(JsonType)
+    created_at: Mapped[datetime] = _created()
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    heartbeat_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     created_by: Mapped[str | None] = mapped_column(String(26))

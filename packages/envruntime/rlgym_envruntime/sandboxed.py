@@ -211,6 +211,9 @@ _REMOTE = _RemoteImplementation()
 class SandboxToolExecutor(ToolExecutor):
     """The normal pipeline (policy → permission → validation → … → normalisation) with remote dispatch."""
 
+    #: The container hands back a finished database, so a call cannot be tried and undone.
+    can_rehearse = False
+
     def __init__(self, registry: Any, remote: Any, *, implemented: Iterable[str] | None = None, **options: Any) -> None:
         names = list(implemented) if implemented is not None else registry.names()
         super().__init__(registry, dict.fromkeys(names, _REMOTE), **options)

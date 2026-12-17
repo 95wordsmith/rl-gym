@@ -12,9 +12,10 @@ import { Badge, Button, type Tone } from "./ui/primitives";
 import { Tooltip } from "./ui/overlay";
 
 // ----------------------------------------------------------------------------------------- page structure
-export function PageHeader({ title, description, actions, breadcrumb }: { title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; breadcrumb?: Array<{ label: string; href?: string }> }) {
+export function PageHeader({ title, description, actions, breadcrumb, compact }: { title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; breadcrumb?: Array<{ label: string; href?: string }>; compact?: boolean }) {
   return (
-    <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+    // `compact`: the actions stay beside the title, for pages that fill the window.
+    <div className={cn("flex flex-wrap items-start justify-between gap-3", compact ? "mb-3 sm:flex-nowrap" : "mb-4")}>
       <div className="min-w-0">
         {breadcrumb && (
           <nav aria-label="Breadcrumb" className="mb-1 flex items-center gap-1 text-xs text-muted">
@@ -35,7 +36,7 @@ export function PageHeader({ title, description, actions, breadcrumb }: { title:
         <h1 className="truncate text-lg font-semibold tracking-tight">{title}</h1>
         {description && <p className="mt-0.5 max-w-3xl text-[13px] text-muted">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className={cn("flex flex-wrap items-center gap-2", compact && "shrink-0")}>{actions}</div>}
     </div>
   );
 }
@@ -253,102 +254,4 @@ export function CodeBlock({ children, maxHeight = 400, className }: { children: 
       {children}
     </pre>
   );
-}
-
-/** A small Markdown renderer for gym READMEs (headings, lists, tables, code). Text is escaped; no raw HTML. */
-export function Markdown({ source }: { source: string }) {
-  const blocks = React.useMemo(() => parseMarkdown(source), [source]);
-  return <div className="prose-doc max-w-none text-[13px]">{blocks}</div>;
-}
-
-function inline(text: string, keyPrefix: string): React.ReactNode[] {
-  const parts: React.ReactNode[] = [];
-  const pattern = /(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\))/g;
-  let last = 0;
-  let match: RegExpExecArray | null;
-  let index = 0;
-  while ((match = pattern.exec(text))) {
-    if (match.index > last) parts.push(text.slice(last, match.index));
-    const token = match[0];
-    const key = `${keyPrefix}-${index++}`;
-    if (token.startsWith("`")) parts.push(<code key={key}>{token.slice(1, -1)}</code>);
-    else if (token.startsWith("**")) parts.push(<strong key={key}>{token.slice(2, -2)}</strong>);
-    else {
-      const [, label, href] = /\[([^\]]+)\]\(([^)\s]+)\)/.exec(token)!;
-      const safe = /^(https?:\/\/|\/|#)/.test(href);
-      parts.push(
-        safe ? (
-          <a key={key} href={href} target={href.startsWith("http") ? "_blank" : undefined} rel="noreferrer noopener">
-            {label}
-          </a>
-        ) : (
-          label
-        ),
-      );
-    }
-    last = match.index + token.length;
-  }
-  if (last < text.length) parts.push(text.slice(last));
-  return parts;
-}
-
-function parseMarkdown(source: string): React.ReactNode[] {
-  const lines = source.replace(/\r\n/g, "\n").split("\n");
-  const out: React.ReactNode[] = [];
-  let i = 0;
-  let key = 0;
-  while (i < lines.length) {
-    const line = lines[i];
-    if (line.startsWith("```")) {
-      const code: string[] = [];
-      i += 1;
-      while (i < lines.length && !lines[i].startsWith("```")) code.push(lines[i++]);
-      i += 1;
-      out.push(
-        <pre key={key++}>
-          <code>{code.join("\n")}</code>
-        </pre>,
-      );
-    } else if (/^#{1,4}\s/.test(line)) {
-      const level = line.match(/^#+/)![0].length;
-      const text = inline(line.replace(/^#+\s*/, ""), `h${key}`);
-      out.push(level === 1 ? <h1 key={key++}>{text}</h1> : level === 2 ? <h2 key={key++}>{text}</h2> : <h3 key={key++}>{text}</h3>);
-      i += 1;
-    } else if (line.trim().startsWith("|") && lines[i + 1]?.trim().match(/^\|?\s*:?-{2,}/)) {
-      const cells = (row: string) => row.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim());
-      const header = cells(line);
-      i += 2;
-      const rows: string[][] = [];
-      while (i < lines.length && lines[i].trim().startsWith("|")) rows.push(cells(lines[i++]));
-      out.push(
-        <table key={key++}>
-          <thead>
-            <tr>{header.map((cell, index) => <th key={index}>{inline(cell, `th${key}-${index}`)}</th>)}</tr>
-          </thead>
-          <tbody>
-            {rows.map((row, rowIndex) => (
-              <tr key={rowIndex}>{row.map((cell, index) => <td key={index}>{inline(cell, `td${key}-${rowIndex}-${index}`)}</td>)}</tr>
-            ))}
-          </tbody>
-        </table>,
-      );
-    } else if (/^\s*([-*]|\d+\.)\s+/.test(line)) {
-      const ordered = /^\s*\d+\./.test(line);
-      const items: string[] = [];
-      while (i < lines.length && (/^\s*([-*]|\d+\.)\s+/.test(lines[i]) || (/^\s{2,}\S/.test(lines[i]) && items.length > 0))) {
-        if (/^\s*([-*]|\d+\.)\s+/.test(lines[i])) items.push(lines[i].replace(/^\s*([-*]|\d+\.)\s+/, ""));
-        else items[items.length - 1] += ` ${lines[i].trim()}`;
-        i += 1;
-      }
-      const children = items.map((item, index) => <li key={index}>{inline(item, `li${key}-${index}`)}</li>);
-      out.push(ordered ? <ol key={key++}>{children}</ol> : <ul key={key++}>{children}</ul>);
-    } else if (!line.trim()) {
-      i += 1;
-    } else {
-      const paragraph: string[] = [];
-      while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|```|\s*([-*]|\d+\.)\s+|\|)/.test(lines[i])) paragraph.push(lines[i++]);
-      out.push(<p key={key++}>{inline(paragraph.join(" "), `p${key}`)}</p>);
-    }
-  }
-  return out;
 }

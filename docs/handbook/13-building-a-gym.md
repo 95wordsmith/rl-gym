@@ -1,10 +1,12 @@
-# 11. Building a gym
+# 13. Building a gym
+<!-- ui:summary Adding a practice application of your own: what it consists of, the rules for its tools, uploading it -->
 
-[← Rollouts and analytics](10-batches-and-analytics.md) · [Handbook](README.md) · Next: [Administration →](12-admin-and-settings.md)
+[← Rollouts and analytics](12-batches-and-analytics.md) · [Handbook](README.md) · Next: [Administration →](14-admin-and-settings.md)
 
 This is the most technical chapter. The first sections need no programming; the later ones are written for
 someone who is comfortable editing files, or who will hand the chapter to a programmer.
 
+<!-- ui:skip -->
 ## Three ways to get a new gym
 
 | Way | You start with | Effort | Section |
@@ -15,6 +17,16 @@ someone who is comfortable editing files, or who will hand the chapter to a prog
 
 If all you need is different *data* for an application the platform already has, the first way is the one
 you want. A new gym is for a new *application*: different tables, different tools.
+<!-- /ui:skip -->
+<!-- ui:only
+## Do you need a new gym?
+
+If all you need is different *data* for an application the platform already has, you do not. Add a
+[seed database](04-databases.md#adding-a-seed-database) instead: that takes minutes and no programming. A new gym is
+for a new *application*: different tables, different tools.
+
+A new gym comes as a ZIP file that somebody has written, and is [uploaded in the browser](#uploading-a-gym-through-the-browser).
+-->
 
 ## What a gym is made of
 
@@ -28,15 +40,17 @@ same parts:
 | `database/schema.sql` | The **schema** | The list of tables and columns, and the rules linking them. |
 | `database/seeds/` | **Seed data** | One file per seed database. |
 | `environment/instructions.md` | The briefing | What every agent is told about this application. |
+| `environment/system_message.md` | The **default system message** (optional) | Who the agent is and how it should work. New tasks and chats start with it ([chapter 3](03-gyms.md#the-default-system-message)). |
 | `tools/tools.json` | **Tool definitions** | Name, description, inputs and outputs of each tool. |
 | `tools/__init__.py` | **Tool code** | What each tool actually does. |
 | `tests/tool_cases.json` | **Tool tests** | Proof that the tools behave ([chapter 5](05-tools.md#testing-the-tools-against-a-database)). |
-| `tests/oracle_tasks/` | **Tasks** | Ready-made tasks with reference solutions. |
+| `tests/oracle_tasks/` | **Tasks** | Ready-made tasks with golden solutions. |
 
-The complete, exact format is in the [gym package specification](../GYM_PACKAGE_SPEC.md). A small working
-example to copy from is in `examples/gym-package/todo_list/`, and **Gyms → Example gym package** downloads
-it.
+**Gyms → Example gym package** downloads a small, complete gym to study and copy from.<!-- ui:skip --> It is also in
+`examples/gym-package/todo_list/`. The complete, exact format is in the
+[gym package specification](../GYM_PACKAGE_SPEC.md).<!-- /ui:skip -->
 
+<!-- ui:skip -->
 ## Importing a gym
 
 The seven imported gyms were built this way, from the contents of the `new-gyms/` folder. Importing suits
@@ -118,7 +132,7 @@ are silent — the exact wording of an error, the order of an unsorted list, wha
 the behaviour was chosen to be sensible and consistent, and written down in the report. It is a faithful
 practice version, not a copy of the original application. Each imported gym's reference page and
 `IMPORT_REPORT.md` say so.
-
+<!-- /ui:skip -->
 ## Writing a gym by hand
 
 For a programmer. The outline:
@@ -146,7 +160,9 @@ For a programmer. The outline:
 
    The platform hands the function a *context* (`ctx`) with everything it may use: the database, the
    gym's clock, a source of new identifiers, and the acting user.
-5. **Write the briefing** in `environment/instructions.md`.
+5. **Write the briefing** in `environment/instructions.md`, and the default system message in
+   `environment/system_message.md`: the role, the habits of good work in this field, what to do when something is
+   unclear. It should name no tool and give away no answer, because every task starts with it.
 6. **Write tool tests and tasks.**
 
 ### The rules a tool must keep
@@ -196,25 +212,28 @@ is *skipped* on that database rather than failed. Such look-ups are read-only.
 Aim to cover, for every tool: the normal case, each kind of refusal it can give, and the edges — the empty
 list, the last page, the record that is already in the requested state.
 
+<!-- ui:skip -->
 Run them while you work:
 
 ```
 uv run gymctl test-tools packages/gyms/jibble --all-seeds
 ```
+<!-- /ui:skip -->
 
 ## Adding tasks to a gym
 
 Each file in `tests/oracle_tasks/` is one task — exactly what **Export JSON** on a task's page produces
-([chapter 7](07-tasks.md#a-tasks-page)). The practical way to write one:
+([chapter 8](08-tasks.md#a-tasks-page)). The practical way to write one:
 
 1. Install the gym (or work on a copy in a local installation).
-2. Build the task in the browser: do the job in the Tool Explorer, load the session as the oracle
-   solution, add the verifiers, validate.
+2. Build the task in the browser: solve it in the form, add the verifiers, try them, check the whole task
+   ([chapter 8](08-tasks.md#creating-a-task)).
 3. **Export JSON** and save the file into `tests/oracle_tasks/`.
 
 A gym's own tasks are read-only once installed and form its benchmark, named after the gym and its version
 (`jibble-v1`).
 
+<!-- ui:skip -->
 The built-in gyms hold themselves to a standard that `gymctl validate --strict` checks: a spread of easy,
 medium and hard tasks; every task valid; tool tests for the tools.
 
@@ -229,7 +248,7 @@ uv run gymctl pack path/to/my_gym
 database, starting the environment, every tool test, every task — and prints a report. Add `--sandbox` to
 run the gym's code inside the security sandbox exactly as the platform will, and `--strict` for the
 built-in standard. `pack` produces the ZIP file to upload.
-
+<!-- /ui:skip -->
 ## Uploading a gym through the browser
 
 **Gyms → Register gym** opens a wizard with five steps. You need the *researcher* role to upload and an
@@ -257,7 +276,7 @@ version.
 A built-in gym's code is part of the platform and runs directly. An uploaded gym's code was written by
 someone else, so the platform never runs it itself: every tool call, the building of its databases and its
 Python verifiers all happen inside locked-down containers with no network access
-([chapter 13](13-security.md)). The gym works exactly the same; each call just takes a little longer. The
+([chapter 15](15-security.md)). The gym works exactly the same; each call just takes a little longer. The
 gym list marks such gyms *uploaded · sandboxed*.
 
 ## Keeping a gym extensible
@@ -270,7 +289,9 @@ gym list marks such gyms *uploaded · sandboxed*.
 - **Table changes without rewriting the schema:** put numbered SQL files in `migrations/`; they are applied
   in order after the schema.
 
+<!-- ui:skip -->
 After changing a gym that ships with the platform, regenerate its reference page with
 `uv run python scripts/gen_gym_docs.py`.
+<!-- /ui:skip -->
 
-Next: [looking after an installation →](12-admin-and-settings.md)
+Next: [looking after an installation →](14-admin-and-settings.md)

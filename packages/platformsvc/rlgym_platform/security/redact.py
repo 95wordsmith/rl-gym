@@ -6,7 +6,7 @@ import logging
 import re
 from typing import Any
 
-_SENSITIVE_KEY = re.compile(r"(api[_-]?key|authorization|password|secret|token|dsn|credential|cookie)", re.I)
+_SENSITIVE_KEY = re.compile(r"(api[_-]?key|authorization|passw(or)?d|secret|token|nonce|private[_-]?key|dsn|credential|cookie)", re.I)
 _PATTERNS = [
     re.compile(r"(?i)\b(bearer)\s+[a-z0-9._~+/=-]{8,}"),
     re.compile(r"\bsk-[A-Za-z0-9_-]{16,}"),

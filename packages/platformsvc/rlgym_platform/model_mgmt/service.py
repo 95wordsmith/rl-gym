@@ -23,6 +23,9 @@ PROVIDERS: tuple[str, ...] = get_args(ProviderName)
 TOOL_MODES: tuple[str, ...] = get_args(ToolMode)
 SCRIPTED_MODEL_NAME = "Scripted oracle replay (testing only)"
 KEYLESS_PROVIDERS = ("ollama", "scripted", "openai_compatible")
+#: A local model without a context size of its own would be loaded with the largest one it supports, which can
+#: take all the memory of the machine. Chats and reviews then use this one.
+LOCAL_CONTEXT_WINDOW = 16_384
 #: Cloud metadata endpoints must never be reachable through a user-supplied model endpoint.
 _BLOCKED_HOSTS = {"169.254.169.254", "metadata.google.internal", "100.100.100.200", "fd00:ec2::254"}
 
@@ -152,6 +155,26 @@ async def get_model(session: AsyncSession, model_id: str) -> ModelEntry:
     if entry is None:
         raise NotFound(f"Model {model_id!r} was not found.")
     return entry
+
+
+async def usable_model(session: AsyncSession, model_id: str) -> ModelEntry:
+    """A model that can write something itself: for chats and reviews."""
+    try:
+        entry = await get_model(session, model_id)
+    except NotFound:
+        raise Invalid("This model no longer exists. Choose another one.", details={"field": "model_id"}) from None
+    if entry.is_scripted:
+        raise Invalid(
+            "The scripted testing provider only replays golden solutions; it cannot write anything itself. Choose a real model.",
+            details={"field": "model_id"},
+        )
+    if not entry.enabled:
+        raise Invalid(f"Model {entry.display_name!r} is disabled.", details={"field": "model_id"})
+    return entry
+
+
+def default_context_window(entry: ModelEntry) -> int | None:
+    return entry.context_window or (LOCAL_CONTEXT_WINDOW if entry.provider == "ollama" else None)
 
 
 async def list_models(session: AsyncSession, *, include_disabled: bool = True) -> list[ModelEntry]:

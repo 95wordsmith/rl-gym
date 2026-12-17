@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from typing import Any
 
 from rlgym_agent import ControlSignal
 from rlgym_core import StepType, TrajectoryStep
@@ -66,11 +67,14 @@ class DbEventSink:
 
 
 class DbRunControl:
-    """Reads the run's control flag (set by the API) and keeps the worker heartbeat fresh."""
+    """Reads the control flag of a run (or of another record with the same columns) and keeps its heartbeat fresh."""
 
-    def __init__(self, platform: PlatformContext, run_id: str, *, cache_seconds: float = 0.25, heartbeat_seconds: float = 15.0) -> None:
+    def __init__(
+        self, platform: PlatformContext, record_id: str, *, table: Any = Run, cache_seconds: float = 0.25, heartbeat_seconds: float = 15.0
+    ) -> None:
         self.platform = platform
-        self.run_id = run_id
+        self.record_id = record_id
+        self.table = table
         self._cache_seconds = cache_seconds
         self._heartbeat_seconds = heartbeat_seconds
         self._checked = 0.0
@@ -83,10 +87,10 @@ class DbRunControl:
             return self._signal
         self._checked = now
         async with self.platform.sessions() as session:
-            control = await session.scalar(select(Run.control).where(Run.id == self.run_id))
+            control = await session.scalar(select(self.table.control).where(self.table.id == self.record_id))
             if now - self._beat >= self._heartbeat_seconds:
                 self._beat = now
-                await session.execute(update(Run).where(Run.id == self.run_id).values(heartbeat_at=utcnow()))
+                await session.execute(update(self.table).where(self.table.id == self.record_id).values(heartbeat_at=utcnow()))
                 await session.commit()
         try:
             self._signal = ControlSignal(control or "none")

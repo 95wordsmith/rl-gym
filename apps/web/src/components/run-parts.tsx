@@ -1,10 +1,10 @@
 "use client";
 
-import { AlertTriangle, Bot, CheckCircle2, CircleDot, Wrench, XCircle } from "lucide-react";
+import { AlertTriangle, Bot, CheckCircle2, CircleDot, UserRound, Wrench, XCircle } from "lucide-react";
 import * as React from "react";
 
 import type { RunEvent } from "@/lib/hooks";
-import { cn, duration, num, pretty, reward, timeOfDay } from "@/lib/utils";
+import { cn, duration, num, plural, pretty, reward, rowsChanged, timeOfDay } from "@/lib/utils";
 
 import { Empty, JsonPanel } from "./common";
 import { Tooltip } from "./ui/overlay";
@@ -13,6 +13,7 @@ import { Badge } from "./ui/primitives";
 // ------------------------------------------------------------------------------------------- trajectory
 const KIND: Record<string, { label: string; icon: React.ComponentType<{ className?: string }>; rail: string; tone: string }> = {
   system_event: { label: "System", icon: CircleDot, rail: "border-border", tone: "text-muted" },
+  user_message: { label: "You", icon: UserRound, rail: "border-accent", tone: "text-accent" },
   agent_message: { label: "Agent", icon: Bot, rail: "border-[var(--chart-1)]", tone: "text-info" },
   tool_call: { label: "Tool call", icon: Wrench, rail: "border-[var(--violet)]", tone: "text-violet" },
   tool_result: { label: "Tool result", icon: CheckCircle2, rail: "border-[var(--success)]", tone: "text-success" },
@@ -22,6 +23,8 @@ const KIND: Record<string, { label: string; icon: React.ComponentType<{ classNam
 function EventBody({ event }: { event: RunEvent }) {
   const data = event.data ?? {};
   switch (event.type) {
+    case "user_message":
+      return <p className="whitespace-pre-wrap break-words">{event.content}</p>;
     case "agent_message":
       return (
         <div className="flex flex-col gap-1.5">
@@ -43,7 +46,7 @@ function EventBody({ event }: { event: RunEvent }) {
       return <JsonPanel label="Arguments" value={event.arguments ?? {}} defaultOpen />;
     case "tool_result": {
       const failed = event.status === "error" || event.result?.ok === false;
-      const changes = data.state_diff?.total_changes ?? 0;
+      const changes = rowsChanged(data);
       return (
         <div className="flex flex-col gap-1.5">
           {failed && event.result?.error && (
@@ -53,9 +56,9 @@ function EventBody({ event }: { event: RunEvent }) {
           )}
           <JsonPanel label="Output" value={event.result ?? event.content} tone={failed ? "danger" : undefined} />
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-            {changes > 0 ? (
-              <Tooltip content={pretty(data.state_diff.tables)}>
-                <Badge tone="warning">{changes} row {changes === 1 ? "change" : "changes"}</Badge>
+            {changes.own !== 0 ? (
+              <Tooltip content={pretty(changes.tables)}>
+                <Badge tone="warning">{changes.own === null ? `${plural(changes.total, "row")} changed so far` : `${plural(changes.own, "row")} changed`}</Badge>
               </Tooltip>
             ) : (
               <span>no state change</span>
@@ -98,7 +101,7 @@ export const TimelineEvent = React.memo(function TimelineEvent({ event }: { even
         <span className="tabular ml-auto flex items-center gap-2 text-subtle">
           {event.tokens_in !== null && event.tokens_in !== undefined && <span>{num(event.tokens_in)} in · {num(event.tokens_out)} out</span>}
           {event.duration_ms !== null && <span>{duration(event.duration_ms)}</span>}
-          {event.step !== null && <span>step {event.step}</span>}
+          {!!event.step && <span>step {event.step}</span>}
           <span title={event.timestamp}>{timeOfDay(event.timestamp)}</span>
           <span className="font-mono">#{event.seq}</span>
         </span>
@@ -117,7 +120,7 @@ export function Timeline({ events, live, filter }: { events: RunEvent[]; live?: 
   React.useEffect(() => {
     if (live && follow) end.current?.scrollIntoView({ block: "nearest" });
   }, [shown.length, live, follow]);
-  if (shown.length === 0) return <Empty className="py-8" title={events.length ? "No events match this filter" : live ? "Waiting for the first event…" : "This run recorded no events"} />;
+  if (shown.length === 0) return <Empty className="py-8" title={events.length ? "No events match this filter" : live ? "Waiting for the first event…" : "Nothing was recorded yet"} />;
   return (
     <div>
       <ol className="flex flex-col" aria-label="Trajectory" aria-live={live ? "polite" : undefined}>

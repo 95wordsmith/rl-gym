@@ -34,6 +34,7 @@ from rlgym_core import (
     StepResult,
     ToolCallAction,
     ToolDefinition,
+    ToolPolicy,
     ToolSpec,
     parse_action,
     parse_iso,
@@ -196,6 +197,8 @@ class Environment:
         self._executor: ToolExecutor | None = None
         self._initial_dump: dict[str, TableDump] | None = None
         self._last_summary: StateDiffSummary | None = None
+        #: The rows after the last step, when they are known.
+        self._present_dump: dict[str, TableDump] | None = None
         self._lock = threading.RLock()
 
     # ------------------------------------------------------------------ plumbing
@@ -289,6 +292,13 @@ class Environment:
             specs.append(SUBMIT_TOOL_SPEC)
         return specs
 
+    @_serialized
+    def set_tool_policy(self, policy: ToolPolicy) -> None:
+        """Change which tools the rest of the episode may use (chat sessions edit this between two messages)."""
+        self._require_active().config.tool_policy = policy
+        self._save_status()
+        self._build_executor()
+
     # ------------------------------------------------------------------ reset
     @_serialized
     def reset(self, *, seed: int = 0, initial_state: InitialStateRef | None = None, episode_config: EpisodeConfig | None = None) -> Observation:
@@ -300,7 +310,7 @@ class Environment:
         source = self._resolve_source(self.package, initial_state)
         copy_database(source, self.db_path)
         self._initial_dump = None
-        self._last_summary = None
+        self._last_summary = self._present_dump = None
         # The previous episode is gone with its database: if anything below fails there is no episode.
         self._status = self._principal = self._executor = None
 
@@ -420,7 +430,9 @@ class Environment:
         return status
 
     @_serialized
-    def step(self, action: Action | dict[str, Any]) -> StepResult:
+    def step(self, action: Action | dict[str, Any], *, summarize: bool = True) -> StepResult:
+        """Carry out one action. ``summarize=False`` leaves the change summaries out of the result: they compare the
+        whole database, which takes longer than most tool calls."""
         action = parse_action(action)
         status = self._require_active()
         config = status.config
@@ -439,6 +451,8 @@ class Environment:
         if config.enforce_step_limit and status.step_index >= config.limits.max_steps:
             return self._finish("truncated", "max_steps")
 
+        summarize = summarize and config.step_diff
+        before = self._present() if summarize and self.executor.may_write(action.tool_name) else None
         clock = self.clock()
         ctx = ToolContext(
             db=self.db, clock=clock, principal=self.principal, seed=status.seed, limits=self.package.manifest.limits
@@ -456,11 +470,13 @@ class Environment:
         status.shaping_total = round(status.shaping_total + delta, 10)
         self._record_step(step_index, action, outcome, clock, delta)
 
-        summary = None
-        if config.step_diff:
-            if outcome.wrote or self._last_summary is None:
-                self._last_summary = self.diff_summary()
+        summary = changed = None
+        if outcome.wrote:
+            self._last_summary = self._present_dump = None
+        if summarize:
+            after = self._present()
             summary = self._last_summary
+            changed = summarize_changes(diff_dumps(before, after)) if outcome.wrote and before is not None else StateDiffSummary()
         if outcome.gym_bugs:
             logger.warning("gym bug(s) in %s: %s", self.package.ref, "; ".join(outcome.gym_bugs))
 
@@ -474,6 +490,7 @@ class Environment:
             shaping_delta=delta,
             shaping_reason=outcome.shaping_kind if delta else None,
             state_diff=summary,
+            step_changes=changed,
             events=outcome.events,
             gym_bugs=outcome.gym_bugs,
             steps_used=status.step_index,
@@ -483,6 +500,18 @@ class Environment:
             kind="tool_result", text=outcome.text, data=outcome.wire, tool_name=action.tool_name, call_id=action.call_id
         )
         return StepResult(observation=observation, reward=delta, terminated=False, truncated=False, info=info)
+
+    @_serialized
+    def rehearse(self, tool_name: str, arguments: dict[str, Any]) -> ExecutionOutcome | None:
+        """Would this call work right now? It is run for real and undone: no step, no change, no trace.
+
+        ``None`` when the gym's tools run in the sandbox, where a call cannot be undone.
+        """
+        status = self.status
+        ctx = ToolContext(
+            db=self.db, clock=self.clock(), principal=self.principal, seed=status.seed, limits=self.package.manifest.limits
+        )
+        return self.executor.rehearse(tool_name, arguments, ctx)
 
     def _shaping_delta(self, outcome: ExecutionOutcome) -> float:
         shaping = self.status.config.shaping
@@ -625,6 +654,18 @@ class Environment:
             finally:
                 handle.close()
         return self._initial_dump
+
+    def _present(self) -> dict[str, TableDump]:
+        """The rows as they are now. Also brings ``_last_summary`` up to date."""
+        if self._present_dump is None and self.status.step_index == 0:
+            self._present_dump, self._last_summary = self._initial(), StateDiffSummary()
+        elif self._present_dump is None or self._last_summary is None:
+            initial, present = self._initial(), dump_database(self.db, for_hash=True)
+            summary = summarize_changes(diff_dumps(initial, present))
+            # A table without changes shares the memory of the initial dump.
+            self._present_dump = {name: dump if name in summary.tables else initial.get(name, dump) for name, dump in present.items()}
+            self._last_summary = summary
+        return self._present_dump
 
     @_serialized
     def diff(self, *, max_rows: int | None = None) -> StateDiff:

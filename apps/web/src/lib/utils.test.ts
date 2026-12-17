@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bytes, compact, cost, duration, isActive, num, parseJson, pct, relativeTime, reward, shortHash, titleCase } from "./utils";
+import { bytes, compact, cost, duration, isActive, num, parseJson, pct, plural, relativeTime, reward, rowsChanged, shortHash, titleCase } from "./utils";
 
 describe("formatters never invent a value for missing data", () => {
   it("shows a dash, not zero, when there is nothing to report", () => {
@@ -70,5 +70,26 @@ describe("helpers", () => {
   it("turns identifiers into labels", () => {
     expect(titleCase("retention_days")).toBe("Retention days");
     expect(shortHash("abcdef0123456789", 6)).toBe("abcdef");
+  });
+});
+
+describe("rowsChanged", () => {
+  const total = (count: number) => ({ total_changes: count, tables: { tickets: { updated: count } } });
+  it("tells what one call changed from the total since the start", () => {
+    expect(rowsChanged({ step_changes: total(1), state_diff: total(3) })).toMatchObject({ own: 1, total: 3, tables: { tickets: { updated: 1 } } });
+    expect(rowsChanged({ step_changes: total(0), state_diff: total(3) }).own).toBe(0);
+  });
+  it("does not pass a total off as the change of one call", () => {
+    expect(rowsChanged({ state_diff: total(3) })).toMatchObject({ own: null, total: 3 });
+    expect(rowsChanged({ state_diff: total(0) }).own).toBe(0);
+    expect(rowsChanged(null)).toMatchObject({ own: 0, total: 0 });
+  });
+});
+
+describe("plural", () => {
+  it("chooses the word by the number", () => {
+    expect(plural(1, "row")).toBe("1 row");
+    expect(plural(1200, "row")).toBe("1,200 rows");
+    expect(plural(2, "reply", "replies")).toBe("2 replies");
   });
 });

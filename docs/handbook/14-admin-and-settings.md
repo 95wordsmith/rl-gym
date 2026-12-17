@@ -1,6 +1,7 @@
-# 12. Administration and settings
+# 14. Administration and settings
+<!-- ui:summary Accounts and roles, access keys, storage and clean-up, the activity log -->
 
-[← Building a gym](11-building-a-gym.md) · [Handbook](README.md) · Next: [Safety and security →](13-security.md)
+[← Building a gym](13-building-a-gym.md) · [Handbook](README.md) · Next: [Safety and security →](15-security.md)
 
 Everything in this chapter is under **Settings** in the menu. What you see there depends on your role.
 
@@ -10,13 +11,16 @@ Every account has one of three roles. Each role can do everything the one before
 
 | Role | In one line | Can |
 |---|---|---|
-| **viewer** | read only | See everything: gyms, databases, tools, models, tasks, runs, results, analytics. Change nothing. |
-| **researcher** | create and run | Everything a viewer can, plus: create and edit tasks, register models, start runs and rollouts, use the Tool Explorer and the SQL console, upload databases and seed databases, run tool tests, upload gym packages and validate them. |
+| **viewer** | read only | See everything: gyms, databases, tools, models, tasks and their reviews, chat sessions, runs, results, analytics. Change nothing. |
+| **researcher** | create and run | Everything a viewer can, plus: create, edit and review tasks, change a gym's default system message, register models, start runs and rollouts, chat with models, use the Tool Explorer and the SQL console, upload databases and seed databases, run tool tests, upload gym packages and validate them. |
 | **admin** | manage the platform | Everything a researcher can, plus: activate, archive and delete gym versions; reset seed databases, choose a gym's default database and delete seed databases; connect external databases; manage users; change settings; run the clean-up; read the activity log. |
 
 The dividing line between researcher and administrator is drawn at actions that affect *everyone*:
 activating a gym makes it available to all; changing a default database changes what every "default" task
 starts from.
+
+**Chat sessions and reviews belong to the person who started them.** Everybody can read them, but only that person
+or an administrator can change or delete them.
 
 The role is checked by the server on every request. Hiding a button is a courtesy; the real check cannot
 be bypassed from the browser.
@@ -39,7 +43,8 @@ password.
 - **Revoke** disables a key immediately and for good. Do this the moment a key may have been seen by
   someone else.
 
-How a program presents the key is described in the [API reference](../API.md).
+A program sends the key with every request, in the header `X-API-Key` or as `Authorization: Bearer …`.<!-- ui:skip --> What it
+can ask for is described in the [API reference](../API.md).<!-- /ui:skip -->
 
 ## Users & roles
 
@@ -52,9 +57,9 @@ Administrators only.
 - *"Role changes and deactivation take effect on the user's next request."* A deactivated person is locked
   out at once, even if they are signed in.
 
-There is no self-registration: an account exists only if an administrator created it. The first
+There is no self-registration: an account exists only if an administrator created it.<!-- ui:skip --> The first
 administrator is created when the platform is installed ([chapter 2](02-getting-started.md)), or from the
-[command line](14-command-line.md#accounts).
+[command line](16-command-line.md#accounts).<!-- /ui:skip -->
 
 ## Platform and retention
 
@@ -93,6 +98,8 @@ what is no longer needed, and keeps what gives results their meaning.
 | Tool Explorer sessions nobody has used for the idle period | The **trajectory** — every step |
 | Left-overs from interrupted uploads and crashed runs | The **evaluation** — every verifier's result |
 | | The **final-state snapshot** of the run |
+| | **Chat sessions**, with their database copy, until somebody deletes them |
+| | **Reviews** of tasks |
 
 So nothing you would use to understand or reproduce a result is lost. After the clean-up a run's
 **Environment state** tab shows the saved final state instead of the working copy.
@@ -118,6 +125,7 @@ Each line shows **When**, **Who** (or *system* for automatic actions), the **Act
 Use it to answer questions such as: Who activated this gym version? When was the default database of the
 helpdesk gym changed, and by whom? Who created that API key?
 
+<!-- ui:skip -->
 ## Looking after an installation
 
 A short checklist for whoever runs the platform for others.
@@ -128,7 +136,7 @@ A short checklist for whoever runs the platform for others.
   in the installation's settings file. If that key is lost, they cannot be recovered and must be entered
   again.
 - **Change the first administrator's password** after the first sign-in.
-- **Use HTTPS** if the platform is reachable by anyone but you. [Chapter 13](13-security.md#if-other-people-can-reach-your-installation)
+- **Use HTTPS** if the platform is reachable by anyone but you. [Chapter 15](15-security.md#if-other-people-can-reach-your-installation)
   lists what to set.
 - **After updating the platform**, start it again in the usual way; it brings its own record-keeping
   database up to date and re-checks the built-in gyms and tasks — see
@@ -175,5 +183,6 @@ docker compose restart api worker
 
 The backup covers the record-keeping database only. The data folder — the gyms' databases, snapshots and
 uploaded files — lives in the Docker volume `rl-gym_platform-data` and is not touched by an update.
+<!-- /ui:skip -->
 
-Next: [what protects you →](13-security.md)
+Next: [what protects you →](15-security.md)

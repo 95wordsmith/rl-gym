@@ -164,3 +164,26 @@ async def test_each_tool_is_callable_over_http(researcher):
     unknown = (await researcher.post(f"/envs/{env_id}/tools/drop_everything", json={})).json()
     assert unknown["info"]["error_code"] == "NOT_FOUND"
     assert len((await researcher.get(f"/envs/{env_id}/trajectory")).json()["steps"]) == 4
+
+
+async def test_ready_made_arguments_work_and_change_nothing(researcher, viewer):
+    env_id = (await _create(researcher, gym_id="helpdesk"))["instance"]["id"]
+    for tool in ("get_ticket", "set_ticket_priority", "create_ticket"):
+        samples = (await viewer.get(f"/api/envs/{env_id}/tools/{tool}/samples")).json()
+        first = samples["samples"][0]
+        assert samples["tool_name"] == tool and first["works"] is True and first["arguments"]
+        assert (await researcher.get(f"/envs/{env_id}/trajectory")).json()["steps"] == []
+        assert (await researcher.get(f"/envs/{env_id}/diff")).json()["summary"]["total_changes"] == 0
+    executed = (await researcher.post(f"/envs/{env_id}/tools/{tool}", json=first["arguments"])).json()
+    assert executed["info"]["tool_status"] == "ok" and executed["info"]["state_diff"]["total_changes"] > 0
+    assert (await researcher.get(f"/envs/{env_id}/tools/no_such_tool/samples")).status_code == 404
+    assert (await researcher.get("/envs/env_missing/tools/get_ticket/samples")).status_code == 404
+
+
+async def test_the_tool_catalogue_shows_samples_from_a_seed_database(viewer, anon):
+    samples = (await viewer.get("/api/gyms/helpdesk/tools/get_ticket/samples")).json()
+    assert samples["samples"][0]["arguments"]["ticket_id"] and samples["samples"][0]["works"] is None
+    assert samples["seed_id"] == (await viewer.get("/api/gyms/helpdesk/seeds")).json()["default_seed_id"]
+    assert (await viewer.get("/api/gyms/helpdesk/tools/get_ticket/samples", params={"seed_id": "nope"})).status_code == 404
+    assert (await viewer.get("/api/gyms/helpdesk/tools/nope/samples")).status_code == 404
+    assert (await anon.get("/api/gyms/helpdesk/tools/get_ticket/samples")).status_code == 401

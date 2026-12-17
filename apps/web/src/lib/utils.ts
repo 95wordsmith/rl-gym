@@ -112,6 +112,17 @@ export function parseJson(text: string): { value?: any; error?: string } {
   }
 }
 
+/** Rows changed by one tool call. Older recordings know only the total since the start of the episode. */
+export function rowsChanged(info: any): { own: number | null; total: number; tables: any } {
+  const own = info?.step_changes;
+  const total = info?.state_diff;
+  return { own: own ? own.total_changes : total?.total_changes ? null : 0, total: total?.total_changes ?? 0, tables: (own ?? total)?.tables ?? {} };
+}
+
+export function plural(count: number, one: string, many = `${one}s`): string {
+  return `${num(count)} ${count === 1 ? one : many}`;
+}
+
 export const ACTIVE_STATUSES = ["queued", "running", "paused"];
 
 export function isActive(status: string | null | undefined): boolean {

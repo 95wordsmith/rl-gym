@@ -947,7 +947,7 @@ A function here implements the tool of the same name when ``bindings.json`` mark
         ...
         return {"order": tk.out("orders", tk.update("orders", order_id, {"status": "cancelled"}))}
 
-See docs/handbook/11-building-a-gym.md.
+See docs/handbook/13-building-a-gym.md.
 """
 '''
 

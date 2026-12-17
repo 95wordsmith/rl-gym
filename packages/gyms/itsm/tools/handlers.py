@@ -100,7 +100,7 @@ def remove_child_incident(tk, child_incident_mapping_id: str | None = None, pare
         raise validation_error("Give the mapping id, the parent incident or the child incident of the link to remove.")
     rows = tk.find("child_incident", where)
     if not rows:
-        raise not_found("No parent/child incident link matches.", **where)
+        raise not_found("parent/child incident link", " / ".join(where.values()), **where)
     for row in rows:
         tk.delete("child_incident", {"child_incident_mapping_id": row["child_incident_mapping_id"]})
         tk.update("incident", row["child_incident"], {"parent_incident": None})

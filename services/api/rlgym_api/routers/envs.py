@@ -107,6 +107,14 @@ async def call_tool(
         return await instances.step_instance(platform, session, instance_id, {"tool_name": tool_name, "arguments": arguments})
 
 
+@router.get("/envs/{instance_id}/tools/{tool_name}/samples", summary="Ready-made arguments for a tool, tried on the instance's current state")
+async def env_tool_samples(instance_id: str, tool_name: str, _: User = Depends(viewer), platform: PlatformContext = Depends(get_platform)) -> dict[str, Any]:
+    """The first sample is the one to start from. ``works`` says whether the call succeeds as it stands: it was
+    made on this database and undone, so nothing is changed or recorded."""
+    async with platform.session() as session:
+        return await instances.instance_tool_samples(platform, session, instance_id, tool_name)
+
+
 @router.post("/envs/{instance_id}/close", summary="close() — ends the episode; the instance stays inspectable")
 async def close_env(instance_id: str, _: User = Depends(researcher), platform: PlatformContext = Depends(get_platform)) -> dict[str, Any]:
     async with platform.session() as session:

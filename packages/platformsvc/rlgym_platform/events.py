@@ -25,6 +25,10 @@ def batch_channel(batch_id: str) -> str:
     return f"rlgym:batch:{batch_id}"
 
 
+def chat_channel(session_id: str) -> str:
+    return f"rlgym:chat:{session_id}"
+
+
 class Subscription(Protocol):
     async def wait(self, timeout: float) -> bool:
         """Block until something was published (``True``) or the timeout elapsed (``False``)."""

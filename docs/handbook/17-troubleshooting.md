@@ -1,6 +1,6 @@
-# 15. Troubleshooting
+# 17. Troubleshooting
 
-[← The command line](14-command-line.md) · [Handbook](README.md) · Next: [Glossary →](glossary.md)
+[← The command line](16-command-line.md) · [Handbook](README.md) · Next: [Glossary →](glossary.md)
 
 Find the heading that matches where the problem shows, then the line that matches what you see.
 
@@ -10,11 +10,16 @@ At the bottom of the menu are two status lights. Hover over one to read its deta
 
 | Light | When it is not green | What to do |
 |---|---|---|
-| **Workers** | "No worker is running: queued runs will not start." | Start the platform's worker ([Starting and stopping](#starting-and-stopping)). Runs, rollouts and validations wait in the queue until one is running. |
-| **Sandbox** | The sandbox is unavailable. | Uploaded gyms and Python verifiers cannot be used until it is back. Built-in and imported gyms are not affected. Check that Docker is running. |
+| **Workers** | "No worker is running: queued runs will not start." | <!-- ui:skip -->Start the platform's worker ([Starting and stopping](#starting-and-stopping)). <!-- /ui:skip -->Runs, chats, reviews, rollouts and validations wait until one is running. |
+| **Sandbox** | The sandbox is unavailable. | Uploaded gyms and Python verifiers cannot be used until it is back. Built-in and imported gyms are not affected.<!-- ui:skip --> Check that Docker is running.<!-- /ui:skip --> |
 
 Most "nothing is happening" problems are one of these two.
+<!-- ui:only
 
+Both are started by the person who looks after this installation.
+-->
+
+<!-- ui:skip -->
 ## Starting and stopping
 
 **The page does not open (http://localhost:3000).** The platform is not running, or is still starting — the
@@ -33,7 +38,7 @@ interface `RLGYM_API_PORT` — and start the platform again.
 
 **I cannot sign in.** The e-mail address and password are the ones set in `.env` at installation — if you
 changed the password in the application since, the new one applies. If you are locked out, create an
-administrator from the command line ([chapter 14](14-command-line.md#accounts)). After too many attempts
+administrator from the command line ([chapter 16](16-command-line.md#accounts)). After too many attempts
 in a short time the platform asks you to wait a minute.
 
 **On a brand-new installation, the administrator from `.env` cannot sign in at all.** The password there
@@ -42,14 +47,14 @@ so (`docker compose logs api`). Choose a longer password in `.env` and start the
 
 **To see what a part of the platform is saying:** `docker compose logs api`, `docker compose logs worker`.
 Secrets are never written to these logs.
-
+<!-- /ui:skip -->
 ## Models
 
 **"Test connection" fails.**
 
 | Message is about | Likely cause | Fix |
 |---|---|---|
-| Not reachable, connection refused | The address is wrong, or the service is not running. | For Ollama: is Ollama running? From a Docker installation the address is `http://host.docker.internal:11434`, not `localhost`. |
+| Not reachable, connection refused | The address is wrong, or the service is not running. | For Ollama: is Ollama running? Leave **API endpoint** empty to use the address the platform was set up with.<!-- ui:skip --> From a Docker installation that is `http://host.docker.internal:11434`, not `localhost`.<!-- /ui:skip --> |
 | Unauthorized, invalid key | The key is wrong, expired, or belongs to another provider. | Edit the model and paste the key again. |
 | Model not found | The model name is misspelled, or not downloaded. | Use the exact name the provider lists. For Ollama: `ollama pull <name>` first. |
 | The address is not allowed | The address points at an internal service the platform refuses to contact. | Use the provider's public address. |
@@ -68,7 +73,7 @@ for that, on every step.
 What helps, in order of effect:
 
 1. **Give the task fewer tools.** In the task form, section G, choose **Allowed tools** and tick only the
-   tools the job needs ([chapter 7](07-tasks.md#section-g--execution)). Ten tools instead of ninety turns
+   tools the job needs ([chapter 8](08-tasks.md#section-g--execution)). Ten tools instead of ninety turns
    minutes into seconds.
 2. **Use a smaller model**, or one that fits entirely in your graphics card's memory.
 3. **Set a smaller context window** in the model's settings (for example 8192) — if the task's tools fit
@@ -96,6 +101,26 @@ raise the context window in the model's settings.
 **Costs show as "—".** No prices were entered for the model. Edit it and fill in the price per million
 tokens ([chapter 6](06-models.md#tokens-and-cost)).
 
+## Chat
+
+**The answer does not begin.** The **Workers** light is off, or a local model is being loaded, which can take a
+minute. The line under the conversation says what the session is waiting for.
+
+**The answer stopped in the middle.** It reached a limit; the line under it says which. Press **Continue**, or raise
+the limits in **Settings → More settings**.
+
+**"The database copy of this session is gone."** The files were removed outside the platform. Press **Reset…** and
+choose **Database**: the session gets a new copy, and the conversation stays.
+
+**The model claims things that are not true any more.** You probably reset the database but not the conversation.
+The model was not told. Tell it, or reset the conversation as well.
+
+**The model forgets, or answers with an error about the context.** The conversation has outgrown what the model can
+read at once; the meter under the message box shows how full it is. Start over, offer fewer tools, or enlarge the
+**Context window** in the settings.
+
+**I cannot write in a session.** It belongs to somebody else. Press **Duplicate** to go on with its settings.
+
 ## Runs
 
 **A run stays "queued".** No worker is running — see the **Workers** light. With a rollout, runs also wait
@@ -121,7 +146,7 @@ it expected and what it found.
   instance exact wording where any wording would do. Fix the verifier.
 - The **collateral-damage check** failed: the agent did the job *and* changed something else. The check
   lists the unexpected changes. That is a genuine failure
-  ([chapter 8](08-verifiers.md#the-collateral-damage-check)).
+  ([chapter 9](09-verifiers.md#the-collateral-damage-check)).
 - The agent did it in a way the task did not foresee. Decide whether that way is acceptable, and adjust
   the verifiers.
 
@@ -132,19 +157,20 @@ database.
 **The agent stopped after one step, saying it was done.** With **Stop on completion** on, the first reply
 without a tool call counts as the final answer. Small models often "announce" what they will do instead of
 doing it. Use a stronger model, or switch **Stop on completion** off so the agent must explicitly submit
-its answer ([chapter 7](07-tasks.md#section-g--execution)).
+its answer ([chapter 8](08-tasks.md#section-g--execution)).
 
 **The Environment state tab says the working database was removed.** The retention period passed. The
 final state, the trajectory and the evaluation are all still there
-([chapter 12](12-admin-and-settings.md#storage-and-clean-up)).
+([chapter 14](14-admin-and-settings.md#storage-and-clean-up)).
 
 ## Tasks
 
-**A task is *invalid*.** Open its **Validation** panel; the failed check says why.
+**A task is *invalid*.** Open its **Validation report** tab; the failed check says why. To repair it, press **Edit**:
+in the form you can replay the solution, run each verifier and check the whole task again before you save.
 
 | Failed check | Meaning | Fix |
 |---|---|---|
-| Oracle solution reaches terminal reward 1.0 | Following the reference solution does not satisfy the verifiers. | Either the solution or a verifier is wrong. Replay the solution in the Tool Explorer and compare with what the verifiers expect. |
+| Oracle solution reaches terminal reward 1.0 | Following the golden solution does not satisfy the verifiers. | Either the solution or a verifier is wrong. In the form, press **Replay solution** (section H) and **Run all verifiers** (section I), and compare **Expected** with **Found**. |
 | Verifiers fail on the untouched initial state | The task is already "done" before the agent starts. | The verifiers check something that is true from the beginning. Make them check for the *change*. |
 | Two oracle runs produce identical final states | The result is not repeatable. | Something depends on chance or on the real time. Report it as a gym bug if the gym is not yours. |
 | Environment can be initialised | The starting database could not be built or found. | The seed database or snapshot the task starts from is missing. Choose another in section F. |
@@ -152,14 +178,16 @@ final state, the trajectory and the evaluation are all still there
 **Many tasks show *Validating…* — after the first start, after an update, or after a gym's default database
 was changed.** This is normal for a while. The worker checks the tasks one after another, and a task keeps the
 label until its turn has come and its check has finished. Tasks that are already *validated* can be used
-meanwhile. If the number of validated tasks has not grown for ten minutes, look whether the worker is
-running (`docker compose ps`), then start the platform's two programs again:
+meanwhile. If the number of validated tasks has not grown for ten minutes, look at the **Workers** light.
+<!-- ui:skip -->
+If a worker is running (`docker compose ps`), start the platform's two programs again:
 
 ```
 docker compose restart api worker
 ```
 
 Every time it starts, the platform puts each task that is still waiting back in the queue.
+<!-- /ui:skip -->
 
 **A task that was *validated* is now *draft* and says it must be validated again.** Something it depends on
 changed: the task itself, the gym's version, or the database it starts from — for instance the gym's
@@ -168,7 +196,18 @@ default database was changed ([chapter 4](04-databases.md#choosing-the-default-d
 
 **A task became *invalid* after the gym's default database was changed.** The task was written for
 particular records, and the new default does not contain them. Either pin the task to the seed database it
-was written for (section F, **Seed database**), or rewrite it for the new data.
+was written for (section F, **A named seed database**), or rewrite it for the new data.
+
+**A verifier "always passes".** It passes on the untouched database too, so it proves nothing. Make it check for the
+change, or keep it as a guard next to one that does ([chapter 9](09-verifiers.md#trying-verifiers-before-you-rely-on-them)).
+
+**A step of the golden solution is refused when it is replayed.** The message at the step says why. Usually the step
+uses a number that an earlier step created. Record the two steps again one after the other, and the platform links
+them by itself.
+
+**A review failed.** The model could not be reached, or did not give a usable answer, which happens with very small
+models. The automatic checks are there all the same. Choose a larger model and press **Review again**
+([chapter 10](10-task-reviews.md)).
 
 **"Benchmarks only run validated tasks."** A benchmark can be run only when every task in it is validated.
 Validate or fix the tasks listed.
@@ -183,7 +222,7 @@ Validate or fix the tasks listed.
 | A row points at a record that does not exist | Add the missing record, or remove the row. Rows must be consistent with each other. |
 | Two rows have the same identifier | Remove the duplicate. |
 | The file shares no table with the gym | It is data for a different gym. (Extra tables or columns are not a problem: they are ignored, and you are told which.) |
-| A statement that does something other than add rows | A seed file may only add rows ([chapter 13](13-security.md)). Remove table definitions, `DROP`, `DELETE`, `UPDATE` and the like. |
+| A statement that does something other than add rows | A seed file may only add rows ([chapter 15](15-security.md)). Remove table definitions, `DROP`, `DELETE`, `UPDATE` and the like. |
 | No user to act as | The data has no user matching the gym's rule. Name one with **Acting user**. |
 | Too large, or too slow to load | The limits are 200 MB and three minutes. Split the data or trim it. |
 
@@ -192,7 +231,7 @@ start from it — the message names them. Point those tasks elsewhere first.
 
 **Tool tests fail on my new seed database but pass on the default.** Read the failures. Often the tools
 are fine and the *test* assumed particular records. Such a case should look up its own subject
-([chapter 11](11-building-a-gym.md#tool-test-cases)). If a tool really misbehaves on your data, the data
+([chapter 13](13-building-a-gym.md#tool-test-cases)). If a tool really misbehaves on your data, the data
 may break a rule the gym relies on.
 
 **"Reset" did not change my open session.** By design. Resetting a seed database rebuilds the *original*;
@@ -205,18 +244,18 @@ for looking, not changing. To change data, use tools in the Tool Explorer.
 ## Gyms
 
 **A gym appears under "Gyms that could not be loaded".** Its files are damaged or inconsistent; the reason
-is shown in **Settings → Platform & retention**. Check it with `gymctl validate`
-([chapter 14](14-command-line.md#gym-developer-commands)).
+is shown in **Settings → Platform & retention**.<!-- ui:skip --> Check it with `gymctl validate`
+([chapter 16](16-command-line.md#gym-developer-commands)).<!-- /ui:skip -->
 
 **Uploading a package fails.** Step 2 of the wizard lists the problems: usually a missing required file, a
-manifest that does not match the format, or a size limit. `gymctl validate` finds the same problems before
-you upload.
+manifest that does not match the format, or a size limit.<!-- ui:skip --> `gymctl validate` finds the same problems before
+you upload.<!-- /ui:skip -->
 
 **Validation of an uploaded gym fails.** Step 5 lists every check. Fix the package and upload it again
 with the same id and version.
 
 **Tool calls in an uploaded gym take seconds.** Expected: each call starts a fresh sandbox
-([chapter 11](11-building-a-gym.md#what-sandboxed-means-for-an-uploaded-gym)).
+([chapter 13](13-building-a-gym.md#what-sandboxed-means-for-an-uploaded-gym)).
 
 **A tool result says `INTERNAL_ERROR`.** The tool itself broke — a bug in the gym, not a mistake by the
 agent. The platform records it as a gym bug
@@ -231,7 +270,7 @@ on purpose. Tick **Include scripted test runs** to see them.
 
 **Two runs of the same task with the same model gave different results.** The *environment* is repeatable;
 the *model* usually is not — most models vary from one attempt to the next. That is exactly what
-rollouts with several attempts measure ([chapter 10](10-batches-and-analytics.md#consistency-passk-and-passk)).
+rollouts with several attempts measure ([chapter 12](12-batches-and-analytics.md#consistency-passk-and-passk)).
 
 **A success rate looks too good.** Check three things: are the verifiers strict enough, is the
 collateral-damage check on, and was every task validated?
@@ -239,17 +278,17 @@ collateral-damage check on, and was every task validated?
 ## Space and speed
 
 **The disk is filling up.** Run the clean-up, or lower the retention period
-([chapter 12](12-admin-and-settings.md#storage-and-clean-up)).
+([chapter 14](14-admin-and-settings.md#storage-and-clean-up)).
 
 **Everything is slow during a large rollout.** Lower the rollout's concurrency. Each concurrent run uses
 processor time, memory and — for a local model — the same graphics card.
 
 ## Still stuck?
 
-1. Read the message again; the platform tries to say what to do next.
-2. Look at the logs: `docker compose logs api` and `docker compose logs worker`.
+1. Read the message again; the platform tries to say what to do next.<!-- ui:skip -->
+2. Look at the logs: `docker compose logs api` and `docker compose logs worker`.<!-- /ui:skip -->
 3. Reproduce the problem with the smallest case you can — one task, one run.
-4. When reporting it, include: what you did, what you expected, what happened, and the relevant lines of
-   the log. **Never include a key or a password.**
+4. When reporting it, include: what you did, what you expected, what happened<!-- ui:skip -->, and the relevant lines of
+   the log<!-- /ui:skip -->. **Never include a key or a password.**
 
 Next: [words used in this handbook →](glossary.md)

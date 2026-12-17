@@ -48,6 +48,15 @@ def test_a_reference_page_states_the_facts_of_its_gym(gym_id: str, generator, pa
     assert ("How each tool behaves was reconstructed" in text) is imported
 
 
+def test_the_handbook_in_the_application_is_up_to_date() -> None:
+    """The application shows a prepared copy of `docs/handbook`: it has to follow every change of a chapter."""
+    spec = importlib.util.spec_from_file_location("gen_web_handbook", REPO / "scripts" / "gen_web_handbook.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.main(["--check"]) == 0, "run: uv run python scripts/gen_web_handbook.py"
+
+
 def test_links_between_handbook_pages_resolve() -> None:
     """Every relative link in the handbook points at a file that exists (and at a heading that exists, when it names one)."""
     handbook = REPO / "docs" / "handbook"

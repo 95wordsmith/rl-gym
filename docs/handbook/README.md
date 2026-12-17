@@ -27,11 +27,15 @@ consequence is a failed test.
 
 | If you want to… | Read |
 |---|---|
-| Understand what this is and why it works the way it does | [1. What this platform is](01-what-is-this.md) |
-| Install it and do something useful in fifteen minutes | [2. Getting started](02-getting-started.md) |
+| Understand what this is and why it works the way it does | [1. What this platform is](01-what-is-this.md)<!-- ui:skip --> |
+| Install it | [2. Getting started](02-getting-started.md)<!-- /ui:skip --> |
+| Find your way around and do something useful in twenty minutes | [The layout of the screen, and a guided first session](02-getting-started.md#the-layout-of-the-screen) |
+| Talk to a model and watch it work | [7. Chat](07-chat.md) |
+| Write a task and make sure that it is sound | [8. Tasks](08-tasks.md#creating-a-task) |
 | Look up a word | [Glossary](glossary.md) |
-| Fix something that is not working | [15. Troubleshooting](15-troubleshooting.md) |
+| Fix something that is not working | [17. Troubleshooting](17-troubleshooting.md) |
 
+<!-- ui:skip -->
 ## All chapters
 
 | | Chapter | What it covers |
@@ -40,19 +44,22 @@ consequence is a failed test.
 | 2 | [Getting started](02-getting-started.md) | Installing, signing in, a guided first session, the layout of the screen |
 | 3 | [Gyms](03-gyms.md) | The practice applications: what is included, how to read a gym's page, versions |
 | 4 | [Databases](04-databases.md) | Seed databases, adding one by uploading a file, resetting, snapshots, your own databases |
-| 5 | [Tools](05-tools.md) | What a tool is, trying tools by hand, testing every tool against its database |
+| 5 | [Tools](05-tools.md) | What a tool is, how to read its description, trying tools by hand, testing every tool against its database |
 | 6 | [Models](06-models.md) | Connecting AI models, checking the connection, costs, the testing-only model |
-| 7 | [Tasks](07-tasks.md) | Writing a job for an agent, choosing its starting data, validating it |
-| 8 | [Verifiers](08-verifiers.md) | The checks that decide whether a task was solved, and how the score is worked out |
-| 9 | [Runs](09-runs.md) | Starting a run, watching it live, reading the result, comparing runs |
-| 10 | [Rollouts, benchmarks, dashboard and analytics](10-batches-and-analytics.md) | Running many tasks with many models, the numbers and what they mean, exporting data |
-| 11 | [Building a gym](11-building-a-gym.md) | Adding a new practice application: importing one, writing one, uploading one |
-| 12 | [Administration and settings](12-admin-and-settings.md) | Accounts and roles, access keys, storage and clean-up, the activity log |
-| 13 | [Safety and security](13-security.md) | What protects your data and your computer, and what the limits are |
-| 14 | [The command line](14-command-line.md) | Every command, with examples |
-| 15 | [Troubleshooting](15-troubleshooting.md) | Common problems and their fixes |
+| 7 | [Chat](07-chat.md) | Talking to a model inside a gym, with follow-up questions, sessions and resets |
+| 8 | [Tasks](08-tasks.md) | Writing a job for an agent, solving it by hand, trying its checks, validating it |
+| 9 | [Verifiers](09-verifiers.md) | The checks that decide whether a task was solved, how to try them, and how the score is worked out |
+| 10 | [Task reviews](10-task-reviews.md) | Finding the weak points of a task, with automatic checks and the opinion of a model |
+| 11 | [Runs](11-runs.md) | Starting a run, watching it live, reading the result, comparing runs |
+| 12 | [Rollouts, benchmarks, dashboard and analytics](12-batches-and-analytics.md) | Running many tasks with many models, the numbers and what they mean, exporting data |
+| 13 | [Building a gym](13-building-a-gym.md) | Adding a new practice application: importing one, writing one, uploading one |
+| 14 | [Administration and settings](14-admin-and-settings.md) | Accounts and roles, access keys, storage and clean-up, the activity log |
+| 15 | [Safety and security](15-security.md) | What protects your data and your computer, and what the limits are |
+| 16 | [The command line](16-command-line.md) | Every command, with examples |
+| 17 | [Troubleshooting](17-troubleshooting.md) | Common problems and their fixes |
 | | [Glossary](glossary.md) | Every term in one place |
 | | [Gym reference](gyms/README.md) | One page per gym: its tables, its tools, its databases, its tasks |
+<!-- /ui:skip -->
 
 ## How the pieces fit together
 
@@ -86,23 +93,27 @@ consequence is a failed test.
 
 - **Bold words** are things you will see on the screen: a button, a tab, a heading. **Gyms → Register gym**
   means "open *Gyms* in the left-hand menu, then press *Register gym*".
-- `Text like this` is something you type, or the exact name of a file, a tool or a field.
+- `Text like this` is something you type, or the exact name of a file, a tool or a field.<!-- ui:skip -->
 - Boxes like the one below are commands for a terminal (the text window where you type commands — PowerShell
   on Windows, Terminal on a Mac). You only need them for installing and for the optional
-  [command line](14-command-line.md) chapter; everything else is done in the browser.
+  [command line](16-command-line.md) chapter; everything else is done in the browser.
 
 ```
 uv run python scripts/dev.py test
 ```
+<!-- /ui:skip -->
 
 ## How accurate is this handbook?
 
 - The wording of buttons, tabs and messages was taken from the application itself.
+- This handbook is also part of the application: press **Handbook** in the menu.<!-- ui:skip -->
+- What the application shows is generated from these files (`uv run python scripts/gen_web_handbook.py`), without
+  the parts about installing and operating it. An automated test fails if it falls out of date.
 - The [gym reference](gyms/README.md) pages are produced by a program that reads the gyms
-  (`uv run python scripts/gen_gym_docs.py`), and an automated test fails if they fall out of date.
-- Where something is not built, or was not checked, the handbook says so instead of glossing over it. The
+  (`uv run python scripts/gen_gym_docs.py`), and an automated test fails if they fall out of date.<!-- /ui:skip -->
+- Where something is not built, or was not checked, the handbook says so instead of glossing over it.<!-- ui:skip --> The
   project's record of what was verified and how is [PROGRESS.md](../../PROGRESS.md).
 
 For programmers, the technical references sit next to this handbook:
 [API](../API.md) · [gym package format](../GYM_PACKAGE_SPEC.md) · [security model](../SECURITY.md) ·
-[design decisions](../DECISIONS.md) · [architecture](../PLAN.md).
+[design decisions](../DECISIONS.md) · [architecture](../PLAN.md).<!-- /ui:skip -->

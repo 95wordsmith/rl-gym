@@ -41,7 +41,7 @@ cannot do, but that is convenience, not protection.
 |---|---|
 | public | health, sign-in, sign-out |
 | viewer | every read (gyms, tools, databases, tasks, runs, batches, analytics, settings values) and their own account / API keys |
-| researcher | tasks, templates, runs and run control, batches, environment instances, read-only SQL console, database upload/import/delete, snapshots, gym upload and validation, models (change/delete: **creator or admin only**) |
+| researcher | tasks, templates, the task workbench, runs and run control, batches, chat sessions (change/delete: **owner or admin only**), task reviews (stop/delete: **the person who asked for it or admin only**), a gym's default system message, environment instances, read-only SQL console, database upload/import/delete, snapshots, gym upload and validation, models (change/delete: **creator or admin only**) |
 | admin | users, runtime settings, audit log, gym activate / archive / delete, template reset, retention clean-up, **connecting an external PostgreSQL database** |
 
 `tests/security/test_rbac.py` holds this matrix operation by operation and fails when the API exposes an
@@ -167,11 +167,24 @@ no capabilities, read-only file system, no host files or environment, timeout, m
 
 ## 9. Environment isolation
 
-Every run and every Tool Explorer instance gets a private copy of the gym's template database; no agent
-action ever writes to the template. Tools run inside a transaction that is rolled back on any error, read-only tools
+Every run, every chat session, every Tool Explorer instance and every working copy of the task form gets a private
+copy of the gym's template database; no agent action ever writes to the template. Tools run inside a transaction that is rolled back on any error, read-only tools
 run with writes disabled at the connection level, and a tool's permissions are checked against the acting
 principal's role before it executes. Verifiers read the final state from a snapshot, never from the agent's
 claims.
+
+### Models that read untrusted text
+
+Tool results, task texts and gym documents can contain instructions written by somebody else. A model in a run or a
+chat can only call the tools of its gym on its private database copy, so following such an instruction spoils that
+copy and nothing more. A model that reviews a task has no tools of the gym: it receives the task, the results of the
+automatic checks and, if wanted, a run as material marked as data, and can only hand in an opinion, which changes
+nothing. What models write is shown as text: the Markdown reader of the web application never produces HTML, and links are only
+made for `http(s)` addresses and places inside the application.
+
+Two things follow for people. A chat or a review sends the task, the conversation and the tool results to the
+provider of the chosen model, as a run does; use a local model for data that must not leave the machine. And every
+user of the platform can read every chat session.
 
 ## 10. Audit log
 

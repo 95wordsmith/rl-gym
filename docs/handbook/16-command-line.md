@@ -1,6 +1,6 @@
-# 14. The command line
+# 16. The command line
 
-[← Safety and security](13-security.md) · [Handbook](README.md) · Next: [Troubleshooting →](15-troubleshooting.md)
+[← Safety and security](15-security.md) · [Handbook](README.md) · Next: [Troubleshooting →](17-troubleshooting.md)
 
 Everything in the earlier chapters is done in the browser. This chapter is for the things that are quicker,
 or only possible, by typing commands: installing, maintenance, automation, and developing gyms.
@@ -153,14 +153,14 @@ you are locked out, or to create the first administrator when none was set up at
 | `gen-keys` | Prints fresh secret keys for the settings file. | Before putting an installation where others can reach it. |
 | `migrate` | Brings the platform's record-keeping database up to date. | Done automatically when the Docker installation starts. |
 | `seed` | Registers the built-in gyms and their tasks. With `--validate`, also validates every task that needs it, printing progress. | After adding a gym to the platform's folder; after changing a default database from the command line. |
-| `cleanup` | Removes expired working databases ([chapter 12](12-admin-and-settings.md#storage-and-clean-up)). `--dry-run` only reports what would go; `--retention-days N` overrides the setting for this one time. | When disk space is short. It also runs by itself every night. |
+| `cleanup` | Removes expired working databases ([chapter 14](14-admin-and-settings.md#storage-and-clean-up)). `--dry-run` only reports what would go; `--retention-days N` overrides the setting for this one time. | When disk space is short. It also runs by itself every night. |
 | `schema-check` | Confirms the record-keeping database matches what the program expects. | When diagnosing a problem after an update. |
 | `export-schemas` | Writes the exact formats of the platform's files (task, gym manifest and others) into the `schemas` folder. | For programmers who generate such files. |
 | `revision` | Prepares a change to the record-keeping database's layout. | Platform developers only. |
 
 ## Gym developer commands
 
-For building a gym ([chapter 11](11-building-a-gym.md)). These work on a gym *folder* and need no running
+For building a gym ([chapter 13](13-building-a-gym.md)). These work on a gym *folder* and need no running
 platform.
 
 | Command | What it does |
@@ -210,21 +210,22 @@ Ollama; they are skipped unless you name the model to use, because loading a mod
 memory. To include them, set `RLGYM_OLLAMA_MODEL` to an installed model before running `test`; they ask
 Ollama for a small context window (4096 tokens, or what `RLGYM_OLLAMA_NUM_CTX` says).
 
-One more, for the documentation you are reading:
+Two more, for the documentation you are reading:
 
 ```
 uv run python scripts/gen_gym_docs.py
-uv run python scripts/gen_gym_docs.py --check
+uv run python scripts/gen_web_handbook.py
 ```
 
-The first regenerates the [gym reference](gyms/README.md) pages from the gyms; the second only reports
-whether they are up to date.
+The first writes the [gym reference](gyms/README.md) pages from the gyms. The second prepares the chapters for the
+**Handbook** page of the application; run it after changing a chapter. With `--check` behind it, each of them
+only reports whether its result is up to date.
 
 ## Using the platform from your own programs
 
 Everything the browser does goes through the platform's **API** — a set of web addresses a program can
-call. Sign in with an API key ([chapter 12](12-admin-and-settings.md#account--api-keys)). The
+call. Sign in with an API key ([chapter 14](14-admin-and-settings.md#account--api-keys)). The
 [API reference](../API.md) lists what is available, and a running installation serves an interactive
 version of it.
 
-Next: [when something does not work →](15-troubleshooting.md)
+Next: [when something does not work →](17-troubleshooting.md)

@@ -27,6 +27,7 @@ from rlgym_core import (
     StepType,
     TaskDefinition,
     TerminationReason,
+    ToolCall,
     ToolCallAction,
     TrajectoryStep,
     utcnow,
@@ -120,6 +121,7 @@ class EpisodeRunner:
         sink: EventSink,
         control: RunControl | None = None,
         validate_outputs: bool = False,
+        step_diff: bool = True,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         monotonic: Callable[[], float] = time.monotonic,
         control_poll_seconds: float = 0.5,
@@ -131,6 +133,7 @@ class EpisodeRunner:
         self.sink = sink
         self.control = control or NullControl()
         self.validate_outputs = validate_outputs
+        self.step_diff = step_diff
         self._sleep = sleep
         self._monotonic = monotonic
         self._poll = control_poll_seconds
@@ -262,6 +265,7 @@ class EpisodeRunner:
     async def prepare(self) -> PreparedEpisode:
         """Reset the environment and assemble the instructions exactly as the model will see them."""
         config = episode_config_for(self.task, validate_outputs=self.validate_outputs)
+        config.step_diff = self.step_diff
         observation = await asyncio.to_thread(
             self.env.reset, seed=self.task.episode.seed, initial_state=self.task.initial_state, episode_config=config
         )
@@ -335,7 +339,7 @@ class EpisodeRunner:
                 await asyncio.to_thread(self.env.abort, TerminationReason.error.value)
             return self._outcome(TerminationReason.error, None, error={"kind": exc.kind, "message": message, **exc.details})
 
-    async def _loop(self, messages: list[Message]) -> StepResult:
+    async def _loop(self, messages: list[Message]) -> Any:
         limits = self.task.limits
         while True:
             await self._checkpoint()
@@ -370,61 +374,78 @@ class EpisodeRunner:
                     "resolved_model": response.resolved_model,
                 },
             )
-            messages.append(reply)
+            await self._remember(messages, reply)
 
             if response.protocol_error:
                 self.parse_errors += 1
                 error = {"ok": False, "error": {"code": "PARSE_ERROR", "message": response.protocol_error, "details": {}}}
                 await self._emit(StepType.error, content=response.protocol_error, status="parse_error", result=error)
-                messages.append(Message(role="user", content=json.dumps(error)))
+                await self._remember(messages, Message(role="user", content=json.dumps(error)))
                 continue
 
             if not reply.tool_calls:
-                if self.task.stop_on_completion:
-                    self._final_answer = reply.content or ""
-                    return await asyncio.to_thread(self.env.step, FinalAnswerAction(type="final_answer", content=self._final_answer))
-                messages.append(Message(role="user", content=NO_TOOL_CALL_REMINDER))
+                final = await self._answered(reply, messages)
+                if final is not None:
+                    return final
                 continue
 
             for call in reply.tool_calls:
-                action = ToolCallAction(
-                    tool_name=call.name, arguments=call.arguments, call_id=call.id, argument_error=call.parse_error
-                )
-                await self._emit(StepType.tool_call, tool_name=call.name, tool_call_id=call.id, arguments=call.arguments)
-                result: StepResult = await asyncio.to_thread(self.env.step, action)
-                if result.terminated or result.truncated:
-                    if result.terminated:
-                        self._final_answer = (result.observation.data or {}).get("final_answer")
-                    else:
-                        await self._emit(
-                            StepType.system_event,
-                            content=f"Limit reached: {result.info.termination_reason}.",
-                            status="truncated",
-                            data={"reason": result.info.termination_reason},
-                        )
-                    return result
-                info = result.info
+                final = await self._perform(call, messages)
+                if final is not None:
+                    return final
+
+    async def _remember(self, messages: list[Message], message: Message) -> None:
+        """Add a message to the history the model sees next."""
+        messages.append(message)
+
+    async def _answered(self, reply: Message, messages: list[Message]) -> Any | None:
+        """The model replied without a tool call. Returns the end of the episode, or ``None`` to go on."""
+        if self.task.stop_on_completion:
+            self._final_answer = reply.content or ""
+            return await asyncio.to_thread(self.env.step, FinalAnswerAction(type="final_answer", content=self._final_answer))
+        await self._remember(messages, Message(role="user", content=NO_TOOL_CALL_REMINDER))
+        return None
+
+    async def _perform(self, call: ToolCall, messages: list[Message]) -> StepResult | None:
+        """Carry out one tool call. Returns a result only when the environment ended the episode."""
+        action = ToolCallAction(tool_name=call.name, arguments=call.arguments, call_id=call.id, argument_error=call.parse_error)
+        await self._emit(StepType.tool_call, tool_name=call.name, tool_call_id=call.id, arguments=call.arguments)
+        result: StepResult = await asyncio.to_thread(self.env.step, action)
+        if result.terminated or result.truncated:
+            if result.terminated:
+                self._final_answer = (result.observation.data or {}).get("final_answer")
+            else:
                 await self._emit(
-                    StepType.tool_result,
-                    tool_name=call.name,
-                    tool_call_id=call.id,
-                    result=result.observation.data,
-                    content=result.observation.text,
-                    status=info.tool_status,
-                    duration_ms=info.duration_ms,
-                    reward_shaping_delta=info.shaping_delta,
-                    env_time=info.env_time,
-                    data={
-                        "error_code": info.error_code,
-                        "state_diff": info.state_diff.model_dump() if info.state_diff else None,
-                        "events": info.events,
-                        "gym_bugs": info.gym_bugs,
-                        "tool_calls_used": info.tool_calls_used,
-                    },
+                    StepType.system_event,
+                    content=f"Limit reached: {result.info.termination_reason}.",
+                    status="truncated",
+                    data={"reason": result.info.termination_reason},
                 )
-                messages.append(Message(role="tool", tool_call_id=call.id, name=call.name, content=result.observation.text))
-                if await self.control.poll() == ControlSignal.cancel:
-                    raise _Cancelled()
+            return result
+        info = result.info
+        await self._emit(
+            StepType.tool_result,
+            tool_name=call.name,
+            tool_call_id=call.id,
+            result=result.observation.data,
+            content=result.observation.text,
+            status=info.tool_status,
+            duration_ms=info.duration_ms,
+            reward_shaping_delta=info.shaping_delta,
+            env_time=info.env_time,
+            data={
+                "error_code": info.error_code,
+                "state_diff": info.state_diff.model_dump() if info.state_diff else None,
+                "step_changes": info.step_changes.model_dump() if info.step_changes else None,
+                "events": info.events,
+                "gym_bugs": info.gym_bugs,
+                "tool_calls_used": info.tool_calls_used,
+            },
+        )
+        await self._remember(messages, Message(role="tool", tool_call_id=call.id, name=call.name, content=result.observation.text))
+        if await self.control.poll() == ControlSignal.cancel:
+            raise _Cancelled()
+        return None
 
     # ------------------------------------------------------------------ outcome
     async def _finish(self, final: StepResult | None, forced_reason: TerminationReason | None) -> RunOutcome:

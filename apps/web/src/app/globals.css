@@ -184,12 +184,43 @@
   font-weight: 600;
   margin: 1.1rem 0 0.4rem;
 }
+.prose-doc h4 {
+  font-weight: 600;
+  margin: 0.9rem 0 0.3rem;
+}
 .prose-doc p,
 .prose-doc ul,
 .prose-doc ol,
-.prose-doc table,
+.prose-doc blockquote,
+.prose-doc .prose-table,
 .prose-doc pre {
   margin: 0 0 0.75rem;
+}
+.prose-doc li > ul,
+.prose-doc li > ol,
+.prose-doc li > p,
+.prose-doc li > pre {
+  margin: 0.35rem 0;
+}
+.prose-doc blockquote {
+  border-left: 3px solid var(--border);
+  padding: 0.1rem 0 0.1rem 0.75rem;
+  color: var(--muted);
+}
+.prose-doc > *:first-child {
+  margin-top: 0;
+}
+.prose-doc > *:last-child,
+.prose-doc blockquote > *:last-child {
+  margin-bottom: 0;
+}
+.prose-doc hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 1.25rem 0;
+}
+.prose-doc .prose-table {
+  overflow-x: auto;
 }
 .prose-doc ul {
   list-style: disc;

@@ -11,6 +11,7 @@ import zipfile
 
 from conftest import EXAMPLE_GYM, zip_directory
 from platform_fixtures import drain, sql_dump
+from stub_model import StubModel, call, say, stub_model_body
 
 GYM = "todo_list"
 VERSION = "1.0.0"
@@ -76,6 +77,39 @@ async def test_upload_validate_activate_and_run(researcher, admin, platform, exa
     assert results["nothing_left_with_former_members"]["type"] == "python" and results["nothing_left_with_former_members"]["passed"] is True
     diff = (await researcher.get(f"/api/runs/{run['id']}/diff")).json()
     assert set(diff["summary"]["tables"]) == {"tasks", "task_events"}
+
+    # ---- the task form with an uploaded gym. Its ready-made arguments come without a trial, because a container
+    # cannot undo a call; the working copy and the trials of the verifiers run in containers.
+    samples = (await researcher.get(f"/api/gyms/{GYM}/tools/update_task_status/samples")).json()["samples"]
+    assert samples and all(sample["works"] is None and set(sample["arguments"]) >= {"task_id", "status"} for sample in samples)
+    definition = (await researcher.get(f"/api/tasks/{task['id']}")).json()["definition"]
+    bench = await researcher.post("/api/tasks/workbench", json={"definition": definition})
+    assert bench.status_code == 200, bench.text
+    assert bench.json()["solution"]["completed"] is True and bench.json()["changes"]["tables"]
+    in_the_copy = await researcher.get(f"/api/envs/{bench.json()['instance']['id']}/tools/get_task/samples")
+    assert in_the_copy.status_code == 200 and in_the_copy.json()["samples"][0]["arguments"]["task_id"], in_the_copy.text
+    trial = await researcher.post("/api/tasks/workbench/verifiers", json={"definition": definition})
+    assert trial.status_code == 200, trial.text
+    verdicts = {entry["id"]: entry["verdict"] for entry in trial.json()["results"]}
+    assert verdicts["nothing_left_with_former_members"] == "works" and set(verdicts.values()) <= {"works", "guard"}, trial.json()["results"]
+
+    # ---- a chat and a review of one of its tasks.
+    with StubModel() as stub:
+        model = (await researcher.post("/api/models", json=stub_model_body(stub))).json()
+        stub.script(call("get_task", {"task_id": samples[0]["arguments"]["task_id"]}), say("That is the task."))
+        chat = await researcher.post("/api/chat/sessions", json={"settings": {"model_id": model["id"], "gym": {"id": GYM}}, "message": "Show me a task."})
+        assert chat.status_code == 201, chat.text
+        await drain(platform, timeout=600)
+        answered = (await researcher.get(f"/api/chat/sessions/{chat.json()['id']}")).json()
+        events = (await researcher.get(f"/api/chat/sessions/{chat.json()['id']}/events")).json()["items"]
+        assert (answered["status"], answered["turns"], answered["tool_calls"]) == ("idle", 1, 1), events
+        assert [(event["tool_name"], event["status"]) for event in events if event["type"] == "tool_result"] == [("get_task", "ok")], events
+    asked = await researcher.post(f"/api/tasks/{task['id']}/reviews", json={})
+    assert asked.status_code == 202, asked.text
+    await drain(platform, timeout=600)
+    review = (await researcher.get(f"/api/reviews/{asked.json()['id']}")).json()
+    assert review["status"] == "completed" and review["checks"]["fail"] == 0, review["report"]
+    assert {check["id"]: check["status"] for check in review["report"]["checks"]}["each_verifier"] == "pass", review["report"]
 
     # ---- seed databases of an uploaded gym. Its own one was built in the sandbox (the seed is package code);
     # a second one is added by uploading data, which is loaded on the host under the data-only rules.

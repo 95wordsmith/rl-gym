@@ -169,3 +169,18 @@ ran them and the result. Order of work:
 - `apps/web/e2e` — Playwright against the running stack.
 - Tests needing Docker, Ollama, Postgres or Redis are marked and **skipped with a visible reason**
   when the dependency is absent; PROGRESS.md records which were actually executed.
+
+## 9. Later additions
+
+This plan describes the original build. What came afterwards, with the decision that explains it:
+
+| Addition | Where | Decisions |
+|---|---|---|
+| Importer for MCP tool definitions; seven imported gyms | `packages/agent/rlgym_agent/importer/`, `packages/sdk/rlgym_sdk/declarative/` | D-53 – D-56 |
+| Several seed databases per gym; tool tests | `rlgym_envruntime/{seeds,seedsql,testing}.py`, `db_mgmt/seeds.py`, `gym_mgmt/tooltests.py` | D-42 – D-52 |
+| Ready-made arguments for every tool | `rlgym_envruntime/samples.py` | D-66 |
+| Default system message per gym | `gym_mgmt/system_messages.py`, `packages/gyms/*/environment/system_message.md` | D-67 |
+| Task workbench: solve and verify inside the task form | `task_mgmt/workbench.py` | D-68 |
+| Chat sessions | `rlgym_agent/conversation.py`, `chat_mgmt/`, migration `0002` | D-69 |
+| Task reviews | `review_mgmt/`, migration `0002` | D-70 |
+| Handbook in the application | `scripts/gen_web_handbook.py`, `apps/web/src/{content,lib/handbook.ts}` | D-71 |

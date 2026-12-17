@@ -353,3 +353,20 @@ async def test_storage_report_and_retention_cleanup(admin, researcher, platform,
     state = await researcher.get(f"/api/runs/{run.json()['id']}/state")
     assert state.status_code in (200, 410)
     assert (await admin.get("/api/audit", params={"action": "system.cleanup"})).json()["items"]
+
+
+async def test_default_system_message_of_a_gym(researcher, viewer):
+    path = "/api/gyms/helpdesk/system-message"
+    original = (await viewer.get(path)).json()
+    assert original["source"] == "gym" and original["content"].startswith("You are a customer support agent")
+    assert (await viewer.get("/api/gyms/helpdesk")).json()["system_message"] == original
+
+    assert (await viewer.put(path, json={"content": "Mine."})).status_code == 403
+    changed = (await researcher.put(path, json={"content": "  You answer in rhymes.  "})).json()
+    assert (changed["content"], changed["source"], changed["gym_default"]) == ("You answer in rhymes.", "platform", original["content"])
+    assert (await researcher.put(path, json={"content": "   "})).status_code == 422
+
+    assert (await researcher.put(path, json={"content": None})).json() == original
+    # Saving the gym's own text again is the same as restoring it.
+    assert (await researcher.put(path, json={"content": original["content"]})).json()["source"] == "gym"
+    assert (await viewer.get("/api/gyms/nope/system-message")).status_code == 404

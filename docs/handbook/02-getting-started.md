@@ -1,7 +1,9 @@
 # 2. Getting started
+<!-- ui:summary The layout of the screen, and a guided first session -->
 
 [← What this platform is](01-what-is-this.md) · [Handbook](README.md) · Next: [Gyms →](03-gyms.md)
 
+<!-- ui:skip -->
 This chapter takes you from nothing to a finished run. Installing takes about ten minutes, most of it
 waiting; the guided session afterwards takes about fifteen.
 
@@ -62,27 +64,35 @@ is there again the next time you start it. To start it in the background, add `-
 > **Updating after the code changed** (for example after new gyms were added): run
 > `docker compose up --build -d` again. Without `--build`, Docker keeps running the older copy it built
 > before. Your data is kept, and the ready-made tasks are checked again in the background for a few minutes.
-> [Chapter 12](12-admin-and-settings.md#backing-up-and-updating) explains how to make a backup first.
+> [Chapter 14](14-admin-and-settings.md#backing-up-and-updating) explains how to make a backup first.
 
 Developers who want to run the parts directly on their computer instead of in containers will find that
-set-up in [chapter 14](14-command-line.md#developer-commands).
+set-up in [chapter 16](16-command-line.md#developer-commands).
 
+<!-- /ui:skip -->
+<!-- ui:only
+This chapter shows you around and then takes you through a first session of about twenty minutes. You need no
+model for it: where one is missing, a built-in stand-in takes its place.
+
+-->
 ## The layout of the screen
 
 Down the left side is the menu. Every item has its own chapter.
 
 | Menu item | What you do there | Chapter |
 |---|---|---|
-| **Dashboard** | See totals and trends at a glance. | [10](10-batches-and-analytics.md#the-dashboard) |
+| **Dashboard** | See totals and trends at a glance. | [12](12-batches-and-analytics.md#the-dashboard) |
 | **Gyms** | Browse the practice applications; add a new one. | [3](03-gyms.md) |
 | **Databases** | Look into the data, save and compare snapshots, bring your own database. | [4](04-databases.md) |
 | **Tools** | Read what each tool does and try tools by hand. | [5](05-tools.md) |
 | **Models** | Connect the AI models you want to test. | [6](06-models.md) |
-| **Tasks** | Browse, write and check tasks. | [7](07-tasks.md) |
-| **Runs** | Every attempt, live and finished. | [9](09-runs.md) |
-| **Rollouts & Benchmarks** | Run many tasks with many models at once. | [10](10-batches-and-analytics.md) |
-| **Analytics** | Compare models, gyms and tasks. | [10](10-batches-and-analytics.md#analytics) |
-| **Settings** | Your password and access keys; for administrators, people, storage and the activity log. | [12](12-admin-and-settings.md) |
+| **Chat** | Talk to a model inside a gym and watch every step it takes. | [7](07-chat.md) |
+| **Tasks** | Browse, write, check and [review](10-task-reviews.md) tasks. | [8](08-tasks.md) |
+| **Runs** | Every attempt, live and finished. | [11](11-runs.md) |
+| **Rollouts & Benchmarks** | Run many tasks with many models at once. | [12](12-batches-and-analytics.md) |
+| **Analytics** | Compare models, gyms and tasks. | [12](12-batches-and-analytics.md#analytics) |
+| **Handbook** | Read this handbook and search in it. | |
+| **Settings** | Your password and access keys; for administrators, people, storage and the activity log. | [14](14-admin-and-settings.md) |
 
 At the bottom of the menu are two small status lights:
 
@@ -91,8 +101,10 @@ At the bottom of the menu are two small status lights:
 - **Sandbox** — *online* means the locked-down container used for uploaded gyms and custom check code is
   available. The gyms that come with the platform work without it.
 
-Hover over either one for details. In the top corner you can switch between a light and a dark screen and
-sign out.
+Hover over either one for details.
+
+In the top corner, the **book** opens the chapter that belongs to the page you are on, in a new tab, so nothing
+you are typing is lost. Beside it you can switch between a light and a dark screen, and sign out.
 
 ## A guided first session
 
@@ -111,8 +123,10 @@ Before watching an AI use the tools, use one yourself.
 1. Open **Tools** in the menu and stay on the **Tool Explorer** tab.
 2. Choose the gym **Customer Support / Helpdesk** and press **New instance**, then **Create**. An
    *instance* is your own private copy of the helpdesk's data; nothing you do here affects anyone else.
-3. In the list of tools pick `get_ticket`. Type `T-1107` into the `ticket_id` field and press **Execute**.
-   The result appears on the right: the ticket *"Checkout page returns 500 for all users"*, with priority *normal*.
+3. In the list of tools pick `get_ticket`. Its **Parameters** are explained in a table, and the **Arguments**
+   below are already filled in with a ticket that exists in your copy. Type `T-1107` instead and press
+   **Execute**. The result appears underneath: the ticket *"Checkout page returns 500 for all users"*, with
+   priority *normal*.
 4. Now pick `set_ticket_priority`, enter `T-1107` and choose `urgent`, and press **Execute**.
 5. Look at **State changes by table** and the **Database state** panel: one ticket row changed, and a line
    was added to the ticket's history. That is the whole effect of the call, shown record by record.
@@ -157,7 +171,18 @@ run looks, and proves the machinery works, without measuring anything.
 If your model failed, that is a real and useful result: the **Evaluation** tab tells you which requirement
 it missed.
 
-### Step 5 — Run a whole exam (optional)
+### Step 5 — Talk to a model (optional)
+
+A run is an exam. To get a feeling for a model first, talk to it:
+
+1. Open **Chat**, choose your model and the gym **Customer Support / Helpdesk**.
+2. Write *"Which urgent tickets are still open?"* and press **Create and send**. You see each tool the model
+   uses and what it gets back.
+3. Ask a follow-up question. The model remembers the conversation, and its changes to the data stay.
+
+Chatting needs a real model; the scripted stand-in has nothing to say. [Chapter 7](07-chat.md) has the details.
+
+### Step 6 — Run a whole exam (optional)
 
 1. Open **Rollouts & Benchmarks** and press **New rollout**.
 2. Pick the benchmark `helpdesk-v1` (the ten helpdesk tasks), tick your model, and set **Repeats per task
@@ -165,8 +190,9 @@ it missed.
 3. Press **Start 30 runs** (ten tasks × one model × three repeats). The batch page fills in as runs
    finish: success rate, a grid with one square per attempt, and which requirements were failed most often.
 
-[Chapter 10](10-batches-and-analytics.md) explains every number on that page.
+[Chapter 12](12-batches-and-analytics.md) explains every number on that page.
 
+<!-- ui:skip -->
 ## Where your data lives
 
 Everything the platform stores is in Docker *volumes* on your computer — nothing is sent anywhere except
@@ -178,5 +204,6 @@ the requests to the model providers you configure yourself.
 
 `docker compose down` keeps all of it. `docker compose down -v` deletes all of it — use that only if you
 really want to start from nothing.
+<!-- /ui:skip -->
 
 Next: [the gyms in detail →](03-gyms.md)

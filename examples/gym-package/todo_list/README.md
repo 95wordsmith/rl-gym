@@ -15,6 +15,7 @@ The full reference is `docs/GYM_PACKAGE_SPEC.md`.
 | `tools/tools.json` | Tool names, descriptions, JSON Schemas for input and output, permissions. |
 | `tools/*.py` | One Python function per tool: `tool(ctx, **arguments) -> dict`. |
 | `environment/INSTRUCTIONS.md` | Text added to the agent's system message for every task of this gym. |
+| `environment/system_message.md` | The system message that new tasks and chats of this gym start from. |
 | `environment/init.py` | Optional `on_reset(ctx)` hook; its return value is shown in the first observation. |
 | `environment/views.json` | Named read-only queries for the database browser. |
 | `verifiers/` | Reusable verifier templates and Python verifier sources. |

@@ -1,6 +1,6 @@
-# 9. Runs
+# 11. Runs
 
-[← Verifiers](08-verifiers.md) · [Handbook](README.md) · Next: [Rollouts and analytics →](10-batches-and-analytics.md)
+[← Task reviews](10-task-reviews.md) · [Handbook](README.md) · Next: [Rollouts and analytics →](12-batches-and-analytics.md)
 
 ## What a run is
 
@@ -26,7 +26,7 @@ Two things are worth knowing at this moment:
   light at the bottom of the menu shows whether one is running. If none is, the run waits in the queue:
   *"Waiting for a worker. The run starts as soon as a run slot is free; this page updates on its own."*
 
-Choosing the model marked *Scripted (testing only)* replays the task's oracle solution instead of calling a
+Choosing the model marked *Scripted (testing only)* replays the task's golden solution instead of calling a
 model. The dialog reminds you: *"It checks the pipeline, not a model."*
 
 ## Watching a run
@@ -36,7 +36,7 @@ The run's page updates live while the run is in progress. Across the top are the
 | Figure | Meaning |
 |---|---|
 | **Result** | Passed or failed, once evaluated. |
-| **Reward** | The terminal reward, 0 to 1 ([chapter 8](08-verifiers.md#from-verifiers-to-a-result)). |
+| **Reward** | The terminal reward, 0 to 1 ([chapter 9](09-verifiers.md#from-verifiers-to-a-result)). |
 | **Elapsed** | Time taken so far. |
 | **Step** | Turns used, with the limit. |
 | **Tool calls** | Calls made, with the limit. |
@@ -53,7 +53,7 @@ The run's page updates live while the run is in progress. Across the top are the
 | **Stop & evaluate** | Ends the run now and judges it on what it has done so far. Use it when an agent is clearly going round in circles and you still want the verdict. |
 | **Cancel** | Abandons the run. A cancelled run is **not evaluated and is never counted** in any statistic. |
 
-## The four tabs
+## The tabs
 
 ### Trajectory
 
@@ -75,12 +75,12 @@ Reading a trajectory is the single most useful thing you can do to understand a 
 search before acting, or guess? When a tool returned an error, did it read the message? Did it check its
 work? Did it stop when it was done?
 
-### Environment state
+### Environment state and State diff
 
-The run's database: browse any table as it is now, and — the valuable part — **Changes relative to the
-initial snapshot**: every row inserted, updated or deleted since the start, with old and new values.
+**Environment state** is the run's database: browse any table as it is now. **State diff** is the valuable part:
+every row inserted, updated or deleted since the start, with old and new values.
 
-After the retention period the run's working database is deleted to save space, and this tab shows the
+After the retention period the run's working database is deleted to save space, and these tabs show the
 saved final-state snapshot instead. The information is the same.
 
 ### Evaluation
@@ -95,6 +95,12 @@ claims are never trusted."*
 - **Final answer** — *"What the agent said at the end. Not used as evidence of success."*
 
 If a verifier could not be evaluated, a notice says so; a verifier error counts as not passed.
+
+### Reviews
+
+For a finished run: was the verdict deserved? Press **Review** to have the task and this run examined, with the
+opinion of a model if you like. It tells you whether the agent, the request or the verifiers were to blame for a
+failure. [Chapter 10](10-task-reviews.md#the-judgement-about-a-run) explains the result.
 
 ### Configuration
 
@@ -181,20 +187,21 @@ only due to the agents".
 ## Common questions
 
 **The run is stuck on "queued".** No worker is running, or all are busy. See
-[troubleshooting](15-troubleshooting.md#runs).
+[troubleshooting](17-troubleshooting.md#runs).
 
-**The model did the job but the run says failed.** Open **Evaluation**. See also the questions at the end
-of [chapter 8](08-verifiers.md#common-questions).
+**The model did the job but the run says failed.** Open **Evaluation**: it names the check that failed and what
+it found. If you think the check is wrong, press **Review** and let a model judge the case. See also the questions
+at the end of [chapter 9](09-verifiers.md#common-questions).
 
 **Can I see what the model was "thinking"?** Only what its provider chooses to return. Some provide a
 summary of the reasoning, which the trajectory shows; the platform never invents one.
 
 **Are runs deleted?** The record of a run — its configuration, trajectory, evaluation and final-state
 snapshot — is kept. Only its working database is removed after the retention period
-([chapter 12](12-admin-and-settings.md#storage-and-clean-up)).
+([chapter 14](14-admin-and-settings.md#storage-and-clean-up)).
 
 **Can an outside program drive a gym instead of the platform's own agent loop?** Yes. Programmers can
 create an environment, send actions and read the results over the platform's API, which is how an external
-training system would use it. See the [API reference](../API.md).
+training system would use it.<!-- ui:skip --> See the [API reference](../API.md).<!-- /ui:skip -->
 
-Next: [many tasks, many models →](10-batches-and-analytics.md)
+Next: [many tasks, many models →](12-batches-and-analytics.md)

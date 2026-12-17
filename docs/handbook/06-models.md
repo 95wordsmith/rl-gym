@@ -1,6 +1,6 @@
 # 6. Models
 
-[← Tools](05-tools.md) · [Handbook](README.md) · Next: [Tasks →](07-tasks.md)
+[← Tools](05-tools.md) · [Handbook](README.md) · Next: [Chat →](07-chat.md)
 
 ## What a model is, and what an agent is
 
@@ -17,7 +17,15 @@ An **agent** is a model put to work. The platform turns a model into an agent by
 The model never touches anything directly. It can only *ask*; the platform decides, runs, and records.
 
 The platform does not contain any models. You connect the ones you want to test, and each connection is
-called a **registered model**.
+called a **registered model**. You can use it for three things:
+
+| | What the model does | |
+|---|---|---|
+| **Run** | Solves a task on its own and is judged by the verifiers. | [chapter 11](11-runs.md) |
+| **Chat** | Talks with you inside a gym; nothing is judged. | [chapter 7](07-chat.md) |
+| **Review** | Reads a task and gives its opinion about it. | [chapter 10](10-task-reviews.md) |
+
+A hosted model costs money in all three.
 
 ## Where models can come from
 
@@ -81,14 +89,14 @@ The **Connection** column of the model list shows the result of the latest test,
 3. In the platform: **Models → Register model**, provider **Ollama (local)**, pick the model from the list.
 4. **Test connection**, then save.
 
-If the platform was installed with Docker (the normal way), it already knows how to reach an Ollama running
-on the same computer; leave **API endpoint** empty. If the list of installed models is empty and the form
-says the Ollama server is not reachable, see [troubleshooting](15-troubleshooting.md#models).
+The platform normally knows how to reach an Ollama running on the same computer; leave **API endpoint**
+empty. If the list of installed models is empty and the form
+says the Ollama server is not reachable, see [troubleshooting](17-troubleshooting.md#models).
 
 Choose a model that supports tool calling. Small models often struggle with the larger gyms: a gym with 90
 tools means 90 descriptions to read before the first move. On an ordinary computer a local model may also be
 too slow to finish within a task's time limit; you can
-[raise the limit](07-tasks.md#section-g--execution) for such a task.
+[raise the limit](08-tasks.md#section-g--execution) for such a task.
 
 **Give every Ollama model a context window.** The context window decides how much memory the model takes
 on your computer. When the field is empty, the platform does not send a size and Ollama uses its own
@@ -99,7 +107,8 @@ rough guide, allow 3,000 tokens for the conversation plus 150 to 400 for every t
 depending on how detailed the gym's tool descriptions are — and watch your computer's memory when you do.
 
 The **Models** page marks an Ollama model that has none with the label **no context window**, so you can
-see at a glance which ones still need it.
+see at a glance which ones still need it. Chats and reviews are more careful by themselves: for an Ollama model
+without a value they use 16,384 tokens.
 
 To see what Ollama currently holds in memory, run `ollama ps` in a terminal; `ollama stop <model>` unloads a
 model at once.
@@ -142,7 +151,7 @@ by the scripted model **says nothing about how good any AI is**, so:
 
 - it is labelled wherever it appears;
 - it is left out of comparisons and statistics unless an administrator deliberately includes it
-  ([chapter 12](12-admin-and-settings.md#platform-and-retention));
+  ([chapter 14](14-admin-and-settings.md#platform-and-retention));
 - it can only run tasks that have a reference solution.
 
 ## How your keys are protected
@@ -156,7 +165,7 @@ by the scripted model **says nothing about how good any AI is**, so:
 - To replace a key, edit the model and type the new one. To keep it, leave the field empty.
 
 Endpoints must be ordinary `http://` or `https://` addresses, and the addresses cloud providers reserve for a
-machine's internal management service are refused. More in [chapter 13](13-security.md).
+machine's internal management service are refused. More in [chapter 15](15-security.md).
 
 ## Editing and deleting
 
@@ -170,7 +179,7 @@ started — everything except the key — so an old result still shows exactly h
 **Do two runs with the same model give the same result?** The platform's side is fully repeatable — same
 data, same clock, same tools. The model's side usually is not: most models answer slightly differently each
 time, even at temperature 0. That is why the platform can run a task several times and report how
-consistent a model is ([chapter 10](10-batches-and-analytics.md#analytics)).
+consistent a model is ([chapter 12](12-batches-and-analytics.md#analytics)).
 
 **Does my data go to the provider?** With a hosted provider, yes: the task's request, the tool descriptions
 and every tool answer are sent to it, because that is what the model reads. The gyms contain only made-up
@@ -182,4 +191,4 @@ interface — most do — use **OpenAI-compatible endpoint**.
 **Can I compare the same model with different settings?** Yes. Register it twice under different display
 names, for example with different temperatures.
 
-Next: [writing a job for an agent →](07-tasks.md)
+Next: [talking to a model in a gym →](07-chat.md)

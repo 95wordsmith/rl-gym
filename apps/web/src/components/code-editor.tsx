@@ -26,10 +26,29 @@ export interface CodeEditorProps {
   onSubmit?: () => void;
   ariaLabel?: string;
   wrap?: boolean;
+  /** JSON only: the schema the text should follow. Mistakes are underlined; hovering a key explains it. */
+  schema?: object;
 }
 
-export function CodeEditor({ value, onChange, language = "plaintext", height = 200, readOnly, className, onSubmit, ariaLabel, wrap = true }: CodeEditorProps) {
+const schemas = new Map<string, object>();
+
+function registerSchema(monaco: any, uri: string, schema: object) {
+  // The namespace moved between Monaco versions; without it the editor still works, only without hints.
+  const defaults = monaco.json?.jsonDefaults ?? monaco.languages?.json?.jsonDefaults;
+  if (!defaults) return;
+  schemas.set(uri, schema);
+  for (const known of schemas.keys()) if (known !== uri && !monaco.editor.getModel(monaco.Uri.parse(known))) schemas.delete(known);
+  defaults.setDiagnosticsOptions({
+    validate: true,
+    allowComments: false,
+    enableSchemaRequest: false,
+    schemas: [...schemas].map(([file, document]) => ({ uri: `${file}#schema`, fileMatch: [file], schema: document })),
+  });
+}
+
+export function CodeEditor({ value, onChange, language = "plaintext", height = 200, readOnly, className, onSubmit, ariaLabel, wrap = true, schema }: CodeEditorProps) {
   const { resolvedTheme } = useTheme();
+  const uri = `inmemory://rlgym/${React.useId().replace(/[^A-Za-z0-9]/g, "")}.json`;
   const submit = React.useRef(onSubmit);
   React.useEffect(() => {
     submit.current = onSubmit;
@@ -37,11 +56,13 @@ export function CodeEditor({ value, onChange, language = "plaintext", height = 2
 
   const handleMount: OnMount = (editor, monaco) => {
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => submit.current?.());
+    if (schema) registerSchema(monaco, uri, schema);
   };
 
   return (
     <div className={cn("overflow-hidden rounded-md border border-border", className)} style={{ height }}>
       <Monaco
+        path={schema ? uri : undefined}
         value={value}
         language={language}
         theme={resolvedTheme === "dark" ? "vs-dark" : "light"}
@@ -71,7 +92,7 @@ export function CodeEditor({ value, onChange, language = "plaintext", height = 2
 }
 
 /** JSON editor that reports parse errors and hands back the parsed value. */
-export function JsonEditor({ value, onChange, height = 180, ariaLabel }: { value: unknown; onChange: (value: any) => void; height?: number; ariaLabel?: string }) {
+export function JsonEditor({ value, onChange, height = 180, ariaLabel, schema }: { value: unknown; onChange: (value: any) => void; height?: number; ariaLabel?: string; schema?: object }) {
   const [text, setText] = React.useState(() => JSON.stringify(value ?? null, null, 2));
   const [error, setError] = React.useState<string | null>(null);
   const lastEmitted = React.useRef(text);
@@ -99,6 +120,7 @@ export function JsonEditor({ value, onChange, height = 180, ariaLabel }: { value
         height={height}
         value={text}
         ariaLabel={ariaLabel}
+        schema={schema}
         onChange={(next) => {
           setText(next);
           try {

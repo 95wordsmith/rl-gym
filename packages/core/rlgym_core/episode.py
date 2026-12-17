@@ -71,7 +71,10 @@ class StepInfo(Record):
     error_code: str | None = None
     shaping_delta: float = 0.0
     shaping_reason: str | None = None
+    #: Everything that differs from the start of the episode.
     state_diff: StateDiffSummary | None = None
+    #: What this step changed itself.
+    step_changes: StateDiffSummary | None = None
     termination_reason: str | None = None
     #: Events emitted by the tool through ``ctx.log``.
     events: list[dict[str, Any]] = Field(default_factory=list)

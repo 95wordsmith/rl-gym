@@ -1,11 +1,15 @@
 "use client";
 
-import { ChevronDown, ChevronRight, Plus, Trash2, Upload } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, CircleSlash, Play, Plus, Trash2, Upload, XCircle } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 
+import { cn } from "@/lib/utils";
+
 import { CodeEditor, JsonEditor } from "./code-editor";
-import { Badge, Button, Checkbox, Field, Input, Select, Textarea } from "./ui/primitives";
+import { JsonPanel } from "./common";
+import { ListInput } from "./list-input";
+import { Badge, Button, Checkbox, Field, Input, Select, Textarea, type Tone } from "./ui/primitives";
 
 export const VERIFIER_TYPES = [
   { value: "sql", label: "SQL check", hint: "A read-only query on the final (or initial) database with an expected result." },
@@ -44,34 +48,40 @@ interface Context {
   tables: string[];
 }
 
-function list(value: string): string[] {
-  return value.split(",").map((item) => item.trim()).filter(Boolean);
+/** Trying verifiers out: how to start a trial, and what the last one said about a verifier. */
+export interface VerifierTrials {
+  run: (id: string) => void;
+  /** The verifier being tried; `"*"` when all of them are. */
+  running: string | null;
+  resultOf: (verifier: any) => { entry: any; stale: boolean } | null;
 }
 
 /** Text input for a small JSON value (pk lists, where-clauses); empty means "not set". */
 function JsonInput({ value, onChange, placeholder, ariaLabel }: { value: unknown; onChange: (value: any) => void; placeholder?: string; ariaLabel: string }) {
-  const [text, setText] = React.useState(value === null || value === undefined ? "" : JSON.stringify(value));
-  const [bad, setBad] = React.useState(false);
+  const incoming = value === null || value === undefined ? "" : JSON.stringify(value);
+  const [state, setState] = React.useState({ text: incoming, known: incoming, bad: false });
+  // The value was replaced from outside (a verifier above was removed, a suggestion was taken over).
+  if (incoming !== state.known) setState({ text: incoming, known: incoming, bad: false });
   return (
     <Input
       aria-label={ariaLabel}
-      aria-invalid={bad}
+      aria-invalid={state.bad}
       className="font-mono text-[12px]"
       placeholder={placeholder}
-      value={text}
+      value={state.text}
       onChange={(event) => {
-        const next = event.target.value;
-        setText(next);
-        if (!next.trim()) {
-          setBad(false);
+        const text = event.target.value;
+        if (!text.trim()) {
+          setState({ text, known: "", bad: false });
           onChange(null);
           return;
         }
         try {
-          onChange(JSON.parse(next));
-          setBad(false);
+          const parsed = JSON.parse(text);
+          setState({ text, known: parsed === null ? "" : JSON.stringify(parsed), bad: false });
+          onChange(parsed);
         } catch {
-          setBad(true);
+          setState((current) => ({ ...current, text, bad: true }));
         }
       }}
     />
@@ -114,13 +124,13 @@ function ChangeRows({ kind, rows, onChange, context }: { kind: "expected" | "all
           ) : (
             <>
               <Field label="Operations" className="md:col-span-2">
-                <Input value={(row.ops ?? ["insert", "update", "delete"]).join(", ")} onChange={(event) => update(index, { ops: list(event.target.value) })} />
+                <ListInput value={row.ops ?? ["insert", "update", "delete"]} onChange={(ops) => update(index, { ops })} placeholder="insert, update, delete" />
               </Field>
               <Field label="Only these primary keys" hint="JSON list; empty = any" className="md:col-span-2">
                 <JsonInput ariaLabel="Primary keys" value={row.pk} onChange={(pk) => update(index, { pk })} placeholder='["T-1107"]' />
               </Field>
               <Field label="Only these columns" hint="for updates" className="md:col-span-2">
-                <Input value={(row.columns ?? []).join(", ")} onChange={(event) => update(index, { columns: event.target.value.trim() ? list(event.target.value) : null })} placeholder="status, updated_at" />
+                <ListInput value={row.columns ?? []} onChange={(columns) => update(index, { columns: columns.length ? columns : null })} placeholder="status, updated_at" />
               </Field>
               <Field label="Row matches (where)" className="md:col-span-2">
                 <JsonInput ariaLabel="Where" value={row.where} onChange={(where) => update(index, { where })} placeholder='{"ticket_id": {"in": ["T-1107"]}}' />
@@ -235,7 +245,7 @@ function TypeFields({ verifier, onChange, context, depth }: { verifier: any; onC
             )}
           </div>
           <Field label="Ignore tables" hint="Comma separated; e.g. audit tables written by every tool.">
-            <Input value={(verifier.ignore_tables ?? []).join(", ")} onChange={(event) => set({ ignore_tables: list(event.target.value) })} />
+            <ListInput value={verifier.ignore_tables ?? []} onChange={(ignore_tables) => set({ ignore_tables })} />
           </Field>
         </>
       );
@@ -298,12 +308,82 @@ function TypeFields({ verifier, onChange, context, depth }: { verifier: any; onC
   }
 }
 
-function VerifierCard({ verifier, onChange, onRemove, context, depth }: { verifier: any; onChange: (verifier: any) => void; onRemove: () => void; context: Context; depth: number }) {
-  const [open, setOpen] = React.useState(!verifier.query && !verifier.tool_name && verifier.type !== "state_diff" ? true : false);
+const VERDICTS: Record<string, { label: string; tone: Tone }> = {
+  works: { label: "works", tone: "success" },
+  guard: { label: "works as a guard", tone: "success" },
+  passes: { label: "passes", tone: "success" },
+  always_passes: { label: "always passes", tone: "warning" },
+  no_solution: { label: "no solution yet", tone: "neutral" },
+  solution_failed: { label: "solution failed", tone: "warning" },
+  not_run: { label: "not run", tone: "neutral" },
+  fails: { label: "fails", tone: "danger" },
+  inverted: { label: "wrong way round", tone: "danger" },
+  error: { label: "does not work", tone: "danger" },
+  invalid: { label: "incomplete", tone: "danger" },
+};
+
+function Outcome({ title, result }: { title: string; result: any }) {
+  if (!result) {
+    return (
+      <div className="rounded-md border border-dashed border-border px-2.5 py-2 text-xs text-muted">
+        <p className="font-medium">{title}</p>
+        <p>Not run.</p>
+      </div>
+    );
+  }
+  const Icon = result.error ? AlertTriangle : result.passed ? CheckCircle2 : XCircle;
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5 rounded-md border border-border px-2.5 py-2 text-xs">
+      <p className="flex items-center gap-1.5 font-medium">
+        <Icon className={cn("size-3.5 shrink-0", result.error ? "text-warning" : result.passed ? "text-success" : "text-danger")} />
+        {title}: {result.error ? "could not run" : result.passed ? "passes" : "fails"}
+      </p>
+      <p className="break-words text-muted">{result.error ?? result.explanation}</p>
+      {result.expected !== null && result.expected !== undefined && <JsonPanel label="Expected" value={result.expected} maxHeight={160} />}
+      {result.actual !== null && result.actual !== undefined && <JsonPanel label="Found" value={result.actual} defaultOpen={!result.passed} maxHeight={160} />}
+      {(result.children ?? []).map((child: any) => (
+        <Outcome key={child.id} title={child.id} result={child} />
+      ))}
+    </div>
+  );
+}
+
+function TrialResult({ entry, stale }: { entry: any; stale: boolean }) {
+  const verdict = VERDICTS[entry.verdict] ?? { label: entry.verdict, tone: "neutral" as Tone };
+  const good = verdict.tone === "success";
+  // What needs attention is shown at once; the rest on request.
+  const [open, setOpen] = React.useState(!good);
+  const runs = entry.now ? [["On the working copy", entry.now]] : entry.before || entry.after ? [["Before the solution", entry.before], ["After the solution", entry.after]] : [];
+  return (
+    <div className={cn("border-t border-border px-2.5 py-2", stale && "opacity-60")} data-testid="verifier-result" data-verdict={entry.verdict} data-stale={stale}>
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        {entry.verdict === "not_run" ? <CircleSlash className="size-3.5 text-subtle" /> : good ? <CheckCircle2 className="size-3.5 text-success" /> : verdict.tone === "danger" ? <XCircle className="size-3.5 text-danger" /> : <AlertTriangle className="size-3.5 text-warning" />}
+        <Badge tone={verdict.tone}>{verdict.label}</Badge>
+        <span className="min-w-0 flex-1 text-muted">{stale ? "Something changed since this was tried. Run it again." : entry.advice}</span>
+        {runs.length > 0 && (
+          <button type="button" className="text-accent hover:underline" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? "Hide details" : "Details"}
+          </button>
+        )}
+      </div>
+      {open && runs.length > 0 && (
+        <div className={cn("mt-2 grid items-start gap-2", runs.length > 1 && "md:grid-cols-2")}>
+          {runs.map(([title, result]) => (
+            <Outcome key={title} title={title} result={result} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function VerifierCard({ verifier, defaultOpen, onChange, onRemove, context, depth, trials }: { verifier: any; defaultOpen: boolean; onChange: (verifier: any) => void; onRemove: () => void; context: Context; depth: number; trials?: VerifierTrials }) {
+  const [open, setOpen] = React.useState(defaultOpen);
   const set = (patch: any) => onChange({ ...verifier, ...patch });
   const meta = [...VERIFIER_TYPES, LLM_JUDGE].find((item) => item.value === verifier.type);
+  const trial = trials?.resultOf(verifier);
   return (
-    <div className="rounded-md border border-border">
+    <div className="rounded-md border border-border" data-testid="verifier" data-verifier={verifier.id}>
       <div className="flex items-center gap-2 px-2.5 py-1.5">
         <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
           {open ? <ChevronDown className="size-3.5 shrink-0 text-muted" /> : <ChevronRight className="size-3.5 shrink-0 text-muted" />}
@@ -313,10 +393,16 @@ function VerifierCard({ verifier, onChange, onRemove, context, depth }: { verifi
           <span className="truncate text-xs text-muted">{verifier.description}</span>
         </button>
         <span className="tabular text-xs text-subtle">weight {verifier.weight ?? 1}</span>
+        {trials && (
+          <Button size="sm" aria-label={`Run verifier ${verifier.id}`} loading={trials.running === verifier.id} disabled={!verifier.id || trials.running !== null} onClick={() => trials.run(verifier.id)}>
+            <Play /> Run
+          </Button>
+        )}
         <Button size="icon" variant="ghost" aria-label={`Remove verifier ${verifier.id}`} onClick={onRemove}>
           <Trash2 />
         </Button>
       </div>
+      {trial && <TrialResult key={`${trial.entry.verdict}`} entry={trial.entry} stale={trial.stale} />}
       {open && (
         <div className="flex flex-col gap-3 border-t border-border p-3">
           <div className="grid gap-3 md:grid-cols-12">
@@ -343,8 +429,10 @@ function VerifierCard({ verifier, onChange, onRemove, context, depth }: { verifi
   );
 }
 
-export function VerifierList({ verifiers, onChange, context, depth = 0 }: { verifiers: any[]; onChange: (verifiers: any[]) => void; context: Context; depth?: number }) {
+export function VerifierList({ verifiers, onChange, context, depth = 0, trials }: { verifiers: any[]; onChange: (verifiers: any[]) => void; context: Context; depth?: number; trials?: VerifierTrials }) {
   const [type, setType] = React.useState("sql");
+  /** The verifier that was just added opens by itself, ready to be filled in. */
+  const [added, setAdded] = React.useState<string | null>(null);
   const file = React.useRef<HTMLInputElement>(null);
 
   const importFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -370,8 +458,10 @@ export function VerifierList({ verifiers, onChange, context, depth = 0 }: { veri
         <VerifierCard
           key={index}
           verifier={verifier}
+          defaultOpen={verifier.id === added}
           context={context}
           depth={depth}
+          trials={trials}
           onChange={(next) => onChange(verifiers.map((item, itemIndex) => (itemIndex === index ? next : item)))}
           onRemove={() => onChange(verifiers.filter((_, itemIndex) => itemIndex !== index))}
         />
@@ -384,7 +474,14 @@ export function VerifierList({ verifiers, onChange, context, depth = 0 }: { veri
             </option>
           ))}
         </Select>
-        <Button size="sm" onClick={() => onChange([...verifiers, newVerifier(type, verifiers)])}>
+        <Button
+          size="sm"
+          onClick={() => {
+            const verifier = newVerifier(type, verifiers);
+            setAdded(verifier.id);
+            onChange([...verifiers, verifier]);
+          }}
+        >
           <Plus /> Add verifier
         </Button>
         {depth === 0 && (

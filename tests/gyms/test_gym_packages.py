@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import re
+import shutil
+
 import pytest
 from rlgym_agent import static_checks
 from rlgym_agent.gymcheck import BUILTIN_MIN_ROWS
-from rlgym_envruntime import describe_schema, integrity_problems, sqlite_session, state_hash
+from rlgym_envruntime import GymPackage, describe_schema, integrity_problems, sqlite_session, state_hash
+from rlgym_envruntime.package import compute_package_hash
 
 from ._params import GYM_IDS, IMPORTED_GYMS, PACKAGES, REQUIRED_GYMS, seed_params
 
@@ -103,3 +107,27 @@ def test_views_are_read_only_queries(gym_id: str, session_manager) -> None:
                 db.query(f"SELECT * FROM ({view.sql}) LIMIT 1")
             else:
                 assert db.has_table(view.base_table), f"view {view.id}: unknown table {view.base_table}"
+
+
+@pytest.mark.parametrize("gym_id", GYM_IDS)
+def test_default_system_message_fits_the_gym(gym_id: str) -> None:
+    """Every built-in gym briefs an agent in its own words: the role and the judgement, not a list of tools (D-67)."""
+    package = PACKAGES[gym_id]
+    text = package.system_message
+    assert 100 <= len(text.split()) <= 300
+    assert text.startswith("You "), "it addresses the agent"
+    named = [tool for tool in package.registry.names() if re.search(rf"\b{re.escape(tool)}\b", text)]
+    assert named == [], "tools are described to the model separately"
+    others = [PACKAGES[other].system_message for other in GYM_IDS if other != gym_id]
+    assert text.splitlines()[0] not in "\n".join(others), "each gym has its own text"
+
+
+def test_rewording_the_system_message_does_not_change_the_package(tmp_path) -> None:
+    root = tmp_path / "helpdesk"
+    shutil.copytree(PACKAGES["helpdesk"].root, root, ignore=shutil.ignore_patterns("__pycache__"))
+    before = compute_package_hash(root)
+    (root / "environment" / "system_message.md").write_text("You are somebody else.", encoding="utf-8")
+    assert compute_package_hash(root) == before
+    assert GymPackage.load(root).system_message == "You are somebody else."
+    (root / "environment" / "INSTRUCTIONS.md").write_text("Other rules.", encoding="utf-8")
+    assert compute_package_hash(root) != before, "the instructions do reach the agent"

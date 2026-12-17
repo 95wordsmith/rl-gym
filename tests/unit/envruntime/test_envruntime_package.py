@@ -498,8 +498,10 @@ def test_invalid_tool_case_file_is_a_package_error(gym_copy, content, message):
 # --------------------------------------------------------------------------- package hash
 def reference_hash(root: Path) -> str:
     """The documented recipe, written out independently: files in code-point order of their relative
-    path components; per file: path, NUL, SHA-256 of the content with LF line endings."""
+    path components; per file: path, NUL, SHA-256 of the content with LF line endings. The default system
+    message is left out: it only pre-fills a form, and a task carries its own copy."""
     files = [path for path in root.rglob("*") if path.is_file() and "__pycache__" not in path.parts and path.suffix not in {".pyc", ".pyo"}]
+    files = [path for path in files if path.relative_to(root).as_posix() != "environment/system_message.md"]
     digest = hashlib.sha256()
     for path in sorted(files, key=lambda p: p.relative_to(root).parts):
         digest.update(path.relative_to(root).as_posix().encode("utf-8") + b"\0")
@@ -519,6 +521,14 @@ def test_package_hash_follows_the_platform_independent_recipe(directory):
     """Regression: files were visited in the operating system's path order (case-insensitive on Windows),
     so the same package hashed differently on Windows and Linux."""
     assert compute_package_hash(directory) == reference_hash(directory)
+
+
+def test_the_default_system_message_is_not_part_of_the_identity(gym_copy):
+    """Rewording it must not invalidate tasks or refuse exact re-runs: no episode ever reads that file."""
+    before = compute_package_hash(gym_copy)
+    (gym_copy / "environment" / "system_message.md").write_text("You are somebody else now.", encoding="utf-8")
+    assert compute_package_hash(gym_copy) == before
+    assert load(gym_copy).system_message == "You are somebody else now."
 
 
 def test_files_are_visited_in_code_point_order_of_their_path_components(tmp_path):

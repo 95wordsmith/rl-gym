@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -22,7 +22,29 @@ export async function signIn(page: Page, role: Role = "researcher"): Promise<voi
 export const SEED_FILE = join(__dirname, ".seed-helpdesk.sql");
 
 export const EASY_TASK = "Raise the priority of an outage ticket";
+export const MEDIUM_TASK = "Close out a duplicate ticket";
 export const SCRIPTED_MODEL = "Scripted oracle replay (testing only)";
+/** Not a language model: a local endpoint that follows a few fixed rules (tests/stub_model.py). */
+export const STAND_IN_MODEL = "Stand-in model (tests)";
+
+/** Choose a tool in a tool runner and wait until its ready-made arguments are filled in. */
+export async function chooseTool(runner: Locator, name: string): Promise<void> {
+  await runner.getByLabel("Filter tools").fill(name);
+  await runner.getByRole("button", { name }).first().click();
+  await expect(runner.getByText("Looking up a working example…")).toHaveCount(0);
+}
+
+/** Carry out a tool call with the given values; the other arguments stay as they were filled in. */
+export async function callTool(runner: Locator, name: string, values: Record<string, string>): Promise<void> {
+  await chooseTool(runner, name);
+  for (const [label, value] of Object.entries(values)) {
+    const field = runner.getByLabel(new RegExp(`^${label}( \\*)?$`)).first();
+    if ((await field.evaluate((node) => node.tagName)) === "SELECT") await field.selectOption(value);
+    else await field.fill(value);
+  }
+  await runner.getByRole("button", { name: /^Execute/ }).click();
+  await expect(runner.getByTestId("tool-result")).toBeVisible();
+}
 
 /**
  * Replace the text of the first code editor on the page.

@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 from rlgym_agent import validate_task
-from rlgym_core import ToolCallAction
+from rlgym_agent.validation import ScriptedRun, prompt_hygiene
+from rlgym_core import StepType, TaskDefinition, ToolCallAction, TrajectoryStep
 from rlgym_envruntime import EnvManager, GymPackage, GymRegistry
 
 FAULTY_DIR = Path(__file__).resolve().parents[2] / "fixtures" / "gyms" / "faulty"
@@ -62,3 +64,39 @@ async def test_ordinary_words_and_closed_vocabularies_are_never_leaks(package: G
     # "archived" and "active" are values of enum parameters, and both appear in tool results before they are used.
     check = await hygiene(package, manager, prompt="Find the active 'Team offsite agenda' note and make it archived.", oracle=LOOK_UP_THEN_ARCHIVE)
     assert check.status == "pass" and check.data["discovered_values_in_prompt"] == []
+
+
+def test_a_value_in_a_parameter_description_still_counts_as_used() -> None:
+    """The first tool documents "ticket id such as T-1042" and the request is about that very ticket.
+
+    Reading the ticket first and changing it afterwards does not turn its number into something looked up.
+    """
+    calls = [
+        ToolCallAction(tool_name="get_ticket", arguments={"ticket_id": "T-1042"}),
+        ToolCallAction(tool_name="set_priority", arguments={"ticket_id": "T-1042", "priority": "urgent"}),
+    ]
+    schemas = {
+        "get_ticket": {"properties": {"ticket_id": {"type": "string", "description": "Ticket id such as T-1042."}}},
+        "set_priority": {"properties": {"ticket_id": {"type": "string"}, "priority": {"type": "string", "enum": ["low", "urgent"]}}},
+    }
+    now = datetime(2026, 1, 15, 9, 0, tzinfo=UTC)
+    run = ScriptedRun(
+        outcome=None,  # type: ignore[arg-type]  # the rule only reads the calls and their results
+        steps=[TrajectoryStep(seq=1, type=StepType.tool_call, timestamp=now, tool_name=c.tool_name, arguments=c.arguments) for c in calls],
+        evaluation=None,
+        tool_results=[
+            TrajectoryStep(seq=2, type=StepType.tool_result, timestamp=now, tool_name=c.tool_name, content='{"ok": true, "data": {"ticket": {"id": "T-1042"}}}')
+            for c in calls
+        ],
+    )
+    task = TaskDefinition.model_validate(
+        {
+            "name": "Raise the priority",
+            "gym": {"id": "helpdesk"},
+            "user_prompt": "Ticket T-1042 is about an outage. Make it urgent.",
+            "oracle_solution": [{"tool_name": call.tool_name, "arguments": call.arguments} for call in calls],
+        }
+    )
+    check = prompt_hygiene(task, run, schemas)
+    assert check.status == "pass", check.detail
+    assert check.data["oracle_arguments_in_prompt"] == ["T-1042"]
