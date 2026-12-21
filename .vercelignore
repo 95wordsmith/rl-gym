@@ -1,0 +1,12 @@
+/.venv
+/.pytest_cache
+/.ruff_cache
+/data
+/new-gyms
+/apps
+/tests
+/packages
+/services
+/sandbox
+/migrations
+/uv.lock
