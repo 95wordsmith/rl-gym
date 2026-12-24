@@ -57,6 +57,20 @@ from .manifest import (
     RuntimeSpec,
     SeedDatabaseSpec,
 )
+from .sft import (
+    SFT_DEFAULT_THINKING_FIELD,
+    SFT_EXPORT_FORMATS,
+    SFT_EXPORT_SCHEMA_VERSION,
+    SftOrigin,
+    SftRole,
+    SftSettings,
+    SftState,
+    SftToolCall,
+    SftToolResult,
+    SftTurn,
+    sft_export_schema,
+    sft_thinking_field_problem,
+)
 from .state import ColumnInfo, ForeignKeyInfo, RowChange, SchemaInfo, StateDiff, TableInfo, summarize_changes
 from .task import (
     EpisodeSettings,

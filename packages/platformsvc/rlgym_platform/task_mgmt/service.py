@@ -493,8 +493,13 @@ async def preview_instructions(platform: PlatformContext, session: AsyncSession,
 
 
 def dry_run(
-    platform: PlatformContext, definition: TaskDefinition, package: GymPackage, initial_hash: str, instance_id: str | None
+    platform: PlatformContext, definition: TaskDefinition, package: GymPackage, initial_hash: str, instance_id: str | None, *, answer: str | None = None
 ) -> dict[str, Any]:
+    """Evaluate ``definition`` on a starting state, or on an instance as it is now.
+
+    ``answer`` stands in for the final answer when the instance has none of its own: a conversation that was
+    written by a person ends with a turn, not with the episode's "final answer" action.
+    """
     store = platform.envs.store
     trajectory: list[dict[str, Any]] = []
     final_hash = initial_hash
@@ -516,7 +521,7 @@ def dry_run(
                 "principal_id": env.principal.user_id,
                 "seed": status.seed,
             }
-            final_answer = status.final_answer
+            final_answer = status.final_answer if status.final_answer is not None else answer
         finally:
             env.release()
     initial = store.open(initial_hash)

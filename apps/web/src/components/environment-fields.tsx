@@ -39,7 +39,22 @@ const STARTS: Array<[string, string, string]> = [
 ];
 
 /** Choose the starting database: the gym's default, a named one, a snapshot, an uploaded file or a run's result. */
-export function InitialStatePicker({ gym, gymId, value, onChange, error }: { gym: any; gymId: string; value: InitialState | undefined; onChange: (value: InitialState) => void; error?: string }) {
+export function InitialStatePicker({
+  gym,
+  gymId,
+  value,
+  onChange,
+  error,
+  kinds,
+}: {
+  gym: any;
+  gymId: string;
+  value: InitialState | undefined;
+  onChange: (value: InitialState) => void;
+  error?: string;
+  /** The kinds of start to offer. Left out: all of them. */
+  kinds?: string[];
+}) {
   const name = React.useId();
   const type = value?.type ?? "gym_default";
   const snapshots = useQuery({ queryKey: ["snapshots", gymId], queryFn: () => api("/snapshots", { params: { gym_id: gymId, page_size: 100 } }), enabled: !!gymId && type === "snapshot" });
@@ -49,7 +64,7 @@ export function InitialStatePicker({ gym, gymId, value, onChange, error }: { gym
   return (
     <div className="@container flex flex-col gap-3">
       <div className="grid gap-2 @md:grid-cols-2 @2xl:grid-cols-3 @5xl:grid-cols-5">
-        {STARTS.map(([id, label, hint]) => (
+        {STARTS.filter(([id]) => !kinds || kinds.includes(id) || id === type).map(([id, label, hint]) => (
           <label key={id} className={cn("flex cursor-pointer flex-col gap-0.5 rounded-md border border-border p-2.5", type === id && "border-accent bg-accent-soft")}>
             <span className="flex items-center gap-2 font-medium">
               <input type="radio" name={name} className="accent-[var(--accent)]" checked={type === id} onChange={() => onChange({ type: id })} />
@@ -67,7 +82,7 @@ export function InitialStatePicker({ gym, gymId, value, onChange, error }: { gym
               <option key={seed.id} value={seed.id}>
                 {seed.name || seed.id}
                 {seed.default ? " (default)" : ""}
-                {seed.origin === "uploaded" ? " · uploaded" : ""}
+                {seed.source?.label === "adversarial" ? " · adversarial" : seed.origin === "uploaded" ? " · uploaded" : ""}
               </option>
             ))}
           </Select>

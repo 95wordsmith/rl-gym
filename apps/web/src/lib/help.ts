@@ -22,6 +22,14 @@ const HELP: Array<[RegExp, string]> = [
   [/^\/batches\/./, "batches-and-analytics#reading-a-batch"],
   [/^\/batches/, "batches-and-analytics#starting-a-rollout"],
   [/^\/analytics/, "batches-and-analytics#analytics"],
+  [/^\/sft\/authoring\/new/, "training-data#starting-a-trajectory"],
+  [/^\/sft\/authoring\/./, "training-data#the-workspace"],
+  [/^\/sft\/authoring/, "training-data#finding-your-work"],
+  [/^\/sft\/review/, "training-data#the-review-queue"],
+  [/^\/sft\/datasets/, "training-data#datasets"],
+  [/^\/sft\/coverage/, "training-data#coverage"],
+  [/^\/sft\/projects\/./, "training-data#a-projects-page"],
+  [/^\/sft/, "training-data#projects"],
   [/^\/settings/, "admin-and-settings"],
 ];
 

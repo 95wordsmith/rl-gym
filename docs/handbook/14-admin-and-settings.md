@@ -7,13 +7,21 @@ Everything in this chapter is under **Settings** in the menu. What you see there
 
 ## Roles
 
-Every account has one of three roles. Each role can do everything the one before it can, and more.
+Every account has a role. Three of them form a ladder: each can do everything the one before it can, and more.
 
 | Role | In one line | Can |
 |---|---|---|
 | **viewer** | read only | See everything: gyms, databases, tools, models, tasks and their reviews, chat sessions, runs, results, analytics. Change nothing. |
 | **researcher** | create and run | Everything a viewer can, plus: create, edit and review tasks, change a gym's default system message, register models, start runs and rollouts, chat with models, use the Tool Explorer and the SQL console, upload databases and seed databases, run tool tests, upload gym packages and validate them. |
 | **admin** | manage the platform | Everything a researcher can, plus: activate, archive and delete gym versions; reset seed databases, choose a gym's default database and delete seed databases; connect external databases; manage users; change settings; run the clean-up; read the activity log. |
+
+Two more roles exist for the people who write and review [training data](18-training-data.md#who-can-do-what).
+They stand beside the ladder:
+
+| Role | In one line | Can |
+|---|---|---|
+| **annotator** | writes training conversations | Write and hand in their own conversations under **SFT**. Sees nothing else of the platform: no gyms, databases, models, tasks or runs. |
+| **reviewer** | reviews them | Read the platform like a viewer, write conversations of their own, and review those of other people. |
 
 The dividing line between researcher and administrator is drawn at actions that affect *everyone*:
 activating a gym makes it available to all; changing a default database changes what every "default" task
@@ -50,7 +58,7 @@ can ask for is described in the [API reference](../API.md).<!-- /ui:skip -->
 
 Administrators only.
 
-- **Add user** — e-mail address, role, and an initial password of at least 12 characters. Ask the person to
+- **Add user** — e-mail address, role (one of the five above), and an initial password of at least 12 characters. Ask the person to
   change it after signing in.
 - Change a user's **Role**, **Set password** for someone who has forgotten theirs, or deactivate an
   account.

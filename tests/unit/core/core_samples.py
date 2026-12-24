@@ -545,6 +545,27 @@ SAMPLES: dict[type[BaseModel], dict[str, Any]] = {
     core.ToolOutputVerifier: TOOL_OUTPUT_VERIFIER,
     core.VerifierBase: {"id": "v_base", "description": "d", "required": False, "weight": 0.5, "failure_message": "f", "timeout_seconds": 1.0},
     core.VerifierResult: VERIFIER_RESULT,
+    # sft
+    core.SftToolCall: {"id": "call_1", "name": "get_note", "arguments": {"note_id": "N-001"}},
+    core.SftToolResult: {"ok": False, "content": '{"ok":false,"error":{"code":"NOT_FOUND"}}', "error_code": "NOT_FOUND"},
+    core.SftTurn: {
+        "id": "t_1",
+        "role": "assistant",
+        "content": "Let me look at the note.",
+        "thinking": "The user names a note; I read it before I answer.",
+        "thinking_origin": "human",
+        "origin": "human",
+        "tool_calls": [{"id": "call_1", "name": "get_note", "arguments": {"note_id": "N-001"}}],
+        "tags": ["uncertainty_disclosed"],
+    },
+    core.SftSettings: {
+        "gym": TASK["gym"],
+        "initial_state": {"type": "seed_database", "seed_id": "default"},
+        "episode": TASK["episode"],
+        "acting_principal_override": ACTING_PRINCIPAL,
+        "system_message": "Answer briefly.",
+        "tool_policy": TOOL_POLICY,
+    },
 }
 
 

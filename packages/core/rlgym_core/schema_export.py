@@ -13,6 +13,7 @@ from .episode import Action, EpisodeConfig, Observation, SnapshotRef, StepResult
 from .evaluation import EvaluationReport, GymValidationReport, ValidationReport
 from .export import TrainingExportRecord
 from .manifest import GymManifest, GymView
+from .sft import SftSettings, SftTurn, sft_export_schema
 from .state import SchemaInfo, StateDiff
 from .task import TaskDefinition
 from .tools import ToolDefinition, ToolResult, ToolsFile
@@ -42,12 +43,27 @@ CONTRACTS: dict[str, Any] = {
     "validation_report": ValidationReport,
     "gym_validation_report": GymValidationReport,
     "training_export_record": TrainingExportRecord,
+    "sft_turn": SftTurn,
+    "sft_settings": SftSettings,
     "state_diff": StateDiff,
     "schema_info": SchemaInfo,
 }
 
 
+#: Schemas that are written by hand, because a key of theirs has a name that is a setting: the lines of an
+#: SFT export, here with the thinking under its default name. schema file stem → the function that builds it
+DOCUMENTS: dict[str, Any] = {
+    "sft_export_openai": lambda: sft_export_schema("openai"),
+    "sft_export_sharegpt": lambda: sft_export_schema("sharegpt"),
+}
+
+#: Every schema file that is written, in order.
+SCHEMA_NAMES: list[str] = [*CONTRACTS, *DOCUMENTS]
+
+
 def json_schema_for(name: str) -> dict[str, Any]:
+    if name in DOCUMENTS:
+        return DOCUMENTS[name]()
     schema = TypeAdapter(CONTRACTS[name]).json_schema()
     schema.setdefault("$schema", "https://json-schema.org/draft/2020-12/schema")
     schema.setdefault("title", name)
@@ -58,7 +74,7 @@ def export_json_schemas(out_dir: str | Path) -> list[Path]:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
-    for name in CONTRACTS:
+    for name in SCHEMA_NAMES:
         path = out / f"{name}.schema.json"
         path.write_text(json.dumps(json_schema_for(name), indent=2, sort_keys=True) + "\n", encoding="utf-8")
         written.append(path)

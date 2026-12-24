@@ -1,0 +1,251 @@
+{
+  "$defs": {
+    "ActingPrincipal": {
+      "additionalProperties": false,
+      "description": "``user_ref`` is ``<table>:<primary key>`` of a seeded user row.",
+      "properties": {
+        "fallback_query": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fallback Query"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        },
+        "user_ref": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*:.+$",
+          "title": "User Ref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "user_ref"
+      ],
+      "title": "ActingPrincipal",
+      "type": "object"
+    },
+    "EpisodeSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "initial_time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Initial Time"
+        },
+        "seed": {
+          "default": 0,
+          "title": "Seed",
+          "type": "integer"
+        }
+      },
+      "title": "EpisodeSettings",
+      "type": "object"
+    },
+    "GymRef": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "GymRef",
+      "type": "object"
+    },
+    "InitialStateRef": {
+      "additionalProperties": false,
+      "properties": {
+        "database_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Database Id"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        },
+        "seed_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Seed Id"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "type": {
+          "default": "gym_default",
+          "enum": [
+            "gym_default",
+            "seed_database",
+            "snapshot",
+            "uploaded_database",
+            "previous_run_final_state"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "title": "InitialStateRef",
+      "type": "object"
+    },
+    "ToolPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "allow_writes": {
+          "default": true,
+          "title": "Allow Writes",
+          "type": "boolean"
+        },
+        "allowed_tools": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Allowed Tools"
+        },
+        "denied_tools": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Denied Tools",
+          "type": "array"
+        },
+        "write_block_mode": {
+          "default": "block",
+          "enum": [
+            "hide",
+            "block"
+          ],
+          "title": "Write Block Mode",
+          "type": "string"
+        }
+      },
+      "title": "ToolPolicy",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The environment a trajectory is written in, and what the assistant is told and may call.",
+  "properties": {
+    "acting_principal_override": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ActingPrincipal"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "episode": {
+      "$ref": "#/$defs/EpisodeSettings"
+    },
+    "gym": {
+      "$ref": "#/$defs/GymRef"
+    },
+    "initial_state": {
+      "$ref": "#/$defs/InitialStateRef"
+    },
+    "system_message": {
+      "anyOf": [
+        {
+          "maxLength": 200000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "System Message"
+    },
+    "tool_policy": {
+      "$ref": "#/$defs/ToolPolicy"
+    }
+  },
+  "required": [
+    "gym"
+  ],
+  "title": "SftSettings",
+  "type": "object"
+}

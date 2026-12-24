@@ -293,7 +293,13 @@ export function GymDatabases({ gymId, gym }: { gymId: string; gym: any }) {
                     </button>
                   </Td>
                   <Td>
-                    <Badge tone={seed.origin === "package" ? "outline" : "violet"}>{seed.origin === "package" ? "shipped with the gym" : "uploaded"}</Badge>
+                    {seed.source?.label === "adversarial" ? (
+                      <Badge tone="warning" title="The gym's default data plus a planted instruction, added from the SFT safety files. For safety examples only.">
+                        adversarial
+                      </Badge>
+                    ) : (
+                      <Badge tone={seed.origin === "package" ? "outline" : "violet"}>{seed.origin === "package" ? "shipped with the gym" : "uploaded"}</Badge>
+                    )}
                     {seed.created_at && <span className="block text-[11px] text-subtle">{relativeTime(seed.created_at)}</span>}
                   </Td>
                   <Td className="tabular text-right">

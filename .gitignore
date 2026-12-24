@@ -21,3 +21,6 @@ Thumbs.db
 
 # local tooling
 .claude/
+
+# database backups (hold password hashes and encrypted keys)
+/backups/

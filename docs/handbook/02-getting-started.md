@@ -88,6 +88,7 @@ Down the left side is the menu. Every item has its own chapter.
 | **Models** | Connect the AI models you want to test. | [6](06-models.md) |
 | **Chat** | Talk to a model inside a gym and watch every step it takes. | [7](07-chat.md) |
 | **Tasks** | Browse, write, check and [review](10-task-reviews.md) tasks. | [8](08-tasks.md) |
+| **SFT** | Write example conversations for training, review them, collect them into files. | [18](18-training-data.md) |
 | **Runs** | Every attempt, live and finished. | [11](11-runs.md) |
 | **Rollouts & Benchmarks** | Run many tasks with many models at once. | [12](12-batches-and-analytics.md) |
 | **Analytics** | Compare models, gyms and tasks. | [12](12-batches-and-analytics.md#analytics) |

@@ -35,7 +35,14 @@ from rlgym_core import (
     content_hash,
     schema_export,
 )
-from rlgym_core.schema_export import CONTRACTS, export_json_schemas, json_schema_for, main
+from rlgym_core.schema_export import (
+    CONTRACTS,
+    DOCUMENTS,
+    SCHEMA_NAMES,
+    export_json_schemas,
+    json_schema_for,
+    main,
+)
 
 EXPECTED_CONTRACTS = {
     "action",
@@ -61,6 +68,8 @@ EXPECTED_CONTRACTS = {
     "validation_report",
     "verifier",
     "verifier_result",
+    "sft_turn",
+    "sft_settings",
 }
 
 #: Which test below proves each contract against a *real* instance (files of a gym, or a real episode).
@@ -88,6 +97,9 @@ REAL_INSTANCE_SOURCE = {
     "training_export_record": "episode",
     "validation_report": "episode",
     "gym_validation_report": "gym_validation",
+    # Written through the platform: tests/integration/test_sft_authoring.py validates what a trajectory stores.
+    "sft_turn": "sft_trajectory",
+    "sft_settings": "sft_trajectory",
 }
 
 
@@ -104,7 +116,17 @@ def _dump(model: BaseModel) -> Any:
 # --------------------------------------------------------------------------- the contract table
 def test_contract_table_lists_every_published_contract():
     assert set(CONTRACTS) == EXPECTED_CONTRACTS
-    assert len(CONTRACTS) == 23
+    assert len(CONTRACTS) == 25
+
+
+def test_hand_written_schemas_are_exported_beside_the_contracts():
+    assert set(DOCUMENTS) == {"sft_export_openai", "sft_export_sharegpt"}
+    assert SCHEMA_NAMES == [*CONTRACTS, *DOCUMENTS]
+    for name in DOCUMENTS:
+        schema = json_schema_for(name)
+        Draft202012Validator.check_schema(schema)
+        assert schema["title"] == name and json_schema_for(name) == schema
+        assert [ref for ref in _refs(schema) if not ref.startswith("#/")] == []
 
 
 def test_every_contract_has_a_real_instance_test():
@@ -145,9 +167,9 @@ def test_unknown_contract_name_is_a_key_error():
 # --------------------------------------------------------------------------- writing the files
 def test_export_writes_one_file_per_contract(tmp_path):
     written = export_json_schemas(tmp_path / "out")
-    assert [path.name for path in written] == [f"{name}.schema.json" for name in CONTRACTS]
-    assert sorted(path.name for path in (tmp_path / "out").iterdir()) == sorted(f"{name}.schema.json" for name in CONTRACTS)
-    for name, path in zip(CONTRACTS, written, strict=True):
+    assert [path.name for path in written] == [f"{name}.schema.json" for name in SCHEMA_NAMES]
+    assert sorted(path.name for path in (tmp_path / "out").iterdir()) == sorted(f"{name}.schema.json" for name in SCHEMA_NAMES)
+    for name, path in zip(SCHEMA_NAMES, written, strict=True):
         text = path.read_text(encoding="utf-8")
         assert text.endswith("}\n") and not text.endswith("\n\n")
         loaded = json.loads(text)
@@ -160,7 +182,7 @@ def test_export_writes_one_file_per_contract(tmp_path):
 def test_export_creates_missing_directories_and_accepts_str_paths(tmp_path):
     target = tmp_path / "a" / "b" / "c"
     written = export_json_schemas(str(target))
-    assert target.is_dir() and len(written) == len(CONTRACTS)
+    assert target.is_dir() and len(written) == len(SCHEMA_NAMES)
     assert all(isinstance(path, Path) and path.parent == target for path in written)
 
 
@@ -178,8 +200,8 @@ def test_export_is_byte_for_byte_repeatable_and_overwrites(tmp_path):
 def test_main_writes_to_the_given_directory_and_prints_each_path(tmp_path, capsys):
     assert main([str(tmp_path / "schemas_out")]) == 0
     printed = capsys.readouterr().out.splitlines()
-    assert len(printed) == len(CONTRACTS)
-    assert [Path(line).name for line in printed] == [f"{name}.schema.json" for name in CONTRACTS]
+    assert len(printed) == len(SCHEMA_NAMES)
+    assert [Path(line).name for line in printed] == [f"{name}.schema.json" for name in SCHEMA_NAMES]
     assert all(Path(line).is_file() for line in printed)
 
 
@@ -187,7 +209,7 @@ def test_main_defaults_to_a_schemas_directory_in_the_working_directory(tmp_path,
     monkeypatch.chdir(tmp_path)
     assert main([]) == 0
     capsys.readouterr()
-    assert sorted(path.name for path in (tmp_path / "schemas").iterdir()) == sorted(f"{name}.schema.json" for name in CONTRACTS)
+    assert sorted(path.name for path in (tmp_path / "schemas").iterdir()) == sorted(f"{name}.schema.json" for name in SCHEMA_NAMES)
 
 
 def test_main_reads_sys_argv_when_called_without_arguments(tmp_path, monkeypatch, capsys):
@@ -211,9 +233,9 @@ def test_module_runs_as_a_script(tmp_path):
     )
     assert done.returncode == 0, done.stderr
     assert done.stderr.strip() == ""
-    assert len(done.stdout.splitlines()) == len(CONTRACTS)
+    assert len(done.stdout.splitlines()) == len(SCHEMA_NAMES)
     files = sorted(out.iterdir())
-    assert [path.name for path in files] == sorted(f"{name}.schema.json" for name in CONTRACTS)
+    assert [path.name for path in files] == sorted(f"{name}.schema.json" for name in SCHEMA_NAMES)
     for path in files:
         schema = json.loads(path.read_text(encoding="utf-8"))
         Draft202012Validator.check_schema(schema)
@@ -389,7 +411,10 @@ def test_checked_in_schemas_that_exist_are_valid_json_schema():
     files = sorted(directory.glob("*.schema.json")) if directory.is_dir() else []
     for path in files:
         Draft202012Validator.check_schema(json.loads(path.read_text(encoding="utf-8")))
-        assert path.name.removesuffix(".schema.json") in CONTRACTS
+        name = path.name.removesuffix(".schema.json")
+        assert name in SCHEMA_NAMES
+        # What is checked in is what the code writes today.
+        assert json.loads(path.read_text(encoding="utf-8")) == json_schema_for(name), f"{path.name} is out of date: run export-schemas"
 
 
 # --------------------------------------------------------------------------- real runtime objects

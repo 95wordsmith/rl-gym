@@ -10,6 +10,7 @@ from rlgym_platform.context import PlatformContext
 from rlgym_platform.errors import Forbidden, RateLimited, Unauthorized
 from rlgym_platform.models import User
 from rlgym_platform.platform_mgmt import audit, auth, users
+from rlgym_platform.sft_mgmt import permissions as sft_permissions
 from sqlalchemy.ext.asyncio import AsyncSession
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
@@ -19,7 +20,19 @@ ROLE_CAPABILITIES: dict[str, list[str]] = {
     "viewer": ["read"],
     "researcher": ["read", "write"],
     "admin": ["read", "write", "admin"],
+    "reviewer": ["read"],
+    "annotator": [],
 }
+
+
+def capabilities_of(role: str) -> list[str]:
+    """What a role may do on the platform, for the frontend. Unchanged by the training-data roles."""
+    return list(ROLE_CAPABILITIES.get(role, []))
+
+
+def permissions_of(role: str) -> list[str]:
+    """The training-data permissions a role holds (``sft.read`` …), in a field of their own."""
+    return sft_permissions.held_by(role)
 
 
 def get_platform(request: Request) -> PlatformContext:
@@ -92,9 +105,20 @@ researcher = require("researcher")
 admin = require("admin")
 
 
-def limited(bucket: str, role: str = "researcher") -> Callable[..., Awaitable[User]]:
-    """Dependency for expensive endpoints: role check plus a per-user rate limit."""
-    role_dependency = require(role)
+def sft(permission: str) -> Callable[..., Awaitable[User]]:
+    """Dependency: the caller's role must hold a training-data permission (``sft_mgmt/permissions.py``)."""
+
+    async def dependency(user: User = Depends(current_user)) -> User:
+        if not sft_permissions.allows(user.role, permission):
+            raise Forbidden(sft_permissions.refusal(permission), details={"required_permission": permission, "role": user.role})
+        return user
+
+    return dependency
+
+
+def limited(bucket: str, role: str = "researcher", *, permission: str | None = None) -> Callable[..., Awaitable[User]]:
+    """Dependency for expensive endpoints: role (or training-data permission) check plus a per-user rate limit."""
+    role_dependency = sft(permission) if permission else require(role)
 
     async def dependency(user: User = Depends(role_dependency), platform: PlatformContext = Depends(get_platform)) -> User:
         allowed, retry_after = await platform.limiter.hit(f"{bucket}:{user.id}", platform.settings.expensive_rate_limit_per_minute)

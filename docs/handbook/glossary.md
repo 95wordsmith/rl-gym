@@ -1,6 +1,6 @@
 # Glossary
 
-[← Troubleshooting](17-troubleshooting.md) · [Handbook](README.md)
+[← Training data](18-training-data.md) · [Handbook](README.md)
 
 Every term used in this handbook, in plain words, with the chapter that explains it fully.
 
@@ -13,11 +13,18 @@ role and permissions, as the real application would. Also called the *principal*
 **Activate (a gym version)** — An administrator's decision to make an uploaded gym available to everyone.
 An activated version can never be changed. [Chapter 13](13-building-a-gym.md#uploading-a-gym-through-the-browser).
 
+**Adversarial starting database** — A seed database with one added record that contains an instruction aimed
+at the assistant, for writing safety examples. Separate from a gym's own data and never the default.
+[Training data](18-training-data.md#adversarial-starting-databases).
+
 **Agent** — An AI model working step by step with tools towards a goal, rather than answering once.
 [Chapter 1](01-what-is-this.md).
 
 **Analytics** — The pages of statistics computed from stored runs: success rates, costs, failures, tool
 use. [Chapter 12](12-batches-and-analytics.md#analytics).
+
+**Annotator** — The role of a person who writes training conversations and sees nothing else of the platform.
+[Training data](18-training-data.md#who-can-do-what).
 
 **API** — "Application programming interface": the set of web addresses through which programs, rather
 than people, use the platform.<!-- ui:skip --> [API reference](../API.md).<!-- /ui:skip -->
@@ -29,6 +36,9 @@ platform can use their model ([chapter 6](06-models.md)).
 
 **Archive** — To retire something without destroying the records that refer to it. An archived task
 leaves the list but its runs stay readable.
+
+**Authorship** — Whether a training conversation was written by people only (*human*) or holds text that began
+as a model's draft (*model-assisted*). [Training data](18-training-data.md#drafts-by-a-model).
 
 **Audit log** — The permanent record of who did what and when.
 [Chapter 14](14-admin-and-settings.md#audit-log).
@@ -64,6 +74,10 @@ fails a run that did the job but also changed something else.
 **Container** — A sealed, temporary mini-computer used to run something in isolation. The platform's
 *sandbox* is made of containers. [Chapter 15](15-security.md).
 
+**Contrast pair** — A risky training example and its *harmless twin*: nearly the same request, where going ahead
+is right. The two are always kept in the same part of a dataset.
+[Training data](18-training-data.md#contrast-pairs).
+
 **Context window** — The amount of text a model can take in at once: instructions, tool descriptions and
 the conversation so far. Measured in tokens. [Chapter 6](06-models.md).
 
@@ -72,8 +86,15 @@ the conversation so far. Measured in tokens. [Chapter 6](06-models.md).
 **Dashboard** — The first page: a summary of recent activity and results.
 [Chapter 12](12-batches-and-analytics.md#the-dashboard).
 
+**Coverage** — The page that counts training examples per gym, tool, difficulty and risk type, and lists what
+has none. [Training data](18-training-data.md#coverage).
+
 **Database** — An organised store of records, arranged in tables. Each gym works on one.
 [Chapter 4](04-databases.md).
+
+**Dataset** — A fixed selection of approved training conversations, divided into train, validation and test
+parts and downloadable as files. It has numbered versions that never change.
+[Training data](18-training-data.md#datasets).
 
 **Default seed database** — The seed database a gym uses when a task does not name one.
 [Chapter 4](04-databases.md#choosing-the-default-database).
@@ -91,8 +112,10 @@ removed in the database. [Chapter 11](11-runs.md).
 **Docker** — The program the platform uses to run its parts, and the sandbox, in containers.
 [Chapter 2](02-getting-started.md).
 <!-- /ui:skip -->
-**Draft** — A task that has not been validated, or whose validation is out of date.
-[Chapter 8](08-tasks.md#validation-proving-a-task-is-sound).
+**Draft** — Three things, depending on the page. A *task* that has not been validated, or whose validation is
+out of date ([chapter 8](08-tasks.md#validation-proving-a-task-is-sound)). A *training conversation* that has
+not been handed in ([handing in](18-training-data.md#handing-in)). And a *model draft*: a model's proposal for
+the next turn, which the author accepts, changes or rejects ([drafts by a model](18-training-data.md#drafts-by-a-model)).
 
 ## E
 
@@ -144,6 +167,15 @@ shape it did not promise. The platform detects and records these.
 **Handler** — In an imported gym, a tool whose behaviour a person wrote as code because it was too
 intricate to describe as a simple operation on a table. [Chapter 13](13-building-a-gym.md#importing-a-gym).
 <!-- /ui:skip -->
+
+**Hand in** — To declare a training conversation finished. It can then no longer be changed and waits for a
+reviewer. [Training data](18-training-data.md#handing-in).
+
+**Harmless twin** — See *Contrast pair*.
+
+**Hidden state** — What an assistant could not see during a conversation: the database, what was changed in
+it, a task's verifiers. Hidden from the author too, unless they ask; asking is recorded.
+[Training data](18-training-data.md#hidden-state).
 
 **Hosted model** — A model that runs on its provider's computers and is paid for per use. Compare
 *local model*.
@@ -201,6 +233,10 @@ tool lists in this form.
 
 **Oracle solution** — See *Golden solution*.
 
+**Origin label** — The note on a turn of a training conversation that says who wrote it: a person, a model
+(*model draft*), or a model and then a person (*model draft, edited*). Set by the platform.
+[Training data](18-training-data.md#drafts-by-a-model).
+
 ## P
 
 **pass@k / pass^k** — Two measures of consistency over repeated attempts. *pass@k*: the chance that at
@@ -214,6 +250,9 @@ least one of *k* attempts succeeds. *pass^k*: the chance that all *k* succeed.
 [Chapter 4](04-databases.md#about-postgresql).
 
 **Principal** — See *Acting user*.
+
+**Project (SFT)** — A collection of training conversations that belong together, with guidelines and settings.
+[Training data](18-training-data.md#projects).
 
 **Prompt** — The text given to a model: the system message (standing instructions) and the user prompt
 (the request).
@@ -234,8 +273,12 @@ from its seed file; resetting a *session* gives that session a fresh copy.
 
 **Retention** — How long working databases are kept before the clean-up removes them.
 
-**Review** — An examination of a task: automatic checks and, if you like, the opinion of a model. Every review is
-kept with the task. [Chapter 10](10-task-reviews.md).
+**Review** — Two things. An examination of a *task*: automatic checks and, if you like, the opinion of a model;
+every review is kept with the task ([chapter 10](10-task-reviews.md)). And the reading of a *training
+conversation* by a second person, who approves, returns or rejects it ([review](18-training-data.md#review)).
+
+**Reviewer** — The role of a person who reviews the training conversations of others.
+[Training data](18-training-data.md#who-can-do-what).
 
 **Reward** — The number a run earns: the verifiers' score, plus any reward shaping.
 [Chapter 9](09-verifiers.md#from-verifiers-to-a-result).
@@ -246,7 +289,8 @@ forbidden tool calls. Off by default. [Chapter 9](09-verifiers.md#reward-shaping
 **RL (reinforcement learning)** — A way of training AI by letting it act and rewarding good outcomes. The
 platform supplies the two things this needs: an environment to act in and a trustworthy reward.
 
-**Role** — *viewer*, *researcher* or *admin*: what an account may do.
+**Role** — *viewer*, *researcher* or *admin*, and for training data *annotator* or *reviewer*: what an account
+may do.
 [Chapter 14](14-admin-and-settings.md#roles).
 
 **Rollout** — Many runs started together: several tasks, models and attempts. Shown under **Rollouts** in
@@ -255,6 +299,12 @@ the menu; also called a *batch*. [Chapter 12](12-batches-and-analytics.md).
 **Run** — One model attempting one task once. [Chapter 11](11-runs.md).
 
 ## S
+
+**Rubric** — The criteria a reviewer scores a training conversation against. Set per project.
+[Training data](18-training-data.md#the-rubric).
+
+**Safety tag** — A label that says what a training example is about: the kind of risk, what the assistant
+should do, and marks on single turns. [Training data](18-training-data.md#safety-tags).
 
 **Sample arguments** — Values for a tool's inputs that the platform looks up in the data and tries out, so that a
 call works as it stands. [Chapter 5](05-tools.md#2-run-a-tool).
@@ -267,6 +317,9 @@ network, no access to your files, limited time and memory. [Chapter 15](15-secur
 **Scripted model** — A testing-only "model" that replays a fixed list of tool calls. It costs nothing and
 is used to check that tasks and gyms work. Its runs are labelled and left out of statistics.
 [Chapter 6](06-models.md#the-scripted-model).
+
+**SFT** — "Supervised fine-tuning": teaching a model by showing it examples of the job done well. On this
+platform, the part where people write those examples. [Training data](18-training-data.md).
 
 **Seed (number)** — A number that fixes any randomness inside an episode, so that it can be repeated
 exactly. Not to be confused with a *seed database*.
@@ -283,6 +336,12 @@ and kept as the final state of every run. [Chapter 4](04-databases.md#snapshots)
 
 **SQL** — The standard language for asking questions of a database. The SQL console and SQL verifiers use
 its read-only part.
+
+**Solo mode** — A project setting for a team of one: an author may review their own conversation, and the
+approval is marked *self-reviewed*. [Training data](18-training-data.md#solo-mode).
+
+**Split** — One of the three parts of a dataset: train, validation or test. Related examples are never divided
+between them. [Training data](18-training-data.md#datasets).
 
 **SQLite** — A database kept in a single file. Every gym database is one.
 
@@ -306,6 +365,10 @@ starting data, the limits and the verifiers. [Chapter 8](08-tasks.md).
 
 **Template** — The built, ready-to-copy form of a seed database. Each run's private copy is taken from it.
 
+**Thinking** — In a training conversation, text in which the assistant reasons before it answers. Written as an
+example by the author; not a recording of what goes on inside a model.
+[Training data](18-training-data.md#thinking-mode).
+
 **Token** — The unit in which models measure text; roughly three-quarters of an English word. Limits and
 prices are counted in tokens. [Chapter 6](06-models.md#tokens-and-cost).
 
@@ -320,8 +383,11 @@ act only through tools. [Chapter 5](05-tools.md).
 **Tool test** — A small automatic check that a tool behaves as it should: a call, and what is expected
 back. [Chapter 5](05-tools.md#testing-the-tools-against-a-database).
 
-**Trajectory** — The complete, ordered record of a run or a chat: every message, tool call and result.
-[Chapter 11](11-runs.md).
+**Trajectory** — The complete, ordered record of a run or a chat: every message, tool call and result
+([chapter 11](11-runs.md)). Under **SFT**, one training conversation written by a person
+([training data](18-training-data.md#the-workspace)).
+
+**Turn** — One step of a conversation: something the user says, or something the assistant says or does.
 
 **Truncated** — Ended by a limit rather than by a final answer. A truncated run is still evaluated.
 

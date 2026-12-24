@@ -169,7 +169,7 @@ examples/gym-package   a small complete gym to copy from
 schemas/               exported JSON Schemas
 tests/                 unit · gyms · integration · security · sandbox
 docs/                  PLAN, DECISIONS, GYM_PACKAGE_SPEC, API, SECURITY
-docs/handbook/         the plain-language handbook (17 chapters, glossary, one page per gym); also shown in the UI
+docs/handbook/         the plain-language handbook (18 chapters, glossary, one page per gym); also shown in the UI
 ```
 
 ## Documentation
