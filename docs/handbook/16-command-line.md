@@ -151,7 +151,7 @@ you are locked out, or to create the first administrator when none was set up at
 | Command | What it does | When |
 |---|---|---|
 | `gen-keys` | Prints fresh secret keys for the settings file. | Before putting an installation where others can reach it. |
-| `migrate` | Brings the platform's record-keeping database up to date. | Done automatically when the Docker installation starts. |
+| `migrate` | Brings the platform's record-keeping database up to date, and says which revision it is at afterwards. It only moves forward: to go back to an earlier state, restore a backup. | Done automatically when the Docker installation starts. |
 | `seed` | Registers the built-in gyms and their tasks. With `--validate`, also validates every task that needs it, printing progress. | After adding a gym to the platform's folder; after changing a default database from the command line. |
 | `cleanup` | Removes expired working databases ([chapter 14](14-admin-and-settings.md#storage-and-clean-up)). `--dry-run` only reports what would go; `--retention-days N` overrides the setting for this one time. | When disk space is short. It also runs by itself every night. |
 | `schema-check` | Confirms the record-keeping database matches what the program expects. | When diagnosing a problem after an update. |

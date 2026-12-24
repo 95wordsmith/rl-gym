@@ -1,6 +1,6 @@
 # 17. Troubleshooting
 
-[← The command line](16-command-line.md) · [Handbook](README.md) · Next: [Glossary →](glossary.md)
+[← The command line](16-command-line.md) · [Handbook](README.md) · Next: [Training data →](18-training-data.md)
 
 Find the heading that matches where the problem shows, then the line that matches what you see.
 
@@ -261,6 +261,43 @@ with the same id and version.
 agent. The platform records it as a gym bug
 ([chapter 5](05-tools.md#when-the-platform-reports-a-gym-bug)). Run the gym's tool tests to find it.
 
+## Training data (SFT)
+
+**I cannot add an assistant turn: "thinking" is missing.** The project has thinking mode, so every assistant
+turn needs its thinking. See [thinking mode](18-training-data.md#thinking-mode).
+
+**A result is marked as changed.** You changed an earlier turn, so every call was made again and this one
+came back differently. Read it, correct the turns after it if needed, and press **I have checked this result**
+([changing earlier turns](18-training-data.md#changing-earlier-turns)).
+
+**Hand in is refused.** A check failed, or the safety relevance is not decided. Open **Checks**; each finding
+jumps to its turn ([the checks](18-training-data.md#the-checks)).
+
+**The check report says it is old.** Something changed after it was made. Press **Run the checks** again.
+
+**I cannot take a trajectory for review.** It is your own, somebody else has taken it, or you are a researcher
+and the project is not in [solo mode](18-training-data.md#solo-mode). The row in the queue says which.
+
+**Approve is refused after I changed a tag.** The checks ran again with the new tags and one failed: the
+conversation does not do what the tags now say. Return it to the author instead.
+
+**"Draft the next turn" is missing or greyed out.** Drafting is off in the project, its model was removed or
+disabled, a draft is already waiting, or the next turn is the user's
+([drafts by a model](18-training-data.md#drafts-by-a-model)).
+
+**A draft cannot be accepted any more.** The conversation changed after the draft was asked for. Reject it
+and ask again.
+
+**A new dataset is empty or smaller than expected.** Only *approved* trajectories are taken, the filters
+combine with "and", and the platform's ready-made tasks are left out unless switched in
+([datasets](18-training-data.md#datasets)).
+
+**A part of a dataset is empty.** Related examples are never divided, so with few examples a small share can
+stay empty. Add examples or change the shares.
+
+**An annotator sees almost no menu.** That is the role: annotators write and hand in, and see nothing else of
+the platform ([who can do what](18-training-data.md#who-can-do-what)).
+
 ## Results and numbers
 
 **The dashboard is empty.** There are no finished runs yet. The platform never shows sample figures.
@@ -291,4 +328,4 @@ processor time, memory and — for a local model — the same graphics card.
 4. When reporting it, include: what you did, what you expected, what happened<!-- ui:skip -->, and the relevant lines of
    the log<!-- /ui:skip -->. **Never include a key or a password.**
 
-Next: [words used in this handbook →](glossary.md)
+Next: [example conversations for training →](18-training-data.md)

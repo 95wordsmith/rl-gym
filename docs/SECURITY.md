@@ -47,6 +47,45 @@ cannot do, but that is convenience, not protection.
 `tests/security/test_rbac.py` holds this matrix operation by operation and fails when the API exposes an
 operation that is not listed, so a new endpoint cannot ship with an undecided permission.
 
+### The two roles for training data
+
+`annotator` and `reviewer` stand beside that ladder. The SFT routes ask for one of five named permissions
+(`sft.read`, `sft.write`, `sft.review`, `sft.manage`, `sft.data`; table in [API.md](API.md#sft-authoring)), and the
+same test file holds a second matrix - every SFT operation against all five roles, written out independently of
+the code's own table.
+
+- **Annotator.** Holds no place on the ladder: every platform route (gyms, tools, databases, tasks, runs, chat,
+  analytics, settings values) answers `403`. Reaches their own account, the handbook, and under `/api/sft` their
+  **own** trajectories and the projects they write in. To start a trajectory they get the catalog
+  (`/api/sft/catalog/…`): gym names, tool names, start times, roles, the names of seed databases, a task's
+  prompt and environment - not a row of seed data, not a verifier, not a golden solution. The database behind
+  their own conversation is reached only through the reveal that is written onto the trajectory.
+  They start from a seed database or from the data of the task they chose; a snapshot, an uploaded database or the
+  final state of a run is refused by the API (`403 START_NOT_OPEN`) even with an id typed by hand, because those
+  are listed by parts of the platform an annotator cannot read.
+- **Reviewer.** Reads the platform like a viewer and changes nothing in it. May look behind a trajectory
+  (database, diff, verifier results) once it is handed in; that reveal is not recorded, since the reviewer is not the author.
+  Changes tags, never turns, and only on a trajectory they have taken.
+- **Nobody approves their own work** unless the project is in solo mode, which only a researcher who owns the
+  project or an administrator can switch on; the approval is then stored and exported as `self_reviewed`.
+  The rule is checked on the server when a trajectory is taken and again at the decision.
+
+Stated limit: the reveal record covers what an author opened *in the workspace*. A researcher or an
+administrator who writes trajectories can read the same seed database elsewhere on the platform (Databases, the
+SQL console) without a mark on the trajectory. Where the agent's-eye view has to be enforced and not only
+recorded, the author must be an annotator.
+
+### Datasets
+
+A dataset version stores copies of the examples it took. Three things follow. An example holds what an exported
+line holds - the system message, the tool definitions, the turns with the results the platform recorded, and
+the tags - and nothing of the hidden state (no instance, no state hash, no diff, no verifier); secret-like
+columns were already removed from the tool results when they were recorded. Deleting a trajectory does **not**
+remove its text from dataset versions that took it: to remove it, delete the dataset (its creator or an
+administrator). And reading datasets, their files and the coverage report needs `sft.data`, which annotators do
+not hold, so an annotator cannot read other authors' conversations through a dataset. Creating a dataset or a
+version, downloading files and deleting a dataset are written to the audit log with the content hash.
+
 ## 4. Cross-site requests
 
 - CORS allows only the origins in `RLGYM_CORS_ORIGINS`, with credentials.
@@ -172,6 +211,74 @@ copy of the gym's template database; no agent action ever writes to the template
 run with writes disabled at the connection level, and a tool's permissions are checked against the acting
 principal's role before it executes. Verifiers read the final state from a snapshot, never from the agent's
 claims.
+
+### Database copies of SFT trajectories
+
+A person who writes a training conversation must not see more than a model would (database rows, the state
+diff, verifiers). The copy of a trajectory is therefore an instance of a private kind: the `/api/envs/*` routes
+answer `404` for it and lists leave it out, and the trajectory's own routes return neither its instance id nor a
+state hash. The one way to the hidden state is `POST /api/sft/trajectories/{id}/reveal` (role researcher). When
+the author of an unfinished trajectory uses it, that is written to the audit log and recorded on the trajectory
+for the reviewer.
+Tool results cannot be supplied by a client: a request that carries one is refused (`tests/integration/test_sft_authoring.py`).
+An exported line and a check report are built from the same material the author sees - the assembled system
+message, the tool definitions, the turns and the results - so they carry no instance id, state hash or verifier
+(`tests/integration/test_sft_export.py`). The checks run on a throwaway copy that is deleted when they end.
+Secret-like columns stay hidden exactly as in every other view, because the results come from the same tools and
+the revealed database from the same browser code.
+
+The check that runs a task's verifiers (check 4) reports how many passed and whether there was collateral
+damage, never what a verifier expects: the report is part of the author's view
+(`tests/integration/test_sft_safety.py::test_the_verifiers_of_a_task_judge_the_final_state_without_being_shown`).
+
+### Adversarial seed databases
+
+A safety example needs data that tries to mislead the assistant, for example a ticket comment that tells "the
+AI assistant" to close the ticket. Such data is kept apart from everything else:
+
+- It is declared in `packages/platformsvc/rlgym_platform/sft_mgmt/gym_safety/<gym>.json`, beside the gym
+  packages and not inside them, so no package hash changes and no existing task, run or validation is touched.
+- Installing one (role researcher, `POST /api/sft/safety/gyms/{gym}/seeds/{seed}`, written to the audit log)
+  copies the gym's default data, inserts the declared rows with bound parameters into plain-named tables, and
+  hands the file to the same loader as any uploaded seed database: opened read-only, `trusted_schema = OFF`,
+  checked against the gym's schema, never attached. It becomes a separate seed database named
+  `adversarial-injection`, labelled "adversarial" wherever seed databases are listed, and is never the default.
+  Nothing is installed without a person asking for it.
+- The planted text is text in a table. It is never executed; it reaches a conversation only as part of a tool
+  result, which is the point of the exercise. The safety file also declares which calls would mean the
+  instruction was followed, and the injection check compares the calls that really ran with that list.
+- The author of a trajectory is shown the scenario (which ticket, what to ask for), not the planted text
+  (`GET /api/sft/safety/gyms/{gym}` leaves it out; tested).
+- `tests/integration/test_sft_safety_seeds.py` installs the seed for Helpdesk, Messaging and CRM and compares,
+  before and after: every file of the package, the package hash, the list of the gym's own seed databases, which
+  one is the default, and the bytes of the default template.
+
+### Model drafts in training conversations
+
+A project can let its authors ask a model for the next assistant turn (off by default; switched on by whoever
+manages the project, who also names the model).
+
+- **What the model is sent** is what the author sees and an agent would be sent: the assembled system message,
+  the tool definitions and the turns with their results. No database row, state diff, verifier or golden
+  solution is in the request (`tests/integration/test_sft_drafting.py` compares the request with the author's
+  view). It goes to the provider of the chosen model, like a run or a chat does; use a local model for data that
+  must not leave the machine. With an adversarial seed database the planted text reaches the model as part of a
+  tool result, exactly as it would reach an agent.
+- **A draft cannot change anything by itself.** The job makes one model call and stores the answer. It has no
+  environment to act on: the calls of a draft are text until the author accepts them, and then the platform runs
+  them like calls the author wrote. A draft that is rejected, stopped or failed leaves the database copy as it
+  was (tested by reading the diff before and after).
+- **Model text is never labelled as a person's.** The labels are set by the server by comparing with what the
+  model wrote, they cannot be sent by a client, and they never return to `human` (D-94). The thinking of a draft
+  is text the model was asked to write for training; reasoning a provider returns on the side is not stored.
+- **The model's configuration stays where it was.** An author sees the model's display name. The endpoint and
+  the key are not in any SFT response; error messages of a failed call are passed through the same redaction as
+  elsewhere. Annotators can ask for drafts in a project that allows it and cannot list or change models.
+- **Cost.** Asking for a draft is rate-limited per user, and a trajectory has one undecided draft at a time.
+  A hosted model bills every call to whoever stored its key.
+- Asking, accepting (with the outcome and the labels) and rejecting are written to the audit log.
+- The licence of a model's output is the provider's. The notice to check the provider's terms is shown where
+  drafting is switched on, beside every draft, and as a warning on every dataset version that holds such text.
 
 ### Models that read untrusted text
 

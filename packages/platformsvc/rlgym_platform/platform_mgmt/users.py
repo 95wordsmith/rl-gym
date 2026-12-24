@@ -1,4 +1,4 @@
-"""Users and roles (RBAC: viewer < researcher < admin)."""
+"""Users and roles (RBAC: viewer < researcher < admin; annotator and reviewer stand beside that ladder, D-85)."""
 
 from __future__ import annotations
 
@@ -9,11 +9,16 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..errors import Conflict, Invalid, NotFound
-from ..models import ROLES, User
+from ..models import ROLES, SFT_ROLES, User
 from ..security import hash_password, password_problems
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 ROLE_RANK = {role: rank for rank, role in enumerate(ROLES)}
+#: Where the two training-data roles stand for everything that is not training data: a reviewer reads like a
+#: viewer, an annotator reaches nothing but their own account (they must not see the databases they write on).
+ROLE_RANK.update({"reviewer": ROLE_RANK["viewer"], "annotator": -1})
+#: Every role an account can have.
+ASSIGNABLE_ROLES = (*ROLES, *SFT_ROLES)
 
 
 def role_at_least(role: str, needed: str) -> bool:
@@ -28,8 +33,8 @@ def normalize_email(email: str) -> str:
 
 
 def _check_role(role: str) -> str:
-    if role not in ROLES:
-        raise Invalid(f"role must be one of {', '.join(ROLES)}", details={"field": "role"})
+    if role not in ASSIGNABLE_ROLES:
+        raise Invalid(f"role must be one of {', '.join(ASSIGNABLE_ROLES)}", details={"field": "role"})
     return role
 
 

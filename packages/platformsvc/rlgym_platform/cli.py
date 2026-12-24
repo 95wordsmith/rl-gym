@@ -64,9 +64,30 @@ def cmd_migrate(args: argparse.Namespace) -> int:
     from alembic import command
 
     settings = get_settings()
-    command.upgrade(alembic_config(settings), args.revision)
-    print("database is at revision:", args.revision)
+    config = alembic_config(settings)
+    command.upgrade(config, args.revision)
+    # Say where the database really is: this command only ever moves forward, so a target behind the database
+    # changes nothing, and printing the target would claim a step back that did not happen.
+    current, head = _revisions(config)
+    print("database is at revision:", current, "(head)" if current == head else f"(head is {head})")
+    if args.revision != "head" and current != args.revision:
+        print(f"nothing was taken back: {args.revision} is behind the database, and migrate only moves forward. To go back, restore a backup.")
     return 0
+
+
+def _revisions(config: Any) -> tuple[str | None, str | None]:
+    """The revision the database is at, and the newest revision of the code."""
+    from alembic.runtime.migration import MigrationContext
+    from alembic.script import ScriptDirectory
+    from sqlalchemy import create_engine
+
+    engine = create_engine(config.get_main_option("sqlalchemy.url"))
+    try:
+        with engine.connect() as connection:
+            current = MigrationContext.configure(connection).get_current_revision()
+    finally:
+        engine.dispose()
+    return current, ScriptDirectory.from_config(config).get_current_head()
 
 
 def cmd_revision(args: argparse.Namespace) -> int:
@@ -368,7 +389,7 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("gen-keys", help="print fresh secrets for .env").set_defaults(run=cmd_gen_keys)
     migrate = commands.add_parser("migrate", help="apply database migrations")
-    migrate.add_argument("revision", nargs="?", default="head")
+    migrate.add_argument("revision", nargs="?", default="head", help="a revision to stop at (default: the newest). Never goes back")
     revision = commands.add_parser("revision", help="write a new migration")
     revision.add_argument("-m", "--message", required=True)
     revision.add_argument("--empty", action="store_true", help="do not autogenerate")

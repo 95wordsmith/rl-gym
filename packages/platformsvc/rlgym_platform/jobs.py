@@ -37,6 +37,7 @@ def load_job_handlers() -> dict[str, JobHandler]:
     from .review_mgmt import execute as review_execute  # noqa: F401
     from .rollouts import execute as batch_execute  # noqa: F401
     from .run_mgmt import execute as run_execute  # noqa: F401
+    from .sft_mgmt import drafting as sft_drafting  # noqa: F401
     from .task_mgmt import validation as task_validation  # noqa: F401
 
     return JOB_HANDLERS

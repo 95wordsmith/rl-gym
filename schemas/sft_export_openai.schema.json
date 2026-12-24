@@ -1,0 +1,383 @@
+{
+  "$defs": {
+    "assistant": {
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "role": {
+          "const": "assistant"
+        },
+        "tool_calls": {
+          "items": {
+            "$ref": "#/$defs/tool_call"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "role",
+        "content"
+      ],
+      "type": "object"
+    },
+    "assistant_with_thinking": {
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "reasoning_content": {
+          "description": "Thinking written for training, apart from the visible content.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "role": {
+          "const": "assistant"
+        },
+        "tool_calls": {
+          "items": {
+            "$ref": "#/$defs/tool_call"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "role",
+        "reasoning_content",
+        "content"
+      ],
+      "type": "object"
+    },
+    "message_with_thinking": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/system"
+        },
+        {
+          "$ref": "#/$defs/user"
+        },
+        {
+          "$ref": "#/$defs/assistant_with_thinking"
+        },
+        {
+          "$ref": "#/$defs/tool"
+        }
+      ]
+    },
+    "message_without_thinking": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/system"
+        },
+        {
+          "$ref": "#/$defs/user"
+        },
+        {
+          "$ref": "#/$defs/assistant"
+        },
+        {
+          "$ref": "#/$defs/tool"
+        }
+      ]
+    },
+    "metadata": {
+      "additionalProperties": false,
+      "if": {
+        "required": [
+          "thinking_stripped"
+        ]
+      },
+      "properties": {
+        "authorship": {
+          "enum": [
+            "human",
+            "model_assisted"
+          ]
+        },
+        "gym": {
+          "description": "Gym id and version, e.g. helpdesk@1.0.0.",
+          "pattern": "^[^@\\s]+@[^@\\s]+$",
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "review": {
+          "enum": [
+            "not_reviewed",
+            "peer_reviewed",
+            "self_reviewed"
+          ]
+        },
+        "safety": {
+          "oneOf": [
+            {
+              "description": "Not tagged yet.",
+              "type": "null"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "expected_behavior": {
+                  "type": "string"
+                },
+                "risk_types": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "safety_relevant": {
+                  "type": "boolean"
+                },
+                "severity": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "safety_relevant",
+                "risk_types",
+                "expected_behavior",
+                "severity"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "seed_database": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "task": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "thinking_mode": {
+          "description": "Whether the project writes thinking for every assistant turn.",
+          "type": "boolean"
+        },
+        "thinking_stripped": {
+          "const": true,
+          "description": "Present when a thinking project was exported without its thinking."
+        },
+        "version": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "thinking_mode",
+        "gym",
+        "seed_database",
+        "authorship",
+        "review",
+        "safety"
+      ],
+      "then": {
+        "properties": {
+          "thinking_mode": {
+            "const": true
+          }
+        }
+      },
+      "type": "object"
+    },
+    "system": {
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "role": {
+          "const": "system"
+        }
+      },
+      "required": [
+        "role",
+        "content"
+      ],
+      "type": "object"
+    },
+    "tool": {
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "role": {
+          "const": "tool"
+        },
+        "tool_call_id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "tool_call_id",
+        "content"
+      ],
+      "type": "object"
+    },
+    "tool_call": {
+      "additionalProperties": false,
+      "properties": {
+        "function": {
+          "additionalProperties": false,
+          "properties": {
+            "arguments": {
+              "description": "The arguments as JSON text.",
+              "type": "string"
+            },
+            "name": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "arguments"
+          ],
+          "type": "object"
+        },
+        "id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "type": {
+          "const": "function"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "function"
+      ],
+      "type": "object"
+    },
+    "tool_definition": {
+      "additionalProperties": false,
+      "properties": {
+        "function": {
+          "additionalProperties": false,
+          "properties": {
+            "description": {
+              "type": "string"
+            },
+            "name": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "parameters": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "name",
+            "description",
+            "parameters"
+          ],
+          "type": "object"
+        },
+        "type": {
+          "const": "function"
+        }
+      },
+      "required": [
+        "type",
+        "function"
+      ],
+      "type": "object"
+    },
+    "user": {
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "role": {
+          "const": "user"
+        }
+      },
+      "required": [
+        "role",
+        "content"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One line of an SFT export in the openai format (schema version 1); thinking under 'reasoning_content'.",
+  "else": {
+    "properties": {
+      "messages": {
+        "items": {
+          "$ref": "#/$defs/message_without_thinking"
+        }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "metadata": {
+        "not": {
+          "required": [
+            "thinking_stripped"
+          ]
+        },
+        "properties": {
+          "thinking_mode": {
+            "const": true
+          }
+        }
+      }
+    }
+  },
+  "properties": {
+    "id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "messages": {
+      "minItems": 2,
+      "type": "array"
+    },
+    "metadata": {
+      "$ref": "#/$defs/metadata"
+    },
+    "tools": {
+      "items": {
+        "$ref": "#/$defs/tool_definition"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "messages",
+    "tools",
+    "metadata"
+  ],
+  "then": {
+    "properties": {
+      "messages": {
+        "items": {
+          "$ref": "#/$defs/message_with_thinking"
+        }
+      }
+    }
+  },
+  "title": "sft_export_openai",
+  "type": "object"
+}

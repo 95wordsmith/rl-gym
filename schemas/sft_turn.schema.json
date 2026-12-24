@@ -1,0 +1,203 @@
+{
+  "$defs": {
+    "SftToolCall": {
+      "additionalProperties": false,
+      "properties": {
+        "arguments": {
+          "additionalProperties": true,
+          "title": "Arguments",
+          "type": "object"
+        },
+        "id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "SftToolCall",
+      "type": "object"
+    },
+    "SftToolResult": {
+      "additionalProperties": false,
+      "description": "What a call returned. ``content`` is the text handed to a model, unchanged.",
+      "properties": {
+        "content": {
+          "title": "Content",
+          "type": "string"
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error Code"
+        },
+        "ok": {
+          "title": "Ok",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ok",
+        "content"
+      ],
+      "title": "SftToolResult",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "changed_by_replay": {
+      "default": false,
+      "title": "Changed By Replay",
+      "type": "boolean"
+    },
+    "content": {
+      "default": "",
+      "title": "Content",
+      "type": "string"
+    },
+    "id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Id",
+      "type": "string"
+    },
+    "kept_error": {
+      "default": false,
+      "title": "Kept Error",
+      "type": "boolean"
+    },
+    "origin": {
+      "default": "human",
+      "enum": [
+        "human",
+        "model_draft_edited",
+        "model_draft"
+      ],
+      "title": "Origin",
+      "type": "string"
+    },
+    "previous_result": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SftToolResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "result": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SftToolResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "role": {
+      "enum": [
+        "user",
+        "assistant",
+        "tool"
+      ],
+      "title": "Role",
+      "type": "string"
+    },
+    "tags": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+    },
+    "thinking": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Thinking"
+    },
+    "thinking_origin": {
+      "anyOf": [
+        {
+          "enum": [
+            "human",
+            "model_draft_edited",
+            "model_draft"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Thinking Origin"
+    },
+    "tool_call_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tool Call Id"
+    },
+    "tool_calls": {
+      "items": {
+        "$ref": "#/$defs/SftToolCall"
+      },
+      "title": "Tool Calls",
+      "type": "array"
+    },
+    "tool_name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tool Name"
+    }
+  },
+  "required": [
+    "id",
+    "role"
+  ],
+  "title": "SftTurn",
+  "type": "object"
+}

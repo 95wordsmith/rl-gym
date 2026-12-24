@@ -28,7 +28,9 @@ export interface DbSource {
   tables: DbTableInfo[];
   views?: Array<{ id: string; label: string; description?: string }>;
   /** Path that returns one page of rows; `table` / `view` are appended as needed. */
-  rows: (target: { table?: string; view?: string }, page: number, pageSize: number, onlyChanged: boolean) => { path: string; params: Record<string, any> };
+  rows: (target: { table?: string; view?: string }, page: number, pageSize: number, onlyChanged: boolean) => { path: string; params?: Record<string, any>; body?: unknown };
+  /** Takes the page of rows out of the answer, when the answer wraps it. */
+  unwrap?: (answer: any) => any;
   /** Path of the read-only SQL console, when the user may use it. */
   queryPath?: string;
   /** Rows carry change markers relative to the initial snapshot (run / environment state). */
@@ -57,7 +59,10 @@ function RowsView({ source, target }: { source: DbSource; target: { table?: stri
   const request = source.rows(target, page, pageSize, onlyChanged);
   const query = useQuery({
     queryKey: [...source.key, "rows", target, page, onlyChanged],
-    queryFn: () => api(request.path, { params: request.params }),
+    queryFn: async () => {
+      const answer = await api(request.path, { params: request.params, body: request.body });
+      return source.unwrap ? source.unwrap(answer) : answer;
+    },
     placeholderData: keepPreviousData,
     refetchInterval: source.live ? 2500 : false,
   });

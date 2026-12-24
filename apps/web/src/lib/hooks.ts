@@ -6,8 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { api, apiUrl } from "./api";
 
 export interface Me {
-  user: { id: string; email: string; name: string; role: "viewer" | "researcher" | "admin"; is_active: boolean };
+  user: { id: string; email: string; name: string; role: "viewer" | "researcher" | "admin" | "annotator" | "reviewer"; is_active: boolean };
   capabilities: string[];
+  /** Training-data permissions (`sft.read` …). */
+  permissions?: string[];
   auth_method: string;
 }
 
@@ -19,7 +21,21 @@ export function useMe() {
 export function useCan() {
   const { data } = useMe();
   const capabilities = data?.capabilities ?? [];
-  return { write: capabilities.includes("write"), admin: capabilities.includes("admin"), role: data?.user.role };
+  const permissions = data?.permissions ?? [];
+  return {
+    /** Read the platform: gyms, databases, tasks, runs. Annotators cannot (they must not see the databases they write on). */
+    read: capabilities.includes("read"),
+    write: capabilities.includes("write"),
+    admin: capabilities.includes("admin"),
+    /** Training data: write trajectories, review them, manage projects, read the numbers about all of them. */
+    sftWrite: permissions.includes("sft.write"),
+    sftReview: permissions.includes("sft.review"),
+    sftManage: permissions.includes("sft.manage"),
+    sftData: permissions.includes("sft.data"),
+    /** False until the account is known. */
+    known: !!data,
+    role: data?.user.role,
+  };
 }
 
 export function useDebounced<T>(value: T, delay = 250): T {

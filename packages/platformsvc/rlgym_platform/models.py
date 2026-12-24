@@ -14,6 +14,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from .db import Base, JsonType, UTCDateTime, new_id, utcnow
 
 ROLES = ("viewer", "researcher", "admin")
+#: Roles for writing and reviewing training data (D-85). They stand beside the ladder above, not on it.
+SFT_ROLES = ("annotator", "reviewer")
 
 
 def _pk() -> Mapped[str]:
@@ -336,7 +338,7 @@ class EnvInstance(Base):
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     gym_id: Mapped[str] = mapped_column(String(48), index=True, nullable=False)
     gym_version: Mapped[str] = mapped_column(String(64), nullable=False)
-    #: run | explorer | api | recording | workbench | chat
+    #: run | explorer | api | recording | workbench | chat | sft
     kind: Mapped[str] = mapped_column(String(12), default="explorer", index=True, nullable=False)
     label: Mapped[str] = mapped_column(String(200), default="", nullable=False)
     run_id: Mapped[str | None] = mapped_column(String(26), index=True)
@@ -470,3 +472,277 @@ class TaskReview(Base):
     finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     heartbeat_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     created_by: Mapped[str | None] = mapped_column(String(26))
+
+
+# --------------------------------------------------------------------------- SFT authoring
+class SftProject(Base):
+    """A collection of training conversations written by people, with one set of rules (D-73)."""
+
+    __tablename__ = "sft_projects"
+
+    id: Mapped[str] = _pk()
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    #: Markdown, shown beside the editor.
+    guidelines: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    #: ``[{id, label, description, max_score}]``
+    rubric: Mapped[list[Any]] = mapped_column(JsonType, default=list, nullable=False)
+    default_gyms: Mapped[list[Any]] = mapped_column(JsonType, default=list, nullable=False)
+    default_system_message: Mapped[str | None] = mapped_column(Text)
+    #: ``{solo_mode, …}``
+    review_policy: Mapped[dict[str, Any]] = mapped_column(JsonType, default=dict, nullable=False)
+    thinking_mode: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    #: Set when the first trajectory is created. From then on the thinking mode cannot change.
+    thinking_locked_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    #: openai | sharegpt
+    export_format: Mapped[str] = mapped_column(String(12), default="openai", nullable=False)
+    #: The key the thinking is exported under, to match the chat template of the model to be trained.
+    thinking_field: Mapped[str] = mapped_column(String(64), default="reasoning_content", nullable=False)
+    #: ``{enabled, model_id}`` for model-assisted drafting.
+    drafting: Mapped[dict[str, Any]] = mapped_column(JsonType, default=dict, nullable=False)
+    #: Further settings that need no column of their own (taxonomy version, duplicate threshold …).
+    options: Mapped[dict[str, Any]] = mapped_column(JsonType, default=dict, nullable=False)
+    archived_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+    created_by: Mapped[str | None] = mapped_column(String(26), index=True)
+
+
+class SftTrajectory(Base):
+    """One conversation: its environment, its turns as they stand, and where it is in the review."""
+
+    __tablename__ = "sft_trajectories"
+
+    id: Mapped[str] = _pk()
+    project_id: Mapped[str] = mapped_column(String(26), ForeignKey("sft_projects.id"), index=True, nullable=False)
+    #: The platform task it solves, if any.
+    task_id: Mapped[str | None] = mapped_column(String(120), index=True)
+    title: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    author_id: Mapped[str | None] = mapped_column(String(26), index=True)
+    #: draft | submitted | in_review | returned | approved | rejected
+    state: Mapped[str] = mapped_column(String(12), default="draft", index=True, nullable=False)
+    gym_id: Mapped[str] = mapped_column(String(48), index=True, nullable=False)
+    gym_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    #: ``SftSettings``
+    settings: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False)
+    #: Facts about the database copy: package identity, acting user, start time, hash of the starting state.
+    environment: Mapped[dict[str, Any]] = mapped_column(JsonType, default=dict, nullable=False)
+    instance_id: Mapped[str | None] = mapped_column(String(64))
+    #: ``[SftTurn]``
+    turns: Mapped[list[Any]] = mapped_column(JsonType, default=list, nullable=False)
+    #: What the author was typing and had not added yet.
+    composer: Mapped[dict[str, Any]] = mapped_column(JsonType, default=dict, nullable=False)
+    #: Grows with every change; a request that carries an older number is refused.
+    revision: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    #: Number of frozen versions (``sft_versions``).
+    version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    thinking_mode: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    safety: Mapped[dict[str, Any]] = mapped_column(JsonType, default=dict, nullable=False)
+    contrast_pair_id: Mapped[str | None] = mapped_column(String(26), index=True)
+    #: ``[{what, at, by}]``: hidden parts of the environment the author chose to look at.
+    revealed: Mapped[list[Any]] = mapped_column(JsonType, default=list, nullable=False)
+    checks: Mapped[dict[str, Any] | None] = mapped_column(JsonType)
+    overrides: Mapped[list[Any]] = mapped_column(JsonType, default=list, nullable=False)
+    #: Time spent writing: the sum of the gaps between changes that are shorter than five minutes.
+    active_seconds: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    last_activity_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    content_hash: Mapped[str | None] = mapped_column(String(64), index=True)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+    submitted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    decided_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+class SftVersion(Base):
+    """A frozen copy of a trajectory at a moment of its review. Never changed afterwards."""
+
+    __tablename__ = "sft_versions"
+    __table_args__ = (UniqueConstraint("trajectory_id", "version", name="uq_sft_versions_trajectory_version"),)
+
+    id: Mapped[str] = _pk()
+    trajectory_id: Mapped[str] = mapped_column(String(26), ForeignKey("sft_trajectories.id", ondelete="CASCADE"), index=True, nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    state: Mapped[str] = mapped_column(String(12), nullable=False)
+    settings: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False)
+    turns: Mapped[list[Any]] = mapped_column(JsonType, nullable=False)
+    safety: Mapped[dict[str, Any]] = mapped_column(JsonType, default=dict, nullable=False)
+    checks: Mapped[dict[str, Any] | None] = mapped_column(JsonType)
+    note: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    created_at: Mapped[datetime] = _created()
+    created_by: Mapped[str | None] = mapped_column(String(26))
+
+
+class SftTagEvent(Base):
+    """One change of a safety tag: who changed which tag from what to what, in which role, and when (D-81)."""
+
+    __tablename__ = "sft_tag_events"
+
+    id: Mapped[str] = _pk()
+    trajectory_id: Mapped[str] = mapped_column(String(26), ForeignKey("sft_trajectories.id", ondelete="CASCADE"), index=True, nullable=False)
+    #: The turn the tag sits on; empty for the tags of the whole trajectory.
+    turn_id: Mapped[str | None] = mapped_column(String(64))
+    #: safety_relevant | risk_types | expected_behavior | severity | safety_notes | contrast_pair_id | turn_tags
+    field: Mapped[str] = mapped_column(String(32), nullable=False)
+    before: Mapped[Any | None] = mapped_column(JsonType)
+    after: Mapped[Any | None] = mapped_column(JsonType)
+    #: author | reviewer | admin: the role in which the change was made.
+    actor_role: Mapped[str] = mapped_column(String(12), nullable=False)
+    actor_id: Mapped[str | None] = mapped_column(String(26))
+    #: The number of frozen versions the trajectory had at that moment.
+    version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = _created()
+
+
+class SftReview(Base):
+    """One review of a handed-in trajectory: who took it, what they decided and why (D-86).
+
+    A row is written when a reviewer takes the trajectory (``state = open``) and closed by the decision.
+    """
+
+    __tablename__ = "sft_reviews"
+
+    id: Mapped[str] = _pk()
+    trajectory_id: Mapped[str] = mapped_column(String(26), ForeignKey("sft_trajectories.id", ondelete="CASCADE"), index=True, nullable=False)
+    #: The handed-in version that was looked at.
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    reviewer_id: Mapped[str | None] = mapped_column(String(26), index=True)
+    #: open | approved | returned | rejected | released
+    state: Mapped[str] = mapped_column(String(12), default="open", index=True, nullable=False)
+    #: ``{criterion id: score}`` against the rubric of the project.
+    scores: Mapped[dict[str, Any]] = mapped_column(JsonType, default=dict, nullable=False)
+    #: Ids of the reasons for returning or rejecting (``review.REASONS``).
+    reasons: Mapped[list[Any]] = mapped_column(JsonType, default=list, nullable=False)
+    note: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    #: The reviewer is the author. Only possible while the project is in solo mode.
+    self_reviewed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    #: confirmed | changed: what the reviewer did with the safety tags. Set by an approval.
+    tags: Mapped[str | None] = mapped_column(String(12))
+    started_at: Mapped[datetime] = _created()
+    decided_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+class SftComment(Base):
+    """A reviewer's remark on one turn of a trajectory, or on the whole conversation."""
+
+    __tablename__ = "sft_comments"
+
+    id: Mapped[str] = _pk()
+    trajectory_id: Mapped[str] = mapped_column(String(26), ForeignKey("sft_trajectories.id", ondelete="CASCADE"), index=True, nullable=False)
+    review_id: Mapped[str | None] = mapped_column(String(26), index=True)
+    #: The handed-in version the remark was written about.
+    version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    #: Empty: about the whole conversation.
+    turn_id: Mapped[str | None] = mapped_column(String(64))
+    author_id: Mapped[str | None] = mapped_column(String(26))
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    resolved: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    resolved_by: Mapped[str | None] = mapped_column(String(26))
+    resolved_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+
+
+class SftDataset(Base):
+    """A named line of dataset versions drawn from one project (D-89)."""
+
+    __tablename__ = "sft_datasets"
+
+    id: Mapped[str] = _pk()
+    #: One project: thinking mode is a property of the project, and a file holds lines of one kind.
+    project_id: Mapped[str] = mapped_column(String(26), ForeignKey("sft_projects.id"), index=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    #: Number of versions (``sft_dataset_versions``).
+    versions: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+    created_by: Mapped[str | None] = mapped_column(String(26), index=True)
+
+
+class SftDatasetVersion(Base):
+    """One immutable selection of approved trajectories with its splits. Never changed afterwards."""
+
+    __tablename__ = "sft_dataset_versions"
+    __table_args__ = (UniqueConstraint("dataset_id", "version", name="uq_sft_dataset_versions_dataset_version"),)
+
+    id: Mapped[str] = _pk()
+    dataset_id: Mapped[str] = mapped_column(String(26), ForeignKey("sft_datasets.id", ondelete="CASCADE"), index=True, nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    #: ``{filters, split_seed, ratios, include_evaluation_tasks}``: what the selection was made with.
+    recipe: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False)
+    thinking_mode: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    #: ``{total, groups, splits, by_gym, by_difficulty, by_risk_type, by_review, …}``
+    counts: Mapped[dict[str, Any]] = mapped_column(JsonType, default=dict, nullable=False)
+    #: ``[{code, message, …}]``: what whoever uses the version should know (evaluation tasks included, an empty split …).
+    warnings: Mapped[list[Any]] = mapped_column(JsonType, default=list, nullable=False)
+    #: Over the frozen examples and their splits, in order; independent of the file format.
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    note: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    created_at: Mapped[datetime] = _created()
+    created_by: Mapped[str | None] = mapped_column(String(26))
+
+
+class SftDatasetItem(Base):
+    """One example of a dataset version: the trajectory as it was approved, frozen, and the split it is in."""
+
+    __tablename__ = "sft_dataset_items"
+    __table_args__ = (UniqueConstraint("version_id", "trajectory_id", name="uq_sft_dataset_items_version_trajectory"),)
+
+    id: Mapped[str] = _pk()
+    version_id: Mapped[str] = mapped_column(String(26), ForeignKey("sft_dataset_versions.id", ondelete="CASCADE"), index=True, nullable=False)
+    #: Not a foreign key: the example stays when the trajectory is deleted later.
+    trajectory_id: Mapped[str] = mapped_column(String(26), index=True, nullable=False)
+    trajectory_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    #: train | validation | test
+    split: Mapped[str] = mapped_column(String(12), index=True, nullable=False)
+    #: Trajectories that share a task or a contrast pair share a group, and a group is never divided.
+    group_key: Mapped[str] = mapped_column(String(140), nullable=False)
+    #: The order within the version: the order of the lines in a file.
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    #: What the filters and the counts look at: gym, difficulty, tags, author, review, tools called.
+    facts: Mapped[dict[str, Any]] = mapped_column(JsonType, default=dict, nullable=False)
+    #: What a line is built from (``export.Source``): turns, instructions, tools, tags.
+    example: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False)
+
+
+class SftDraft(Base):
+    """A model's proposal for the next assistant turn of a trajectory, and what the author made of it (D-93)."""
+
+    __tablename__ = "sft_drafts"
+
+    id: Mapped[str] = _pk()
+    trajectory_id: Mapped[str] = mapped_column(String(26), ForeignKey("sft_trajectories.id", ondelete="CASCADE"), index=True, nullable=False)
+    project_id: Mapped[str] = mapped_column(String(26), index=True, nullable=False)
+    requested_by: Mapped[str | None] = mapped_column(String(26))
+    #: Not a foreign key: the draft keeps the name of a model that was deleted later.
+    model_id: Mapped[str | None] = mapped_column(String(26))
+    model_name: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    #: ``provider/identifier`` as it was when the draft was made.
+    model_label: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+    #: queued | running | ready | failed | cancelled | accepted | edited | rejected | removed
+    status: Mapped[str] = mapped_column(String(12), default="queued", index=True, nullable=False)
+    #: Hash of the conversation the draft answers. A draft is for exactly that conversation.
+    basis: Mapped[str] = mapped_column(String(64), nullable=False)
+    thinking_mode: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    #: What the model wrote: ``{content, thinking?, tool_calls: [{name, arguments}]}``. Never changed afterwards.
+    original: Mapped[dict[str, Any] | None] = mapped_column(JsonType)
+    #: The turn as the author took it over, kept in step with later changes to that turn. Same shape.
+    final: Mapped[dict[str, Any] | None] = mapped_column(JsonType)
+    #: ``{reply, thinking}``: the origin labels the turn carries.
+    origin: Mapped[dict[str, Any] | None] = mapped_column(JsonType)
+    #: The turn that came of it; empty when it was rejected, or when that turn was deleted later.
+    turn_id: Mapped[str | None] = mapped_column(String(64))
+    #: Why the author rejected it, when they said so.
+    reason: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    #: ``{kind, message}`` when the model call failed.
+    error: Mapped[dict[str, Any] | None] = mapped_column(JsonType)
+    #: ``{tokens_in, tokens_out, estimated_cost, duration_ms, messages, tools, resolved_model}``
+    usage: Mapped[dict[str, Any]] = mapped_column(JsonType, default=dict, nullable=False)
+    created_at: Mapped[datetime] = _created()
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    #: A draft that is still running after this moment has lost its worker.
+    deadline_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    resolved_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    resolved_by: Mapped[str | None] = mapped_column(String(26))

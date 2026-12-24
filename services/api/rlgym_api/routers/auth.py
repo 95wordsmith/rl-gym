@@ -11,7 +11,16 @@ from rlgym_platform.errors import Invalid, RateLimited, Unauthorized
 from rlgym_platform.models import User
 from rlgym_platform.platform_mgmt import auth, users
 
-from ..deps import ROLE_CAPABILITIES, admin, client_ip, current_user, get_platform, log_action, origin_allowed
+from ..deps import (
+    admin,
+    capabilities_of,
+    client_ip,
+    current_user,
+    get_platform,
+    log_action,
+    origin_allowed,
+    permissions_of,
+)
 
 router = APIRouter()
 
@@ -50,7 +59,7 @@ class UserUpdateBody(Body):
 
 
 def _account(user: User, method: str | None = None) -> dict[str, Any]:
-    return {"user": users.serialize(user), "capabilities": ROLE_CAPABILITIES.get(user.role, []), "auth_method": method}
+    return {"user": users.serialize(user), "capabilities": capabilities_of(user.role), "permissions": permissions_of(user.role), "auth_method": method}
 
 
 async def _auth_rate_limit(platform: PlatformContext, *buckets: str) -> None:
@@ -139,7 +148,7 @@ async def revoke_api_key(key_id: str, request: Request, user: User = Depends(cur
 @router.get("/users", tags=["users"], summary="List users (admin)")
 async def list_users(_: User = Depends(admin), platform: PlatformContext = Depends(get_platform)) -> dict[str, Any]:
     async with platform.session() as session:
-        return {"items": [users.serialize(user) for user in await users.list_users(session)], "roles": list(users.ROLES)}
+        return {"items": [users.serialize(user) for user in await users.list_users(session)], "roles": list(users.ASSIGNABLE_ROLES)}
 
 
 @router.post("/users", tags=["users"], status_code=201, summary="Create a user (admin)")

@@ -165,6 +165,16 @@ test("the handbook: the chapter for a page, the search, links between chapters",
   await expect(help.getByRole("heading", { name: "Trying a tool by hand" })).toBeInViewport();
   await help.close();
 
+  // The pages for training data have their chapter too.
+  await page.goto("/sft/review");
+  const [training] = await Promise.all([context.waitForEvent("page"), page.getByLabel("Help for this page").click()]);
+  await expect(training).toHaveURL(/\/handbook\/training-data#the-review-queue$/);
+  await expect(training.getByRole("heading", { name: "The review queue" })).toBeInViewport();
+  await training.goto("/handbook/training-data");
+  await expect(training.getByRole("heading", { name: "Training data (SFT)", level: 1 })).toBeVisible();
+  await snap(training, "handbook-training-data");
+  await training.close();
+
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Handbook" }).click();
   await expect(page.getByRole("heading", { name: "Handbook", level: 1 })).toBeVisible();
   await page.getByLabel("Search the handbook").fill("collateral damage");

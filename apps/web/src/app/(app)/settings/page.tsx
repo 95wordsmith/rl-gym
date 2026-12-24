@@ -283,6 +283,8 @@ function UsersTab() {
               <option value="viewer">viewer — read only</option>
               <option value="researcher">researcher — create and run</option>
               <option value="admin">admin — manage the platform</option>
+              <option value="annotator">annotator — write training data only</option>
+              <option value="reviewer">reviewer — review training data, read the rest</option>
             </Select>
           </Field>
           <Field label="Initial password" required hint="At least 12 characters. Ask the user to change it after signing in." error={errors.password}>
@@ -539,17 +541,19 @@ export default function SettingsPage() {
       <Tabs defaultValue="account">
         <TabsList>
           <TabsTrigger value="account">Account &amp; API keys</TabsTrigger>
-          <TabsTrigger value="platform">Platform &amp; retention</TabsTrigger>
+          {can.read && <TabsTrigger value="platform">Platform &amp; retention</TabsTrigger>}
           {can.admin && <TabsTrigger value="users">Users &amp; roles</TabsTrigger>}
           {can.admin && <TabsTrigger value="audit">Audit log</TabsTrigger>}
         </TabsList>
         <TabsContent value="account">
           <AccountTab />
         </TabsContent>
-        <TabsContent value="platform">
-          {!can.admin && <Notice className="mb-3">You can see the platform configuration; changing it requires the administrator role.</Notice>}
-          <PlatformTab admin={can.admin} />
-        </TabsContent>
+        {can.read && (
+          <TabsContent value="platform">
+            {!can.admin && <Notice className="mb-3">You can see the platform configuration; changing it requires the administrator role.</Notice>}
+            <PlatformTab admin={can.admin} />
+          </TabsContent>
+        )}
         {can.admin && (
           <TabsContent value="users">
             <UsersTab />

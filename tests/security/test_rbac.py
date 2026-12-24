@@ -177,6 +177,95 @@ PERMISSIONS: dict[str, str] = {
     "POST /api/databases/connect": "admin",
 }
 
+#: Training data (SFT) has named permissions instead of a minimum role, because its two own roles do not fit on
+#: the ladder: an annotator must reach less than a viewer (D-85). Operation → the permission it needs.
+SFT_PERMISSIONS: dict[str, str] = {
+    "GET /api/sft/projects": "sft.read",
+    "POST /api/sft/projects": "sft.manage",
+    "GET /api/sft/projects/{project_id}": "sft.read",
+    "PATCH /api/sft/projects/{project_id}": "sft.manage",
+    "POST /api/sft/projects/{project_id}/archive": "sft.manage",
+    "DELETE /api/sft/projects/{project_id}": "sft.manage",
+    "GET /api/sft/trajectories": "sft.read",
+    "POST /api/sft/trajectories": "sft.write",
+    "GET /api/sft/trajectories/{trajectory_id}": "sft.read",
+    "PATCH /api/sft/trajectories/{trajectory_id}": "sft.write",
+    "DELETE /api/sft/trajectories/{trajectory_id}": "sft.write",
+    "PUT /api/sft/trajectories/{trajectory_id}/composer": "sft.write",
+    "POST /api/sft/trajectories/{trajectory_id}/turns": "sft.write",
+    "PATCH /api/sft/trajectories/{trajectory_id}/turns/{turn_id}": "sft.write",
+    "DELETE /api/sft/trajectories/{trajectory_id}/turns/{turn_id}": "sft.write",
+    "POST /api/sft/trajectories/{trajectory_id}/turns/{turn_id}/move": "sft.write",
+    "POST /api/sft/trajectories/{trajectory_id}/turns/{turn_id}/keep": "sft.write",
+    "POST /api/sft/trajectories/{trajectory_id}/acknowledge": "sft.write",
+    "POST /api/sft/trajectories/{trajectory_id}/replay": "sft.write",
+    "POST /api/sft/trajectories/{trajectory_id}/reveal": "sft.write",
+    "POST /api/sft/trajectories/{trajectory_id}/checks": "sft.write",
+    "POST /api/sft/trajectories/{trajectory_id}/submit": "sft.write",
+    "POST /api/sft/trajectories/{trajectory_id}/withdraw": "sft.write",
+    "GET /api/sft/trajectories/{trajectory_id}/versions": "sft.read",
+    "GET /api/sft/trajectories/{trajectory_id}/export": "sft.read",
+    "GET /api/sft/export-schema": "sft.read",
+    "GET /api/sft/taxonomy": "sft.read",
+    "PUT /api/sft/trajectories/{trajectory_id}/safety": "sft.write",
+    "PUT /api/sft/trajectories/{trajectory_id}/turns/{turn_id}/tags": "sft.write",
+    "GET /api/sft/trajectories/{trajectory_id}/safety/history": "sft.read",
+    "POST /api/sft/trajectories/{trajectory_id}/twin": "sft.write",
+    "GET /api/sft/projects/{project_id}/safety": "sft.read",
+    "GET /api/sft/safety/gyms/{gym_id}": "sft.read",
+    "POST /api/sft/safety/gyms/{gym_id}/seeds/{seed_id}": "sft.manage",
+    "GET /api/sft/catalog/gyms": "sft.read",
+    "GET /api/sft/catalog/gyms/{gym_id}": "sft.read",
+    "GET /api/sft/catalog/tasks": "sft.read",
+    "GET /api/sft/catalog/tasks/{task_id}": "sft.read",
+    "GET /api/sft/review/queue": "sft.review",
+    "GET /api/sft/review/dashboard": "sft.data",
+    "POST /api/sft/trajectories/{trajectory_id}/review/start": "sft.review",
+    "POST /api/sft/trajectories/{trajectory_id}/review/release": "sft.review",
+    "PUT /api/sft/trajectories/{trajectory_id}/review": "sft.review",
+    "POST /api/sft/trajectories/{trajectory_id}/review/decision": "sft.review",
+    "POST /api/sft/trajectories/{trajectory_id}/comments": "sft.review",
+    "PATCH /api/sft/comments/{comment_id}": "sft.write",
+    "DELETE /api/sft/comments/{comment_id}": "sft.review",
+    # Datasets and coverage: read by everybody but annotators, made by those who manage projects.
+    "GET /api/sft/datasets": "sft.data",
+    "POST /api/sft/datasets/preview": "sft.data",
+    "POST /api/sft/datasets": "sft.manage",
+    "GET /api/sft/datasets/{dataset_id}": "sft.data",
+    "PATCH /api/sft/datasets/{dataset_id}": "sft.manage",
+    "DELETE /api/sft/datasets/{dataset_id}": "sft.manage",
+    "POST /api/sft/datasets/{dataset_id}/versions": "sft.manage",
+    "GET /api/sft/datasets/{dataset_id}/versions/{number}/items": "sft.data",
+    "GET /api/sft/datasets/{dataset_id}/versions/{number}/manifest": "sft.data",
+    "GET /api/sft/datasets/{dataset_id}/versions/{number}/export": "sft.data",
+    "GET /api/sft/coverage": "sft.data",
+    "POST /api/sft/trajectories/{trajectory_id}/drafts": "sft.write",
+    "GET /api/sft/trajectories/{trajectory_id}/drafts": "sft.read",
+    "GET /api/sft/drafts/{draft_id}": "sft.read",
+    "POST /api/sft/drafts/{draft_id}/accept": "sft.write",
+    "POST /api/sft/drafts/{draft_id}/reject": "sft.write",
+}
+
+#: Who holds which training-data permission. Written out here on purpose, not imported: this is the matrix the
+#: API is tested against. A researcher holds ``sft.review`` at the door; inside, only for projects in solo mode.
+SFT_ROLES = ("annotator", "reviewer", "viewer", "researcher", "admin")
+SFT_GRANTS: dict[str, tuple[str, ...]] = {
+    "sft.read": ("annotator", "reviewer", "viewer", "researcher", "admin"),
+    "sft.write": ("annotator", "reviewer", "researcher", "admin"),
+    "sft.review": ("reviewer", "researcher", "admin"),
+    "sft.manage": ("researcher", "admin"),
+    "sft.data": ("reviewer", "viewer", "researcher", "admin"),
+}
+
+#: What every signed-in account may do, whatever its role: its own account.
+ACCOUNT_OPERATIONS = {
+    "GET /api/auth/me",
+    "POST /api/auth/password",
+    "GET /api/auth/api-keys",
+    "POST /api/auth/api-keys",
+    "DELETE /api/auth/api-keys/{key_id}",
+}
+
 #: Identifiers that do not exist: an authorized call ends in 404/422, so nothing is changed by this test.
 PLACEHOLDERS = {
     "gym_id": "no-such-gym",
@@ -190,6 +279,13 @@ PLACEHOLDERS = {
     "task_id": "missing",
     "session_id": "missing",
     "review_id": "missing",
+    "project_id": "missing",
+    "trajectory_id": "missing",
+    "comment_id": "missing",
+    "dataset_id": "missing",
+    "draft_id": "missing",
+    "number": "1",
+    "turn_id": "missing",
     "run_id": "missing",
     "batch_id": "missing",
     "instance_id": "env_missing",
@@ -219,9 +315,13 @@ def test_every_operation_has_a_declared_minimum_role(app):
         for method in item
         if method in ("get", "post", "put", "patch", "delete")
     }
-    assert exposed - set(PERMISSIONS) == set(), "operations without a declared permission"
-    assert set(PERMISSIONS) - exposed == set(), "permissions declared for operations that no longer exist"
+    declared = set(PERMISSIONS) | set(SFT_PERMISSIONS)
+    assert exposed - declared == set(), "operations without a declared permission"
+    assert declared - exposed == set(), "permissions declared for operations that no longer exist"
+    assert set(PERMISSIONS) & set(SFT_PERMISSIONS) == set()
     assert set(PERMISSIONS.values()) <= set(ROLES)
+    assert set(SFT_PERMISSIONS.values()) <= set(SFT_GRANTS)
+    assert all(path.split(" ", 1)[1].startswith("/api/sft/") for path in SFT_PERMISSIONS)
 
 
 async def test_roles_below_the_minimum_are_refused(client_factory):
@@ -250,6 +350,58 @@ async def test_the_minimum_role_gets_past_authorization(client_factory):
         if response.status_code in (401, 403) or response.status_code >= 500:
             wrong.append(f"{minimum}: {operation} -> {response.status_code} {response.text[:200]}")
     assert wrong == []
+
+
+async def test_the_training_data_matrix_holds_for_every_role(client_factory):
+    """Every SFT operation with every role: refused without the permission, past authorization with it."""
+    anonymous = await client_factory(None)
+    clients = {role: await client_factory(role) for role in SFT_ROLES}
+    wrong: list[str] = []
+    for operation, permission in SFT_PERMISSIONS.items():
+        response = await _call(anonymous, operation)
+        if response.status_code != 401:
+            wrong.append(f"anonymous: {operation} -> {response.status_code} (expected 401)")
+        for role in SFT_ROLES:
+            response = await _call(clients[role], operation)
+            if role in SFT_GRANTS[permission]:
+                if response.status_code in (401, 403) or response.status_code >= 500:
+                    wrong.append(f"{role}: {operation} -> {response.status_code} {response.text[:200]}")
+            elif response.status_code != 403:
+                wrong.append(f"{role}: {operation} -> {response.status_code} (expected 403)")
+            else:
+                error = response.json()["error"]
+                if error["code"] != "FORBIDDEN" or error["details"]["required_permission"] != permission:
+                    wrong.append(f"{role}: {operation} -> unexpected error body {error}")
+    assert wrong == []
+
+
+async def test_the_two_training_data_roles_beside_the_ladder(client_factory):
+    """A reviewer reads like a viewer and changes nothing; an annotator reaches only their own account."""
+    annotator, reviewer = await client_factory("annotator"), await client_factory("reviewer")
+    wrong: list[str] = []
+    for operation, minimum in PERMISSIONS.items():
+        if minimum == "anonymous":
+            continue
+        answer = await _call(annotator, operation)
+        if operation in ACCOUNT_OPERATIONS:
+            if answer.status_code in (401, 403) or answer.status_code >= 500:
+                wrong.append(f"annotator: {operation} -> {answer.status_code}")
+        elif answer.status_code != 403:
+            wrong.append(f"annotator: {operation} -> {answer.status_code} (expected 403)")
+        answer = await _call(reviewer, operation)
+        if minimum == "viewer":
+            if answer.status_code in (401, 403) or answer.status_code >= 500:
+                wrong.append(f"reviewer: {operation} -> {answer.status_code}")
+        elif answer.status_code != 403:
+            wrong.append(f"reviewer: {operation} -> {answer.status_code} (expected 403)")
+    assert wrong == []
+    mine = (await annotator.get("/api/auth/me")).json()
+    assert mine["capabilities"] == [] and mine["permissions"] == ["sft.read", "sft.write"]
+    theirs = (await reviewer.get("/api/auth/me")).json()
+    assert theirs["capabilities"] == ["read"] and theirs["permissions"] == ["sft.data", "sft.read", "sft.review", "sft.write"]
+    # The databases are what an annotator must not reach: not the gym's pages, not the seed data, not the tasks.
+    for path in ("/api/gyms/helpdesk/database/tables/tickets", "/api/gyms/helpdesk/seeds", "/api/tasks", f"/api/tasks/{EASY_TASK}", "/envs"):
+        assert (await annotator.get(path)).status_code == 403, path
 
 
 async def test_the_contract_paths_at_the_root_are_protected_too(anon, viewer):

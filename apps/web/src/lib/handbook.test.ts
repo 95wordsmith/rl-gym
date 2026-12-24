@@ -71,6 +71,10 @@ describe("help for a page", () => {
     expect(helpFor("/tasks/new")).toBe("/handbook/tasks#creating-a-task");
     expect(helpFor("/tasks/01J9/edit")).toBe("/handbook/tasks#creating-a-task");
     expect(helpFor("/chat/01J9")).toBe("/handbook/chat#talking");
+    expect(helpFor("/sft")).toBe("/handbook/training-data#projects");
+    expect(helpFor("/sft/authoring/01J9")).toBe("/handbook/training-data#the-workspace");
+    expect(helpFor("/sft/authoring/new")).toBe("/handbook/training-data#starting-a-trajectory");
+    expect(helpFor("/sft/review")).toBe("/handbook/training-data#the-review-queue");
     expect(helpFor("/somewhere/else")).toBe("/handbook");
   });
 });

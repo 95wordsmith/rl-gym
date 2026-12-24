@@ -17,6 +17,7 @@ import {
   Moon,
   Play,
   Settings,
+  PenLine,
   Sun,
   Wrench,
   X,
@@ -28,7 +29,7 @@ import * as React from "react";
 
 import { api } from "@/lib/api";
 import { helpFor } from "@/lib/help";
-import { useMe } from "@/lib/hooks";
+import { useCan, useMe } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 
 import { ErrorState, Loading } from "./common";
@@ -43,6 +44,7 @@ const NAV = [
   { href: "/models", label: "Models", icon: Bot },
   { href: "/chat", label: "Chat", icon: MessagesSquare },
   { href: "/tasks", label: "Tasks", icon: ListChecks },
+  { href: "/sft", label: "SFT", icon: PenLine },
   { href: "/runs", label: "Runs", icon: Play },
   { href: "/batches", label: "Rollouts & Benchmarks", icon: FlaskConical },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
@@ -50,8 +52,16 @@ const NAV = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
+/** What an account without the right to read the platform is shown: training data, the handbook and its own account. */
+const OPEN_TO_ALL = ["/sft", "/handbook", "/settings"];
+
+function openToAll(pathname: string) {
+  return OPEN_TO_ALL.some((href) => pathname === href || pathname.startsWith(`${href}/`));
+}
+
 function SystemStatus() {
-  const { data } = useQuery({ queryKey: ["system-status"], queryFn: () => api("/system/status"), refetchInterval: 30_000 });
+  const can = useCan();
+  const { data } = useQuery({ queryKey: ["system-status"], queryFn: () => api("/system/status"), refetchInterval: 30_000, enabled: can.read });
   if (!data) return null;
   const items: Array<{ label: string; ok: boolean | null; detail: string }> = [
     { label: "Workers", ok: data.queue.workers_alive, detail: data.queue.workers_alive ? `Worker online (${data.queue.backend} queue, ${data.queue.worker_concurrency} concurrent runs)` : "No worker is running: queued runs will not start." },
@@ -75,6 +85,8 @@ function SystemStatus() {
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const can = useCan();
+  const items = can.read ? NAV : NAV.filter((item) => OPEN_TO_ALL.includes(item.href));
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-12 items-center gap-2 px-4">
@@ -82,7 +94,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         <span className="text-[13px] font-semibold tracking-tight">RL Gym Platform</span>
       </div>
       <nav aria-label="Main" className="flex-1 space-y-0.5 px-2 py-1">
-        {NAV.map((item) => {
+        {items.map((item) => {
           const active = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
           return (
             <Link
@@ -134,6 +146,12 @@ function HelpLink() {
   );
 }
 
+function Redirect({ to }: { to: string }) {
+  const router = useRouter();
+  React.useEffect(() => router.replace(to), [router, to]);
+  return <Loading label="Opening your trajectories…" />;
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -162,6 +180,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return <ErrorState className="h-screen" error={me.error} onRetry={() => me.refetch()} />;
   }
   const user = me.data.user;
+  // An annotator writes training data and has no business with the rest: they land on the SFT pages.
+  const elsewhere = !me.data.capabilities.includes("read") && !openToAll(pathname);
 
   const signOut = async () => {
     await api("/auth/logout", { method: "POST" }).catch(() => undefined);
@@ -211,7 +231,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Dropdown>
         </header>
         <main className="scroll-thin min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-[1400px] px-4 py-4 lg:px-6">{children}</div>
+          <div className="mx-auto w-full max-w-[1400px] px-4 py-4 lg:px-6">{elsewhere ? <Redirect to="/sft/authoring" /> : children}</div>
         </main>
       </div>
     </div>

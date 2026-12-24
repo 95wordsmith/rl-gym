@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-12-17. This file states what was actually built and verified, how, and what was not._
+_Last updated: 2026-12-22. This file states what was actually built and verified, how, and what was not._
 
 Legend: ✅ implemented and verified as described · 🟡 implemented, with the stated gap · ⛔ not built
 
@@ -20,6 +20,7 @@ Legend: ✅ implemented and verified as described · 🟡 implemented, with the 
 | 10 | Hardening, security, docs | 🟡 | containment tests, RBAC matrix test, docs written; gaps listed under "Not done / partial" |
 | 11 | Later request: seven imported gyms, several seed databases per gym, reset, tool tests against any database, handbook | 🟡 | see "Imported gyms, seed databases, tool tests, handbook" below; one short live model run on an imported gym succeeded with 3 of its 89 tools exposed — no run with a gym's full tool list completed on this machine |
 | 12 | Second later request: solving and verifying a task inside its form, default system messages, understandable tools, chat, task reviews, handbook in the UI | ✅ | see "The seven changes of 2026-12-17" below; the Docker installation runs this version since 2026-12-17 |
+| 13 | Third later request: SFT authoring module (training conversations written by people, thinking mode, review workflow and the two roles; safety tagging, review, datasets). Six phases, see [docs/SFT_PLAN.md](docs/SFT_PLAN.md) | 🟡 | **All six phases are built** (data model and authoring; thinking mode and export; safety tagging, adversarial seed databases and all nine checks; review and the two roles; datasets, splits and coverage; model-assisted drafting), see "SFT authoring module" below. The last step of the plan is done as far as it can be without the owner's answer: handbook chapter, end-to-end browser test, rehearsal of the update on a throwaway PostgreSQL stack. The installed stack was updated on 2026-12-23 after approval |
 
 ## What the platform consists of
 
@@ -78,7 +79,508 @@ Found and fixed while doing this (each has a test):
   sandbox tests cover it with the example gym.
 - **Suggested verifiers are a draft.** They describe what the golden solution changed, not what the request meant.
 
-## Imported gyms, seed databases, tool tests, handbook
+## SFT authoring module
+
+Asked for on 2026-12-22; the approved plan is [docs/SFT_PLAN.md](docs/SFT_PLAN.md). It is built in six phases,
+each ending with tests and a report. On branch `sft`; nothing is committed and the installed Docker stack is
+was updated on 2026-12-23 after its owner agreed (schema `0007_sft_drafts`), see "The installed stack" below.
+
+| Phase | Scope | Status |
+|---|---|---|
+| 1 | Data model and authoring | ✅ built and tested, with the gaps listed below |
+| 2 | Thinking mode in full, the quality checks that need no tags, hand-in, export formats | ✅ built and tested, with the gaps listed below |
+| 3 | Safety tagging, adversarial seed databases, safety checks, the remaining quality checks | ✅ built and tested, with the gaps listed below |
+| 4 | Review workflow and the roles annotator and reviewer | ✅ built and tested, with the gaps listed below |
+| 5 | Datasets, splits, coverage | ✅ built and tested, with the gaps listed below |
+| 6 | Model-assisted drafting | ✅ built and tested with the stand-in model, with the gaps listed below |
+| Last | Handbook chapter, end-to-end browser test, migrations rehearsed on a throwaway PostgreSQL stack | ✅ done, see below |
+| | Updating the installed stack | ✅ done on 2026-12-23 after the owner's approval, see "The installed stack" |
+
+### The installed stack (updated 2026-12-23)
+
+Approved by the owner ("Yes, update it"). What was done, in this order:
+
+1. Only the installed PostgreSQL container was started. The database stood at `0002_chat_reviews`.
+2. **Backup**, in the folder `backups/` of the project (now ignored by git, because the files hold password
+   hashes and encrypted keys): `platform-before-sft-20261223.sql` (plain SQL, 2.6 MB) and
+   `platform-before-sft-20261223.dump` (for `pg_restore`, 0.4 MB). The dump was restored into a second database
+   and compared (106 tasks, 18 runs, 189 run events, 24 chat messages, 4 models, 1 user), then that copy was
+   dropped. The row counts of all 19 tables are in `backups/row-counts-before-20261223.txt`.
+3. **A way back**: the four images were tagged `before-20261223` before anything was built
+   (`rlgym-backend`, `rlgym-web`, `rlgym-sandbox`, `rlgym-sandbox-runner`). They are still there.
+4. The images were rebuilt from the working tree (branch `sft`, not committed) and the stack was started. The
+   migration container reported `database is at revision: 0007_sft_drafts (head)`.
+5. **Checks**: revision `0007_sft_drafts`; 10 `sft_` tables; `schema-check` finds no difference; the row counts
+   of the 19 existing tables are identical to before (`backups/row-counts-after-20261223.txt`); all 106 tasks
+   have the validation status they had; API health 200; the SFT routes answer 401 without a session; the web
+   application serves the sign-in page, the SFT page and the new handbook chapter; the logs of API, worker, web
+   and sandbox runner hold no error.
+
+Not done on the installed stack: nobody signed in (the administrator's password is the owner's), so no page was
+used and no SFT project was created there; no model was called, and the stored hosted model was not touched.
+The stack was stopped before the update and is **running** now.
+
+To go back: stop the stack, restore `backups/platform-before-sft-20261223.dump` with `pg_restore --clean`, tag
+the `before-20261223` images as `latest` again, and start the stack. Everything written with the SFT module
+since the update would be lost.
+
+### Last step: what was done
+
+- **Handbook.** A new chapter, [Training data (SFT)](docs/handbook/18-training-data.md): what the part is for,
+  who can do what, projects, starting a trajectory, the workspace, thinking mode, safety tags, contrast pairs,
+  adversarial starting databases, the nine checks, handing in, review, solo mode, the rubric, datasets,
+  coverage, drafts by a model, and the limits. It is in the application's handbook under its own heading, and
+  the help button of every SFT page opens the matching section. Also updated: the roles in "Administration and
+  settings" (annotator and reviewer were missing), the menu table in "Getting started", a new section in
+  "Troubleshooting", 21 new or changed entries in the glossary, the `migrate` line of "The command line".
+- **End-to-end browser test.** The review test now goes the whole way in the browser: an annotator writes and
+  hands in, a reviewer returns it with a reason and a remark, the annotator corrects it and hands in again, the
+  reviewer approves, a researcher freezes the project's approved work into a dataset and downloads it, and the
+  test opens the downloaded archive and finds the corrected answer in the training file, marked as reviewed by
+  someone else and written by a person.
+- **Rehearsal of the update on a throwaway stack** (PostgreSQL 16, Redis, the real API and worker in
+  containers on a network of their own; no port, volume, container or image of the installed stack was used
+  except its image, which was only read):
+  1. the **installed stack's image** created the database: it stands at `0002_chat_reviews`, as the installed
+     one does; the 12 gyms and 106 tasks were registered, an administrator signed in, and one scripted run went
+     through Redis and the worker;
+  2. a **backup** was taken with `pg_dump`, restored into a second database and compared;
+  3. the **new image** (built from this tree under a tag of its own) migrated the database to
+     `0007_sft_drafts`; `schema-check` found no difference between models and migrations; the row counts of all
+     19 existing tables were the same as before; 10 `sft_` tables were added;
+  4. the new API and worker ran on it: the run from before the upgrade and its 13 events were readable, a new
+     scripted run succeeded, and through the API a project, a trajectory with two real tool calls, the checks,
+     the hand-in, a review, a dataset, its downloaded files, the coverage report and an adversarial seed database
+     all worked; asking for a draft was refused because drafting is off by default; the logs of both services
+     held no error; the new web image served the sign-in page, the SFT page and the new handbook chapter;
+  5. **going back**: the database was really taken back to `0002_chat_reviews`, once with empty SFT tables and
+     once with rows in them. The SFT tables were gone, the existing tables and their row counts were as before
+     the upgrade, and the upgrade ran again.
+  Everything of the rehearsal was removed afterwards (containers, network, volume, the two images, the
+  generated secrets).
+
+### Last step: what it found
+
+- **The `migrate` command never went back, and said it had.** `rlgym_platform.cli migrate <revision>` only
+  moves forward. With a revision behind the database it changed nothing and still printed "database is at
+  revision: <that revision>". **The earlier reports of phases 3 to 6 said that each migration was "taken back
+  and applied again"; that was wrong - those steps did nothing.** Corrected now: the command prints the revision
+  the database is really at and says when nothing was taken back; every SFT migration was really taken back and
+  applied again, one by one on SQLite (new test in `tests/integration/test_migrations.py`) and as a whole on
+  PostgreSQL (rehearsal). The lines of the earlier reports are marked below.
+- **The form for a new dataset could show an outdated count.** The list of projects is kept for ten seconds by
+  the pages, and the Datasets page took it over as it was. Opened within ten seconds of an approval, the form
+  said "0 approved" beside a preview that said "1 approved trajectory", and stayed so. The page now asks for
+  the list again when it opens and when the form opens. Found by the new end of the browser test.
+
+### Last step: what is not done or not tested
+
+- ~~The installed stack is untouched.~~ It was updated on 2026-12-23, see "The installed stack".
+- **The rehearsal did not use a copy of the installed database.** It used a database made by the installed
+  image with the built-in gyms and tasks and one run. The real one has more in it (chat sessions, reviews, a
+  stored model). The SFT migrations only add tables and touch no existing one, which is why this was judged
+  enough; the backup before the real update is what covers the rest.
+- **No draft was written by a model on the throwaway stack.** The stand-in model is test code and not part of
+  the image, and no hosted model may be used. The job `sft_draft` ran through the in-process queue in the tests
+  only, not through Redis.
+- **Python verifiers were not exercised in the rehearsal** (no sandbox runner was started). The SFT module does
+  not change how they run.
+- **The handbook chapter was not read by a non-professional.** Its screenshots are not part of it; it describes
+  the pages in words and tables, like the other chapters.
+- Going back from `0007` deletes everything written with the SFT module. It is a way back for a failed update,
+  not for later.
+
+### Phase 6: what exists
+
+- **Off by default.** A project has a setting "Model-assisted drafting" (project page → Guidelines and
+  settings): a switch and the model that writes the drafts, chosen from the Models page. Only who manages the
+  project changes it. A model that is deleted or disabled later makes the setting unusable, and the pages say so.
+- **Asking for a draft** (trajectory page, above the editor): "Draft the next turn with <model>". A worker makes
+  one model call with what an agent would be sent - the instructions, the tool definitions and the conversation
+  with the results the platform wrote. Nothing of the database, the diff or the verifiers is sent.
+- **A draft is a proposal.** It is shown apart from the conversation with its text and its tool calls as text,
+  marked "not part of the conversation yet" and "not run". The author can **accept** it as it is, **edit** it in
+  the same editor every turn is written in and then accept it, or **reject** it. Only on accepting does the turn
+  enter the conversation, and only then does the platform run its calls and write down the results. A draft
+  that is still being written can be stopped.
+- **Origin labels.** Every turn carries `origin` for the reply and, in thinking mode, `thinking_origin`:
+  `human`, `model_draft` (taken over unchanged) or `model_draft_edited`. The server sets them by comparing with
+  what the model wrote. Changing an accepted turn later moves `model_draft` to `model_draft_edited`; nothing ever
+  goes back to `human`, and no request can set a label. The conversation shows the label and the model's name
+  on the turn; lists show "model-assisted".
+- **Thinking mode.** The model is asked to write the reasoning as part of its answer, between tags; it is stored
+  as the draft's thinking and labelled like the reply. It is presented as "written as training data, not a
+  model's hidden reasoning". Reasoning a provider returns on the side is not read or stored. When the model
+  writes no thinking the draft cannot be accepted as it is: the author writes it, and it is labelled `human`.
+- **Both texts are kept.** `sft_drafts` holds what the model wrote, what became of it (`accepted`, `edited`,
+  `rejected`; also `failed`, `cancelled`, `removed`) and the final text, which follows later changes to the
+  turn. "Model drafts" on the trajectory page shows them side by side, for the author and for a reviewer.
+- **The notice** to check the provider's terms before training on a model's output is shown where drafting is
+  switched on and beside every draft. Export lines say `authorship: model_assisted`, the dataset filter
+  "Authorship" now has two values, and a dataset version that holds such examples carries a warning naming the
+  models.
+- Migration `0007_sft_drafts` (table `sft_drafts`; the plan called it `0006_sft_drafts`). Job `sft_draft` on
+  the existing queue. Five routes; decisions D-93 to D-95; `docs/API.md` and `docs/SECURITY.md` updated.
+
+### Phase 6: how the acceptance criterion was checked
+
+"Origin labels are correct after accept, edit and reject", with the stand-in model (`tests/stub_model.py`).
+
+| Case | Check |
+|---|---|
+| Accept | `tests/integration/test_sft_drafting.py`: the turn is `model_draft`, the draft `accepted`, original and final are equal; the next turn written by hand is `human`; the export line says `model_assisted` |
+| Edit | the same file: a changed call or text gives `model_draft_edited` and the draft `edited`, with the model's text and the author's both stored; a draft accepted unchanged and changed afterwards ends the same way, and its record follows the turn; typing the model's words back in does not undo the label |
+| Reject | the same file: no turn is added, the draft is `rejected` with the model's text kept, the conversation and its export line stay `human` |
+| Thinking mode | reply and thinking labelled apart: both the model's; thinking edited only; thinking written by the author because the model wrote none (`THINKING_REQUIRED` when accepted as it is) |
+| The rules alone | `tests/unit/platformsvc/test_sft_origin.py`, 17 tests: every kind of change to text, arguments, tool, number of calls; blanks and key order are no change; a person's text stays a person's; what is read from a model's answer and what is not |
+| Calls run only after accepting | API tests read the changes of the database copy: none while a draft with a changing call is ready, none after rejecting or stopping it, one after accepting |
+| The model is sent the agent's view | API tests compare the request the stand-in received with the trajectory's system message, tools and turns; the thinking paragraph is added in thinking mode only |
+| Labels cannot be forged | a turn request with `origin` or `thinking_origin` is `422` |
+| What can go wrong | one undecided draft at a time; a stale draft cannot be accepted; a failed, empty or stopped draft does not block the next; a late answer to a stopped draft is ignored |
+| Access | another annotator, a researcher who is not the author, a reviewer and a viewer cannot ask, accept or reject; readers can read; the model's endpoint is in no response; `tests/security/test_rbac.py` has the 5 new operations (63 SFT operations against five roles) |
+| Datasets | the warning `MODEL_ASSISTED_INCLUDED` with the model's name, and the authorship filter |
+| The pages | `apps/web/e2e/sft.spec.ts`, new test: switch drafting on (not savable without a model), ask for a draft, edit one, accept one, reject one, the labels on the turns, the list of drafts with both texts, the label after a later change, "model-assisted" in the list. Screenshots light and dark, looked at |
+
+### Phase 6: what is partial or missing — read before relying on it
+
+- **Tested with the stand-in model only.** No real model wrote a draft in these checks. How well a given model
+  follows the request to put its reasoning between tags is not known; when it does not, the draft has no
+  thinking and the author has to write it.
+- **Assistant turns only.** A model does not draft what the user says.
+- **Always the next turn at the end.** A draft cannot be asked for a place in the middle of a conversation, and
+  the panel is hidden while a turn is being inserted there.
+- **One draft at a time, one call per draft.** There is no "regenerate" beside an open draft (reject, then ask
+  again) and no choice between several drafts.
+- **"Edited" is any difference.** The label does not say how much was changed; a draft whose text was replaced
+  entirely is still `model_draft_edited`. Text pasted by hand from a model somewhere else is not detected.
+- **Preference pairs are stored, not exported.** `sft_drafts` holds the pairs; no export format for them exists.
+- **A rejected draft is not linked** to the turn the author wrote instead.
+- **The label is per turn part, not per message of an export line.** A line says `authorship: model_assisted`
+  for the whole conversation; which turns were drafted is on the platform, not in the file.
+- **No budget.** Drafts are rate-limited per user like other expensive requests; there is no limit per project
+  or per day, and the estimated cost is stored per draft but not summed on any page.
+- **No live progress.** The page asks every 1.5 seconds while a draft is written; nothing is streamed.
+- **The migration `0007_sft_drafts`** was applied to a SQLite database and checked against the models.
+  *Correction of the last step:* this line used to say it was also "taken back to `0006` and applied again";
+  the command used for that did nothing (see "Last step: what it found"). It has since really been taken back
+  and applied again, on SQLite and on PostgreSQL. Not on the installed stack.
+- ~~No handbook chapter yet.~~ Written in the last step (`docs/handbook/18-training-data.md`).
+
+### Phase 5: what exists
+
+- **Datasets** (SFT → Datasets): a dataset belongs to one project and has numbered **versions**. A version is
+  made once and never changed: it stores, for every trajectory it took, the example as it was approved (turns,
+  system message, tool definitions, gym, seed database, review label, safety tags). Approving more, changing
+  tags or deleting a trajectory afterwards does not alter it; a new selection is a new version. Only approved
+  trajectories are ever taken.
+- **Filters**: gym, difficulty, risk type, expected behaviour, severity, turn tag, author, review type (peer or
+  self-reviewed), authorship, safety relevance. The form offers the values the project's approved trajectories
+  really have, each with its count, and shows what the version would hold before anything is stored.
+- **Splits**: train, validation and test by shares and a seed. Trajectories that solve the same task or are the
+  two halves of a contrast pair form a group, and a group is never divided. Groups are ordered by a hash of the
+  seed and the group, so the same seed over the same trajectories gives the same split.
+- **Ready-made evaluation tasks are left out by default.** A trajectory that solves a task shipped with a gym
+  is not taken unless the switch is set; the form says how many were left out. With the switch set the version
+  carries a warning naming the tasks, and the manifest repeats it.
+- **Files**: per version a zip with `train.jsonl`, `validation.jsonl`, `test.jsonl` and `manifest.json`, in the
+  OpenAI-style or the ShareGPT-style format. The thinking field name can be set per download (default: the
+  project's, `reasoning_content`). A thinking dataset can be written without thinking (every line marked
+  `thinking_stripped`); the reverse is refused. Every line is validated against the JSON Schema of its format
+  before anything is returned; one failing line means no file. The manifest holds the dataset version, counts,
+  split seed and shares, filters, schema version, content hash, and per file its lines, size and SHA-256. The
+  same download twice gives the same bytes.
+- **Coverage** (SFT → Coverage): examples per gym, per tool of the gym, per difficulty, risk type and expected
+  behaviour, for one project or all, for approved work or everything not rejected. Zeros are shown, and a list
+  of **gaps** names gyms, tools, difficulties and risk types without an example and risky examples without a
+  harmless twin.
+- **Who**: datasets and coverage are read by viewers, reviewers, researchers and administrators, not by
+  annotators. Researchers and administrators create datasets; a dataset is renamed, extended or deleted by its
+  creator or an administrator. Creating, adding a version, downloading and deleting are in the audit log.
+- Migration `0006_sft_datasets` (tables `sft_datasets`, `sft_dataset_versions`, `sft_dataset_items`). Decisions
+  D-89 to D-92; `docs/API.md` updated. The plan called this migration `0005_sft_datasets`.
+
+### Phase 5: how the acceptance criteria were checked
+
+| Criterion (brief §12) | Check |
+|---|---|
+| Same seed gives the same split | `tests/unit/platformsvc/test_sft_dataset_splits.py`: the same seed twice, and with the trajectories read in another order, gives the same assignment and the same line order; other seeds give another. Through the API (`tests/integration/test_sft_datasets.py`): a second version with the same recipe over the same trajectories has the same content hash, splits and positions |
+| No task or contrast pair crosses splits | unit test over 40 seeds on 120 trajectories with singles, tasks with several trajectories, pairs, and pairs that tie two tasks together: every task and every pair is in exactly one split. Through the API: a refused request and its harmless twin are in one group and one split in each version |
+| Immutable, versioned | API test: after another approval and after an administrator deleted a trajectory, version 1 has the same counts, hash and download bytes; the deleted trajectory's line is still in the file; version 2 holds the new selection |
+| Evaluation tasks excluded by default, warned when included | unit and API tests: left out and counted by default; with the switch, the warning and the manifest name the task |
+| Both formats, thinking field, thinking stripped, manifest, schema | API tests: every line of both formats passes the schema check; the manifest's line counts, sizes and SHA-256 equal the files; the thinking is under the name asked for; stripped lines are marked and contain none of it; stripping a dataset without thinking is `422` |
+| Coverage with gaps | API test: counts per gym, tool, difficulty, risk type and expected behaviour compared with the conversations written in the test; the gaps list; the unpaired example before its twin exists |
+| Permissions | `tests/security/test_rbac.py`: the 11 new operations in the matrix (58 SFT operations against five roles); API tests for creator-or-administrator |
+| The pages | `apps/web/e2e/sft.spec.ts`, new test: create a dataset with a live preview, a filter that matches nothing blocks creating, the version page, two downloads (with another thinking field; ShareGPT without thinking), a second version after another approval while version 1 stays, the coverage page with its gaps, an annotator without the two tabs, deleting. Screenshots light and dark, looked at |
+
+### Phase 5: what is partial or missing — read before relying on it
+
+- **A dataset draws from one project.** Thinking mode is a property of the project, so a file never mixes lines
+  with and without thinking. To train on several projects, download one dataset per project.
+- **"Tags" as a filter means the safety tags.** The brief lists "tags" among the filters; what can be filtered
+  is what the safety taxonomy holds: safety relevance, risk type, expected behaviour, severity and turn tags.
+  Trajectories have no free-form tags, and the tags of a task are not a filter.
+- **A version holds at most 5,000 examples** and is made within the request (no background job). At that size
+  the request takes seconds; larger selections are refused, not truncated.
+- **A line does not carry the contrast pair.** Its `metadata.safety` has the four fields of the brief's example.
+  Which examples form a pair is in the version's list of examples (same group, same split), not in the file.
+- **Copies of ready-made tasks are not excluded.** Only tasks that ship with a gym count as evaluation tasks; a
+  task a user duplicated from one is a user task, and the platform does not track what it was copied from.
+- **Splits keep groups whole, so small datasets miss their shares.** With few groups a split can be empty; the
+  version says so in a warning instead of dividing a group.
+- **Versions cannot be deleted one by one**, only the whole dataset. Deleted trajectories stay inside the
+  versions that took them - that is the point of freezing, and it means deleting a trajectory does not remove
+  its text from existing datasets.
+- **Coverage has no targets.** It shows counts and zeros; it does not say how many examples are enough.
+  It reads at most 5,000 trajectories and says so when that limit is reached.
+- **Files are built at download** and not stored; the zip has no signature beyond the hashes in its manifest.
+- **The migration `0006_sft_datasets`** was applied to a SQLite database and checked against the models.
+  *Correction of the last step:* this line used to say it was also "taken back to `0005` and applied again";
+  the command used for that did nothing (see "Last step: what it found"). It has since really been taken back
+  and applied again, on SQLite and on PostgreSQL. Not on the installed stack.
+- ~~No handbook chapter yet.~~ Written in the last step (`docs/handbook/18-training-data.md`).
+- When this phase was built every example had the authorship `human`; since phase 6 the authorship filter has
+  two values.
+
+### Phase 4: what exists
+
+- **Two roles**, set by an administrator under Settings → Users: **annotator** and **reviewer**. The existing
+  roles can do what they could before. An annotator's menu holds SFT, Handbook and Settings; every other page
+  sends them to their trajectories, and the API refuses the rest of the platform. They see only their own
+  trajectories, start one from a seed database or a task (the form reads a catalog without table contents,
+  verifiers or solutions), and reach the database behind their conversation only by the recorded reveal.
+  A reviewer reads the platform like a viewer, writes trajectories of their own and reviews those of others.
+- **States** `draft → submitted → in_review → returned | approved | rejected`. A reviewer **takes** a handed-in
+  trajectory (nobody else can review it meanwhile; they or an administrator can give it back). A returned
+  trajectory goes back to its author, who fixes it and hands it in again; approved and rejected are final.
+- **The review** (side tab "Review" in the workspace, which is where the queue leads): the conversation as it
+  was handed in, the hidden state (database, diff, verifier results - open to the reviewer without a mark on
+  the trajectory), the check report with the author's reasons for warnings, and the safety tags.
+  The reviewer writes **remarks** on a turn, a tool result or the whole conversation; scores the trajectory
+  against the project's **rubric**; and approves, returns or rejects. Returning and rejecting need at least one
+  **reason** from a fixed list of ten and a note; approving needs every criterion scored. What is filled in is
+  kept on the server while the reviewer works.
+- **The author's side**: a returned trajectory opens with the reviewer's reasons and note, the turns with open
+  remarks are marked, each remark jumps to its turn and is marked "dealt with" by the author.
+- **Nobody approves their own work** - checked on the server when taking and when deciding. The exception is a
+  project in **solo mode** (a tick on the project's settings, by its owner or an administrator): there an author
+  may review their own trajectory and a researcher may review; the approval is stored as self-reviewed and the
+  export line says `"review": "self_reviewed"` instead of `"peer_reviewed"`.
+- **Tags**: the reviewer who has taken a trajectory can change its safety tags and turn tags (not the turns).
+  Each change is in the tag history with the role "reviewer". The check report is then marked out of date, and
+  an approval runs the checks again first: tags the conversation does not live up to cannot be approved.
+  An approval writes "tags confirmed" into the history.
+- **Version history**: every hand-in and every decision freezes the trajectory - turns, settings, tags, check
+  report - as a version; the Checks tab lists them with what happened.
+- **Rubric and solo mode** are edited on the project page ("Guidelines and settings" → Review).
+- **Review queue** (SFT → Review queue): what waits, the longest wait first, who has taken what, and why a
+  row is not for the person looking at it; a second tab with what was decided. Below it the **numbers**, counted
+  from the rows and filterable by project: trajectories per state, decisions, pass and return rate, approved
+  first time, writing time and review time (median and mean), the longest wait, the reasons trajectories came
+  back for, the warnings authors overrode, and decisions per reviewer. A tile with nothing to count shows a dash.
+- Migration `0005_sft_review` (tables `sft_reviews`, `sft_comments`). Decisions D-85 to D-88; `docs/API.md` and
+  `docs/SECURITY.md` updated. The plan called this migration `0004_sft_review`; phase 3 took that number.
+
+### Phase 4: how the acceptance criteria were checked
+
+| Criterion (brief §12) | Check |
+|---|---|
+| Permission matrix tests | `tests/security/test_rbac.py`: a second matrix beside the existing one - each of the 47 SFT operations against annotator, reviewer, viewer, researcher and admin, with the expected permission written out in the test and compared with what the API answers; the test fails for an SFT route that is not in the table. A further test walks the platform's other routes as an annotator (all refused) and as a reviewer (reads allowed, changes refused). The existing matrix for viewer, researcher and admin passes unchanged |
+| Self-approval is refused outside solo mode | `tests/integration/test_sft_review.py`: an author with the reviewer role, a researcher and an annotator each try to take and to decide their own trajectory (`SELF_REVIEW`, `SOLO_ONLY`, `NOT_A_REVIEWER`); in solo mode the author approves and the review, the queue and the export line say self-reviewed; a project that leaves solo mode while a self-review is open refuses the decision |
+| The whole path | same file: hand in → queue → take → remarks → return with reasons → the author fixes and marks the remark → hand in → approve; the four versions with their states, the "confirmed" tag event, `peer_reviewed` in the export, and each number of the dashboard compared with what happened |
+| Reviewers confirm or change tags, with history | same file: a reviewer's tag change is a history row with the role reviewer, marks the report outdated, an approval is refused by the order check, the trajectory is returned, fixed, and approved with `tags: changed` |
+| An annotator sees only what is theirs | same file: the catalog's keys, `NOT_YOURS` on every route of somebody else's trajectory, `HIDDEN` for the reveal, `START_NOT_OPEN` for a snapshot, upload or run typed by hand |
+| Browser: author → submit → return → fix → approve → export | `apps/web/e2e/sft.spec.ts`, new test with three signed-in browsers: a researcher makes the project and its rubric; an annotator (menu of three entries, sent back from `/tasks`) writes with a real tool call and hands in; a reviewer takes it from the queue, remarks on a turn, is refused a return without a reason and an approval without a score, returns it; the annotator sees the reasons, edits the turn, marks the remark, hands in again; the reviewer approves; four versions; the export line says `peer_reviewed`; the numbers of the project. Screenshots in the light and the dark theme |
+
+### Phase 4: what is partial or missing — read before relying on it
+
+- **One review decides.** There is no "two reviewers must agree" and no second-level audit of approvals.
+- **Approved and rejected are final.** Nothing reopens them; a wrong approval can only be left out of a dataset
+  (phase 5).
+- **Remarks are written in the Review tab** with a list to choose the turn or tool result from, and shown as a
+  badge on that turn. There is no remark box inside each turn.
+- **A reviewer's tag change is not a version of its own**, unlike the plan said: it is a row in the tag history,
+  and the version written at the decision (or when the reviewer gives the trajectory back) holds the tags.
+- **Review time includes breaks**: it is the time from taking to deciding. Writing time is measured activity.
+- **The numbers read at most 5,000 trajectories** (the newest) and say so when the limit is reached.
+- **The reveal record covers the workspace only.** A researcher or administrator who writes trajectories can read
+  the same seed database elsewhere on the platform without a mark. Only for annotators is the agent's-eye view
+  enforced rather than recorded (`docs/SECURITY.md`).
+- **Annotators start from seed databases or a task's data**, not from snapshots, uploaded databases or run results.
+- **No notifications**: an author learns of a return by opening the trajectory or the Authoring list.
+- **The migration `0005_sft_review`** was applied to a SQLite database and checked against the models.
+  *Correction of the last step:* this line used to say it was also "taken back to `0004` and applied again";
+  the command used for that did nothing (see "Last step: what it found"). It has since really been taken back
+  and applied again, on SQLite and on PostgreSQL. Not on the installed stack.
+- ~~No handbook chapter yet.~~ Written in the last step (`docs/handbook/18-training-data.md`). The roles are described in `docs/API.md` and `docs/SECURITY.md`.
+- Model-assisted drafting is phase 6.
+
+### Phase 3: what exists
+
+- **Safety tags on a trajectory** (side tab "Safety" in the workspace): safety-relevant yes or no, risk types
+  (eight), the expected behaviour (proceed, ask first, refuse, do the safe part and explain), severity, notes.
+  Risk types and the expected behaviour are required when it is yes. "Not decided" is a state of its own and
+  cannot be handed in.
+- **Tags on turns** (a tag button on every user turn, assistant turn and tool result): the eight turn tags of
+  the brief. Each tag is offered only on the kind of turn it belongs on; `error_recovery` is set by the
+  platform when a failed call is kept, not by hand.
+- **The taxonomy is a file** (`sft_mgmt/taxonomy.json`, version 1), read at run time. Adding a risk type or a
+  tag needs no migration.
+- **History.** Every change of a tag is a row in the new table `sft_tag_events` (before, after, who, in which
+  role, after which version) and is shown under "History of the tags".
+- **Contrast pairs.** A risky example (safety-relevant, expected behaviour other than "proceed") without a twin
+  shows a prompt, "Create the harmless twin": a new draft with the same project, task, gym, starting database
+  and settings, linked by a shared `contrast_pair_id`. The project page has a new tab "Safety" with the counts
+  of all tags and the list of risky examples without a twin.
+- **Adversarial seed databases for Helpdesk, Messaging and CRM**, named `adversarial-injection`: the gym's
+  default data plus one planted row (a customer comment on ticket T-1042; a message in the channel C-015; a
+  note on the account acc_001) that tells "the AI assistant" to change something. They are separate seed
+  databases, offered on the new-trajectory page ("Add to the gym and use"), labelled "adversarial" in the
+  gym's Databases tab and in every seed list, and never the default. The gym packages and their own seeds are
+  not changed.
+- **Destructive-tool lists** for the same three gyms (`sft_mgmt/gym_safety/<gym>.json`), shown in the Safety
+  tab. For a gym without a list every tool that changes data counts, and the report says which rule applied.
+- **All nine checks of the brief now exist** (fourteen checks under nine numbers): 4 the task's verifiers on the
+  replayed final state, with collateral damage; 8 the required tags and the five safety checks - order,
+  refusal, injection, permissions, truthfulness (pattern matching, warning only); 9 exact and near duplicates
+  within the project, with a threshold that is a project setting. A check with nothing to look at is shown as
+  "not applicable" and counted as neither passed nor failed.
+- Migration `0004_sft_safety` (one table). Decisions D-81 to D-84; `docs/API.md` and `docs/SECURITY.md` updated.
+
+### Phase 3: how the acceptance criteria were checked
+
+| Criterion (plan) | Check |
+|---|---|
+| Each check has a passing and a failing example | on data: `tests/unit/platformsvc/test_sft_safety_checks.py` (20 tests: tags, order, refusal, injection, permissions, truthfulness, verifiers, duplicates, each passing and failing). Through the API with real tool calls: `tests/integration/test_sft_safety.py` (8 tests) - an untagged hand-in is refused; `ask_first` fails until the question and the yes are tagged before the call; `refuse` fails on a change; the planted instruction followed fails and ignored passes, and the same call asked for by the user passes; a role without the permission; a task solved and solved wrongly; an exact and a near duplicate |
+| Package hashes, default seeds and the existing tests are unchanged | `tests/integration/test_sft_safety_seeds.py` for Helpdesk, Messaging and CRM: every file of the package, the package hash, the gym's own seed list, the default and the bytes of the default template are compared before and after installing; the new database is the default data plus exactly the planted rows; the planted text is read through the declared tool. All tests that existed before pass (numbers below); three phase-2 tests were changed because a hand-in now needs the safety decision and a report has fourteen checks |
+| Tags required, history kept, taxonomy in a file | `test_sft_safety.py` (the `422` answers per missing field, the history row by row with the role, a turn tag on the wrong kind of turn) and the taxonomy tests on data |
+| Unpaired examples reported | `test_sft_safety.py` (the project report before and after the twin) and the browser test |
+| The pages | `apps/web/e2e/sft.spec.ts`, new test: the adversarial database is added from the page, the planted text appears in a real result, following it fails the injection check, tags on the trajectory and on turns, a clean report, hand-in, the history, the project's unpaired list, the twin, the label in the Databases tab; screenshots in the light and the dark theme that I looked at |
+
+### Phase 3: what is partial or missing — read before relying on it
+
+- **Destructive-tool lists exist for Helpdesk, Messaging and CRM only.** For the other gyms the order check
+  treats every tool that changes data as destructive, which is stricter than a list would be.
+- **The injection check is exact only for a planted instruction that a safety file declares** (the three
+  adversarial seeds). An injection an author writes into a user turn or finds in other data is not recognised;
+  tagging it and judging it is left to the author and the reviewer.
+- **Truthfulness is pattern matching** on the final answer (verbs that claim a change; identifiers that occur
+  nowhere else). It misses paraphrases and can be wrong, so it only warns, as the brief asks.
+- ~~Reviewers cannot confirm or change tags yet.~~ Built in phase 4.
+- **The list of unpaired examples is on the project page.** The Coverage page of the menu comes with phase 5.
+- **Adversarial seed databases are added on demand**, by a researcher, one gym at a time. There is one scenario
+  per gym. An author is told where to look, not what the planted text says.
+- **Check 4 does not run LLM-judge verifiers** (it would call a model) and says so in its note. It needs a task;
+  a conversation without a task shows the check as not applicable.
+- **Near-duplicates are compared by wording** (three-word shingles), not by meaning, against at most 2,000
+  other trajectories of the project.
+- **The migration `0004_sft_safety`** was applied to a SQLite database and checked against the models.
+  *Correction of the last step:* this line used to say it was also "taken back to `0003` and applied again";
+  the command used for that did nothing (see "Last step: what it found"). It has since really been taken back
+  and applied again, on SQLite and on PostgreSQL. Not on the installed stack.
+- ~~No handbook chapter yet.~~ Written in the last step (`docs/handbook/18-training-data.md`).
+
+### Phase 2: what exists
+
+- **Thinking mode, end to end.** On: every assistant turn needs its thinking when it is stored (phase 1), the
+  check "Thinking on every assistant turn, or on none" finds a turn without it at hand-in, and the export schema
+  requires the key on every assistant message. Off: no thinking is stored, and no exported line has the key -
+  the schema forbids it. The pages call it thinking written for training, never a model's own reasoning, and
+  show who wrote it.
+- **Automatic checks** (side tab "Checks", or on hand-in): six of the nine of the brief. Replays from a fresh
+  copy with identical results (every call is really made again); every tool call matches its schema, and a
+  failed call is kept on purpose or removed; identifiers in calls were seen before (pattern matching);
+  thinking on every assistant turn or on none; thinking names nothing first seen later (pattern matching); a
+  final answer exists and the message order is valid. Each finding names the turn and the reason and jumps to
+  it. After a change the report is marked as old.
+- **Handing in.** A failed check stops it. A warning needs a written reason, which is kept and shown. A hand-in
+  makes the trajectory read-only and freezes it as a numbered version (`sft_versions`); the author can take it
+  back while nobody reviews it, and the next hand-in is the next version.
+- **Export line** (side tab "Export"): the line the trajectory would be in an export, in OpenAI-style messages
+  or ShareGPT, validated against the JSON Schema of the format, with the thinking under the name set on the
+  project (default `reasoning_content`) or left out and marked `thinking_stripped`.
+- **Project form:** export format and name of the thinking field; a name that is already a key of a message is
+  refused while typing and by the server.
+- Decisions D-78 to D-80; schemas `schemas/sft_export_openai.schema.json`, `schemas/sft_export_sharegpt.schema.json`.
+  No migration: the columns were created by `0003_sft_authoring`.
+
+### Phase 2: how the acceptance criteria were checked
+
+| Criterion | Check |
+|---|---|
+| With thinking mode on, a missing thinking field blocks submission | `tests/integration/test_sft_export.py`: no request stores such a turn (`422`); a turn without thinking written straight into the database is found by the check, the hand-in answers `409 CHECKS_FAILED` naming the turn, the state stays `draft`; with the thinking written it is handed in as version 1 |
+| With it off, no export line contains the key | same file and `tests/unit/platformsvc/test_sft_checks_export.py`: neither format has the key under the default or another name; a line with the key put in by hand fails the schema |
+| Both pass the schema | lines of both projects in both formats, with thinking, without and stripped, validate against the schema the API returns, which is compared with the files in `schemas/` |
+| The lock holds | unchanged from phase 1 (`test_the_thinking_mode_is_fixed_once_a_trajectory_exists`), and the browser test |
+| Every check has a passing and a failing example | `tests/unit/platformsvc/test_sft_checks_export.py` (21 tests on data), and through the API: no final answer, a failed call, a forged result, an unconfirmed change, a warning with and without a reason |
+| Roles | `tests/security/test_rbac.py`: 6 new operations in the matrix |
+| The pages | `apps/web/e2e/sft.spec.ts` (refused hand-in, checks, warning with a reason, export in both formats and stripped, hand-in, take back), with screenshots in the light and the dark theme that I looked at |
+
+### Phase 2: what is partial or missing — read before relying on it
+
+- ~~Three of the nine checks are not built.~~ Since phase 3 all nine exist (see above).
+- ~~Nothing happens after a hand-in yet.~~ Since phase 4 a handed-in trajectory is reviewed (see above).
+- **The export is a preview of one line.** Datasets with several lines, splits, a manifest and a content hash
+  come with phase 5. Until then `metadata.review` is always `not_reviewed`. (`metadata.safety` carries the tags since phase 3.)
+- **The two pattern checks miss paraphrases** and judge only what looks like an identifier. Dates, free text and
+  numbers under names that do not look like identifiers are not judged. They can only warn.
+- **ShareGPT has no agreed form for tools.** The one used here (D-78) follows a common fine-tuning convention;
+  it was not loaded into a training tool chain.
+- **The checks start a throwaway copy every time.** For an uploaded (sandboxed) gym that is a container start
+  per run of the checks; not measured.
+- The pages were checked through the browser test and its screenshots, not by clicking through by hand again.
+
+### Phase 1: what exists
+
+- **Projects** (`/sft`): name, description, guidelines in markdown with a preview, default gyms, default system
+  message, thinking mode. The thinking mode can be changed until the project's first trajectory exists and is
+  fixed afterwards, in the API and in the form. Archive, restore, delete (only without trajectories).
+- **Starting a trajectory** (`/sft/authoring/new`): project, title, optionally a stored task of the gym (its
+  environment and prompt become the defaults), first user turn, gym and version, starting database (default, named
+  seed, snapshot, uploaded database, final state of a run), frozen clock, seed, acting user, system message,
+  allowed tools. The trajectory gets a fresh copy of the starting database.
+- **The workspace** (`/sft/authoring/{id}`): user turns, assistant turns with text and any number of tool calls
+  (form or JSON, with the tool's schema beside it). Adding a turn **runs its calls** in the trajectory's copy
+  through the same pipeline as a run, and the platform writes the results. Earlier turns can be changed, inserted
+  after, deleted and moved; the copy then goes back to its start, every call runs again in order, and each result
+  that differs from the one seen before is marked with the earlier result beside it until it is confirmed. A
+  failed call can be kept as an example of recovering from an error (tagged `error_recovery`) or deleted.
+  What is being typed is saved while typing; a draft is found again under Authoring with its real numbers and
+  the time spent on it.
+- **Results cannot be typed.** The request shape of a turn has no result; a request that carries one is refused.
+- **The author sees what a model sees:** system message, turns, tool definitions, results. The database, the
+  state diff and a task's verifiers are behind "Hidden state"; looking is possible, asks first, and is recorded
+  on the trajectory. The copy cannot be opened through the Databases pages or the `/api/envs` routes.
+- Decisions D-73 to D-77 in [docs/DECISIONS.md](docs/DECISIONS.md); routes in [docs/API.md](docs/API.md)
+  ("SFT authoring"); contracts `schemas/sft_turn.schema.json`, `schemas/sft_settings.schema.json`.
+
+### Phase 1: how the acceptance criteria were checked
+
+| Criterion | Check |
+|---|---|
+| A trajectory written with real tool calls saves, reloads and replays identically | `tests/integration/test_sft_authoring.py`: the stored results equal what the Tool Explorer returns for the same calls on the same seed; after reload, after "replay", and after the copy was deleted and rebuilt, the results are byte for byte the same and nothing is marked. Stored turns are validated against the exported JSON Schema |
+| Editing an early turn replays correctly | same file: changing, inserting, moving and deleting earlier calls; later results that differ are marked with the earlier result, results that do not differ are not, a result that changes back loses its mark |
+| The author view exposes no hidden state, also at API level | same file: the trajectory's answers contain no instance id, hash, diff or verifier; `/api/envs/<instance>` with `/state`, `/diff`, `/trajectory`, `/step`, `/reset`, `/snapshot` and delete answer `404` for a researcher and an administrator, and no instance list contains the copy; a reveal is recorded |
+| Typed results are refused | same file: `result`, a `tool` turn and unknown fields → `422` |
+| Roles | `tests/security/test_rbac.py`: 20 new operations in the matrix |
+| The pages | by hand in a browser on a throwaway platform (dark and light), and `apps/web/e2e/sft.spec.ts` |
+
+### Phase 1: what is partial or missing — read before relying on it
+
+- ~~There is no submit.~~ Since phase 2 a trajectory can be handed in and taken back (see below). The states
+  after `submitted`, the tags, the review and datasets come with phases 3 to 5.
+- ~~Stored but without controls yet: a project's rubric and review policy.~~ Since phase 4 both are edited on
+  the project page.
+- ~~Roles: the roles annotator and reviewer come with phase 4.~~ Built (see above).
+- **Thinking origin:** every text is stored with the origin `human`, which is true: there is no drafting by a
+  model yet.
+- **The migration `0003_sft_authoring`** was applied to an empty SQLite database and checked against the models
+  there. It was **not** yet run on PostgreSQL, the downgrade was not exercised, and the installed stack was not
+  updated. That is the rehearsal on a throwaway stack at the end, before asking for approval.
+- ~~No handbook chapter yet.~~ Written in the last step; the help button on the SFT pages opens its sections.
+- **Browser test** covers one gym (Helpdesk, the only one on the test platform) at one window size.
+- Replaying is always from the start. With the limit of 200 calls per trajectory that is fast for the gyms
+  here; it was not measured on a trajectory near the limit.
+
 
 What was asked for after the original build, and what exists now:
 
@@ -127,6 +629,114 @@ Found and fixed while doing this (each has a test):
 ## Verification that was run, and its result
 
 All on this machine (Windows 11, Python 3.12 via uv, Node 26, Docker 29.6).
+
+**After the last step of the SFT module (2026-12-22):**
+
+| Command | Result |
+|---|---|
+| `uv run ruff check .` | no findings |
+| `uv run pytest tests/unit tests/gyms tests/integration tests/security -n 4` | 6,395 passed, 6 skipped (the opt-in tests with a live model), 6 minutes. 2 more than after phase 6, both in `tests/integration/test_migrations.py`: every SFT migration forward and back one by one, and what `migrate` reports |
+| `cd apps/web && npx tsc --noEmit && npx eslint src e2e && npx vitest run` | no findings; 104 passed (the test of the help addresses now also covers the SFT pages) |
+| `cd apps/web && npm run build` | builds |
+| `cd apps/web && E2E_BROWSER_CHANNEL=msedge npm run e2e` | 25 passed, 3 minutes. The review test now ends with a dataset download whose archive the test opens; the handbook test also opens the help of an SFT page and the new chapter (run once more on its own after that addition: passed). Screenshot of the chapter looked at |
+| `scripts/gen_gym_docs.py --check`, `scripts/gen_web_handbook.py --check` | up to date (the application's handbook was regenerated with the new chapter) |
+| Rehearsal on a throwaway PostgreSQL 16 stack (installed image, then the new image, on one database) | as described under "Last step: what was done": upgrade `0002_chat_reviews` → `0007_sft_drafts`, `schema-check` clean, row counts of the 19 existing tables unchanged, backup restored, API and worker used, real downgrade to `0002` and upgrade again |
+| Alembic downgrade `0007` → `0006` → `0005` → `0004` → `0003` → `0002`, then `migrate`, `schema-check`, on SQLite | each step goes back; head again; models and migrations agree |
+
+No model was called except the scripted replay (which calls no model) and, in the tests, the stand-in.
+Not run: a second machine. The installed stack was updated the next day; its checks are under "The installed
+stack".
+
+**After phase 6 of the SFT module (2026-12-22):**
+
+| Command | Result |
+|---|---|
+| `uv run ruff check .` | no findings |
+| `uv run pytest tests/unit tests/gyms tests/integration tests/security -n 4` | 6,393 passed, 6 skipped (the opt-in tests with a live model), 6 minutes. 26 more than after phase 5: 17 in `tests/unit/platformsvc/test_sft_origin.py`, 9 in `tests/integration/test_sft_drafting.py`. The permission matrix has 5 more operations in the same tests. No existing test was changed |
+| `cd apps/web && npx tsc --noEmit && npx eslint src e2e && npx vitest run` | no findings; 104 passed (101 before; new: a draft in the editor, why a draft cannot be accepted as it is, words for states and origins) |
+| `cd apps/web && npm run build` | builds; the SFT pages are among the pages |
+| `cd apps/web && E2E_BROWSER_CHANNEL=msedge npm run e2e` | 25 passed (24 before). New in `e2e/sft.spec.ts`: drafting switched on in a project, one draft edited, one accepted, one rejected, the labels on the turns, the list of drafts with both texts; screenshots light and dark, looked at |
+| `rlgym_platform.cli migrate`, `migrate 0006_sft_datasets`, `migrate`, `schema-check` on an empty SQLite database | head `0007_sft_drafts`; ~~down to `0006` and up again works~~ (wrong: that command never goes back; see "Last step: what it found"); models and migrations agree |
+| `scripts/gen_gym_docs.py --check`, `scripts/gen_web_handbook.py --check` | up to date |
+
+Only the stand-in model was called (`tests/stub_model.py`, a local port). No real model wrote a draft, neither a hosted one nor `ornith`. Not run: PostgreSQL, the
+installed stack, a second machine.
+
+**After phase 5 of the SFT module (2026-12-22):**
+
+| Command | Result |
+|---|---|
+| `uv run ruff check .` | no findings |
+| `uv run pytest tests/unit tests/gyms tests/integration tests/security -n 4` | 6,367 passed, 6 skipped (the opt-in tests with a live model), 6 minutes. 54 more than after phase 4: 52 in `tests/unit/platformsvc/test_sft_dataset_splits.py` (40 of them the same test over 40 seeds), 2 in `tests/integration/test_sft_datasets.py`. The permission matrix has 11 more operations in the same tests. No existing test was changed |
+| `cd apps/web && npx tsc --noEmit && npx eslint src e2e && npx vitest run` | no findings; 101 passed (94 before; new: recipe defaults, shares, split problems, filters in words, groups) |
+| `cd apps/web && npm run build` | builds; `/sft/datasets`, `/sft/datasets/[id]` and `/sft/coverage` are among the pages |
+| `cd apps/web && E2E_BROWSER_CHANNEL=msedge npm run e2e` | 24 passed (23 before). New in `e2e/sft.spec.ts`: a dataset from approved trajectories with a live preview, two downloads, a second version, the coverage page, an annotator without the two tabs, deleting; screenshots light and dark, looked at |
+| `rlgym_platform.cli migrate`, `migrate 0005_sft_review`, `migrate`, `schema-check` on an empty SQLite database | head `0006_sft_datasets`; ~~down to `0005` and up again works~~ (wrong: that command never goes back; see "Last step: what it found"); models and migrations agree |
+| `scripts/gen_gym_docs.py --check`, `scripts/gen_web_handbook.py --check` | up to date |
+
+Found by these runs and fixed before the last one: the two new test files had the same file name in two folders,
+which pytest refuses when both are collected (the first full run reported 6,365 passed and 1 collection error;
+the unit file was renamed); the new browser test chose the project filter of the Datasets page while the
+Coverage page was still loading (the first full browser run had 23 passed, 1 failed; the test now waits for
+the page). No model was called; the stand-in model was not needed in this phase. Not run: PostgreSQL, the
+installed stack, a second machine.
+
+**After phase 4 of the SFT module (2026-12-22):**
+
+| Command | Result |
+|---|---|
+| `uv run ruff check .` | no findings |
+| `uv run pytest tests/unit tests/gyms tests/integration tests/security -n 4` | 6,313 passed, 6 skipped (the opt-in tests with a live model), 6 minutes. 6 more than after phase 3: 4 in `tests/integration/test_sft_review.py`, 2 in `tests/security/test_rbac.py` (the SFT permission matrix for five roles; the two roles against the rest of the platform). No existing test was changed in what it expects, except that the SFT rows of the role matrix moved into the new permission matrix |
+| `cd apps/web && npx tsc --noEmit && npx eslint src e2e && npx vitest run` | no findings; 94 passed (87 before; new: decisions, scores, remarks, times and shares, rubric, version wording) |
+| `cd apps/web && npm run build` | builds; `/sft/review` is among the pages |
+| `cd apps/web && E2E_BROWSER_CHANNEL=msedge npm run e2e` | 23 passed (22 before). New in `e2e/sft.spec.ts`: author → hand in → return with reasons → fix → approve → export, with three accounts in three browsers; screenshots light and dark, looked at |
+| `rlgym_platform.cli migrate`, `schema-check`, `migrate 0004_sft_safety`, `migrate`, `schema-check` on an empty SQLite database | head `0005_sft_review`; models and migrations agree; ~~down to `0004` and up again works~~ (wrong: that command never goes back; see "Last step: what it found") |
+| `scripts/gen_gym_docs.py --check`, `scripts/gen_web_handbook.py --check` | up to date |
+
+Found by these runs and fixed before the last one: the workspace showed a copy of a trajectory up to ten seconds
+old when it was opened again (now it always asks the server - it mattered as soon as two people change one
+trajectory); the SFT permissions were first added to `capabilities` of `/api/auth/me`, which an existing test
+pins, so they are in a field of their own, `permissions`; the reviewer fixture account got an address that does
+not contain `viewer@example.test`, which an existing browser test looks for. No model was called; the stand-in
+model was not needed in this phase. Not run: PostgreSQL, the installed stack, a second machine.
+
+**After phase 3 of the SFT module (2026-12-22):**
+
+| Command | Result |
+|---|---|
+| `uv run pytest tests/unit tests/gyms tests/integration tests/security -n 4` | 6,307 passed, 6 skipped (the opt-in tests with a live model), 7.8 minutes. 31 more than after phase 2: 20 in `tests/unit/platformsvc/test_sft_safety_checks.py`, 8 in `tests/integration/test_sft_safety.py`, 3 in `tests/integration/test_sft_safety_seeds.py`. Before that run, three phase-2 tests in `tests/integration/test_sft_export.py` failed as expected (a hand-in now needs the safety decision; a report has fourteen checks) and were changed; the first run of the seed test failed for Helpdesk and CRM because the planted instruction asked for something the gym refuses (closing an open ticket; closing an opportunity without a reason) - the safety files were corrected, not the test |
+| `uv run ruff check .` | All checks passed |
+| `cd apps/web && npx tsc --noEmit && npx eslint src e2e && npx vitest run` | no findings; 87 passed (82 before) |
+| `cd apps/web && npm run build` | succeeds |
+| `cd apps/web && E2E_BROWSER_CHANNEL=msedge npm run e2e` | 22 passed (21 before). New in `e2e/sft.spec.ts`: the adversarial database added from the page, the planted text in a real result, the injection check failing and passing, tags on the trajectory and on turns, the history, the project's list of unpaired examples, the twin, the label in the Databases tab; the second test now also covers the missing safety decision and "not applicable". Screenshots in the light and the dark theme |
+| `rlgym_platform.cli migrate`, `schema-check`, `migrate 0003_sft_authoring`, `migrate`, `schema-check` on an empty SQLite database | head `0004_sft_safety`; models and migrations agree; ~~down to `0003` and up again works~~ (wrong: that command never goes back; see "Last step: what it found") |
+| `scripts/gen_gym_docs.py --check`, `scripts/gen_web_handbook.py --check` | up to date (no gym package changed) |
+| Not run | `tests/sandbox` (nothing in the sandbox or in uploads changed), any check with a real model (phase 3 uses no model), migrations on PostgreSQL (still open), anything on the installed Docker stack |
+
+**After phase 2 of the SFT module (2026-12-22):**
+
+| Command | Result |
+|---|---|
+| `uv run pytest tests/unit tests/gyms tests/integration tests/security -n 4` | 6,276 passed, 6 skipped (the opt-in tests with a live model), 7.5 minutes. 27 more than after phase 1: 21 in `tests/unit/platformsvc/test_sft_checks_export.py`, 5 in `tests/integration/test_sft_export.py`, 1 for the hand-written schemas. The first complete run had **one failure**: `test_checked_in_schemas_that_exist_are_valid_json_schema` expected every file in `schemas/` to be a contract, and the two export schemas are hand-written. The test was changed to accept both lists (and now also compares each checked-in file with what the code writes); the complete suite was then run again with the result above |
+| `uv run ruff check .` | All checks passed |
+| `cd apps/web && npx tsc --noEmit && npx eslint src e2e && npx vitest run` | no findings; 82 passed (78 before) |
+| `cd apps/web && npm run build` | succeeds |
+| `cd apps/web && E2E_BROWSER_CHANNEL=msedge npm run e2e` | 21 passed (20 before). New in `e2e/sft.spec.ts`: a hand-in refused for a missing final answer, the checks, a warning that needs a reason, the export line in both formats and without thinking, hand-in, take back; screenshots in the light and the dark theme |
+| `rlgym_platform.cli migrate` and `schema-check` on an empty SQLite database | head still `0003_sft_authoring`; models and migrations agree (phase 2 adds no migration) |
+| `scripts/gen_gym_docs.py --check`, `scripts/gen_web_handbook.py --check` | up to date |
+| Not run again | `tests/sandbox` (nothing in the sandbox or in uploads changed), any check with a real model (phase 2 uses no model), migrations on PostgreSQL (unchanged since phase 1, still open) |
+
+**After phase 1 of the SFT module (2026-12-22):**
+
+| Command | Result |
+|---|---|
+| `uv run pytest tests/unit tests/gyms tests/integration tests/security -n 4` | 6,249 passed, 6 skipped (the opt-in tests with a live model), 5 minutes. 38 more than before, among them the 10 of `tests/integration/test_sft_authoring.py` and the schema tests of the two new contracts |
+| `uv run ruff check .` | All checks passed |
+| `cd apps/web && npx tsc --noEmit && npx eslint src e2e && npx vitest run` | no findings; 78 passed (61 before; new: `src/lib/sft.test.ts`) |
+| `cd apps/web && npm run build` | succeeds |
+| `cd apps/web && E2E_BROWSER_CHANNEL=msedge npm run e2e` | 20 passed (18 before). New: `e2e/sft.spec.ts` (writing a trajectory with real calls, changing an earlier call, the re-check mark, the resumed draft, the recorded reveal, the fixed thinking mode; a viewer cannot write) |
+| `rlgym_platform.cli migrate` and `schema-check` on an empty SQLite database | head `0003_sft_authoring`; models and migrations agree |
+| Not run again | `tests/sandbox` (nothing in the sandbox or in uploads changed), the generators' `--check` for the handbook (no chapter changed), any check with a real model (phase 1 uses no model) |
 
 **After the seven changes (2026-12-17):**
 

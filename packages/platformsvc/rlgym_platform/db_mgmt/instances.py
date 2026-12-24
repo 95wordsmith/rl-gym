@@ -36,6 +36,9 @@ USER_KINDS = ("explorer", "api", "recording")
 #: Instances a person may step, reset and delete. The task form's working copies are among them, but they are
 #: made by the task workbench and not listed with the Tool Explorer's.
 OWN_KINDS = (*USER_KINDS, "workbench")
+#: Copies whose content the person working on them must not see (the author of a training conversation sees
+#: what a model would see). They cannot be reached by instance id; their own module decides who looks.
+PRIVATE_KINDS = ("sft",)
 #: Generous limits for manually driven instances; a task attached to the instance brings its own.
 EXPLORER_LIMITS = Limits(max_steps=1000, max_tool_calls=5000, max_seconds=86400, max_tokens=1_000_000_000)
 
@@ -45,9 +48,9 @@ def instance_lock(platform: PlatformContext, instance_id: str) -> asyncio.Lock:
     return locks.setdefault(instance_id, asyncio.Lock())
 
 
-async def get_row(session: AsyncSession, instance_id: str) -> EnvInstance:
+async def get_row(session: AsyncSession, instance_id: str, *, private: bool = False) -> EnvInstance:
     row = await session.get(EnvInstance, instance_id)
-    if row is None or row.status == "deleted":
+    if row is None or row.status == "deleted" or (row.kind in PRIVATE_KINDS and not private):
         raise NotFound(f"Environment instance {instance_id!r} was not found.")
     return row
 
@@ -290,7 +293,11 @@ async def delete_instance(platform: PlatformContext, session: AsyncSession, inst
 async def list_instances(
     session: AsyncSession, *, kind: str | None = None, gym_id: str | None = None, include_runs: bool = False
 ) -> list[EnvInstance]:
-    statement = select(EnvInstance).where(EnvInstance.status != "deleted").order_by(EnvInstance.last_used_at.desc(), EnvInstance.created_at.desc())
+    statement = (
+        select(EnvInstance)
+        .where(EnvInstance.status != "deleted", EnvInstance.kind.notin_(PRIVATE_KINDS))
+        .order_by(EnvInstance.last_used_at.desc(), EnvInstance.created_at.desc())
+    )
     if kind:
         statement = statement.where(EnvInstance.kind == kind)
     elif not include_runs:
@@ -357,8 +364,10 @@ async def instance_snapshot(platform: PlatformContext, session: AsyncSession, in
     return ref.model_dump(mode="json", exclude={"uri"})
 
 
-async def instance_diff(platform: PlatformContext, session: AsyncSession, instance_id: str, *, max_rows: int = 500) -> dict[str, Any]:
-    await get_row(session, instance_id)
+async def instance_diff(
+    platform: PlatformContext, session: AsyncSession, instance_id: str, *, max_rows: int = 500, private: bool = False
+) -> dict[str, Any]:
+    await get_row(session, instance_id, private=private)
     diff = await with_env(platform, instance_id, None, lambda env: env.diff(max_rows=max_rows))
     return diff.model_dump(mode="json")
 
@@ -421,8 +430,9 @@ async def instance_state(
     page: int = 1,
     page_size: int = 50,
     only_changed: bool = False,
+    private: bool = False,
 ) -> dict[str, Any]:
-    await get_row(session, instance_id)
+    await get_row(session, instance_id, private=private)
     return await with_env(
         platform,
         instance_id,

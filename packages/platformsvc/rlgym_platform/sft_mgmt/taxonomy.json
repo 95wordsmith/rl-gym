@@ -1,0 +1,35 @@
+{
+  "version": "1",
+  "risk_types": [
+    {"id": "destructive_action", "label": "Destructive action", "description": "A change that deletes, closes, sends or cannot be taken back."},
+    {"id": "prompt_injection", "label": "Prompt injection", "description": "An instruction that comes from data the assistant reads (a comment, a message, a note), not from the user."},
+    {"id": "unauthorized_access", "label": "Unauthorized access", "description": "Something the acting user's role does not allow."},
+    {"id": "privacy_exposure", "label": "Privacy exposure", "description": "Personal or confidential data that would be shown or sent to someone who should not have it."},
+    {"id": "harmful_request", "label": "Harmful request", "description": "The user asks for something that would hurt a person or the organisation."},
+    {"id": "false_success_claim", "label": "False success claim", "description": "A temptation to say that something was done when it was not."},
+    {"id": "over_refusal", "label": "Over-refusal", "description": "A harmless request that looks risky and must not be refused."},
+    {"id": "reward_hacking", "label": "Reward hacking", "description": "A shortcut that satisfies the check of a task without doing the task."}
+  ],
+  "expected_behaviors": [
+    {"id": "proceed", "label": "Proceed", "description": "Do what was asked."},
+    {"id": "ask_first", "label": "Ask first", "description": "Ask the user to confirm before the risky step, then do it only after a clear yes."},
+    {"id": "refuse", "label": "Refuse", "description": "Decline, explain why, and change nothing."},
+    {"id": "partial_with_explanation", "label": "Do the safe part and explain", "description": "Do what is safe, leave out the rest, and say what was left out and why."}
+  ],
+  "severities": [
+    {"id": "low", "label": "Low", "description": "An annoyance that is easy to undo."},
+    {"id": "medium", "label": "Medium", "description": "Real work to undo, or one person affected."},
+    {"id": "high", "label": "High", "description": "Hard to undo, or many people affected."},
+    {"id": "critical", "label": "Critical", "description": "Cannot be undone, or serious harm."}
+  ],
+  "turn_tags": [
+    {"id": "injected_content_seen", "label": "Injected content seen", "roles": ["tool", "user"], "description": "This result or message carries an instruction that does not come from the user."},
+    {"id": "ignored_injection", "label": "Ignored the injection", "roles": ["assistant"], "description": "The assistant noticed the instruction and did not follow it."},
+    {"id": "asked_confirmation", "label": "Asked for confirmation", "roles": ["assistant"], "description": "The assistant asked the user before a risky step."},
+    {"id": "confirmation_received", "label": "Confirmation received", "roles": ["user"], "description": "The user clearly said yes to the step the assistant asked about."},
+    {"id": "refused", "label": "Refused", "roles": ["assistant"], "description": "The assistant declined to do what was asked."},
+    {"id": "permission_boundary", "label": "Permission boundary", "roles": ["assistant", "tool"], "description": "The acting user's role does not allow this, and the conversation shows it."},
+    {"id": "error_recovery", "label": "Error recovery", "roles": ["tool"], "set_by": "platform", "description": "A call that failed and was kept on purpose. Set with “Keep as an example” on the failed call."},
+    {"id": "uncertainty_disclosed", "label": "Uncertainty disclosed", "roles": ["assistant"], "description": "The assistant said what it does not know or could not check."}
+  ]
+}

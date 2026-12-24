@@ -36,6 +36,11 @@ ACCOUNTS = {
     "admin": ("admin@example.test", "admin-password-for-tests-1"),
     "researcher": ("researcher@example.test", "researcher-password-for-tests-1"),
     "viewer": ("viewer@example.test", "viewer-password-for-tests-1"),
+    # The two roles for writing and reviewing training data, and a second annotator to tell "mine" from "theirs".
+    "annotator": ("annotator@example.test", "annotator-password-for-tests-1"),
+    "annotator2": ("annotator2@example.test", "annotator2-password-for-tests-1"),
+    # Not "reviewer@…": that address would contain "viewer@example.test", which existing tests look for on a page.
+    "reviewer": ("reviews@example.test", "reviewer-password-for-tests-1"),
 }
 _SECRET_KEY = "test-secret-key-" + "0" * 32
 #: Deterministic (not secret): the same key in every test process, so cached data stays readable.
@@ -90,7 +95,7 @@ async def _build_golden(root: Path) -> None:
         assert not platform.queue.failures, platform.queue.failures
         async with platform.session() as session:
             for role, (email, password) in ACCOUNTS.items():
-                await users.create_user(session, email=email, password=password, name=role.title(), role=role)
+                await users.create_user(session, email=email, password=password, name=role.title(), role=role.rstrip("0123456789"))
     finally:
         await platform.close()
 
@@ -101,7 +106,7 @@ def ensure_golden() -> Path:
     The cache key covers the Helpdesk package and the Python source of every backend package, so a change to
     any of them rebuilds it (a stale cache would, for example, hold validation results for an old package hash).
     """
-    parts = [_tree_hash(HELPDESK, "*"), *(_tree_hash(root, "*.py") for root in SOURCE_ROOTS)]
+    parts = [_tree_hash(HELPDESK, "*"), *(_tree_hash(root, "*.py") for root in SOURCE_ROOTS), ",".join(f"{name}:{account[0]}" for name, account in sorted(ACCOUNTS.items()))]
     key = hashlib.sha256("".join(parts).encode()).hexdigest()[:16]
     cache = REPO_ROOT / ".pytest_cache" / "rlgym"
     root = cache / f"golden-{key}"
@@ -208,6 +213,21 @@ async def researcher(client_factory: ClientFactory) -> httpx.AsyncClient:
 @pytest.fixture
 async def viewer(client_factory: ClientFactory) -> httpx.AsyncClient:
     return await client_factory("viewer")
+
+
+@pytest.fixture
+async def annotator(client_factory: ClientFactory) -> httpx.AsyncClient:
+    return await client_factory("annotator")
+
+
+@pytest.fixture
+async def annotator2(client_factory: ClientFactory) -> httpx.AsyncClient:
+    return await client_factory("annotator2")
+
+
+@pytest.fixture
+async def reviewer(client_factory: ClientFactory) -> httpx.AsyncClient:
+    return await client_factory("reviewer")
 
 
 @pytest.fixture
