@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.0",
+  "id": "teams",
+  "name": "Microsoft Teams",
+  "version": "1.0.0",
+  "description": "A Microsoft Teams tenant seen through the Microsoft Graph API: users, chats, teams and channels with their messages, members, tabs and apps, Microsoft 365 groups, calls and call records, webinars and town halls.",
+  "domain": "collaboration",
+  "author": "Imported with gymctl import-mcp",
+  "license": "",
+  "runtime": {
+    "language": "python",
+    "python_version": "3.11",
+    "entrypoint": "tools/__init__.py",
+    "dependencies": []
+  },
+  "database": {
+    "engine": "sqlite",
+    "schema": "database/schema.sql",
+    "seeds": [
+      {
+        "id": "session_1930d404_db_1764307403396_ewmlhvv5p",
+        "name": "Session Database for 1930d404-4211-4ddb-a0cb-b5b8345cf8a7",
+        "description": "Session-specific database created from db_1764307403396_ewmlhvv5p",
+        "file": "database/seeds/session_1930d404_db_1764307403396_ewmlhvv5p.sql",
+        "default": true,
+        "initial_time": "2025-07-22T07:00:00Z",
+        "source": {
+          "database_id": "session_1930d404_db_1764307403396_ewmlhvv5p",
+          "server": "teams_v4",
+          "exported": "2026-04-11T06:17:41Z",
+          "file": "session_1930d404_db_1764307403396_ewmlhvv5p_seed.sql"
+        }
+      }
+    ],
+    "required_tables": []
+  },
+  "environment": {
+    "initial_time": "2025-07-22T07:00:00Z",
+    "time_advance_per_step_seconds": 1,
+    "acting_principal": {
+      "user_ref": "teams_users:0c12a375-b2c0-4ea3-bcaf-d1368e2984da",
+      "role": "global_administrator",
+      "fallback_query": "SELECT u.user_id FROM teams_users u JOIN teams_user_roles r ON r.user_id = u.user_id WHERE r.role_name = 'Global Administrator' AND COALESCE(u.soft_deleted, 0) = 0 AND u.account_enabled = 1 ORDER BY (SELECT COUNT(*) FROM chat_members m WHERE m.user_id = u.user_id) DESC, u.user_id LIMIT 1"
+    },
+    "instructions": "environment/instructions.md",
+    "roles": {
+      "global_administrator": [
+        "*"
+      ],
+      "user_administrator": [
+        "teams:use",
+        "directory:users",
+        "directory:groups"
+      ],
+      "groups_administrator": [
+        "teams:use",
+        "directory:groups"
+      ],
+      "user": [
+        "teams:use"
+      ]
+    }
+  },
+  "tools": "tools/tools.json",
+  "oracle_tasks": "tests/oracle_tasks/",
+  "docs": "README.md",
+  "limits": {
+    "max_tool_output_chars": 60000,
+    "default_page_size": 20,
+    "max_page_size": 100
+  }
+}

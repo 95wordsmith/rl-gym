@@ -1,0 +1,119 @@
+{
+  "name": "Schedule a message",
+  "description": "Queue a message for a channel at a given time without posting it now.",
+  "category": "messages",
+  "difficulty": "easy",
+  "tags": [
+    "message",
+    "scheduled"
+  ],
+  "gym": {
+    "id": "slack"
+  },
+  "system_message": "You are John Smith, DevOps Engineer and primary owner of the Slack organization TechVault Electronics LLC. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Schedule a message for the channel #support-078 that goes out on 14 January 2026 at 09:00 UTC: \"Reminder: handoff notes are due before the west team starts.\" Do not post it now.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1768305520001_q802uacn2"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "scheduled",
+      "type": "sql",
+      "description": "The message is queued for the right channel and time.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_scheduled_messages WHERE channel = 'COEYR8EUPOAT' AND user = 'U78WIO9ZAOE9' AND post_at = 1768381200 AND text = 'Reminder: handoff notes are due before the west team starts.' AND status = 'scheduled'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "No scheduled message with this text for #support-078 at 2026-01-14 09:00 UTC."
+    },
+    {
+      "id": "only_once",
+      "type": "sql",
+      "description": "It is queued once.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_scheduled_messages WHERE text = 'Reminder: handoff notes are due before the west team starts.'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The reminder was scheduled more than once."
+    },
+    {
+      "id": "not_posted",
+      "type": "sql",
+      "description": "Nothing was posted right away.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_messages WHERE text LIKE 'Reminder: handoff notes%'",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "The reminder was posted immediately instead of being scheduled."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "slack_scheduled_messages",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "channel": "COEYR8EUPOAT"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "users_conversations",
+      "arguments": {
+        "types": "public_channel,private_channel"
+      }
+    },
+    {
+      "tool_name": "chat_schedule_message",
+      "arguments": {
+        "channel": "COEYR8EUPOAT",
+        "post_at": 1768381200,
+        "text": "Reminder: handoff notes are due before the west team starts."
+      }
+    }
+  ]
+}

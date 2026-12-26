@@ -183,7 +183,7 @@ export function ChatSettingsForm({ value, onChange }: { value: ChatSettings; onC
               <Field label="Frozen start time" hint="ISO 8601; empty = the gym's default" className="col-span-2">
                 <Input value={value.episode.initial_time ?? ""} placeholder={gym.data?.environment?.initial_time} onChange={(event) => set({ episode: { ...value.episode, initial_time: event.target.value || null } })} />
               </Field>
-              <PrincipalFields gym={gym.data} value={value.acting_principal_override} onChange={(acting_principal_override) => set({ acting_principal_override })} />
+              <PrincipalFields gymId={gymId} initialState={value.initial_state} value={value.acting_principal_override} onChange={(acting_principal_override) => set({ acting_principal_override })} />
             </div>
             <Switch id="chat-allow-writes" label="Allow tools that change the database" checked={value.tool_policy.allow_writes} onCheckedChange={(allow_writes) => set({ tool_policy: { ...value.tool_policy, allow_writes } })} />
             <ToolPolicyPicker tools={tools.map((tool) => tool.name)} value={value.tool_policy} onChange={(patch) => set({ tool_policy: { ...value.tool_policy, ...patch } })} />

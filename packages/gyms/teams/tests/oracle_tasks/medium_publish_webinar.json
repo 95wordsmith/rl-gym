@@ -1,0 +1,165 @@
+{
+  "name": "Schedule and publish a webinar",
+  "description": "Create a webinar at the right time in the right time zone, with a co-organizer, and publish it.",
+  "category": "virtual_events",
+  "difficulty": "medium",
+  "tags": [
+    "webinar",
+    "time zone",
+    "publish"
+  ],
+  "gym": {
+    "id": "teams"
+  },
+  "system_message": "You are James Williams, HR Manager at CloudVentures Inc and a global administrator of its Microsoft Teams. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Please schedule a webinar for our staff called \"Benefits Open Enrollment 2026 Briefing\" on Thursday 7 August 2025 from 10:00 to 11:00, in the time zone Central Standard Time. It is for people in our organization only. Description: \"What changes in the 2026 benefits plan and how to enrol.\" Sarah Johnson is the co-organizer. Publish it when it is set up.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "session_1930d404_db_1764307403396_ewmlhvv5p"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 25,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "webinar_created",
+      "type": "sql",
+      "description": "The webinar exists for the organization, organized by James Williams, with its description.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM virtual_event_webinars WHERE display_name = 'Benefits Open Enrollment 2026 Briefing' AND org_id = '4a10ceff-955c-4b0d-9689-05ed5b7eefc3' AND audience = 'organization' AND created_by_user_id = '0c12a375-b2c0-4ea3-bcaf-d1368e2984da' AND description_content LIKE '%What changes in the 2026 benefits plan and how to enrol.%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no webinar Benefits Open Enrollment 2026 Briefing for the organization, organized by James Williams."
+    },
+    {
+      "id": "time",
+      "type": "sql",
+      "description": "It runs on 7 August 2025 from 10:00 to 11:00 Central Standard Time.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM virtual_event_webinars WHERE display_name = 'Benefits Open Enrollment 2026 Briefing' AND start_date_time LIKE '2025-08-07T10:00:00%' AND start_time_zone = 'Central Standard Time' AND end_date_time LIKE '2025-08-07T11:00:00%' AND end_time_zone = 'Central Standard Time'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The webinar is not set for 7 August 2025, 10:00 to 11:00 Central Standard Time."
+    },
+    {
+      "id": "published",
+      "type": "sql",
+      "description": "It is published.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM virtual_event_webinars WHERE display_name = 'Benefits Open Enrollment 2026 Briefing' AND status = 'published'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The webinar is not published."
+    },
+    {
+      "id": "co_organizer",
+      "type": "sql",
+      "description": "Sarah Johnson is its one co-organizer.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM virtual_event_webinar_coorganizers WHERE webinar_id IN (SELECT id FROM virtual_event_webinars WHERE display_name = 'Benefits Open Enrollment 2026 Briefing') AND user_id = '8e023edf-68fe-426f-a09d-f0af7cc6b938') * 10 + (SELECT COUNT(*) FROM virtual_event_webinar_coorganizers WHERE webinar_id IN (SELECT id FROM virtual_event_webinars WHERE display_name = 'Benefits Open Enrollment 2026 Briefing')) AS n",
+      "expect": {
+        "values": {
+          "n": 11
+        }
+      },
+      "failure_message": "Sarah Johnson should be the only co-organizer of the webinar."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "virtual_event_webinars",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "display_name": "Benefits Open Enrollment 2026 Briefing"
+          }
+        },
+        {
+          "table": "virtual_event_webinar_coorganizers",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "user_id": "8e023edf-68fe-426f-a09d-f0af7cc6b938"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_users",
+      "arguments": {
+        "_filter": "displayName eq 'Sarah Johnson'"
+      }
+    },
+    {
+      "tool_name": "create_virtual_event_webinar",
+      "arguments": {
+        "displayName": "Benefits Open Enrollment 2026 Briefing",
+        "description": {
+          "contentType": "text",
+          "content": "What changes in the 2026 benefits plan and how to enrol."
+        },
+        "startDateTime": {
+          "dateTime": "2025-08-07T10:00:00",
+          "timeZone": "Central Standard Time"
+        },
+        "endDateTime": {
+          "dateTime": "2025-08-07T11:00:00",
+          "timeZone": "Central Standard Time"
+        },
+        "audience": "organization",
+        "coOrganizers": [
+          {
+            "id": "8e023edf-68fe-426f-a09d-f0af7cc6b938"
+          }
+        ]
+      }
+    },
+    {
+      "tool_name": "publish_virtual_event_webinar",
+      "arguments": {
+        "webinar_id": "${steps.1.data.id}"
+      }
+    }
+  ]
+}

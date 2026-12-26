@@ -74,6 +74,11 @@ fails a run that did the job but also changed something else.
 **Container** — A sealed, temporary mini-computer used to run something in isolation. The platform's
 *sandbox* is made of containers. [Chapter 15](15-security.md).
 
+**Context** — Who the agent acts as, with the values the tools take from that user: the user, the role and,
+in some gyms, the organisation. It can decide which records the tools reach at all. Every database has a
+default context; a task, chat, trajectory, tool session or test run can choose its own.
+[Chapter 4](04-databases.md#the-context-who-the-agent-acts-as).
+
 **Contrast pair** — A risky training example and its *harmless twin*: nearly the same request, where going ahead
 is right. The two are always kept in the same part of a dataset.
 [Training data](18-training-data.md#contrast-pairs).

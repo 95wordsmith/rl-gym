@@ -1,0 +1,165 @@
+{
+  "name": "Make a colleague admin and tell her",
+  "description": "Give a member the admin role of a workspace and tell her in a direct message.",
+  "category": "administration",
+  "difficulty": "medium",
+  "tags": [
+    "admin",
+    "role",
+    "direct message"
+  ],
+  "gym": {
+    "id": "slack"
+  },
+  "system_message": "You are John Smith, DevOps Engineer and primary owner of the Slack organization TechVault Electronics LLC. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Olivia Moore takes over admin duties in the Engineering workspace. Make her a workspace admin (not an owner) and tell her so in a direct message: \"You are now an admin of the Engineering workspace.\"",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1768305520001_q802uacn2"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 25,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "is_admin",
+      "type": "sql",
+      "description": "Olivia Moore is an admin and not an owner.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_users WHERE id = 'UORNC4X3VT1R' AND is_admin = 1 AND COALESCE(is_owner, 0) = 0 AND COALESCE(deleted, 0) = 0",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Olivia Moore is not a workspace admin (or was made an owner)."
+    },
+    {
+      "id": "told",
+      "type": "sql",
+      "description": "John Smith told her in a direct message between the two of them.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_messages m JOIN slack_channels c ON c.id = m.channel WHERE c.is_im = 1 AND m.user = 'U78WIO9ZAOE9' AND m.text = 'You are now an admin of the Engineering workspace.' AND (SELECT COUNT(*) FROM slack_channel_membership x WHERE x.channel_id = c.id) = 2 AND EXISTS (SELECT 1 FROM slack_channel_membership x WHERE x.channel_id = c.id AND x.user_id = 'UORNC4X3VT1R')",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The note was not sent to Olivia Moore in a direct message."
+    },
+    {
+      "id": "nobody_else",
+      "type": "sql",
+      "description": "Nobody else was promoted.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_users WHERE team_id = 'TWHGQ1YAFE1I' AND (is_admin = 1 OR is_owner = 1)",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "The admin or owner flags of other users of Engineering changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "slack_users",
+          "ops": [
+            "update"
+          ],
+          "where": {
+            "id": "UORNC4X3VT1R"
+          }
+        },
+        {
+          "table": "slack_channels",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "is_im": 1
+          }
+        },
+        {
+          "table": "slack_channel_members",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "user_id": {
+              "in": [
+                "U78WIO9ZAOE9",
+                "UORNC4X3VT1R"
+              ]
+            }
+          }
+        },
+        {
+          "table": "slack_messages",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "user": "U78WIO9ZAOE9"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_users_list",
+      "arguments": {
+        "limit": 200
+      }
+    },
+    {
+      "tool_name": "admin_users_set_admin",
+      "arguments": {
+        "team_id": "TWHGQ1YAFE1I",
+        "user_id": "UORNC4X3VT1R"
+      }
+    },
+    {
+      "tool_name": "conversations_open",
+      "arguments": {
+        "users": "UORNC4X3VT1R"
+      }
+    },
+    {
+      "tool_name": "chat_post_message",
+      "arguments": {
+        "channel": "${steps.2.data.channel.id}",
+        "text": "You are now an admin of the Engineering workspace."
+      }
+    }
+  ]
+}

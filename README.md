@@ -4,15 +4,16 @@ Build simulated applications ("gyms") with their own database and tools, give la
 them, watch the agents work, and score the result from the **final state of the environment** — not from what
 the agent says it did.
 
-- **Gyms** — twelve applications: five written for the platform (helpdesk, messaging, CRM, project
-  management, e-commerce) and seven imported from MCP tool definitions and exported data (ITSM, HR service
-  delivery, Freshdesk, Jibble, DoorDash, PayPal, Workday). Together 726 tools, 445 tables, about 119,000
-  seeded records and 106 ready-made tasks with reference solutions. Import another with
+- **Gyms** — nineteen applications: five written for the platform (helpdesk, messaging, CRM, project
+  management, e-commerce) and fourteen imported from MCP tool definitions and exported data (ITSM, HR service
+  delivery, Freshdesk, Jibble, DoorDash, PayPal, Workday, Calendly, HiBob, Microsoft Teams, Amazon, Walmart,
+  Confluence, Slack). Together 1,862 tools, 914 tables, about 206,000 seeded records and 162 ready-made
+  tasks with reference solutions. Import another with
   `gymctl import-mcp`, or upload your own as a ZIP package; uploaded code runs only in a sandbox.
 - **Seed databases** — a gym can have several starting databases. Adding one is uploading a `.sql` script or
   a SQLite file that fits the gym's schema; any of them can be reset to its seed at any time, chosen as the
   gym's default, or named by a task as its starting state.
-- **Tool tests** — every gym carries data-driven test cases (2,449 in total) that run its tools against any
+- **Tool tests** — every gym carries data-driven test cases (6,691 in total) that run its tools against any
   of its databases, from the UI, the API or the command line.
 - **Tool Explorer** — call any tool by hand: its description with types and allowed values, and arguments that
   are already filled in with values that work on the open database.
@@ -158,9 +159,10 @@ packages/evaluation    verifiers and evaluation reports
 packages/providers     model adapters (Ollama, OpenAI, Anthropic, Gemini, OpenAI-compatible, scripted)
 packages/agent         the agent loop, oracle validation, gymctl
 packages/platformsvc   platform services: persistence, auth, tasks, runs, chat, reviews, rollouts, analytics, exports
-packages/gyms/*        the twelve gyms (five hand-written, seven imported — each imported one keeps its
+packages/gyms/*        the nineteen gyms (five hand-written, fourteen imported — each imported one keeps its
                        import.json settings and an IMPORT_REPORT.md)
-new-gyms/              the source material of the imported gyms (tool definitions + seed SQL; read-only input)
+new-gyms/              the source material of the first seven imported gyms (tool definitions + seed SQL; read-only input)
+gyms-latest/           the source material of the seven newer imported gyms (same form; read-only input)
 services/api           FastAPI application
 services/worker        Arq worker (runs, chat answers, batches, validations, reviews, clean-up)
 sandbox/               harness (inside the container), runner service, image

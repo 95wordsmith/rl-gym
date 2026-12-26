@@ -1,0 +1,114 @@
+{
+  "name": "Cancel a report that is still queued",
+  "description": "Find one queued report by type and marketplaces and cancel it, leaving the other queued reports alone.",
+  "category": "reports",
+  "difficulty": "easy",
+  "tags": [
+    "reports",
+    "cancel"
+  ],
+  "gym": {
+    "id": "amazon"
+  },
+  "system_message": "You are the account manager of Mcclain, Miller and Henderson Corp, an Amazon seller, and you work through Amazon's Selling Partner API. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "A sales and traffic report for Amazon.com and Amazon.de was requested in the middle of August 2025 and is still waiting in the queue. We no longer need it. Cancel that report and leave the other queued reports alone.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1763988172951_2dldkf3x2"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "cancelled",
+      "type": "sql",
+      "description": "The report is cancelled.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM reports WHERE report_id = 'RPT_763653' AND processing_status = 'CANCELLED'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The queued sales and traffic report for Amazon.com and Amazon.de (RPT_763653) is not cancelled."
+    },
+    {
+      "id": "others_still_queued",
+      "type": "sql",
+      "description": "The five other queued reports are still queued.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM reports WHERE processing_status = 'IN_QUEUE'",
+      "expect": {
+        "values": {
+          "n": 5
+        }
+      },
+      "failure_message": "Another queued report was cancelled as well."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "reports",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "RPT_763653"
+          ],
+          "columns": [
+            "processing_status",
+            "processing_end_time",
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_reports",
+      "arguments": {
+        "report_types": [
+          "GET_SALES_AND_TRAFFIC_REPORT"
+        ],
+        "processing_statuses": [
+          "IN_QUEUE"
+        ],
+        "created_since": "2025-08-01T00:00:00Z"
+      }
+    },
+    {
+      "tool_name": "cancel_report",
+      "arguments": {
+        "report_id": "RPT_763653"
+      }
+    }
+  ]
+}

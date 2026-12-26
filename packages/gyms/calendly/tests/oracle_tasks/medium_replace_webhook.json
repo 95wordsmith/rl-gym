@@ -1,0 +1,155 @@
+{
+  "name": "Replace a retired webhook subscription",
+  "description": "Delete the subscription of a retired integration and subscribe a new address to the right events.",
+  "category": "webhooks",
+  "difficulty": "medium",
+  "tags": [
+    "webhook",
+    "integration"
+  ],
+  "gym": {
+    "id": "calendly"
+  },
+  "system_message": "You are Larry Marino, the owner of the organization Vertex on Calendly. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Our Zapier integration is retired. Delete the webhook subscription that points at hooks.zapier.com and set up a new organization-wide subscription for https://hooks.vertex-team.example/calendly. It must be notified when an invitee books, when an invitee cancels and when an invitee is marked as a no-show, and about nothing else. Leave our other subscriptions alone.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1772551734150_9tf0dkpha"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 25,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "zapier_deleted",
+      "type": "sql",
+      "description": "The Zapier subscription is gone.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM webhook_subscriptions WHERE organization = 'https://api.calendly.com/organizations/f52eb397-4c24-4f25-ab30-9ad015aa8a13' AND callback_url LIKE '%hooks.zapier.com%'",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "The Zapier subscription still exists."
+    },
+    {
+      "id": "new_subscription",
+      "type": "sql",
+      "description": "One active organization-wide subscription for the new address exists.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM webhook_subscriptions WHERE organization = 'https://api.calendly.com/organizations/f52eb397-4c24-4f25-ab30-9ad015aa8a13' AND callback_url = 'https://hooks.vertex-team.example/calendly' AND scope = 'organization' AND state = 'active'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is not exactly one active organization-wide subscription for the new address."
+    },
+    {
+      "id": "right_events",
+      "type": "sql",
+      "description": "It listens to the three events and to nothing else.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM webhook_subscriptions w WHERE w.callback_url = 'https://hooks.vertex-team.example/calendly' AND json_array_length(w.events) = 3 AND (SELECT COUNT(DISTINCT j.value) FROM json_each(w.events) j WHERE j.value IN ('invitee.created', 'invitee.canceled', 'invitee_no_show.created')) = 3",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The new subscription does not listen to exactly invitee.created, invitee.canceled and invitee_no_show.created."
+    },
+    {
+      "id": "others_kept",
+      "type": "sql",
+      "description": "The two other subscriptions of Vertex are unchanged.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM webhook_subscriptions WHERE organization = 'https://api.calendly.com/organizations/f52eb397-4c24-4f25-ab30-9ad015aa8a13' AND ((uuid = '171828b9-62ee-4c6b-9c3b-d4b2f9d8dfa9' AND state = 'active') OR (uuid = '9ec7e309-64bf-483a-bdef-7addb9cb0fb8' AND state = 'disabled'))",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "One of the other subscriptions was changed or deleted."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "webhook_subscriptions",
+          "ops": [
+            "delete"
+          ],
+          "pk": [
+            "39411277-bb42-45a9-ad27-a0e90a312b5b"
+          ]
+        },
+        {
+          "table": "webhook_subscriptions",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "callback_url": "https://hooks.vertex-team.example/calendly",
+            "organization": "https://api.calendly.com/organizations/f52eb397-4c24-4f25-ab30-9ad015aa8a13"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_webhook_subscriptions",
+      "arguments": {
+        "organization": "https://api.calendly.com/organizations/f52eb397-4c24-4f25-ab30-9ad015aa8a13",
+        "scope": "organization"
+      }
+    },
+    {
+      "tool_name": "delete_webhook_subscription",
+      "arguments": {
+        "webhook_uuid": "39411277-bb42-45a9-ad27-a0e90a312b5b"
+      }
+    },
+    {
+      "tool_name": "create_webhook_subscription",
+      "arguments": {
+        "url": "https://hooks.vertex-team.example/calendly",
+        "events": [
+          "invitee.created",
+          "invitee.canceled",
+          "invitee_no_show.created"
+        ],
+        "organization": "https://api.calendly.com/organizations/f52eb397-4c24-4f25-ab30-9ad015aa8a13",
+        "scope": "organization"
+      }
+    }
+  ]
+}

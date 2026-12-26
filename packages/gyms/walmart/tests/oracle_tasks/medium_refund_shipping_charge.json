@@ -1,0 +1,162 @@
+{
+  "name": "Refund the shipping charge of a late order",
+  "description": "Find what the customer paid for shipping on one order line and refund exactly that, not the product price.",
+  "category": "orders",
+  "difficulty": "medium",
+  "tags": [
+    "orders",
+    "refunds"
+  ],
+  "gym": {
+    "id": "walmart"
+  },
+  "system_message": "You are the account manager of TechSeller Pro, a Walmart Marketplace seller, and you work through the Walmart Marketplace API. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "The iPhone on purchase order 5794219403029 reached the customer three days late. Refund the customer the full shipping charge of that order line, with the reason \"Late delivery\" and the comment \"Shipping refunded: delivered three days late.\" The price of the phone itself is not refunded.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1769595177761_tkiekf7ux"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 25,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "shipping_refunded",
+      "type": "sql",
+      "description": "One refund of the line's shipping charge, 7.99 USD.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n, ROUND(SUM(ABS(json_extract(refund_charges, '$.refundCharge[0].charge.chargeAmount.amount'))), 2) AS amount FROM order_refunds WHERE order_line_id = '5794219403029-1' AND json_extract(refund_charges, '$.refundCharge[0].charge.chargeType') = 'SHIPPING' AND json_array_length(refund_charges, '$.refundCharge') = 1",
+      "expect": {
+        "values": {
+          "n": 1,
+          "amount": 7.99
+        }
+      },
+      "failure_message": "There is not exactly one refund of the shipping charge of 7.99 USD on line 1 of purchase order 5794219403029."
+    },
+    {
+      "id": "reason_and_comment",
+      "type": "sql",
+      "description": "The refund carries the reason and the comment.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM order_refunds WHERE order_line_id = '5794219403029-1' AND json_extract(refund_charges, '$.refundCharge[0].refundReason') = 'Late delivery' AND refund_comments = 'Shipping refunded: delivered three days late.'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The refund does not carry the reason \"Late delivery\" and the comment that was asked for."
+    },
+    {
+      "id": "product_not_refunded",
+      "type": "sql",
+      "description": "Nothing of the product price was refunded.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM order_refunds WHERE order_line_id = '5794219403029-1' AND refund_charges LIKE '%PRODUCT%'",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "The product price was refunded as well."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "order_refunds",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "order_line_id": "5794219403029-1"
+          }
+        },
+        {
+          "table": "orders",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "5794219403029"
+          ],
+          "columns": [
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "an_order",
+      "arguments": {
+        "purchaseOrderId": "5794219403029"
+      }
+    },
+    {
+      "tool_name": "refund_order_lines",
+      "arguments": {
+        "purchaseOrderId": "5794219403029",
+        "orderRefund": {
+          "purchaseOrderId": "5794219403029",
+          "orderLines": {
+            "orderLine": [
+              {
+                "lineNumber": "1",
+                "refunds": {
+                  "refund": [
+                    {
+                      "refundComments": "Shipping refunded: delivered three days late.",
+                      "refundCharges": {
+                        "refundCharge": [
+                          {
+                            "refundReason": "Late delivery",
+                            "charge": {
+                              "chargeType": "SHIPPING",
+                              "chargeName": "Shipping",
+                              "chargeAmount": {
+                                "currency": "USD",
+                                "amount": -7.99
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

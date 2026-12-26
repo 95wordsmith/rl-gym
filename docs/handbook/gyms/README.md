@@ -6,20 +6,27 @@ One page per gym, generated from the gym packages (run `uv run python scripts/ge
 
 | Gym | Simulates | Origin | Tools | Tables | Seed databases | Records (default) | Tool test cases | Ready-made tasks |
 |---|---|---|---:|---:|---:|---:|---:|---:|
+| [`amazon`](amazon.md) | Amazon Seller Account | imported | 163 | 82 | 1 | 5,208 | 529 | 8 |
+| [`calendly`](calendly.md) | Calendly Scheduling | imported | 55 | 28 | 1 | 8,148 | 323 | 8 |
+| [`confluence`](confluence.md) | Confluence | imported | 212 | 64 | 1 | 42,367 | 791 | 8 |
 | [`crm`](crm.md) | CRM | written for the platform | 25 | 8 | 1 | 4,627 | 156 | 10 |
 | [`doordash`](doordash.md) | DoorDash Delivery Platform | imported | 80 | 57 | 1 | 64,229 | 219 | 8 |
 | [`ecommerce`](ecommerce.md) | E-commerce & Order Management | written for the platform | 23 | 13 | 1 | 4,680 | 154 | 10 |
 | [`freshdesk`](freshdesk.md) | Freshdesk Helpdesk | imported | 84 | 63 | 2 | 18,096 | 220 | 8 |
 | [`helpdesk`](helpdesk.md) | Customer Support / Helpdesk | written for the platform | 20 | 13 | 1 | 3,988 | 125 | 10 |
+| [`hibob`](hibob.md) | HiBob | imported | 129 | 54 | 1 | 799 | 580 | 8 |
 | [`hr`](hr.md) | HR Service Delivery | imported | 89 | 26 | 3 | 1,388 | 209 | 8 |
 | [`itsm`](itsm.md) | IT Service Management | imported | 93 | 24 | 2 | 6,666 | 220 | 8 |
 | [`jibble`](jibble.md) | Jibble Time & Attendance | imported | 65 | 21 | 3 | 3,723 | 209 | 8 |
 | [`messaging`](messaging.md) | Messaging & Collaboration | written for the platform | 24 | 9 | 1 | 4,445 | 130 | 10 |
 | [`paypal`](paypal.md) | PayPal Merchant Platform | imported | 115 | 53 | 1 | 518 | 374 | 8 |
 | [`projects`](projects.md) | Project Management | written for the platform | 23 | 11 | 1 | 4,924 | 130 | 10 |
+| [`slack`](slack.md) | Slack | imported | 257 | 75 | 1 | 2,670 | 833 | 8 |
+| [`teams`](teams.md) | Microsoft Teams | imported | 145 | 36 | 1 | 26,913 | 610 | 8 |
+| [`walmart`](walmart.md) | Walmart Marketplace Seller Account | imported | 175 | 130 | 1 | 692 | 576 | 8 |
 | [`workday`](workday.md) | Workday HR and Finance | imported | 85 | 147 | 1 | 1,947 | 303 | 8 |
-| **12 gyms** | | | **726** | **445** | **18** | **119,231** | **2,449** | **106** |
+| **19 gyms** | | | **1,862** | **914** | **25** | **206,028** | **6,691** | **162** |
 
-Counting every seed database, the gyms hold 173,306 records.
+Counting every seed database, the gyms hold 260,103 records.
 
 **Imported** gyms were built from a published tool list and exported data; how their tools behave was reconstructed from the tool descriptions and the data, not copied from the original application's code. Each gym's page says so and links to its import report.

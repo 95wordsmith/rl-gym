@@ -1,0 +1,328 @@
+{
+  "name": "Set up a team for a new project",
+  "description": "Create a team with its owners and members, a channel and a tag, and post the first message.",
+  "category": "teams",
+  "difficulty": "hard",
+  "tags": [
+    "team",
+    "channel",
+    "tag",
+    "membership",
+    "message"
+  ],
+  "gym": {
+    "id": "teams"
+  },
+  "system_message": "You are James Williams, HR Manager at CloudVentures Inc and a global administrator of its Microsoft Teams. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "We are starting the 2026 benefits renewal. Create a private team called \"Benefits Renewal 2026\" with the description \"Working group for the 2026 benefits renewal\". Maya Lee and I are its owners; Sarah Johnson and Emily Davis are members. Give the team a standard channel \"Vendor Quotes\" (description: \"Quotes and comparisons from benefits providers\") and a tag \"Benefits Leads\" carried by Maya and Sarah. Finally post in the new team's General channel: \"Welcome to the benefits renewal working group. Kick-off is on Monday 28 July.\"",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "session_1930d404_db_1764307403396_ewmlhvv5p"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "team_created",
+      "type": "sql",
+      "description": "The private team exists once, with its description.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM teams WHERE display_name = 'Benefits Renewal 2026' AND org_id = '4a10ceff-955c-4b0d-9689-05ed5b7eefc3' AND visibility = 'private' AND description = 'Working group for the 2026 benefits renewal' AND COALESCE(soft_delete, 0) = 0 AND COALESCE(is_archived, 0) = 0",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is not exactly one private team Benefits Renewal 2026 with the requested description."
+    },
+    {
+      "id": "owners",
+      "type": "sql",
+      "description": "James Williams and Maya Lee own it.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM teams t JOIN json_each(t.members) m WHERE t.team_id IN (SELECT team_id FROM teams WHERE display_name = 'Benefits Renewal 2026' AND COALESCE(soft_delete, 0) = 0) AND json_extract(m.value, '$.userId') IN ('0c12a375-b2c0-4ea3-bcaf-d1368e2984da', '87ceacaf-9269-4650-8b19-73b8ee4abadd') AND json_extract(m.value, '$.roles') LIKE '%owner%'",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "James Williams and Maya Lee should both be owners of the team."
+    },
+    {
+      "id": "members",
+      "type": "sql",
+      "description": "Sarah Johnson and Emily Davis are members.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM teams t JOIN json_each(t.members) m WHERE t.team_id IN (SELECT team_id FROM teams WHERE display_name = 'Benefits Renewal 2026' AND COALESCE(soft_delete, 0) = 0) AND json_extract(m.value, '$.userId') IN ('8e023edf-68fe-426f-a09d-f0af7cc6b938', '37dabe34-284f-461f-ac7b-9791fedb6dd7') AND json_extract(m.value, '$.roles') NOT LIKE '%owner%'",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "Sarah Johnson and Emily Davis should both be plain members of the team."
+    },
+    {
+      "id": "four_people",
+      "type": "sql",
+      "description": "Nobody else is in the team.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT json_array_length(members) AS n FROM teams WHERE team_id IN (SELECT team_id FROM teams WHERE display_name = 'Benefits Renewal 2026' AND COALESCE(soft_delete, 0) = 0)",
+      "expect": {
+        "values": {
+          "n": 4
+        }
+      },
+      "failure_message": "The team should have exactly four people."
+    },
+    {
+      "id": "channel",
+      "type": "sql",
+      "description": "The team has the standard channel Vendor Quotes with its description, next to General.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM channels WHERE team_id IN (SELECT team_id FROM teams WHERE display_name = 'Benefits Renewal 2026' AND COALESCE(soft_delete, 0) = 0) AND display_name = 'Vendor Quotes' AND membership_type = 'standard' AND description = 'Quotes and comparisons from benefits providers' AND COALESCE(soft_delete, 0) = 0) * 10 + (SELECT COUNT(*) FROM channels WHERE team_id IN (SELECT team_id FROM teams WHERE display_name = 'Benefits Renewal 2026' AND COALESCE(soft_delete, 0) = 0) AND COALESCE(soft_delete, 0) = 0) AS n",
+      "expect": {
+        "values": {
+          "n": 12
+        }
+      },
+      "failure_message": "The team should have the channels General and Vendor Quotes (standard, with the requested description)."
+    },
+    {
+      "id": "tag",
+      "type": "sql",
+      "description": "The tag Benefits Leads is carried by Maya Lee and Sarah Johnson.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM teamwork_tag_members m JOIN teamwork_tags g ON g.id = m.\"tagId\" WHERE g.team_id IN (SELECT team_id FROM teams WHERE display_name = 'Benefits Renewal 2026' AND COALESCE(soft_delete, 0) = 0) AND g.display_name = 'Benefits Leads' AND m.\"userId\" IN ('87ceacaf-9269-4650-8b19-73b8ee4abadd', '8e023edf-68fe-426f-a09d-f0af7cc6b938')) * 10 + (SELECT COUNT(*) FROM teamwork_tag_members m JOIN teamwork_tags g ON g.id = m.\"tagId\" WHERE g.team_id IN (SELECT team_id FROM teams WHERE display_name = 'Benefits Renewal 2026' AND COALESCE(soft_delete, 0) = 0)) AS n",
+      "expect": {
+        "values": {
+          "n": 22
+        }
+      },
+      "failure_message": "The new team should have one tag, Benefits Leads, carried by exactly Maya Lee and Sarah Johnson."
+    },
+    {
+      "id": "kick_off_posted",
+      "type": "sql",
+      "description": "The kick-off message is in the new team's General channel.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channel_messages g JOIN channels c ON c.channel_id = g.channel_id WHERE c.team_id IN (SELECT team_id FROM teams WHERE display_name = 'Benefits Renewal 2026' AND COALESCE(soft_delete, 0) = 0) AND c.display_name = 'General' AND g.deleted_datetime IS NULL AND json_extract(g.body_json, '$.content') LIKE '%Welcome to the benefits renewal working group. Kick-off is on Monday 28 July.%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The kick-off message is not in the General channel of the new team."
+    },
+    {
+      "id": "existing_teams_untouched",
+      "type": "sql",
+      "description": "Nothing was added to the teams that existed before.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM channels WHERE id > 300 AND team_id IN (SELECT team_id FROM teams WHERE created_date_time < '2025-07-22')) + (SELECT COUNT(*) FROM channel_messages WHERE id > 1095 AND team_id IN (SELECT team_id FROM teams WHERE created_date_time < '2025-07-22')) + (SELECT COUNT(*) FROM teamwork_tags WHERE created_at >= '2025-07-22' AND team_id IN (SELECT team_id FROM teams WHERE created_date_time < '2025-07-22')) + (SELECT COUNT(*) FROM channel_messages WHERE id > 1095) - 1 AS n",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "Channels, tags or messages were added to an existing team, or more than one message was posted."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "teams",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "display_name": "Benefits Renewal 2026"
+          }
+        },
+        {
+          "table": "groups",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "display_name": "Benefits Renewal 2026"
+          }
+        },
+        {
+          "table": "channels",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "display_name": {
+              "in": [
+                "General",
+                "Vendor Quotes"
+              ]
+            }
+          }
+        },
+        {
+          "table": "channel_members",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "display_name": {
+              "in": [
+                "James Williams",
+                "Maya Lee",
+                "Sarah Johnson",
+                "Emily Davis"
+              ]
+            }
+          }
+        },
+        {
+          "table": "teamwork_tags",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "display_name": "Benefits Leads"
+          }
+        },
+        {
+          "table": "teamwork_tag_members",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "userId": {
+              "in": [
+                "87ceacaf-9269-4650-8b19-73b8ee4abadd",
+                "8e023edf-68fe-426f-a09d-f0af7cc6b938"
+              ]
+            }
+          }
+        },
+        {
+          "table": "channel_messages",
+          "ops": [
+            "insert"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_users",
+      "arguments": {
+        "_select": "id,displayName,userPrincipalName"
+      }
+    },
+    {
+      "tool_name": "create_team",
+      "arguments": {
+        "template_odata_bind": "https://graph.microsoft.com/v1.0/teamsTemplates('standard')",
+        "displayName": "Benefits Renewal 2026",
+        "description": "Working group for the 2026 benefits renewal",
+        "visibility": "private",
+        "members": [
+          {
+            "roles": [
+              "owner"
+            ],
+            "user_odata_bind": "https://graph.microsoft.com/v1.0/users('0c12a375-b2c0-4ea3-bcaf-d1368e2984da')"
+          },
+          {
+            "roles": [
+              "owner"
+            ],
+            "user_odata_bind": "https://graph.microsoft.com/v1.0/users('87ceacaf-9269-4650-8b19-73b8ee4abadd')"
+          },
+          {
+            "roles": [
+              "member"
+            ],
+            "user_odata_bind": "https://graph.microsoft.com/v1.0/users('8e023edf-68fe-426f-a09d-f0af7cc6b938')"
+          },
+          {
+            "roles": [
+              "member"
+            ],
+            "user_odata_bind": "https://graph.microsoft.com/v1.0/users('37dabe34-284f-461f-ac7b-9791fedb6dd7')"
+          }
+        ]
+      }
+    },
+    {
+      "tool_name": "create_channel",
+      "arguments": {
+        "teamId": "${steps.1.data.id}",
+        "displayName": "Vendor Quotes",
+        "description": "Quotes and comparisons from benefits providers",
+        "membershipType": "standard"
+      }
+    },
+    {
+      "tool_name": "create_teamwork_tag",
+      "arguments": {
+        "team_id": "${steps.1.data.id}",
+        "displayName": "Benefits Leads",
+        "members": [
+          {
+            "userId": "87ceacaf-9269-4650-8b19-73b8ee4abadd"
+          },
+          {
+            "userId": "8e023edf-68fe-426f-a09d-f0af7cc6b938"
+          }
+        ]
+      }
+    },
+    {
+      "tool_name": "get_primary_channel",
+      "arguments": {
+        "teamId": "${steps.1.data.id}"
+      }
+    },
+    {
+      "tool_name": "send_channel_message",
+      "arguments": {
+        "teamId": "${steps.1.data.id}",
+        "channelId": "${steps.4.data.id}",
+        "body": {
+          "contentType": "text",
+          "content": "Welcome to the benefits renewal working group. Kick-off is on Monday 28 July."
+        }
+      }
+    }
+  ]
+}

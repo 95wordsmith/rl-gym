@@ -11,6 +11,7 @@ import { cn, duration } from "@/lib/utils";
 
 import { JsonEditor } from "./code-editor";
 import { Empty, ErrorState, InlineError, JsonPanel, Loading, Notice } from "./common";
+import { ContextValues } from "./context-picker";
 import { DbBrowser, DiffView, type DbSource } from "./db-browser";
 import { ToolRunner, type ToolCall } from "./tool-runner";
 import { ToolSchema, type ToolInfo } from "./tool-schema";
@@ -163,6 +164,7 @@ export function SolutionWorkbench({ bench, gym, startLabel, extra }: { bench: Wo
             <span>
               acting as {principal.name ?? principal.user_id}
               {principal.role ? ` (${principal.role})` : ""}
+              <ContextValues context={principal.context} />
             </span>
           )}
           <span data-testid="workbench-changes">{bench.changes === 0 ? "no row changed" : `${bench.changes} row${bench.changes === 1 ? "" : "s"} changed`}</span>

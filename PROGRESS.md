@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-12-22. This file states what was actually built and verified, how, and what was not._
+_Last updated: 2026-12-26. This file states what was actually built and verified, how, and what was not._
 
 Legend: ✅ implemented and verified as described · 🟡 implemented, with the stated gap · ⛔ not built
 
@@ -21,6 +21,215 @@ Legend: ✅ implemented and verified as described · 🟡 implemented, with the 
 | 11 | Later request: seven imported gyms, several seed databases per gym, reset, tool tests against any database, handbook | 🟡 | see "Imported gyms, seed databases, tool tests, handbook" below; one short live model run on an imported gym succeeded with 3 of its 89 tools exposed — no run with a gym's full tool list completed on this machine |
 | 12 | Second later request: solving and verifying a task inside its form, default system messages, understandable tools, chat, task reviews, handbook in the UI | ✅ | see "The seven changes of 2026-12-17" below; the Docker installation runs this version since 2026-12-17 |
 | 13 | Third later request: SFT authoring module (training conversations written by people, thinking mode, review workflow and the two roles; safety tagging, review, datasets). Six phases, see [docs/SFT_PLAN.md](docs/SFT_PLAN.md) | 🟡 | **All six phases are built** (data model and authoring; thinking mode and export; safety tagging, adversarial seed databases and all nine checks; review and the two roles; datasets, splits and coverage; model-assisted drafting), see "SFT authoring module" below. The last step of the plan is done as far as it can be without the owner's answer: handbook chapter, end-to-end browser test, rehearsal of the update on a throwaway PostgreSQL stack. The installed stack was updated on 2026-12-23 after approval |
+| 14 | Fourth later request: the context of a gym (who the agent acts as, what that lets the tools reach), configurable per database, task, chat, trajectory, tool session and test run | ✅ | see "The context of a gym" below; the installed stack has it since 2026-12-24 |
+| 15 | Fifth later request: the seven gyms of `gyms-latest/` (Calendly, HiBob, Microsoft Teams, Amazon, Walmart, Confluence, Slack) integrated as built-in gyms | 🟡 | see "The seven newer gyms" below: 1,136 tools, all tool tests and all 56 tasks pass, checked through the API and the browser on a throwaway instance; the installed Docker stack has them since 2026-12-26 |
+
+## The seven newer gyms (2026-12-26)
+
+Asked for: the gyms added to `gyms-latest/` are to be integrated into the application so they can be used.
+Each folder holds a list of tool definitions and one exported database, as the first seven imported gyms did.
+
+### What was built
+
+Seven built-in gym packages in `packages/gyms/`, made with `gymctl import-mcp` like the earlier imported
+gyms (decisions in `import.json`, code in `tools/handlers.py`, everything else generated), each with a
+hand-written default system message and eight tasks (3 easy, 3 medium, 2 hard) with reference solutions.
+
+| Gym | Tools | Bound by the importer alone | Tables | Rows | Tool tests | Tasks | Default acting user |
+|---|---:|---:|---:|---:|---:|---:|---|
+| calendly | 55 | 8 | 28 | 8,148 | 323 | 8 | the owner of one organisation (roles owner / admin / user) |
+| hibob | 129 | 34 | 54 | 799 | 580 | 8 | the admin service account (roles full admin / HR manager / manager / read only) |
+| teams | 145 | 49 | 36 | 26,913 | 610 | 8 | the global administrator of one of ten organisations |
+| amazon | 163 | 50 | 82 | 5,208 | 529 | 8 | one seller of 25 |
+| walmart | 175 | 36 | 130 | 692 | 576 | 8 | one seller of 4 |
+| confluence | 212 | 55 | 64 | 42,367 | 791 | 8 | a site administrator who sees 41 of 50 spaces |
+| slack | 257 | 11 | 75 | 2,670 | 833 | 8 | the primary owner of one organisation with 3 workspaces |
+| **total** | **1,136** | **243** | **469** | **86,797** | **4,242** | **56** | |
+
+- **All 1,136 tools are code** (`handler`), none is left on the importer's guess and none is unresolved. The
+  importer's own bindings were not kept, because in these applications a tool also checks who asks, whose
+  record it is and what state it is in (D-101).
+- **Limits of the acting user are enforced in that code** — one organisation, one seller, the spaces a user
+  may see, roles from the data — and described per gym in handbook chapter 4 (D-102).
+- **Outside the gym folders:** `tests/gyms/_params.py` (the list of imported gyms), the generated reference
+  pages `docs/handbook/gyms/{amazon,calendly,confluence,hibob,slack,teams,walmart}.md` and their index, the
+  counts and tables in handbook chapters 1, 2, 3, 4, 5, 8, 12 and 13, `README.md`, D-101 – D-105, the handbook
+  inside the app (`handbook.json`) and one opt-in browser test (`apps/web/e2e/newer-gyms.spec.ts`). No
+  platform code needed a change: the registry picks the folders up.
+- Also corrected in passing: chapter 3 said a gym's page has seven tabs; it has eight since the Context tab.
+
+### How it was checked
+
+| Check | Result |
+|---|---|
+| `gymctl validate <gym> --strict`, each of the seven | `VALID`, no warnings |
+| `gymctl test-tools <gym>`, each of the seven | 323 / 580 / 610 / 529 / 576 / 791 / 833 passed, 0 failed, 0 skipped; every tool has a passing success case |
+| Secret scan (by script, per gym): values of the hidden columns and, for Confluence and Slack, every e-mail address and phone number of the data, searched in every file of the package outside the seed and the source | none found |
+| Scan of every `handlers.py` for the system clock, random numbers, random ids, environment variables, files and network | none found |
+| Backend suite (`tests/unit tests/gyms tests/integration tests/security`) | 10,805 passed, 6 skipped (the live-model tests, which never run by themselves) |
+| `ruff check .` | clean (after four small fixes in the new handler files) |
+| Web: `tsc`, `eslint`, `vitest` (104), `npm run build` | clean; 104 unit tests pass; the build succeeds |
+| Doc generators `--check` (gym pages, handbook in the app) | up to date |
+| Throwaway instance with the seven gyms (`scripts/e2e_server.py`, removed afterwards), through the API | all seven registered and active with the right number of tools; default system message served; Context tab data with roles; no secret column in the users list; one tool call per gym through an environment instance answered; **all 56 tasks validated by the instance itself**; Calendly's 323 tool tests run through the API: all passed |
+| The same instance in the browser (`newer-gyms.spec.ts`, opt-in) | the gym list shows the seven; each gym's page opens with its tools and the roles on the Context tab — 1 passed |
+| Standard browser suite | 26 passed, 2 skipped (the two opt-in tests that need extra gyms) |
+
+### Honest gaps and things to know
+
+- **On the installed stack nothing was used through the web pages.** It was updated on 2026-12-26 (below);
+  nobody signed in there, and no run, chat or tool session was started in the new gyms.
+- **No model has worked in these gyms.** No run, chat or review was started in them (hosted models are never
+  used for tests; a local model with 55 – 257 tool definitions would not fit the small context that is
+  allowed). The agent loop itself is unchanged and covered by the existing tests.
+- **Behaviour is reconstructed, more so than in the first seven.** Only the tool descriptions and the data
+  were available. Choices made where the descriptions are silent are listed per gym in `README.md` and
+  `IMPORT_REPORT.md`. The work was done by one builder per gym; I verified each result by the checks above,
+  not by reading all 2 MB of handler code.
+- **Three rows are not from the exported data** (D-103): one document folder in HiBob, two external sign-in
+  records without tokens in Slack. Empty tables and columns were added where a tool must record something
+  (Calendly 1 table, HiBob 8, Teams 5, Amazon 14, Walmart 3, Confluence 2, Slack 4, plus columns in Teams,
+  Walmart, Confluence and Slack).
+- **Designed, not exported:** HiBob's three reports are computed from the employee records and its job ads
+  are derived from the open positions; Slack channel membership is derived from who created, wrote, pinned
+  or reacted in a channel, because the export stores none; Amazon's return reasons and prep categories are
+  fixed lists in the code. All are documented in the gyms' `README.md`.
+- **A bank routing number is returned** by the tools whose description lists it (HiBob bank accounts, Amazon's
+  seller wallet), although the column is hidden everywhere else; account numbers are only shown masked.
+- **Published parameter rules were corrected** where the data breaks them (Amazon 58 places, HiBob 2,
+  Walmart 2); Confluence's list defines two tools twice (one definition each kept); a few Slack tool names
+  are spelled in snake case by the importer.
+- **Thin data:** Walmart (692 rows) and HiBob (799) are small; some tools return honest empty results
+  (Amazon fulfilment features, Confluence space labels, the Teams telephone log). Two Walmart tools succeed
+  only for other sellers than the default one; their tests act as those sellers.
+- **Not tested:** refusals that need hours to pass (Walmart's void window), the meeting passcode that is
+  still visible in a raw table view of Calendly's `scheduled_events.location` (tool results strip it), a
+  second seed database for any of the seven (the tool tests name a few users and sellers of this data).
+- **SFT safety lists:** the seven gyms have no hand-made list of destructive tools, so the conservative rule
+  applies there: every tool that changes data counts as destructive.
+- The scratch scripts that generated each `import.json` and `handlers.py` were in a temporary folder and are
+  not kept; the files in the packages are the source of truth.
+
+### The installed stack (updated 2026-12-26)
+
+Approved by the owner ("Update it"). No database migration was involved. The stack was stopped when the work
+began (all containers had exited two days earlier), so only the database container was started for the backup.
+
+1. Nothing was running: 21 runs, all finished (9 succeeded, 5 failed, 7 with an error).
+2. **Backup** in `backups/` (ignored by git): `platform-before-newgyms-20261226.sql` (2.9 MB) and
+   `platform-before-newgyms-20261226.dump` (0.5 MB). The dump was restored into a second database, the row
+   counts of all 30 tables compared (identical), and the copy dropped. Also kept:
+   `row-counts-before-20261226.txt` and `task-validation-before-20261226.txt` (status and hashes of the 106 tasks).
+3. **A way back**: the four images were tagged `before-20261226` before anything was built.
+4. The images were rebuilt from the working tree and the whole stack was started with `docker compose up -d`.
+   The migration container reported `0007_sft_drafts (head)`, as before.
+5. **Checks**: 19 gyms registered, the seven new ones active with 55 / 129 / 145 / 163 / 175 / 212 / 257 tools;
+   **all 162 tasks validated by the live worker**, the 56 new ones within a minute; the 106 older tasks have
+   the same status and hashes as before and none is stale; of the 30 tables only `gyms` (12 → 19),
+   `gym_versions` (12 → 19) and `tasks` (106 → 162) changed in size (`row-counts-after-20261226.txt`,
+   `task-validation-after-20261226.txt`); API health 200; the gym and context routes answer 401 without a
+   session; the web application serves the sign-in page, the Slack gym's page and the handbook; no container
+   restarted; no error in the logs of API, worker, web and sandbox runner.
+
+Not done there: nobody signed in (the administrator's password is the owner's), no model was called.
+
+To go back: stop the stack, tag the `before-20261226` images as `latest` again and start it. The older build
+does not know the seven gyms; their 56 tasks and 7 gym records stay in the database and would have to be
+archived there, or the database restored from the backup above (which loses anything done since).
+
+## The context of a gym (2026-12-24)
+
+Asked for: some gyms only let the tools fetch part of the data (ITSM: the records of one organisation), and
+this could not be configured. Investigate every gym, and make the context configurable wherever a gym is used.
+
+### What the investigation found
+
+| Gym | Limits which records the tools reach | What else depends on the acting user |
+|---|---|---|
+| ITSM | **Yes: only the acting user's organisation** (`scope` on `org_id`; 20 of 24 tables, link tables through what they link). Default seed: 5 organisations, the default user's one holds 1,064 of the 5,629 scoped records (19%). | new records get that organisation |
+| HR | no | 21 tools stamp new records with the acting user's `org_id` |
+| Jibble | no | 9 tools stamp new records with `organizationId`; "me" / "managed by me" filters |
+| Freshdesk, DoorDash, PayPal, Workday | no | identity ("my" records, who did it) and, in DoorDash and Workday, checks in the tools' code |
+| Helpdesk, CRM, E-commerce, Messaging, Projects | partly, in the tools' code (restricted groups, confidential accounts, drafts, private channels and projects) | roles and permissions |
+
+Two further findings: the acting user could already be set per task, chat and trajectory, but only by typing
+`table:id` with nothing to choose from and nothing that showed the effect; and the gym's default user does not
+exist in 4 of the 18 shipped seed databases (ITSM's second, HR's second, two of Jibble's three), where a rule in the
+gym picks a user, so "which organisation am I in" was an accident there.
+
+### What was built
+
+- **Context values** (`ActingPrincipal.context`): fields of the acting user's row that the tools see with another
+  value, e.g. the organisation. Checked before an episode starts; the database is not changed.
+- **A default context per seed database**, saved by an administrator on the gym's new **Context** tab, audited;
+  tasks that rely on the default are validated again.
+- **`rlgym_envruntime.context`** reads what a gym's tools take from the acting user from the gym's own data
+  files; **`rlgym_platform.gym_mgmt.context`** lists the values, the users one can act as, and counts what a
+  context reaches with the tools' own scope code. Four API routes (`/api/gyms/{gym}/context…`).
+- **One picker in the web app** (`context-picker.tsx`) in the task form, the chat settings, the SFT settings,
+  the Tool Explorer's new instance, the tool tests and the gym's Context tab. The lines "acting as …" of the
+  Tool Explorer and the workbench show the context values.
+- Handbook: a section in chapter 4 with the table of all twelve gyms, plus the pages that mention the acting
+  user, the troubleshooting chapter and the glossary. Decisions D-97 to D-100; `docs/API.md`; `docs/SECURITY.md`.
+- No gym package was changed: the package hashes and the hash of all 106 shipped task definitions are the same
+  (compared before and after).
+
+### How it was checked
+
+| Check | Result |
+|---|---|
+| `tests/gyms/test_context.py` (24 tests, all 18 seed databases of the 12 gyms) | pass: on ITSM `list_incidents` returns only the context's organisation, for the default, for the same user in another organisation and for a user of that organisation; an unknown field is refused; a saved default applies to its database only and an episode's own choice wins; HR stamps a new record with the context's organisation; no secret column in any user list |
+| `tests/integration/test_context_api.py` (4 tests, over HTTP) | pass: annotator 403, viewer reads, preview stores nothing, a session and a test run act as the chosen user, default only by an administrator, tasks validated again, two audit entries |
+| whole backend suite | 6,423 passed, 6 skipped (the opt-in tests with a live model), 6 minutes; 28 more than before, all new |
+| browser, standard suite (Helpdesk) | 26 passed, 1 skipped (the ITSM test, which needs the extra gym); one new test: Context tab of Helpdesk, a tool session as another agent in another role |
+| browser, ITSM on a throwaway server (`E2E_EXTRA_GYMS=itsm`, own ports) | 2 passed: five organisations with names, users and records; default 1,064 of 5,629; the same user in another organisation reaches 1,195 and the session shows it; an administrator saves and clears the default of the second database |
+| `ruff`, `tsc`, `eslint`, `vitest` (104), `npm run build`, both document generators | clean / up to date |
+
+### Not done, or not tested — read before relying on it
+
+- **On the installed stack nothing was used through the web pages.** It was updated on 2026-12-24 (see below) and
+  checked from the outside and inside the containers, but nobody signed in, so no context was chosen or saved
+  there.
+- **No "all organisations at once" mode.** A context reaches one organisation, as the gym's tools are written.
+  Seeing everything means switching the context, or browsing the database, which was never limited.
+- **Reach is only counted for gyms that declare a record scope** (today: ITSM). For the gyms written as code the
+  tab shows roles and one sentence; their rules are listed in the handbook, by hand, from reading the code.
+- **The chat page and the run page** still show only the name and role in their "acting as" line, not the context
+  values (the settings of the chat and the task show them).
+- **Snapshots, uploaded databases and final states of runs** get two plain fields instead of the picker.
+- **SFT settings as an annotator:** an annotator may not look into a gym's database, so the picker falls back to
+  the two plain fields there. Not driven in a browser as an annotator after this change.
+- The picker inside the **task form, chat settings and tool tests** was type-checked and built but not clicked
+  through in a browser test; the browser tests drive it in the Tool Explorer and on the Context tab.
+- The ITSM browser test is opt-in and not part of the standard browser suite.
+- No model was involved in any of this; nothing was committed.
+
+### The installed stack (updated 2026-12-24)
+
+Approved by the owner ("Update it"). No database migration was involved. What was done, in this order:
+
+1. Checked that nothing was running: 19 runs, all finished (9 succeeded, 4 failed, 6 with an error).
+2. **Backup** in `backups/` (ignored by git): `platform-before-context-20261224.sql` (2.7 MB) and
+   `platform-before-context-20261224.dump` (0.5 MB). The dump was restored into a second database, the row
+   counts of all 30 tables compared (identical), and the copy dropped. Also kept:
+   `row-counts-before-20261224.txt` and `task-validation-before-20261224.txt` (status and hashes of the 106 tasks).
+3. **A way back**: the four images were tagged `before-20261224` before anything was built.
+4. The images were rebuilt from the working tree (branch `main`, not committed) and the stack was restarted with
+   `docker compose up -d`. PostgreSQL and Redis kept running; API, worker, sandbox runner and web were replaced.
+   The migration container reported `0007_sft_drafts (head)`, as before.
+5. **Checks**: row counts of all 30 tables identical to before; all 106 tasks validated, with the same hashes;
+   the package hash of all 12 gyms in the new image equals the one the tasks were validated against, so no task
+   became stale; API health 200; the context routes answer 401 without a session; the web application serves the
+   sign-in page, a gym page and the handbook, and its build contains the context picker and the new handbook
+   section; inside the API container the new module describes the ITSM context on the installed data (5
+   organisations, default user from the gym, reach 1,064 of 5,629); no saved default context exists; no
+   container restarted; no error in the logs of API, worker, web and sandbox runner.
+
+Not done there: nobody signed in (the administrator's password is the owner's), no context was chosen or saved,
+no model was called.
+
+To go back: stop the stack, tag the `before-20261224` images as `latest` again and start it. The database was
+not changed by this update, so it needs no restore. Whether the older build tolerates a default context saved
+in the meantime was not tested; clear saved defaults on the Context tab before going back.
 
 ## What the platform consists of
 
@@ -38,7 +247,14 @@ Legend: ✅ implemented and verified as described · 🟡 implemented, with the 
 | doordash | imported | 80 | 57 | 1 | 64,229 | 219 | 8 (3 / 3 / 2) |
 | paypal | imported | 115 | 53 | 1 | 518 | 374 | 8 (3 / 3 / 2) |
 | workday | imported | 85 | 147 | 1 | 1,947 | 303 | 8 (3 / 3 / 2) |
-| **total** | | **726** | **445** | **18** | **119,231** | **2,449** | **106** |
+| calendly | imported | 55 | 28 | 1 | 8,148 | 323 | 8 (3 / 3 / 2) |
+| hibob | imported | 129 | 54 | 1 | 799 | 580 | 8 (3 / 3 / 2) |
+| teams | imported | 145 | 36 | 1 | 26,913 | 610 | 8 (3 / 3 / 2) |
+| amazon | imported | 163 | 82 | 1 | 5,208 | 529 | 8 (3 / 3 / 2) |
+| walmart | imported | 175 | 130 | 1 | 692 | 576 | 8 (3 / 3 / 2) |
+| confluence | imported | 212 | 64 | 1 | 42,367 | 791 | 8 (3 / 3 / 2) |
+| slack | imported | 257 | 75 | 1 | 2,670 | 833 | 8 (3 / 3 / 2) |
+| **total** | | **1,862** | **914** | **25** | **206,028** | **6,691** | **162** |
 
 Every oracle task passes the Section 10 checks (solvable by its oracle solution with reward 1.0, fails when
 nothing is done, deterministic across two runs, collateral-damage check present). The spec's worked example

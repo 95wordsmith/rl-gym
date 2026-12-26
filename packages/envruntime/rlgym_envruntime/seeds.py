@@ -203,6 +203,30 @@ class SeedCatalog:
     def default_id(self, package: GymPackage) -> str:
         return self.get(package).id
 
+    # ------------------------------------------------------------------ context (who the agent acts as)
+    def context_default(self, package: GymPackage, seed_id: str | None) -> ActingPrincipal | None:
+        """The acting user and context values configured for one seed database (``None`` = not configured)."""
+        record = (self._read(package.id).get("context") or {}).get(seed_id or "")
+        if not record:
+            return None
+        try:
+            return ActingPrincipal(**record)
+        except (TypeError, ValueError):
+            return None
+
+    def set_context_default(self, package: GymPackage, seed_id: str, principal: ActingPrincipal | None) -> None:
+        """Configure (or with ``None`` clear) who episodes on one seed database act as by default."""
+        with _lock:
+            self.get(package, seed_id)
+            data = self._read(package.id)
+            configured = dict(data.get("context") or {})
+            if principal is None:
+                configured.pop(seed_id, None)
+            else:
+                configured[seed_id] = principal.model_dump(mode="json", exclude={"fallback_query"})
+            data["context"] = configured
+            self._write(package.id, data)
+
     # ------------------------------------------------------------------ changing
     def set_default(self, package: GymPackage, seed_id: str | None) -> SeedSource:
         """Choose which seed ``gym_default`` means (``None`` restores the package's own default)."""
@@ -287,6 +311,7 @@ class SeedCatalog:
             record = data["uploaded"].pop(seed_id, None)
             if data.get("default") == seed_id:
                 data["default"] = None
+            (data.get("context") or {}).pop(seed_id, None)
             self._write(package.id, data)
             if record and record.get("file"):
                 (self._dir(package.id) / record["file"]).unlink(missing_ok=True)

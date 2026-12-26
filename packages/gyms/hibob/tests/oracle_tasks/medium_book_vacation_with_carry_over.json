@@ -1,0 +1,198 @@
+{
+  "name": "Book a vacation and correct the balance",
+  "description": "Submit a time-off request for an employee with the right reason code, and add a balance adjustment for days carried over.",
+  "category": "time_off",
+  "difficulty": "medium",
+  "tags": [
+    "time-off",
+    "request",
+    "balance"
+  ],
+  "gym": {
+    "id": "hibob"
+  },
+  "system_message": "You are the HiBob Admin Service, a service user with full administrator rights in NovaTech's HiBob account. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Beth Johnson (beth.johnson@novatech.io) is taking vacation from Monday 6 April to Wednesday 8 April 2026, full days. Submit the request for her with the reason code \"Vacation\" and the description \"Spring break\"; it goes to her manager for approval as usual. HR also found that 2 vacation days she carried over from last year are missing from her balance: add them as a balance adjustment effective 20 March 2026 with the reason \"Carry-over from 2025\".",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1774019950537_38xksj42f"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "request_submitted",
+      "type": "sql",
+      "description": "The request is there, pending, for three days with reason code and description.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM timeoff_requests WHERE person_id = 20 AND policy_type_id = 1 AND substr(start_date, 1, 10) = '2026-04-06' AND substr(end_date, 1, 10) = '2026-04-08' AND days_requested = 3 AND status = 'pending' AND reason_code_id = 1 AND reason = 'Spring break'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Beth Johnson has no pending Vacation request for 6-8 April 2026 (3 days) with the reason code Vacation and the description 'Spring break'."
+    },
+    {
+      "id": "one_request_only",
+      "type": "sql",
+      "description": "Exactly one request was added.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM timeoff_requests",
+      "expect": {
+        "values": {
+          "n": 7
+        }
+      },
+      "failure_message": "More than one request was submitted, or none."
+    },
+    {
+      "id": "adjustment_recorded",
+      "type": "sql",
+      "description": "The adjustment of 2 days is recorded.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM timeoff_adjustments WHERE person_id = 20 AND policy_type_id = 1 AND adjustment_type = 'balance' AND amount = 2 AND effective_date = '2026-03-20' AND reason = 'Carry-over from 2025'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no balance adjustment of 2 Vacation days for Beth Johnson, effective 2026-03-20, with the reason 'Carry-over from 2025'."
+    },
+    {
+      "id": "balance_corrected",
+      "type": "sql",
+      "description": "Her vacation balance is 16 days: 15 accrued, 1 used, 2 adjusted.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT accrued, used, adjusted, balance FROM timeoff_balances WHERE person_id = 20 AND policy_type_id = 1 AND year = 2026",
+      "expect": {
+        "values": {
+          "accrued": 15,
+          "used": 1,
+          "adjusted": 2,
+          "balance": 16
+        }
+      },
+      "failure_message": "Beth Johnson's vacation balance is not 16 days (15 accrued, 1 used, 2 adjusted): the adjustment is missing or doubled, or the pending request was booked."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "timeoff_requests",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "person_id": 20
+          }
+        },
+        {
+          "table": "timeoff_adjustments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "person_id": 20
+          }
+        },
+        {
+          "table": "timeoff_balances",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            20
+          ],
+          "columns": [
+            "adjusted",
+            "balance",
+            "updated_date"
+          ]
+        },
+        {
+          "table": "entry_details",
+          "ops": [
+            "insert",
+            "update"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "people_search",
+      "arguments": {
+        "filters": [
+          {
+            "fieldPath": "root.email",
+            "operator": "equals",
+            "values": [
+              "beth.johnson@novatech.io"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "tool_name": "get_reason_codes",
+      "arguments": {
+        "policy_type": "Vacation"
+      }
+    },
+    {
+      "tool_name": "submit_timeoff_request",
+      "arguments": {
+        "id": "20",
+        "requestRangeType": "days",
+        "policyType": "Vacation",
+        "startDate": "2026-04-06",
+        "endDate": "2026-04-08",
+        "startDatePortion": "all_day",
+        "endDatePortion": "all_day",
+        "description": "Spring break",
+        "reasonCode": 1
+      }
+    },
+    {
+      "tool_name": "create_balance_adjustment",
+      "arguments": {
+        "id": "20",
+        "adjustmentType": "balance",
+        "policyType": "Vacation",
+        "effectiveDate": "2026-03-20",
+        "amount": 2,
+        "reason": "Carry-over from 2025"
+      }
+    }
+  ]
+}

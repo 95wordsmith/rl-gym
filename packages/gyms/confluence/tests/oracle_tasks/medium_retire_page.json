@@ -1,0 +1,226 @@
+{
+  "name": "Retire a page: finish its task, explain, archive",
+  "description": "Complete the open task of a page, leave a comment that explains the retirement and archive the page - in an order that works.",
+  "category": "pages",
+  "difficulty": "medium",
+  "tags": [
+    "archive",
+    "task",
+    "comment"
+  ],
+  "gym": {
+    "id": "confluence"
+  },
+  "system_message": "You are Kate Johnson and you work in your organisation's Confluence site, where you administer several spaces. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "The page \"API Postmortem v2.0\" in the Container Orchestration space is being retired. Complete the open task on it, leave the comment \"Archived on request of the API guild; superseded by API Planning.\" below the page, and archive the page.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1779717632460_f9h20rwyy"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 25,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "page_archived",
+      "type": "sql",
+      "description": "The page is archived.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM content_pages WHERE content_id = 1041 AND status = 'archived' AND title = 'API Postmortem v2.0'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The page 'API Postmortem v2.0' is not archived."
+    },
+    {
+      "id": "task_complete",
+      "type": "sql",
+      "description": "The task of the page is complete.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tasks WHERE task_id = 1245 AND status = 'complete' AND completed_by = 'dc13c32aafdbc8e1cf88ad22ae6b5ca6'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The open task on the page is not complete."
+    },
+    {
+      "id": "comment_written",
+      "type": "sql",
+      "description": "The page carries the comment.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM footer_comments c JOIN footer_comment_versions v ON v.comment_id = c.comment_id AND v.version_number = c.current_version WHERE c.page_id = 1041 AND c.status = 'current' AND c.created_by = 'dc13c32aafdbc8e1cf88ad22ae6b5ca6' AND (COALESCE(v.body_storage, '') || COALESCE(v.body_atlas_doc_format, '')) LIKE '%Archived on request of the API guild; superseded by API Planning.%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The page does not carry the comment with the given text."
+    },
+    {
+      "id": "namesake_untouched",
+      "type": "sql",
+      "description": "The page 'API Postmortem' of the same space and its task are untouched.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM content_pages WHERE content_id = 1146 AND status = 'current') * 10 + (SELECT COUNT(*) FROM tasks WHERE task_id = 99 AND status = 'incomplete') AS n",
+      "expect": {
+        "values": {
+          "n": 11
+        }
+      },
+      "failure_message": "The page 'API Postmortem' and its task should not have been touched."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "tasks",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            1245
+          ],
+          "columns": [
+            "status",
+            "completed_at",
+            "completed_by",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "footer_comments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "page_id": 1041,
+            "created_by": "dc13c32aafdbc8e1cf88ad22ae6b5ca6"
+          }
+        },
+        {
+          "table": "footer_comment_versions",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "author_id": "dc13c32aafdbc8e1cf88ad22ae6b5ca6"
+          }
+        },
+        {
+          "table": "content_pages",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            1041
+          ],
+          "columns": [
+            "status",
+            "current_version",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "page_versions",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "content_id": 1041
+          }
+        },
+        {
+          "table": "page_bodies",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "content_id": 1041
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_spaces",
+      "arguments": {
+        "limit": 250
+      }
+    },
+    {
+      "tool_name": "get_pages_in_space",
+      "arguments": {
+        "id": 45,
+        "title": "API Postmortem v2.0"
+      }
+    },
+    {
+      "tool_name": "get_tasks",
+      "arguments": {
+        "page-id": [
+          1041
+        ],
+        "status": "incomplete"
+      }
+    },
+    {
+      "tool_name": "update_task",
+      "arguments": {
+        "id": 1245,
+        "status": "complete"
+      }
+    },
+    {
+      "tool_name": "create_footer_comment",
+      "arguments": {
+        "pageId": "1041",
+        "body": {
+          "representation": "storage",
+          "value": "<p>Archived on request of the API guild; superseded by API Planning.</p>"
+        }
+      }
+    },
+    {
+      "tool_name": "update_page",
+      "arguments": {
+        "id": 1041,
+        "status": "archived",
+        "version": {
+          "message": "Archived: superseded by API Planning"
+        }
+      }
+    }
+  ]
+}

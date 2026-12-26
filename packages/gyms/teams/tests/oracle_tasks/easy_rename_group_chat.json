@@ -1,0 +1,120 @@
+{
+  "name": "Rename a group chat",
+  "description": "Give one of the acting user's group chats a new topic.",
+  "category": "chats",
+  "difficulty": "easy",
+  "tags": [
+    "chat",
+    "topic"
+  ],
+  "gym": {
+    "id": "teams"
+  },
+  "system_message": "You are James Williams, HR Manager at CloudVentures Inc and a global administrator of its Microsoft Teams. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Our group chat \"Cloud Infrastructure Updates\" has become the place where the change board meets. Please rename it to \"Cloud Infrastructure Change Board\".",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "session_1930d404_db_1764307403396_ewmlhvv5p"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "chat_renamed",
+      "type": "sql",
+      "description": "The group chat carries the new topic.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM chats WHERE chat_id = '19:158f65fd5f-35f7-4c6d-aafc-38c7db9b8dac@thread.v2' AND topic = 'Cloud Infrastructure Change Board' AND COALESCE(soft_delete, 0) = 0",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The group chat is not named Cloud Infrastructure Change Board."
+    },
+    {
+      "id": "members_kept",
+      "type": "sql",
+      "description": "The five people in the chat are still in it.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM chat_members WHERE chat_id = '19:158f65fd5f-35f7-4c6d-aafc-38c7db9b8dac@thread.v2'",
+      "expect": {
+        "values": {
+          "n": 5
+        }
+      },
+      "failure_message": "The members of the chat changed."
+    },
+    {
+      "id": "no_message_posted",
+      "type": "sql",
+      "description": "Renaming is not announced in the chat.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM chat_messages WHERE chat_id = '19:158f65fd5f-35f7-4c6d-aafc-38c7db9b8dac@thread.v2' AND created_datetime >= '2025-07-22'",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "A message was posted that nobody asked for."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "chats",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            15
+          ],
+          "columns": [
+            "topic",
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_chats",
+      "arguments": {}
+    },
+    {
+      "tool_name": "update_chat",
+      "arguments": {
+        "chatId": "19:158f65fd5f-35f7-4c6d-aafc-38c7db9b8dac@thread.v2",
+        "topic": "Cloud Infrastructure Change Board"
+      }
+    }
+  ]
+}

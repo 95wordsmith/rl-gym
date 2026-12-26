@@ -1,0 +1,246 @@
+{
+  "name": "Set up an announcements channel",
+  "description": "Create a channel, restrict posting to admins, add members, set retention, make it a default channel and post the first announcement.",
+  "category": "administration",
+  "difficulty": "hard",
+  "tags": [
+    "admin",
+    "channel",
+    "posting permissions",
+    "retention",
+    "default channels"
+  ],
+  "gym": {
+    "id": "slack"
+  },
+  "system_message": "You are John Smith, DevOps Engineer and primary owner of the Slack organization TechVault Electronics LLC. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Set up an announcements channel for the Engineering workspace: a public channel called eng-announcements in which only admins may post. Add Olivia Moore and Noah Williams to it. Its messages are to be kept for 365 days (a custom retention period for this channel). Make it a default channel of the Engineering workspace, together with #support-018. Finally post the first announcement there: \"Welcome to eng-announcements - release notes will be posted here.\"",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1768305520001_q802uacn2"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 40,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "channel",
+      "type": "sql",
+      "description": "The public channel exists in Engineering.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_channels WHERE name = 'eng-announcements' AND COALESCE(is_private, 0) = 0 AND team_id = 'TWHGQ1YAFE1I' AND COALESCE(is_archived, 0) = 0 AND deleted_at IS NULL",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no public channel eng-announcements in the Engineering workspace."
+    },
+    {
+      "id": "admins_post",
+      "type": "sql",
+      "description": "Only admins may post.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_channels WHERE name = 'eng-announcements' AND json_extract(prefs, '$.who_can_post.type[0]') = 'admin' AND json_array_length(prefs, '$.who_can_post.type') = 1 AND COALESCE(json_array_length(prefs, '$.who_can_post.user'), 0) = 0",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Posting in eng-announcements is not limited to admins."
+    },
+    {
+      "id": "members",
+      "type": "sql",
+      "description": "Olivia Moore, Noah Williams and John Smith are members.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_channel_membership WHERE channel_id = (SELECT id FROM slack_channels WHERE name = 'eng-announcements') AND user_id IN ('U78WIO9ZAOE9', 'UORNC4X3VT1R', 'U9ID1ZCY39JR')",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "Olivia Moore and Noah Williams are not both members of eng-announcements."
+    },
+    {
+      "id": "retention",
+      "type": "sql",
+      "description": "Messages are kept for 365 days.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_channels WHERE name = 'eng-announcements' AND is_policy_enabled = 1 AND duration_days = 365",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "eng-announcements has no custom retention of 365 days."
+    },
+    {
+      "id": "defaults",
+      "type": "sql",
+      "description": "The default channels of Engineering are eng-announcements and #support-018.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM slack_teams t, json_each(t.default_channels) j WHERE t.id = 'TWHGQ1YAFE1I' AND j.value IN ((SELECT id FROM slack_channels WHERE name = 'eng-announcements'), 'CB2QM2697RMJ')) AS wanted, (SELECT json_array_length(default_channels) FROM slack_teams WHERE id = 'TWHGQ1YAFE1I') AS n",
+      "expect": {
+        "values": {
+          "wanted": 2,
+          "n": 2
+        }
+      },
+      "failure_message": "The default channels of the Engineering workspace are not eng-announcements and #support-018."
+    },
+    {
+      "id": "announcement",
+      "type": "sql",
+      "description": "The first announcement is posted by John Smith.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_messages WHERE channel = (SELECT id FROM slack_channels WHERE name = 'eng-announcements') AND user = 'U78WIO9ZAOE9' AND text = 'Welcome to eng-announcements - release notes will be posted here.'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The first announcement was not posted in eng-announcements."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "slack_channels",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "name": "eng-announcements"
+          }
+        },
+        {
+          "table": "slack_channel_members",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "user_id": {
+              "in": [
+                "U78WIO9ZAOE9",
+                "UORNC4X3VT1R",
+                "U9ID1ZCY39JR"
+              ]
+            }
+          }
+        },
+        {
+          "table": "slack_teams",
+          "ops": [
+            "update"
+          ],
+          "where": {
+            "id": "TWHGQ1YAFE1I"
+          }
+        },
+        {
+          "table": "slack_messages",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "user": "U78WIO9ZAOE9"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_users_list",
+      "arguments": {
+        "limit": 200
+      }
+    },
+    {
+      "tool_name": "get_channels_list",
+      "arguments": {
+        "types": "public_channel",
+        "limit": 200
+      }
+    },
+    {
+      "tool_name": "admin_conversations_create",
+      "arguments": {
+        "name": "eng-announcements",
+        "is_private": false,
+        "team_id": "TWHGQ1YAFE1I",
+        "description": "Announcements for Engineering"
+      }
+    },
+    {
+      "tool_name": "admin_conversations_invite",
+      "arguments": {
+        "channel_id": "${steps.2.data.channel_id}",
+        "user_ids": "UORNC4X3VT1R,U9ID1ZCY39JR"
+      }
+    },
+    {
+      "tool_name": "admin_conversations_set_conversation_prefs",
+      "arguments": {
+        "channel_id": "${steps.2.data.channel_id}",
+        "prefs": "{\"who_can_post\":\"type:admin\"}"
+      }
+    },
+    {
+      "tool_name": "admin_conversations_set_custom_retention",
+      "arguments": {
+        "channel_id": "${steps.2.data.channel_id}",
+        "duration_days": 365
+      }
+    },
+    {
+      "tool_name": "admin_teams_settings_set_default_channels",
+      "arguments": {
+        "team_id": "TWHGQ1YAFE1I",
+        "channel_ids": [
+          "${steps.2.data.channel_id}",
+          "CB2QM2697RMJ"
+        ]
+      }
+    },
+    {
+      "tool_name": "chat_post_message",
+      "arguments": {
+        "channel": "${steps.2.data.channel_id}",
+        "text": "Welcome to eng-announcements - release notes will be posted here."
+      }
+    }
+  ]
+}

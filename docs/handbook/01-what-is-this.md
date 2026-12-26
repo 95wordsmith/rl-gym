@@ -86,14 +86,14 @@ You can watch all of this live, step by step, in the browser.
 
 | | |
 |---|---|
-| **Gyms** | 12 practice applications with 726 tools between them. Five were written for the platform (helpdesk, messaging, customer relationship management, project management, online shop). Seven were imported from published tool lists and exported data (IT service desk, HR service desk, Freshdesk-style helpdesk, time tracking, food delivery, payments, HR and finance). See the [gym reference](gyms/README.md). |
+| **Gyms** | 19 practice applications with 1,862 tools between them. Five were written for the platform (helpdesk, messaging, customer relationship management, project management, online shop). Fourteen were imported from published tool lists and exported data (IT service desk, HR service desk, Freshdesk-style helpdesk, time tracking, food delivery, payments, HR and finance, meeting scheduling, a second HR system, team chat in the styles of Microsoft Teams and Slack, a team wiki, and two marketplace seller accounts). See the [gym reference](gyms/README.md). |
 | **Data** | 18 ready-made starting databases holding about 173,000 records in total. Several gyms have more than one, and you can add your own by uploading a file. |
 | **Tasks** | 106 ready-made tasks, each with a reference solution and checks. You can write your own in the browser. |
 | **Models** | Connections for models on your own computer (through Ollama), for OpenAI, Anthropic and Google Gemini, and for any service that speaks the OpenAI-style interface. |
 | **Checks** | Five working kinds of verifier, from a simple "this record must now say X" to custom program code that runs in a locked-down container. (A sixth kind, grading by another AI model, can be written into a task but is not connected to a grading model in this version — see [chapter 9](09-verifiers.md#llm-judge).) |
 | **Chat** | Sessions in which you talk to a model inside any gym, with as many follow-up questions as you like. Each session has its own copy of the data, which you can reset. |
 | **Task reviews** | Automatic checks of any task, with the opinion of a model of your choice if you want one, and the history of every review. |
-| **Tests of the gyms themselves** | 2,449 test cases that call every tool against its database and confirm it behaves as described. You can run them at any time from the browser<!-- ui:skip --> or the command line<!-- /ui:skip -->. |
+| **Tests of the gyms themselves** | 6,691 test cases that call every tool against its database and confirm it behaves as described. You can run them at any time from the browser<!-- ui:skip --> or the command line<!-- /ui:skip -->. |
 | **Measurement** | Live monitoring, side-by-side comparison of runs, success rates, consistency measures, cost and time per model, and exports of the recordings as training data. |
 | **Administration** | Accounts with three levels of permission, access keys for scripts, an activity log, storage clean-up. |
 | **This handbook** | It is part of the application: **Handbook** in the menu. The book symbol at the top of every page opens the chapter that belongs to that page. |
@@ -102,7 +102,7 @@ You can watch all of this live, step by step, in the browser.
 
 - **It is not connected to real systems.** The "PayPal" gym does not move money and the "DoorDash" gym does
   not order food. They are simulations with made-up or exported sample data.
-- **The imported gyms are reconstructions.** For the seven imported gyms the platform had the published
+- **The imported gyms are reconstructions.** For the fourteen imported gyms the platform had the published
   description of each tool and the data, but not the original application's program code. Each tool was
   rebuilt to do what its description says. Where a description is silent, the rebuilt tool may differ from
   the original. Every imported gym carries a report of the decisions made<!-- ui:skip -->

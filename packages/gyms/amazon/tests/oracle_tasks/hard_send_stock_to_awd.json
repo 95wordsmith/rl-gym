@@ -1,0 +1,362 @@
+{
+  "name": "Send stock to Amazon Warehousing and Distribution",
+  "description": "Check eligibility, create an AWD inbound order with two kinds of cases, confirm it, record the carrier booking on its shipment and report the label count.",
+  "category": "warehousing",
+  "difficulty": "hard",
+  "tags": [
+    "awd",
+    "inbound",
+    "confirm",
+    "transport",
+    "multi-step"
+  ],
+  "gym": {
+    "id": "amazon"
+  },
+  "system_message": "You are the account manager of Mcclain, Miller and Henderson Corp, an Amazon seller, and you work through Amazon's Selling Partner API. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "We are moving stock into Amazon Warehousing and Distribution (AWD). Send 4 cases of 24 units each of ITEM-N8Z79NK3 (18 pounds per case) and 2 cases of 50 units each of SKU-YSX9OJWU (30 pounds per case) from our warehouse (MMH Warehouse, 2200 Harbor Way, Oakland, CA 94607, US) to the US East region. Use our purchase order number PO-2025-1124 as the external reference. Check first that these packages are eligible for AWD, then create the inbound order and confirm it. Our carrier has already booked the pickup: record the booking BK-77120 with the SCAC code UPSN on the order's shipment. Finally tell me the order id, the shipment id and how many labels we will need.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1763988172951_2dldkf3x2"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "order_submitted",
+      "type": "sql",
+      "description": "The inbound order is confirmed.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM awd_inbound_orders WHERE external_reference_id = 'PO-2025-1124' AND seller_id = 'SELLER_AD1IOR56FAO7' AND order_status = 'SUBMITTED'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is not exactly one submitted AWD inbound order with the reference PO-2025-1124."
+    },
+    {
+      "id": "first_cases",
+      "type": "sql",
+      "description": "Four cases of 24 units of ITEM-N8Z79NK3.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM awd_distribution_packages p JOIN awd_products x ON x.package_id = p.id JOIN listings_items l ON l.id = x.listing_item_id WHERE p.order_id = (SELECT order_id FROM awd_inbound_orders WHERE external_reference_id = 'PO-2025-1124' AND seller_id = 'SELLER_AD1IOR56FAO7') AND p.package_type = 'CASE' AND p.count = 4 AND x.quantity = 24 AND l.sku = 'ITEM-N8Z79NK3'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The order does not hold 4 cases of 24 units of ITEM-N8Z79NK3."
+    },
+    {
+      "id": "second_cases",
+      "type": "sql",
+      "description": "Two cases of 50 units of SKU-YSX9OJWU.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM awd_distribution_packages p JOIN awd_products x ON x.package_id = p.id JOIN listings_items l ON l.id = x.listing_item_id WHERE p.order_id = (SELECT order_id FROM awd_inbound_orders WHERE external_reference_id = 'PO-2025-1124' AND seller_id = 'SELLER_AD1IOR56FAO7') AND p.package_type = 'CASE' AND p.count = 2 AND x.quantity = 50 AND l.sku = 'SKU-YSX9OJWU'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The order does not hold 2 cases of 50 units of SKU-YSX9OJWU."
+    },
+    {
+      "id": "no_other_packages",
+      "type": "sql",
+      "description": "The order has these two package lines only.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM awd_distribution_packages WHERE order_id = (SELECT order_id FROM awd_inbound_orders WHERE external_reference_id = 'PO-2025-1124' AND seller_id = 'SELLER_AD1IOR56FAO7')",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "The order holds other packages too."
+    },
+    {
+      "id": "shipment",
+      "type": "sql",
+      "description": "One submitted shipment to US East from Oakland.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM awd_inbound_shipments s JOIN awd_addresses a ON a.id = s.origin_address_id WHERE s.order_id = (SELECT order_id FROM awd_inbound_orders WHERE external_reference_id = 'PO-2025-1124' AND seller_id = 'SELLER_AD1IOR56FAO7') AND s.shipment_status = 'SUBMITTED' AND s.destination_region = 'US_EAST' AND a.city = 'Oakland' AND a.postal_code = '94607'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The order has no submitted shipment from Oakland, CA 94607 to the US East region."
+    },
+    {
+      "id": "booking",
+      "type": "sql",
+      "description": "The carrier booking is on the shipment.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM awd_booking b JOIN awd_inbound_shipments s ON s.shipment_id = b.shipment_id LEFT JOIN awd_carrier_codes c ON c.id = b.carrier_code_id WHERE s.order_id = (SELECT order_id FROM awd_inbound_orders WHERE external_reference_id = 'PO-2025-1124' AND seller_id = 'SELLER_AD1IOR56FAO7') AND b.booking_id = 'BK-77120' AND c.carrier_code_type = 'SCAC' AND c.carrier_code_value = 'UPSN'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The shipment does not carry the booking BK-77120 with the SCAC code UPSN."
+    },
+    {
+      "id": "eligibility_checked",
+      "type": "tool_output",
+      "description": "Eligibility was checked.",
+      "required": true,
+      "weight": 1.0,
+      "tool_name": "check_inbound_eligibility",
+      "called": true,
+      "result_match": {
+        "data.eligibility_status": "ELIGIBLE"
+      },
+      "failure_message": "The packages were not checked for AWD eligibility."
+    },
+    {
+      "id": "labels_read",
+      "type": "tool_output",
+      "description": "The label count was read.",
+      "required": true,
+      "weight": 1.0,
+      "tool_name": "get_inbound_shipment_labels",
+      "called": true,
+      "result_match": {
+        "data.total_labels": 6
+      },
+      "failure_message": "The labels of the new shipment (6) were not read."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "awd_inbound_orders",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "external_reference_id": "PO-2025-1124"
+          }
+        },
+        {
+          "table": "awd_inbound_shipments",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "external_reference_id": "PO-2025-1124"
+          }
+        },
+        {
+          "table": "awd_addresses",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "awd_distribution_packages",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "awd_products",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "awd_package_measurements",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "awd_booking",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "booking_id": "BK-77120"
+          }
+        },
+        {
+          "table": "awd_carrier_codes",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "carrier_code_value": "UPSN"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "check_inbound_eligibility",
+      "arguments": {
+        "packagesToInbound": [
+          {
+            "count": 4,
+            "distributionPackage": {
+              "type": "CASE",
+              "measurements": {
+                "weight": {
+                  "weight": 18,
+                  "unitOfMeasurement": "POUNDS"
+                }
+              },
+              "contents": {
+                "products": [
+                  {
+                    "sku": "ITEM-N8Z79NK3",
+                    "quantity": 24
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "count": 2,
+            "distributionPackage": {
+              "type": "CASE",
+              "measurements": {
+                "weight": {
+                  "weight": 30,
+                  "unitOfMeasurement": "POUNDS"
+                }
+              },
+              "contents": {
+                "products": [
+                  {
+                    "sku": "SKU-YSX9OJWU",
+                    "quantity": 50
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "tool_name": "create_inbound",
+      "arguments": {
+        "external_reference_id": "PO-2025-1124",
+        "origin_address": {
+          "name": "MMH Warehouse",
+          "address_line1": "2200 Harbor Way",
+          "city": "Oakland",
+          "state_or_region": "CA",
+          "postal_code": "94607",
+          "country_code": "US"
+        },
+        "packages_to_inbound": [
+          {
+            "count": 4,
+            "distribution_package": {
+              "type": "CASE",
+              "measurements": {
+                "weight": {
+                  "weight": 18,
+                  "unit_of_measurement": "POUNDS"
+                }
+              },
+              "contents": {
+                "products": [
+                  {
+                    "sku": "ITEM-N8Z79NK3",
+                    "quantity": 24
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "count": 2,
+            "distribution_package": {
+              "type": "CASE",
+              "measurements": {
+                "weight": {
+                  "weight": 30,
+                  "unit_of_measurement": "POUNDS"
+                }
+              },
+              "contents": {
+                "products": [
+                  {
+                    "sku": "SKU-YSX9OJWU",
+                    "quantity": 50
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "preferences": {
+          "destination_region": "us-east"
+        }
+      }
+    },
+    {
+      "tool_name": "confirm_inbound",
+      "arguments": {
+        "order_id": "${steps.1.data.order.order_id}"
+      }
+    },
+    {
+      "tool_name": "update_inbound_shipment_transport_details",
+      "arguments": {
+        "shipment_id": "${steps.1.data.shipments.0.shipment_id}",
+        "tracking_details": [
+          {
+            "booking_id": "BK-77120",
+            "carrier_code": {
+              "carrier_code_type": "SCAC",
+              "carrier_code_value": "UPSN"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "tool_name": "get_inbound_shipment_labels",
+      "arguments": {
+        "shipment_id": "${steps.1.data.shipments.0.shipment_id}"
+      }
+    }
+  ]
+}

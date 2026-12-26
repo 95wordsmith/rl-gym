@@ -1,0 +1,137 @@
+{
+  "name": "Flag a hiring goal as at risk",
+  "description": "Find a goal by its title and change its status with a comment.",
+  "category": "goals",
+  "difficulty": "easy",
+  "tags": [
+    "goals",
+    "status"
+  ],
+  "gym": {
+    "id": "hibob"
+  },
+  "system_message": "You are the HiBob Admin Service, a service user with full administrator rights in NovaTech's HiBob account. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "The recruiting goal \"Hire 5 Engineers by End of Q1\" is not going to be lost, but it needs attention. Set its status to at risk with the comment \"Two offers declined, pipeline being rebuilt\".",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1774019950537_38xksj42f"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "goal_at_risk",
+      "type": "sql",
+      "description": "The hiring goal is at risk.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM goals WHERE id = 6 AND status = 'atRisk' AND title = 'Hire 5 Engineers by End of Q1' AND owner = 32",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The goal 'Hire 5 Engineers by End of Q1' does not have the status atRisk (or something else about it was changed)."
+    },
+    {
+      "id": "comment_kept",
+      "type": "sql",
+      "description": "The comment is kept with the goal.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM entry_details WHERE table_name = 'goals' AND entry_id = '6' AND details LIKE '%Two offers declined, pipeline being rebuilt%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The comment 'Two offers declined, pipeline being rebuilt' was not recorded with the status change."
+    },
+    {
+      "id": "other_goals_untouched",
+      "type": "sql",
+      "description": "The seven other goals keep their status.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM goals WHERE id != 6 AND ((status = 'onTrack' AND id IN (1, 2, 3, 4, 5, 7)) OR (status = 'completed' AND id = 8))",
+      "expect": {
+        "values": {
+          "n": 7
+        }
+      },
+      "failure_message": "The status of another goal was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "goals",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            6
+          ],
+          "columns": [
+            "status",
+            "updatedAt"
+          ]
+        },
+        {
+          "table": "entry_details",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "table_name": "goals",
+            "entry_id": "6"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "search_goals",
+      "arguments": {
+        "fields": [
+          "id",
+          "title",
+          "status"
+        ]
+      }
+    },
+    {
+      "tool_name": "update_goal_status",
+      "arguments": {
+        "goalId": 6,
+        "status": "atRisk",
+        "comment": "Two offers declined, pipeline being rebuilt"
+      }
+    }
+  ]
+}

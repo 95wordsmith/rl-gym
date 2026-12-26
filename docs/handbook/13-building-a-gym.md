@@ -53,7 +53,8 @@ same parts:
 <!-- ui:skip -->
 ## Importing a gym
 
-The seven imported gyms were built this way, from the contents of the `new-gyms/` folder. Importing suits
+The fourteen imported gyms were built this way, from the contents of the `new-gyms/` and `gyms-latest/`
+folders. Importing suits
 you when an application already has a published list of tools — for instance for the *Model Context
 Protocol* (MCP), a common way of describing tools to AI models — and you can export some of its data.
 
@@ -132,6 +133,25 @@ are silent — the exact wording of an error, the order of an unsorted list, wha
 the behaviour was chosen to be sensible and consistent, and written down in the report. It is a faithful
 practice version, not a copy of the original application. Each imported gym's reference page and
 `IMPORT_REPORT.md` say so.
+
+How much the importer can do by itself depends on the application. In the first seven imported gyms most
+tools are one operation on one table, and the importer or a line in `import.json` was enough. The seven
+gyms from `gyms-latest/` (Calendly, HiBob, Microsoft Teams, Amazon, Walmart, Confluence, Slack) describe
+large programming interfaces in which nearly every tool also checks who is asking, which organisation or
+seller the record belongs to and what state it is in. There the importer alone resolved about a fifth of
+the 1,138 tool definitions, and even those were missing the checks, so all 1,136 tools of these gyms are code in
+`tools/handlers.py` (two definitions of Confluence appear twice in its list and were merged). Three
+things were kept strict in that code:
+
+- **Nothing leaves the gym.** A tool that would send a message, call another company or produce a file
+  records what the database can hold, and its result says that nothing was sent.
+- **Tables and columns may be added, data may not.** Where a tool must remember something the export has
+  no place for, a table or column was added through `schema.extra_sql` in `import.json`, empty at the
+  start. Three rows in all are not from the exports — one document folder in HiBob and two records of an
+  external sign-in in Slack, without which two tools could never succeed. Each gym's `README.md` lists
+  its additions.
+- **Secrets stay hidden.** Access tokens, keys, tax numbers and bank routing numbers are hidden columns;
+  the few tools whose description names a bank routing number as part of the answer return it.
 <!-- /ui:skip -->
 ## Writing a gym by hand
 

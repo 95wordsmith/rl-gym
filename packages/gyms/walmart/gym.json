@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "id": "walmart",
+  "name": "Walmart Marketplace Seller Account",
+  "version": "1.0.0",
+  "description": "A Walmart Marketplace seller account seen through the Marketplace API: items, prices, promotions, repricer strategies, inventory, orders, returns and refunds, feeds, reports, notifications, Walmart Fulfillment Services (inbound shipments, carrier quotes, WFS inventory), multichannel fulfilment, advertising campaigns, assortment recommendations, claims, performance metrics, payments and shipping settings.",
+  "domain": "marketplace_selling",
+  "author": "Imported with gymctl import-mcp",
+  "license": "",
+  "runtime": {
+    "language": "python",
+    "python_version": "3.11",
+    "entrypoint": "tools/__init__.py",
+    "dependencies": []
+  },
+  "database": {
+    "engine": "sqlite",
+    "schema": "database/schema.sql",
+    "seeds": [
+      {
+        "id": "db_1769595177761_tkiekf7ux",
+        "name": "haseeb-walmart-gym-28-jan-2026",
+        "description": "",
+        "file": "database/seeds/db_1769595177761_tkiekf7ux.sql",
+        "default": true,
+        "initial_time": "2025-11-26T09:00:00Z",
+        "source": {
+          "database_id": "db_1769595177761_tkiekf7ux",
+          "server": "walmart-gym",
+          "exported": "2026-01-28T10:13:39Z",
+          "file": "db_1769595177761_tkiekf7ux_seed.sql"
+        }
+      }
+    ],
+    "required_tables": []
+  },
+  "environment": {
+    "initial_time": "2025-11-26T09:00:00Z",
+    "time_advance_per_step_seconds": 1,
+    "acting_principal": {
+      "user_ref": "seller:0009671427A6C9A4E0531810007F681F",
+      "role": "seller",
+      "fallback_query": "SELECT s.seller_id FROM seller s ORDER BY (SELECT COUNT(*) FROM item i WHERE i.seller_id = s.seller_id) DESC, s.seller_id LIMIT 1"
+    },
+    "instructions": "environment/instructions.md",
+    "roles": {
+      "seller": [
+        "*"
+      ]
+    }
+  },
+  "tools": "tools/tools.json",
+  "oracle_tasks": "tests/oracle_tasks/",
+  "docs": "README.md",
+  "limits": {
+    "max_tool_output_chars": 60000,
+    "default_page_size": 20,
+    "max_page_size": 200
+  }
+}

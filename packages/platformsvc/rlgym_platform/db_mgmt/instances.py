@@ -17,6 +17,8 @@ from rlgym_envruntime import (
     EpisodeConfigError,
     EpisodeStateError,
     InstanceNotFound,
+    context_values,
+    display_name,
     environment_samples,
 )
 from rlgym_evaluation import make_task_evaluator
@@ -323,7 +325,7 @@ def episode_info(env: Environment) -> dict[str, Any]:
         "initial_state": status.initial_state,
         "initial_snapshot_hash": status.initial_snapshot_hash,
         "final_snapshot_hash": status.final_snapshot_hash,
-        "principal": env.describe()["principal"],
+        "principal": {"name": display_name(env.principal.record), **env.describe()["principal"], "context": context_values(env.package, env.principal.record)},
         "writes_allowed": status.config.tool_policy.allow_writes,
         "tools": [spec.name for spec in env.tool_specs()],
         "shaping_total": status.shaping_total,

@@ -1,0 +1,132 @@
+{
+  "name": "Cancel a withdrawn vacation request",
+  "description": "Find an employee's pending time-off request in a given week and cancel it.",
+  "category": "time_off",
+  "difficulty": "easy",
+  "tags": [
+    "time-off",
+    "cancel"
+  ],
+  "gym": {
+    "id": "hibob"
+  },
+  "system_message": "You are the HiBob Admin Service, a service user with full administrator rights in NovaTech's HiBob account. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Jennifer Liu has withdrawn the vacation she asked for in the last week of March 2026. The request is still waiting for approval. Please cancel it.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1774019950537_38xksj42f"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "request_cancelled",
+      "type": "sql",
+      "description": "Jennifer Liu's pending vacation request is cancelled.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM timeoff_requests WHERE person_id = 14 AND substr(start_date, 1, 10) = '2026-03-24' AND status = 'cancelled'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Jennifer Liu's vacation request of 24-28 March 2026 is not cancelled."
+    },
+    {
+      "id": "others_untouched",
+      "type": "sql",
+      "description": "The five approved requests are as they were.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM timeoff_requests WHERE status = 'approved'",
+      "expect": {
+        "values": {
+          "n": 5
+        }
+      },
+      "failure_message": "Another time-off request was changed."
+    },
+    {
+      "id": "balance_unchanged",
+      "type": "sql",
+      "description": "A pending request had not been booked, so her balance is unchanged.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT used, balance FROM timeoff_balances WHERE person_id = 14 AND policy_type_id = 1 AND year = 2026",
+      "expect": {
+        "values": {
+          "used": 2,
+          "balance": 16
+        }
+      },
+      "failure_message": "Jennifer Liu's vacation balance changed although the request was only pending."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "timeoff_requests",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            6
+          ],
+          "columns": [
+            "status",
+            "updated_date"
+          ]
+        },
+        {
+          "table": "entry_details",
+          "ops": [
+            "insert",
+            "update"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_whosout",
+      "arguments": {
+        "from": "2026-03-23",
+        "to": "2026-03-31",
+        "includePending": true
+      }
+    },
+    {
+      "tool_name": "cancel_timeoff_request",
+      "arguments": {
+        "id": "14",
+        "request_id": 6
+      }
+    }
+  ]
+}

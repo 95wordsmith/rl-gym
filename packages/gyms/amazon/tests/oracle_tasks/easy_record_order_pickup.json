@@ -1,0 +1,111 @@
+{
+  "name": "Record the pickup of an Easy Ship order",
+  "description": "Move an order that is ready for pickup to picked up.",
+  "category": "orders",
+  "difficulty": "easy",
+  "tags": [
+    "orders",
+    "easy-ship",
+    "status"
+  ],
+  "gym": {
+    "id": "amazon"
+  },
+  "system_message": "You are the account manager of Mcclain, Miller and Henderson Corp, an Amazon seller, and you work through Amazon's Selling Partner API. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Amazon's courier has just collected the Easy Ship order 598-8874095-4392094 (sold on Amazon.sg) from our warehouse. Record that the package was picked up.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1763988172951_2dldkf3x2"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "picked_up",
+      "type": "sql",
+      "description": "The order's shipment status is PickedUp.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM orders WHERE amazon_order_id = '598-8874095-4392094' AND shipment_status = 'PickedUp'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Order 598-8874095-4392094 is not recorded as picked up."
+    },
+    {
+      "id": "not_confirmed_as_shipped",
+      "type": "sql",
+      "description": "No shipment was confirmed for the order: Amazon carries it.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM order_shipments WHERE amazon_order_id = '598-8874095-4392094' AND created_at >= '2025-11-24 13:00:00'",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "A merchant shipment was confirmed for an order that Amazon's courier carries."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "orders",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "598-8874095-4392094"
+          ],
+          "columns": [
+            "shipment_status",
+            "last_update_date",
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_order",
+      "arguments": {
+        "order_id": "598-8874095-4392094"
+      }
+    },
+    {
+      "tool_name": "update_shipment_status",
+      "arguments": {
+        "order_id": "598-8874095-4392094",
+        "marketplace_id": "A19VAU5U5O7RUS",
+        "shipment_status": "PickedUp"
+      }
+    }
+  ]
+}

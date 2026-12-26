@@ -111,24 +111,39 @@ def _principal_row(db: GymDatabase, spec: ActingPrincipal) -> dict[str, Any] | N
     return db.get(spec.table, spec.user_id, column=pk[0])
 
 
+def _context_value(given: Any, stored: Any) -> Any:
+    """A context value in the type the column holds (``"2"`` for an integer column becomes ``2``)."""
+    if isinstance(given, str) and isinstance(stored, int) and not isinstance(stored, bool) and given.strip().lstrip("-").isdigit():
+        return int(given.strip())
+    return given
+
+
 def resolve_principal(
     db: GymDatabase,
     manifest: GymManifest,
     override: ActingPrincipal | None = None,
     *,
     seed_default: ActingPrincipal | None = None,
+    configured: ActingPrincipal | None = None,
 ) -> Principal:
-    """The user the agent acts as.
+    """The user the agent acts as, with the context values the tools see.
 
-    Order: the episode's override → the seed database's own user → the gym's default user → the
-    gym's ``fallback_query`` (for databases in which the default user does not exist).
+    Order: the episode's override → the context configured for this seed database on the platform →
+    the seed database's own user → the gym's default user → the gym's ``fallback_query`` (for
+    databases in which the default user does not exist). An override must exist; a default that does
+    not exist in the database at hand gives way to the next one.
     """
     default = manifest.environment.acting_principal
-    spec = override or seed_default or default
-    row = _principal_row(db, spec)
-    if row is None and override is None and seed_default is not None:
-        spec = default
-        row = _principal_row(db, spec)
+    if override is not None:
+        spec, row = override, _principal_row(db, override)
+    else:
+        spec, row = default, None
+        for candidate in (configured, seed_default, default):
+            if candidate is None:
+                continue
+            spec, row = candidate, _principal_row(db, candidate)
+            if row is not None:
+                break
     if row is None and override is None and default.fallback_query:
         try:
             assert_read_only_sql(default.fallback_query, db.dialect)
@@ -149,6 +164,10 @@ def resolve_principal(
     else:
         raise EpisodeConfigError(f"role {role!r} of principal {spec.user_ref!r} is not defined in environment.roles")
     record = {key: value for key, value in row.items() if isinstance(value, (str, int, float, bool)) or value is None}
+    for key, value in (spec.context or {}).items():
+        if key not in row:
+            raise EpisodeConfigError(f"context field {key!r} is not a column of {spec.table!r} (the acting user's table)")
+        record[key] = _context_value(value, row[key])
     return Principal(
         user_ref=spec.user_ref, table=spec.table, user_id=spec.user_id, role=role, permissions=permissions, record=record
     )
@@ -191,6 +210,8 @@ class Environment:
         self.instance_id = instance_id
         self._resolve_source = resolve_source
         self._evaluator = evaluator
+        #: ``seed id → the context configured for that seed database`` (set by the manager).
+        self.configured_principal: Callable[[str | None], ActingPrincipal | None] | None = None
         self._handle: DbHandle | None = None
         self._status: EpisodeStatus | None = None
         self._principal: Principal | None = None
@@ -326,8 +347,9 @@ class Environment:
 
         # A database built from one of the gym's seeds knows its own start time and acting user.
         seed_info = read_seed_info(db)
+        configured = self.configured_principal(seed_info.get("seed_id")) if self.configured_principal and seed_info.get("seed_id") else None
         self._principal = resolve_principal(
-            db, manifest, config.acting_principal_override, seed_default=seed_info.get("acting_principal")
+            db, manifest, config.acting_principal_override, seed_default=seed_info.get("acting_principal"), configured=configured
         )
         seed_time = parse_iso(seed_info["initial_time"]) if seed_info.get("initial_time") else None
         started_from = initial_state.model_dump(mode="json", exclude_none=True)

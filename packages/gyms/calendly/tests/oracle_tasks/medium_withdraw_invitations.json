@@ -1,0 +1,128 @@
+{
+  "name": "Withdraw two open invitations",
+  "description": "Find two pending invitations by address and revoke them; a third pending invitation stays.",
+  "category": "organization",
+  "difficulty": "medium",
+  "tags": [
+    "invitation",
+    "organization",
+    "lookup"
+  ],
+  "gym": {
+    "id": "calendly"
+  },
+  "system_message": "You are Larry Marino, the owner of the organization Vertex on Calendly. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Two people we invited last June have told us they will not join after all: blaurent14@global.com and vasquez.douglas100@solutions.com. Withdraw their invitations. Every other invitation stays as it is, including the one that is still open.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1772551734150_9tf0dkpha"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 25,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "withdrawn",
+      "type": "sql",
+      "description": "The two invitations no longer exist.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM organization_invitations WHERE id IN ('b3f7a919-4b99-4c09-b31c-31dfe78c1768', '608597aa-88b1-46ca-afab-18c86a4eef26')",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "An invitation that should have been withdrawn still exists."
+    },
+    {
+      "id": "third_still_pending",
+      "type": "sql",
+      "description": "The third pending invitation is untouched.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM organization_invitations WHERE id = 'b5aba9a1-34a6-4952-b3f0-b92b6e675ec5' AND status = 'pending' AND email = 'steven.castillo138@studio.co'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The pending invitation that had to stay was changed or withdrawn."
+    },
+    {
+      "id": "rest_on_file",
+      "type": "sql",
+      "description": "The eleven other invitations of Vertex are on file.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM organization_invitations WHERE organization_uri = 'https://api.calendly.com/organizations/f52eb397-4c24-4f25-ab30-9ad015aa8a13'",
+      "expect": {
+        "values": {
+          "n": 11
+        }
+      },
+      "failure_message": "Vertex should have 11 invitations left."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "organization_invitations",
+          "ops": [
+            "delete"
+          ],
+          "pk": [
+            "608597aa-88b1-46ca-afab-18c86a4eef26",
+            "b3f7a919-4b99-4c09-b31c-31dfe78c1768"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_organization_invitations",
+      "arguments": {
+        "uuid": "f52eb397-4c24-4f25-ab30-9ad015aa8a13",
+        "status": "pending"
+      }
+    },
+    {
+      "tool_name": "revoke_organization_invitation",
+      "arguments": {
+        "org_uuid": "f52eb397-4c24-4f25-ab30-9ad015aa8a13",
+        "uuid": "b3f7a919-4b99-4c09-b31c-31dfe78c1768"
+      }
+    },
+    {
+      "tool_name": "revoke_organization_invitation",
+      "arguments": {
+        "org_uuid": "f52eb397-4c24-4f25-ab30-9ad015aa8a13",
+        "uuid": "608597aa-88b1-46ca-afab-18c86a4eef26"
+      }
+    }
+  ]
+}

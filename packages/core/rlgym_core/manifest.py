@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, field_validator, model_serializer, model_validator
 
 from .common import SCHEMA_VERSION, Contract, ensure_utc
 
@@ -44,6 +44,33 @@ class ActingPrincipal(Contract):
     #: Read-only SQL returning the primary key of the user to act as when ``user_ref`` does not exist
     #: in the database at hand (another seed database of the same gym, an uploaded one, …).
     fallback_query: str | None = None
+    #: Context values: fields of the user's row that the tools see with *another* value, for example
+    #: ``{"org_id": "…"}`` to act as this user inside another organisation. Every key is a column of the
+    #: user's table. Empty = the tools see the row as it is stored.
+    context: dict[str, str | int | float | bool | None] | None = None
+
+    @field_validator("context")
+    @classmethod
+    def _check_context(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
+        if not value:
+            return None
+        if len(value) > 20:
+            raise ValueError("at most 20 context values")
+        for key, item in value.items():
+            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", key):
+                raise ValueError(f"context field {key!r} is not a column name")
+            if isinstance(item, str) and len(item) > 500:
+                raise ValueError(f"context value of {key!r} is longer than 500 characters")
+        return dict(value)
+
+    @model_serializer(mode="wrap")
+    def _dump(self, handler: Any) -> dict[str, Any]:
+        # Without context values the stored form is exactly what it was before they existed, so the
+        # hash of every existing task definition stays the same.
+        data = handler(self)
+        if data.get("context") is None:
+            data.pop("context", None)
+        return data
 
     @property
     def table(self) -> str:

@@ -1,0 +1,140 @@
+{
+  "name": "Mark a finished task on a page as complete",
+  "description": "Find one of two open tasks on a page and complete it, leaving the other one open.",
+  "category": "tasks",
+  "difficulty": "easy",
+  "tags": [
+    "task",
+    "page"
+  ],
+  "gym": {
+    "id": "confluence"
+  },
+  "system_message": "You are Kate Johnson and you work in your organisation's Confluence site, where you administer several spaces. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Mary Smith has finished her task on the page \"Refactor Design Checklist\" in the Container Orchestration space - it reads: Test \"Refactor Design Checklist\". Mark that task as complete. The other open task on the page stays as it is.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1779717632460_f9h20rwyy"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "task_complete",
+      "type": "sql",
+      "description": "The task is complete, completed by Kate Johnson.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tasks WHERE task_id = 441 AND status = 'complete' AND completed_at IS NOT NULL AND completed_by = 'dc13c32aafdbc8e1cf88ad22ae6b5ca6'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The task 'Test \"Refactor Design Checklist\"' on the page is not complete."
+    },
+    {
+      "id": "other_task_open",
+      "type": "sql",
+      "description": "The other task of the page is still open and still Jane Martin's.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tasks WHERE task_id = 380 AND status = 'incomplete' AND assignee_user_id = 'd3ace6313659c46b67ad9e7b58110e47' AND due_date = '2026-03-30'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The task 'Optimize \"Refactor Design Checklist\"' should not have been changed."
+    },
+    {
+      "id": "still_marys",
+      "type": "sql",
+      "description": "The completed task is still assigned to Mary Smith with its due date.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tasks WHERE task_id = 441 AND assignee_user_id = 'f99136dd3f121bc801b783150de921ad' AND due_date = '2026-03-27'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Only the status of the task should change."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "tasks",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            441
+          ],
+          "columns": [
+            "status",
+            "completed_at",
+            "completed_by",
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_spaces",
+      "arguments": {
+        "limit": 250
+      }
+    },
+    {
+      "tool_name": "get_pages_in_space",
+      "arguments": {
+        "id": 45,
+        "title": "Refactor Design Checklist"
+      }
+    },
+    {
+      "tool_name": "get_tasks",
+      "arguments": {
+        "page-id": [
+          239
+        ],
+        "status": "incomplete"
+      }
+    },
+    {
+      "tool_name": "update_task",
+      "arguments": {
+        "id": 441,
+        "status": "complete"
+      }
+    }
+  ]
+}

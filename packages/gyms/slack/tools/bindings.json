@@ -1,0 +1,1268 @@
+{
+  "tables": {
+    "slack_teams": {
+      "derive": {
+        "enterprise_name": {
+          "via": "enterprise_id",
+          "column": "name"
+        }
+      },
+      "label": "workspace"
+    },
+    "assistant_thread_prompts": {
+      "label": "assistant thread prompt"
+    },
+    "assistant_thread_statuses": {
+      "label": "assistant thread status"
+    },
+    "assistant_threads": {
+      "label": "assistant thread"
+    },
+    "log_levels": {
+      "label": "log level"
+    },
+    "slack_api_calls": {
+      "label": "api call"
+    },
+    "slack_app_activities": {
+      "label": "app activity"
+    },
+    "slack_app_configs": {
+      "label": "app config"
+    },
+    "slack_app_datastore_entries": {
+      "label": "datastore item"
+    },
+    "slack_app_icons": {
+      "label": "app icon"
+    },
+    "slack_app_requests": {
+      "label": "app request"
+    },
+    "slack_app_scopes": {
+      "label": "app scope"
+    },
+    "slack_approved_apps": {
+      "label": "approved app"
+    },
+    "slack_apps": {
+      "label": "app"
+    },
+    "slack_audit_anomaly_allow": {
+      "label": "anomaly allow list"
+    },
+    "slack_audit_anomaly_events": {
+      "label": "audit anomaly event"
+    },
+    "slack_audit_compliance": {
+      "label": "compliance record"
+    },
+    "slack_audit_logs": {
+      "label": "audit log"
+    },
+    "slack_audit_policies": {
+      "label": "policy"
+    },
+    "slack_audit_reports": {
+      "label": "audit report"
+    },
+    "slack_barriers": {
+      "label": "barrier"
+    },
+    "slack_billing_status": {
+      "label": "billing status"
+    },
+    "slack_bookmarks": {
+      "label": "bookmark"
+    },
+    "slack_call_participants": {
+      "label": "call participant"
+    },
+    "slack_calls": {
+      "label": "call"
+    },
+    "slack_canvases": {
+      "label": "canvas"
+    },
+    "slack_channel_restrictions": {
+      "label": "channel allowlist entry"
+    },
+    "slack_channels": {
+      "label": "conversation"
+    },
+    "slack_dnd_settings": {
+      "label": "do-not-disturb setting"
+    },
+    "slack_emoji_aliases": {
+      "label": "emoji alias"
+    },
+    "slack_emoji_categories": {
+      "label": "emoji category"
+    },
+    "slack_emojis": {
+      "label": "emoji"
+    },
+    "slack_enterprises": {
+      "label": "organization"
+    },
+    "slack_ephemeral_messages": {
+      "label": "ephemeral message"
+    },
+    "slack_file_comments": {
+      "label": "file comment"
+    },
+    "slack_files": {
+      "label": "file"
+    },
+    "slack_function_executions": {
+      "label": "function execution"
+    },
+    "slack_function_grants": {
+      "label": "function grant"
+    },
+    "slack_function_permissions": {
+      "label": "function permission"
+    },
+    "slack_functions": {
+      "label": "function"
+    },
+    "slack_invite_channels": {
+      "label": "invite channel"
+    },
+    "slack_invite_request_channels": {
+      "label": "invite request channel"
+    },
+    "slack_invite_requests": {
+      "label": "invite request"
+    },
+    "slack_invites": {
+      "label": "invite"
+    },
+    "slack_list_access": {
+      "label": "list access grant"
+    },
+    "slack_list_export_jobs": {
+      "label": "list export job"
+    },
+    "slack_list_items": {
+      "label": "list item"
+    },
+    "slack_lists": {
+      "label": "list"
+    },
+    "slack_message_unfurls": {
+      "label": "message unfurl"
+    },
+    "slack_messages": {
+      "label": "message"
+    },
+    "slack_pins": {
+      "label": "pin"
+    },
+    "slack_reactions": {
+      "label": "reaction"
+    },
+    "slack_remote_files": {
+      "label": "remote file"
+    },
+    "slack_restricted_apps": {
+      "label": "restricted app"
+    },
+    "slack_role_assignments": {
+      "label": "role assignment"
+    },
+    "slack_roles": {
+      "label": "role"
+    },
+    "slack_scheduled_messages": {
+      "label": "scheduled message"
+    },
+    "slack_shared_invites": {
+      "label": "Slack Connect invitation"
+    },
+    "slack_stars": {
+      "label": "saved item"
+    },
+    "slack_user_groups": {
+      "label": "user group"
+    },
+    "slack_user_sessions": {
+      "label": "user session"
+    },
+    "slack_user_unsupported_versions": {
+      "label": "unsupported client version"
+    },
+    "slack_usergroup_channels": {
+      "label": "user group channel"
+    },
+    "slack_usergroup_teams": {
+      "label": "user group workspace"
+    },
+    "slack_users": {
+      "label": "user",
+      "hide": [
+        "token"
+      ]
+    },
+    "slack_workflow_collaborators": {
+      "label": "workflow collaborator"
+    },
+    "slack_workflow_steps": {
+      "label": "workflow step"
+    },
+    "slack_workflow_trigger_type_permissions": {
+      "label": "workflow trigger type permission"
+    },
+    "slack_workflow_trigger_types": {
+      "label": "workflow trigger type"
+    },
+    "slack_workflow_triggers": {
+      "label": "workflow trigger"
+    },
+    "slack_workflows": {
+      "label": "workflow"
+    },
+    "slack_channel_members": {
+      "label": "channel membership change"
+    },
+    "slack_user_session_settings": {
+      "label": "session setting"
+    },
+    "slack_featured_workflows": {
+      "label": "featured workflow"
+    },
+    "slack_app_external_auth": {
+      "label": "external sign-in of an app"
+    }
+  },
+  "tools": {
+    "get_users_list": {
+      "op": "handler",
+      "area": "Users"
+    },
+    "get_user_info": {
+      "op": "handler",
+      "area": "Users"
+    },
+    "get_user_profile": {
+      "op": "handler",
+      "area": "Users"
+    },
+    "set_user_profile": {
+      "op": "handler",
+      "area": "Users"
+    },
+    "admin_users_assign": {
+      "op": "handler",
+      "area": "Admin: users"
+    },
+    "admin_users_invite": {
+      "op": "handler",
+      "area": "Admin: users"
+    },
+    "admin_users_remove": {
+      "op": "handler",
+      "area": "Admin: users"
+    },
+    "admin_apps_approve": {
+      "op": "handler",
+      "area": "Admin: apps, functions and workflows"
+    },
+    "admin_apps_clear_resolution": {
+      "op": "handler",
+      "area": "Admin: apps, functions and workflows"
+    },
+    "admin_apps_restrict": {
+      "op": "handler",
+      "area": "Admin: apps, functions and workflows"
+    },
+    "admin_apps_uninstall": {
+      "op": "handler",
+      "area": "Admin: apps, functions and workflows"
+    },
+    "admin_apps_approved_list": {
+      "op": "handler",
+      "area": "Admin: apps, functions and workflows"
+    },
+    "admin_apps_config_lookup": {
+      "op": "handler",
+      "area": "Admin: apps, functions and workflows"
+    },
+    "admin_apps_config_set": {
+      "op": "handler",
+      "area": "Admin: apps, functions and workflows"
+    },
+    "admin_apps_requests_cancel": {
+      "op": "handler",
+      "area": "Admin: apps, functions and workflows"
+    },
+    "admin_apps_requests_list": {
+      "op": "handler",
+      "area": "Admin: apps, functions and workflows"
+    },
+    "admin_apps_restricted_list": {
+      "op": "handler",
+      "area": "Admin: apps, functions and workflows"
+    },
+    "admin_audit_anomaly_allow_get_item": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_audit_anomaly_allow_update_item": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_auth_policy_assign_entities": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_auth_policy_get_entities": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_auth_policy_remove_entities": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_barriers_create": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_barriers_list": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_barriers_update": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_barriers_delete": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_conversations_archive": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_unarchive": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_bulk_archive": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_bulk_delete": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_bulk_move": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_convert_to_private": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_convert_to_public": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_create": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_create_for_objects": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_delete": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_disconnect_shared": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_get_conversation_prefs": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_get_custom_retention": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_get_teams": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_invite": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_link_objects": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_unlink_objects": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_ekm_list_original_connected_channel_info": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_lookup": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_remove_custom_retention": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_rename": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_search": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_set_conversation_prefs": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_restrict_access_add_group": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_set_custom_retention": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_restrict_access_list_groups": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_conversations_restrict_access_remove_group": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "apps_auth_external_delete": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "apps_auth_external_get": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "apps_datastore_bulk_get": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "apps_datastore_bulk_delete": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "apps_datastore_bulk_put": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "apps_datastore_count": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "apps_datastore_delete": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "apps_datastore_get": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "apps_datastore_put": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "apps_datastore_update": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "apps_datastore_query": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "apps_connections_open": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "get_channels_list": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "get_conversations_history": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "users_conversations": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "chat_post_message": {
+      "op": "handler",
+      "area": "Messages"
+    },
+    "chat_delete": {
+      "op": "handler",
+      "area": "Messages"
+    },
+    "chat_delete_scheduled_message": {
+      "op": "handler",
+      "area": "Messages"
+    },
+    "chat_get_permalink": {
+      "op": "handler",
+      "area": "Messages"
+    },
+    "chat_me_message": {
+      "op": "handler",
+      "area": "Messages"
+    },
+    "chat_post_ephemeral": {
+      "op": "handler",
+      "area": "Messages"
+    },
+    "chat_schedule_message": {
+      "op": "handler",
+      "area": "Messages"
+    },
+    "chat_scheduled_messages_list": {
+      "op": "handler",
+      "area": "Messages"
+    },
+    "chat_unfurl": {
+      "op": "handler",
+      "area": "Messages"
+    },
+    "chat_update": {
+      "op": "handler",
+      "area": "Messages"
+    },
+    "reactions_add": {
+      "op": "handler",
+      "area": "Reactions, pins and saved items"
+    },
+    "reactions_get": {
+      "op": "handler",
+      "area": "Reactions, pins and saved items"
+    },
+    "reactions_list": {
+      "op": "handler",
+      "area": "Reactions, pins and saved items"
+    },
+    "reactions_remove": {
+      "op": "handler",
+      "area": "Reactions, pins and saved items"
+    },
+    "search_all": {
+      "op": "handler",
+      "area": "Search"
+    },
+    "search_files": {
+      "op": "handler",
+      "area": "Search"
+    },
+    "search_messages": {
+      "op": "handler",
+      "area": "Search"
+    },
+    "conversations_accept_shared_invite": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "conversations_approve_shared_invite": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "conversations_invite": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "conversations_create": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "conversations_decline_shared_invite": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "conversations_close": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "conversations_info": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "conversations_kick": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "conversations_leave": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "conversations_members": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "conversations_join": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "conversations_replies": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "conversations_rename": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "conversations_open": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "conversations_list": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "conversations_list_connect_invites": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "conversations_request_shared_invite_approve": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "conversations_request_shared_invite_deny": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "conversations_request_shared_invite_list": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "conversations_external_invite_permissions_set": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "conversations_set_purpose": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "conversations_set_topic": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "conversations_archive": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "conversations_unarchive": {
+      "op": "handler",
+      "area": "Conversations"
+    },
+    "admin_conversations_set_teams": {
+      "op": "handler",
+      "area": "Admin: conversations"
+    },
+    "admin_emoji_add": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_emoji_add_alias": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "emoji_list": {
+      "op": "handler",
+      "area": "Workspace"
+    },
+    "admin_emoji_list": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_emoji_remove": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_emoji_rename": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_functions_list": {
+      "op": "handler",
+      "area": "Admin: apps, functions and workflows"
+    },
+    "admin_functions_permissions_lookup": {
+      "op": "handler",
+      "area": "Admin: apps, functions and workflows"
+    },
+    "admin_functions_permissions_set": {
+      "op": "handler",
+      "area": "Admin: apps, functions and workflows"
+    },
+    "admin_invite_requests_approve": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_invite_requests_deny": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_invite_requests_list": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_invite_requests_approved_list": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_invite_requests_denied_list": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_roles_add_assignments": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_roles_list_assignments": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_roles_remove_assignments": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_teams_create": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_teams_list": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_teams_owners_list": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_teams_settings_info": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_teams_settings_set_default_channels": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_teams_admins_list": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_teams_settings_set_description": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_teams_settings_set_discoverability": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_teams_settings_set_icon": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_teams_settings_set_name": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_usergroups_add_channels": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_usergroups_add_teams": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_usergroups_list_channels": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_usergroups_remove_channels": {
+      "op": "handler",
+      "area": "Admin: organization"
+    },
+    "admin_users_set_admin": {
+      "op": "handler",
+      "area": "Admin: users"
+    },
+    "admin_users_set_expiration": {
+      "op": "handler",
+      "area": "Admin: users"
+    },
+    "admin_users_set_owner": {
+      "op": "handler",
+      "area": "Admin: users"
+    },
+    "admin_users_set_regular": {
+      "op": "handler",
+      "area": "Admin: users"
+    },
+    "admin_users_session_clear_settings": {
+      "op": "handler",
+      "area": "Admin: users"
+    },
+    "admin_users_session_get_settings": {
+      "op": "handler",
+      "area": "Admin: users"
+    },
+    "admin_users_session_invalidate": {
+      "op": "handler",
+      "area": "Admin: users"
+    },
+    "admin_users_session_list": {
+      "op": "handler",
+      "area": "Admin: users"
+    },
+    "admin_users_session_reset": {
+      "op": "handler",
+      "area": "Admin: users"
+    },
+    "admin_users_session_reset_bulk": {
+      "op": "handler",
+      "area": "Admin: users"
+    },
+    "admin_users_session_set_settings": {
+      "op": "handler",
+      "area": "Admin: users"
+    },
+    "admin_users_unsupported_versions_export": {
+      "op": "handler",
+      "area": "Admin: users"
+    },
+    "admin_users_list": {
+      "op": "handler",
+      "area": "Admin: users"
+    },
+    "admin_workflows_collaborators_add": {
+      "op": "handler",
+      "area": "Admin: apps, functions and workflows"
+    },
+    "admin_workflows_collaborators_remove": {
+      "op": "handler",
+      "area": "Admin: apps, functions and workflows"
+    },
+    "admin_workflows_permissions_lookup": {
+      "op": "handler",
+      "area": "Admin: apps, functions and workflows"
+    },
+    "admin_workflows_search": {
+      "op": "handler",
+      "area": "Admin: apps, functions and workflows"
+    },
+    "admin_workflows_unpublish": {
+      "op": "handler",
+      "area": "Admin: apps, functions and workflows"
+    },
+    "admin_workflows_triggers_types_permissions_lookup": {
+      "op": "handler",
+      "area": "Admin: apps, functions and workflows"
+    },
+    "admin_workflows_triggers_types_permissions_set": {
+      "op": "handler",
+      "area": "Admin: apps, functions and workflows"
+    },
+    "files_remote_add": {
+      "op": "handler",
+      "area": "Files"
+    },
+    "files_remote_list": {
+      "op": "handler",
+      "area": "Files"
+    },
+    "files_remote_remove": {
+      "op": "handler",
+      "area": "Files"
+    },
+    "files_remote_update": {
+      "op": "handler",
+      "area": "Files"
+    },
+    "files_remote_info": {
+      "op": "handler",
+      "area": "Files"
+    },
+    "files_comments_delete": {
+      "op": "handler",
+      "area": "Files"
+    },
+    "files_delete": {
+      "op": "handler",
+      "area": "Files"
+    },
+    "files_info": {
+      "op": "handler",
+      "area": "Files"
+    },
+    "files_list": {
+      "op": "handler",
+      "area": "Files"
+    },
+    "files_get_upload_url_external": {
+      "op": "handler",
+      "area": "Files"
+    },
+    "files_complete_upload_external": {
+      "op": "handler",
+      "area": "Files"
+    },
+    "files_remote_share": {
+      "op": "handler",
+      "area": "Files"
+    },
+    "files_revoke_public_url": {
+      "op": "handler",
+      "area": "Files"
+    },
+    "files_shared_public_url": {
+      "op": "handler",
+      "area": "Files"
+    },
+    "files_upload": {
+      "op": "handler",
+      "area": "Files"
+    },
+    "calls_add": {
+      "op": "handler",
+      "area": "Calls"
+    },
+    "calls_end": {
+      "op": "handler",
+      "area": "Calls"
+    },
+    "calls_info": {
+      "op": "handler",
+      "area": "Calls"
+    },
+    "calls_update": {
+      "op": "handler",
+      "area": "Calls"
+    },
+    "calls_participants_add": {
+      "op": "handler",
+      "area": "Calls"
+    },
+    "calls_participants_remove": {
+      "op": "handler",
+      "area": "Calls"
+    },
+    "workflows_featured_add": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "workflows_featured_list": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "workflows_featured_remove": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "workflows_featured_set": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "functions_complete_error": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "functions_complete_success": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "functions_distributions_permissions_add": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "functions_distributions_permissions_list": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "functions_distributions_permissions_remove": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "functions_distributions_permissions_set": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "functions_workflows_steps_list": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "functions_workflows_steps_responses_export": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "bookmarks_add": {
+      "op": "handler",
+      "area": "Bookmarks"
+    },
+    "bookmarks_edit": {
+      "op": "handler",
+      "area": "Bookmarks"
+    },
+    "bookmarks_list": {
+      "op": "handler",
+      "area": "Bookmarks"
+    },
+    "bookmarks_remove": {
+      "op": "handler",
+      "area": "Bookmarks"
+    },
+    "slack_lists_create": {
+      "op": "handler",
+      "area": "Lists"
+    },
+    "slack_lists_items_list": {
+      "op": "handler",
+      "area": "Lists"
+    },
+    "usergroups_create": {
+      "op": "handler",
+      "area": "User groups"
+    },
+    "usergroups_disable": {
+      "op": "handler",
+      "area": "User groups"
+    },
+    "usergroups_enable": {
+      "op": "handler",
+      "area": "User groups"
+    },
+    "usergroups_list": {
+      "op": "handler",
+      "area": "User groups"
+    },
+    "team_access_logs": {
+      "op": "handler",
+      "area": "Workspace"
+    },
+    "team_billable_info": {
+      "op": "handler",
+      "area": "Workspace"
+    },
+    "team_billing_info": {
+      "op": "handler",
+      "area": "Workspace"
+    },
+    "team_external_teams_disconnect": {
+      "op": "handler",
+      "area": "Workspace"
+    },
+    "team_external_teams_list": {
+      "op": "handler",
+      "area": "Workspace"
+    },
+    "team_info": {
+      "op": "handler",
+      "area": "Workspace"
+    },
+    "team_integration_logs": {
+      "op": "handler",
+      "area": "Workspace"
+    },
+    "team_preferences_list": {
+      "op": "handler",
+      "area": "Workspace"
+    },
+    "team_profile_get": {
+      "op": "handler",
+      "area": "Workspace"
+    },
+    "bots_info": {
+      "op": "handler",
+      "area": "Workspace"
+    },
+    "slack_lists_download_start": {
+      "op": "handler",
+      "area": "Lists"
+    },
+    "slack_lists_download_get": {
+      "op": "handler",
+      "area": "Lists"
+    },
+    "rtm_connect": {
+      "op": "handler",
+      "area": "Workspace"
+    },
+    "assistant_threads_set_status": {
+      "op": "handler",
+      "area": "Assistant"
+    },
+    "assistant_threads_set_suggested_prompts": {
+      "op": "handler",
+      "area": "Assistant"
+    },
+    "assistant_threads_set_title": {
+      "op": "handler",
+      "area": "Assistant"
+    },
+    "assistant_search_context": {
+      "op": "handler",
+      "area": "Assistant"
+    },
+    "assistant_search_info": {
+      "op": "handler",
+      "area": "Assistant"
+    },
+    "workflows_triggers_permissions_add": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "workflows_triggers_permissions_list": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "workflows_triggers_permissions_remove": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "workflows_triggers_permissions_set": {
+      "op": "handler",
+      "area": "Apps, functions and workflows"
+    },
+    "usergroups_update": {
+      "op": "handler",
+      "area": "User groups"
+    },
+    "usergroups_users_list": {
+      "op": "handler",
+      "area": "User groups"
+    },
+    "usergroups_users_update": {
+      "op": "handler",
+      "area": "User groups"
+    },
+    "slack_lists_items_create": {
+      "op": "handler",
+      "area": "Lists"
+    },
+    "stars_add": {
+      "op": "handler",
+      "area": "Reactions, pins and saved items"
+    },
+    "stars_list": {
+      "op": "handler",
+      "area": "Reactions, pins and saved items"
+    },
+    "stars_remove": {
+      "op": "handler",
+      "area": "Reactions, pins and saved items"
+    },
+    "pins_add": {
+      "op": "handler",
+      "area": "Reactions, pins and saved items"
+    },
+    "pins_list": {
+      "op": "handler",
+      "area": "Reactions, pins and saved items"
+    },
+    "pins_remove": {
+      "op": "handler",
+      "area": "Reactions, pins and saved items"
+    },
+    "slack_lists_items_delete": {
+      "op": "handler",
+      "area": "Lists"
+    },
+    "slack_lists_items_delete_multiple": {
+      "op": "handler",
+      "area": "Lists"
+    },
+    "slack_lists_items_update": {
+      "op": "handler",
+      "area": "Lists"
+    },
+    "auth_revoke": {
+      "op": "handler",
+      "area": "Workspace"
+    },
+    "auth_teams_list": {
+      "op": "handler",
+      "area": "Workspace"
+    },
+    "auth_test": {
+      "op": "handler",
+      "area": "Workspace"
+    },
+    "dnd_end_dnd": {
+      "op": "handler",
+      "area": "Workspace"
+    },
+    "dnd_end_snooze": {
+      "op": "handler",
+      "area": "Workspace"
+    },
+    "dnd_info": {
+      "op": "handler",
+      "area": "Workspace"
+    },
+    "dnd_set_snooze": {
+      "op": "handler",
+      "area": "Workspace"
+    },
+    "dnd_team_info": {
+      "op": "handler",
+      "area": "Workspace"
+    },
+    "canvases_create": {
+      "op": "handler",
+      "area": "Canvases"
+    },
+    "canvases_edit": {
+      "op": "handler",
+      "area": "Canvases"
+    },
+    "canvases_delete": {
+      "op": "handler",
+      "area": "Canvases"
+    },
+    "canvases_sections_lookup": {
+      "op": "handler",
+      "area": "Canvases"
+    },
+    "slack_lists_items_info": {
+      "op": "handler",
+      "area": "Lists"
+    },
+    "slack_lists_update": {
+      "op": "handler",
+      "area": "Lists"
+    },
+    "slack_lists_access_set": {
+      "op": "handler",
+      "area": "Lists"
+    },
+    "slack_lists_access_delete": {
+      "op": "handler",
+      "area": "Lists"
+    },
+    "canvases_access_set": {
+      "op": "handler",
+      "area": "Canvases"
+    },
+    "canvases_access_delete": {
+      "op": "handler",
+      "area": "Canvases"
+    }
+  }
+}

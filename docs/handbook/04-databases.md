@@ -203,7 +203,100 @@ Two facts travel with every seed database, because a test must give the same res
   last 24 hours" therefore always means the same tickets.
 - **The acting user.** Tools act on behalf of somebody: *my* open tickets, *my* team's requests. Each seed
   database names the user the agent acts as, and that user's role decides what the agent is allowed to do.
-  A task can override this for itself ([chapter 8](08-tasks.md#section-g--execution)).
+  Who that is, and what it lets the tools reach, is the *context* — the next section.
+
+## The context: who the agent acts as
+
+Every tool call is made *as* one user of the gym's database, exactly as in the real application, where
+somebody is always signed in. That user, together with a few values taken from the user's record, is the
+**context** of a run, a chat, a tool session or a test. It matters more than it looks:
+
+- **It can decide which records exist at all for the tools.** In the IT Service Management gym every
+  record belongs to an organisation, and the tools only read and change the records of the acting user's
+  organisation. The database holds five organisations; with one context you reach about a fifth of it.
+  A record of another organisation is simply "not found".
+- **It decides what new records get.** In the HR and Jibble gyms a record a tool creates is stamped with
+  the acting user's organisation.
+- **It decides what is allowed.** In gyms with roles a tool refuses an action the acting user's role does
+  not permit, and some tools only show what that user may see.
+
+### What each gym takes from the acting user
+
+| Gym | Which records the tools can reach | What else depends on the acting user |
+|---|---|---|
+| **IT Service Management** | Only the records of the acting user's **organisation** (20 of its 24 tables carry one; link tables follow the records they link). | New records get that organisation. Two tools record the acting user as requester or opener. |
+| **HR Service Delivery** | Everything. | 21 tools give the records they create the acting user's organisation. Offboarding in bulk skips the acting user's own profile. |
+| **Jibble** | Everything. | 9 tools give new records the acting user's organisation. "Who is in" can be limited to *me* or *the people I manage*. A person cannot remove themself. |
+| **Freshdesk** | Everything. | The ticket filters "my open tickets" and "tickets I watch" mean the acting user. Notes and edits are written in that user's name. |
+| **DoorDash** | Everything can be read. | Some tools need an administrator; a store is changed by an administrator or its owner; a record that belongs to another user is refused. Refunds and cancellations record who did them. |
+| **PayPal** | Everything (the data holds one merchant account). | Webhook look-ups need an active application of the acting account. New records name the acting user as creator. |
+| **Workday** | Everything. | "My" requests, time off and expenses mean the worker behind the acting user. A worker's records are changed by that worker, an administrator or an HR manager. New analytics buckets belong to the acting user. |
+| **Calendly** | Only the acting user's **organisation**. A record of another organisation is refused. | Three roles (owner, admin, user). Ten tools that manage the organisation need an owner or an admin. |
+| **HiBob** | Everything (the data holds one company). | Four roles taken from the data's permission groups, from *full admin* to *read only*; a tool refuses what the role does not permit. The default acting user is a service account, not an employee. |
+| **Microsoft Teams** | Only the acting user's **organisation** (the data holds ten). Chats are visible to their members; teams and channels to their members and to global administrators. | Four roles. Every tool checks the permission the user holds in the data. Posting needs real membership; a team's settings bind everyone but its owners. |
+| **Amazon** | The acting **seller's** own listings, stock, wallet and warehouse orders; another seller's are "not found". An order counts as the seller's when one of its items is one of the seller's listings. Catalogue, reports, feeds and inbound plans name no seller and are shared. | One role. The wallet tools need a marketplace the seller takes part in. |
+| **Walmart** | Only the acting **seller's** records; another seller's are "not found". | One role. |
+| **Confluence** | The spaces in which the acting user holds a permission, with their content (41 of 50 for the default user). Page restrictions pass down to the pages below; drafts exist only for their author and owner. | What the user's active access token allows, and the permission the user holds in the space. Two roles (site admin, user). |
+| **Slack** | Only the **organisation** of the acting user's workspace. Private channels and direct messages are visible to their members only. | Five roles, from *primary owner* to *guest*. The administration tools need an admin or an owner; a guest cannot create, join, invite, remove or archive. Writing needs membership of a channel that is not archived. |
+| **Helpdesk** | Tickets of a *restricted* group are visible only to the agents of that group and to administrators. | Four roles, from *light agent* (read, internal comments) to *admin*. |
+| **CRM** | A confidential account, with its contacts, is visible to its owner and to roles that may read confidential accounts. | Five roles. Tasks can be assigned to others only with the right permission. |
+| **E-commerce** | Draft products are visible only to roles that may edit the catalogue. | Five roles. Refunds record who asked and who decided. |
+| **Messaging** | Channels of a workspace are visible to the members of that workspace; private channels to their own members only. | Three roles (guest, member, admin). A guest only sees the channels they are in. |
+| **Projects** | Private projects are visible to their members and to administrators. | Four roles, from *stakeholder* to *admin*. |
+
+The platform reads the first three rows from the gym's own description of its tools, so the **Context**
+tab of a gym always shows what applies to that gym, including one you built or imported yourself. The
+rules of all the other gyms are part of their tools' code; for those the tab shows the roles and
+permissions, and this table says the rest.
+
+### The Context tab of a gym
+
+**Gyms → a gym → Context** shows, for the database you choose at the top right:
+
+- **What the tools take from the acting user** — the sentences that apply to this gym.
+- One table per **context value**. For IT Service Management: the five organisations, each with its
+  name, its identifier, how many users belong to it and how many records the tools can reach in it. The
+  one marked *default context* is where everything happens unless you choose otherwise.
+- **Roles** — which permissions each role grants (gyms with roles).
+- **Default context of this database** — who the agent acts as when nothing else is chosen, the
+  organisation that follows from it, and how many records that reaches, for example
+  *Tools reach 1,064 of 5,629 records (19%) in 21 tables*. One line says where the default comes from:
+  the gym's own default user, the user the database was registered with, a choice made on this page, or —
+  when the gym's default user does not exist in this database — a user the gym picked by rule.
+
+An administrator can change the default here: **Change…**, choose, **Save as default**. **Clear the saved
+default** goes back to the gym's own choice. Changing the default changes what every task without a
+context of its own works on, so those tasks are marked *not validated* and validated again; a task that
+was written for records of the old organisation will then fail, and says so.
+
+### Choosing a context
+
+Wherever a gym is put to work, a box titled **Context: who the agent acts as** shows the user, the role,
+each context value and how much the tools can reach. **Change…** opens the chooser:
+
+1. **Find the user.** Search by name, e-mail address or identifier, or narrow the list to one
+   organisation. Click a row to choose that user. The organisation follows the user.
+2. **Role** (gyms with roles) — act in another role than the user's own, for example to see what a tool
+   answers when a permission is missing.
+3. **Organisation the tools see** (gyms with a context value) — keep the user but work in another
+   organisation. The summary then marks the value *not the user's own*.
+4. The box at the bottom shows the result before you accept it. **Use this context** applies it; **Back
+   to the default of this database** drops your choice.
+
+| Where | What the context applies to |
+|---|---|
+| **Gyms → a gym → Context** | The default of one database: everything that does not choose for itself. |
+| **Tasks → section G** | Every run of that task. |
+| **Chat → settings** | That conversation. Changing it starts the conversation on a fresh copy. |
+| **SFT → new trajectory** | That trajectory. |
+| **Tools → New instance** | That tool session. The header then shows who you act as and the context values. |
+| **Gyms → a gym → Tool tests** | That test run. It is shown, but does not replace the database's last complete run. |
+
+The order is always the same: what is chosen in the place itself, then the default saved for the
+database, then the user the database was registered with, then the gym's own default user.
+
+A context can only be listed and counted for seed databases. For a snapshot, an uploaded database or the
+final state of a run, the box shows two plain fields instead — the user as `table:id` and the role.
 
 ## Snapshots
 

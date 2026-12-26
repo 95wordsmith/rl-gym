@@ -15,6 +15,7 @@ import { useCan } from "@/lib/hooks";
 import { bytes, dateTime, duration, num, relativeTime } from "@/lib/utils";
 
 import { Empty, ErrorState, InlineError, Loading, Notice, Stat } from "./common";
+import { ContextPicker, type ContextChoice } from "./context-picker";
 import { DbBrowser, type DbSource } from "./db-browser";
 import { ConfirmDialog, Dialog } from "./ui/overlay";
 import { Badge, Button, Card, CardBody, CardHeader, Checkbox, Field, Input, Mono, Select, Textarea } from "./ui/primitives";
@@ -513,12 +514,19 @@ export function ToolTests({ gymId, gym }: { gymId: string; gym: any }) {
   const overview = useQuery({ queryKey: ["gym-tool-tests", gymId], queryFn: () => api(`/gyms/${gymId}/tool-tests`) });
   const [seedChoice, setSeedChoice] = React.useState("");
   const [tool, setTool] = React.useState("");
+  const [principal, setPrincipal] = React.useState<ContextChoice | null>(null);
   const [reports, setReports] = React.useState<any[] | null>(null);
+  const oneDatabase = seedChoice !== ALL_DATABASES;
 
   const run = useMutation({
     mutationFn: () =>
       api(`/gyms/${gymId}/tool-tests`, {
-        body: { seed_id: seedChoice && seedChoice !== ALL_DATABASES ? seedChoice : undefined, all_seeds: seedChoice === ALL_DATABASES, tools: tool ? [tool] : undefined },
+        body: {
+          seed_id: seedChoice && oneDatabase ? seedChoice : undefined,
+          all_seeds: !oneDatabase,
+          tools: tool ? [tool] : undefined,
+          principal: oneDatabase && principal ? principal : undefined,
+        },
       }),
     onSuccess: (result) => {
       setReports(result.reports);
@@ -549,7 +557,14 @@ export function ToolTests({ gymId, gym }: { gymId: string; gym: any }) {
         <CardBody className="flex flex-col gap-3">
           <div className="flex flex-wrap items-end gap-3">
             <Field label="Database" className="min-w-56">
-              <Select aria-label="Database to test" value={seedChoice} onChange={(event) => setSeedChoice(event.target.value)}>
+              <Select
+                aria-label="Database to test"
+                value={seedChoice}
+                onChange={(event) => {
+                  setSeedChoice(event.target.value);
+                  setPrincipal(null);
+                }}
+              >
                 <option value="">The gym&apos;s default database</option>
                 {data.seeds.map((seed: any) => (
                   <option key={seed.seed_id} value={seed.seed_id}>
@@ -578,6 +593,12 @@ export function ToolTests({ gymId, gym }: { gymId: string; gym: any }) {
               <p className="text-xs text-muted">Running tests needs the researcher role.</p>
             )}
           </div>
+          {can.write && oneDatabase && (
+            <div>
+              <ContextPicker gymId={gymId} seedId={seedChoice || null} value={principal} onChange={setPrincipal} label="Context of the test run" />
+              {principal && <p className="mt-1 text-xs text-subtle">A run under another context is shown here but does not replace the database&apos;s last complete run.</p>}
+            </div>
+          )}
           {run.isPending && <Notice>Running the cases — a large gym can take a minute or two. You can keep this tab open and wait.</Notice>}
           {data.untested_tools.length > 0 && (
             <Notice tone="warning">

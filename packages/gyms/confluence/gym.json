@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.0",
+  "id": "confluence",
+  "name": "Confluence",
+  "version": "1.0.0",
+  "description": "A Confluence Cloud site seen through its REST API (v2): spaces with pages, blog posts, whiteboards, databases, folders and Smart Links, comments, attachments, custom content, labels, tasks, content properties, classification levels, space permissions and roles.",
+  "domain": "collaboration",
+  "author": "Imported with gymctl import-mcp",
+  "license": "",
+  "runtime": {
+    "language": "python",
+    "python_version": "3.11",
+    "entrypoint": "tools/__init__.py",
+    "dependencies": []
+  },
+  "database": {
+    "engine": "sqlite",
+    "schema": "database/schema.sql",
+    "seeds": [
+      {
+        "id": "db_1779717632460_f9h20rwyy",
+        "name": "Confluence",
+        "description": "",
+        "file": "database/seeds/db_1779717632460_f9h20rwyy.sql",
+        "default": true,
+        "initial_time": "2026-05-25T15:00:00Z",
+        "source": {
+          "database_id": "db_1779717632460_f9h20rwyy",
+          "server": "confluence_v4",
+          "exported": "2026-05-25T14:01:41Z",
+          "file": "db_1779717632460_f9h20rwyy_seed.sql"
+        }
+      }
+    ],
+    "required_tables": []
+  },
+  "environment": {
+    "initial_time": "2026-05-25T15:00:00Z",
+    "time_advance_per_step_seconds": 1,
+    "acting_principal": {
+      "user_ref": "confluence_users:dc13c32aafdbc8e1cf88ad22ae6b5ca6",
+      "role": "site_admin",
+      "fallback_query": "SELECT u.user_id FROM confluence_users u JOIN oauth_access_tokens t ON t.user_email = u.email WHERE t.status = 'active' AND u.active = 1 ORDER BY LENGTH(t.scope) DESC, u.user_id LIMIT 1"
+    },
+    "instructions": "environment/instructions.md",
+    "roles": {
+      "site_admin": [
+        "*"
+      ],
+      "user": [
+        "confluence:use"
+      ]
+    }
+  },
+  "tools": "tools/tools.json",
+  "oracle_tasks": "tests/oracle_tasks/",
+  "docs": "README.md",
+  "limits": {
+    "max_tool_output_chars": 60000,
+    "default_page_size": 25,
+    "max_page_size": 250
+  }
+}

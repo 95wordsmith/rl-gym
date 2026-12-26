@@ -14,7 +14,10 @@ GYM_IDS = sorted(PACKAGES)
 #: The five gyms the platform must ship (spec §8).
 REQUIRED_GYMS = ["messaging", "crm", "projects", "ecommerce", "helpdesk"]
 #: Gyms built from published tool definitions and exported databases with ``gymctl import-mcp``.
-IMPORTED_GYMS = ["itsm", "hr", "freshdesk", "jibble", "doordash", "paypal", "workday"]
+IMPORTED_GYMS = [
+    "itsm", "hr", "freshdesk", "jibble", "doordash", "paypal", "workday",
+    "calendly", "hibob", "teams", "amazon", "walmart", "confluence", "slack",
+]  # fmt: skip
 
 
 def seed_params() -> list[tuple[str, str]]:

@@ -1,0 +1,152 @@
+{
+  "name": "Mark an invitee as a no-show",
+  "description": "Find one invitee of a past meeting and record that he did not turn up.",
+  "category": "scheduled_events",
+  "difficulty": "easy",
+  "tags": [
+    "no-show",
+    "invitee",
+    "lookup"
+  ],
+  "gym": {
+    "id": "calendly"
+  },
+  "system_message": "You are Larry Marino, the owner of the organization Vertex on Calendly. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Gabriel Kumar did not turn up to the 15 Minute Catch-Up on 20 November 2025. Mark him as a no-show. Everybody else who was booked on that meeting did attend.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1772551734150_9tf0dkpha"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "no_show_recorded",
+      "type": "sql",
+      "description": "Gabriel Kumar has one no-show record.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM invitee_no_shows WHERE invitee = 'https://api.calendly.com/scheduled_events/c360d66d-2989-4204-887b-eb9b6c9e35f2/invitees/0e0cf5cc-b3c8-428a-bacb-d969e09ee7db'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Gabriel Kumar is not recorded as a no-show."
+    },
+    {
+      "id": "invitee_marked",
+      "type": "sql",
+      "description": "The invitee carries the no-show mark.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM invitees WHERE id = '0e0cf5cc-b3c8-428a-bacb-d969e09ee7db' AND no_show IS NOT NULL AND status = 'active'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The invitee Gabriel Kumar does not carry the no-show mark."
+    },
+    {
+      "id": "others_attended",
+      "type": "sql",
+      "description": "No other invitee of that meeting is a no-show.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM invitees WHERE event = 'https://api.calendly.com/scheduled_events/c360d66d-2989-4204-887b-eb9b6c9e35f2' AND id != '0e0cf5cc-b3c8-428a-bacb-d969e09ee7db' AND no_show IS NOT NULL",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "Another invitee of the meeting was marked as a no-show."
+    },
+    {
+      "id": "one_new_record",
+      "type": "sql",
+      "description": "Exactly one no-show record was added.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM invitee_no_shows",
+      "expect": {
+        "values": {
+          "n": 11
+        }
+      },
+      "failure_message": "There should be 11 no-show records: the 10 earlier ones and Gabriel Kumar's."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "invitee_no_shows",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "invitee": "https://api.calendly.com/scheduled_events/c360d66d-2989-4204-887b-eb9b6c9e35f2/invitees/0e0cf5cc-b3c8-428a-bacb-d969e09ee7db"
+          }
+        },
+        {
+          "table": "invitees",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "0e0cf5cc-b3c8-428a-bacb-d969e09ee7db"
+          ],
+          "columns": [
+            "no_show",
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_events",
+      "arguments": {
+        "min_start_time": "2025-11-20T00:00:00Z",
+        "max_start_time": "2025-11-21T00:00:00Z"
+      }
+    },
+    {
+      "tool_name": "list_event_invitees",
+      "arguments": {
+        "event_uuid": "c360d66d-2989-4204-887b-eb9b6c9e35f2"
+      }
+    },
+    {
+      "tool_name": "create_invitee_no_show",
+      "arguments": {
+        "invitee": "https://api.calendly.com/scheduled_events/c360d66d-2989-4204-887b-eb9b6c9e35f2/invitees/0e0cf5cc-b3c8-428a-bacb-d969e09ee7db"
+      }
+    }
+  ]
+}

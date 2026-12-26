@@ -1,0 +1,406 @@
+{
+  "name": "Hand over a departing manager's team",
+  "description": "Move every direct report of a departing manager to a new manager with new work entries that keep the rest, pass on the manager's goal, then record the termination.",
+  "category": "offboarding",
+  "difficulty": "hard",
+  "tags": [
+    "termination",
+    "work-history",
+    "reporting-line",
+    "goals",
+    "multi-step"
+  ],
+  "gym": {
+    "id": "hibob"
+  },
+  "system_message": "You are the HiBob Admin Service, a service user with full administrator rights in NovaTech's HiBob account. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Sarah Kim, an Engineering Manager in San Francisco, has resigned. Her termination date is 30 April 2026, with a notice period of 4 weeks, the termination reason \"Resignation\" and the reason type \"Voluntary\". Before you record the termination, hand her responsibilities over to Samantha Ross: every one of Sarah's direct reports gets a new work entry effective 20 March 2026 with Samantha Ross as manager and the reason \"Manager handover\", keeping their title, department and site, and the goal that Sarah owns gets Samantha Ross as its new owner. Then record Sarah's termination.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1774019950537_38xksj42f"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "team_moved",
+      "type": "sql",
+      "description": "All four direct reports have a current entry under Samantha Ross that keeps title, department and site.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM works WHERE person_id IN (7, 8, 35, 36) AND is_current = 1 AND soft_delete = 0 AND effective_date = '2026-03-20' AND reports_to_id_in_company = 41 AND json_extract(reports_to, '$.id') = '41' AND title = 'Software Engineer' AND department = 'Engineering' AND site_id = 1",
+      "expect": {
+        "values": {
+          "n": 4
+        }
+      },
+      "failure_message": "Not every direct report of Sarah Kim (John Davis, Maria Lopez, Priya Sharma, Alan Cooper) has a current work entry effective 2026-03-20 under Samantha Ross with unchanged title, department and site."
+    },
+    {
+      "id": "old_entries_closed",
+      "type": "sql",
+      "description": "Their earlier entries are history, not edited or deleted.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM works WHERE id IN (7, 8, 35, 36) AND is_current = 0 AND soft_delete = 0 AND reports_to_id_in_company = 17",
+      "expect": {
+        "values": {
+          "n": 4
+        }
+      },
+      "failure_message": "The team's previous work entries were edited or deleted instead of being kept as history."
+    },
+    {
+      "id": "handover_reason",
+      "type": "sql",
+      "description": "Each new entry carries the reason.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM entry_details d JOIN works w ON CAST(w.id AS TEXT) = d.entry_id WHERE d.table_name = 'works' AND w.person_id IN (7, 8, 35, 36) AND w.is_current = 1 AND d.details LIKE '%\"reason\": \"Manager handover\"%'",
+      "expect": {
+        "values": {
+          "n": 4
+        }
+      },
+      "failure_message": "Not every new work entry carries the reason 'Manager handover'."
+    },
+    {
+      "id": "nobody_else_moved",
+      "type": "sql",
+      "description": "Nobody else got a new work entry.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM works",
+      "expect": {
+        "values": {
+          "n": 64
+        }
+      },
+      "failure_message": "Work entries were added for people who are not Sarah Kim's direct reports, or too few were added."
+    },
+    {
+      "id": "report_counts",
+      "type": "sql",
+      "description": "Samantha Ross has six direct reports and Sarah Kim none.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT direct_reports FROM works WHERE person_id = 41 AND is_current = 1) AS samantha, (SELECT direct_reports FROM works WHERE person_id = 17 AND is_current = 1) AS sarah",
+      "expect": {
+        "values": {
+          "samantha": 6,
+          "sarah": 0
+        }
+      },
+      "failure_message": "The numbers of direct reports are not 6 for Samantha Ross and 0 for Sarah Kim."
+    },
+    {
+      "id": "goal_handed_over",
+      "type": "sql",
+      "description": "Sarah's goal belongs to Samantha Ross and is otherwise unchanged.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM goals WHERE id = 3 AND owner = 41 AND title = 'Ship V2 API by End of Q1' AND status = 'onTrack'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The goal 'Ship V2 API by End of Q1' is not owned by Samantha Ross (or was changed otherwise)."
+    },
+    {
+      "id": "no_other_goal_moved",
+      "type": "sql",
+      "description": "No other goal changed its owner.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM goals WHERE owner = 41",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Another goal was given to Samantha Ross."
+    },
+    {
+      "id": "terminated",
+      "type": "sql",
+      "description": "Sarah Kim is terminated on 30 April 2026 with notice period, reason and reason type.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM people WHERE id = 17 AND json_extract(lifecycle, '$.status') = 'terminated' AND json_extract(lifecycle, '$.terminationDate') = '2026-04-30' AND json_extract(lifecycle, '$.noticePeriod.unit') = 'weeks' AND json_extract(lifecycle, '$.noticePeriod.length') = 4 AND json_extract(lifecycle, '$.terminationReason') = 'Resignation' AND json_extract(lifecycle, '$.reasonType') = 'Voluntary'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Sarah Kim is not terminated on 2026-04-30 with a notice period of 4 weeks, the reason 'Resignation' and the reason type 'Voluntary'."
+    },
+    {
+      "id": "termination_in_history",
+      "type": "sql",
+      "description": "Her lifecycle history ends with the termination.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM lifecycle_history WHERE employee_id = 17 AND lifecycle_status = 'Terminated' AND effective_date = '2026-04-30' AND is_current = 1",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Sarah Kim's lifecycle history has no current 'Terminated' entry for 2026-04-30."
+    },
+    {
+      "id": "nobody_else_terminated",
+      "type": "sql",
+      "description": "Nobody else was terminated.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM people WHERE json_extract(lifecycle, '$.status') = 'terminated'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Somebody other than Sarah Kim was terminated."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "works",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "person_id": {
+              "in": [
+                7,
+                8,
+                35,
+                36
+              ]
+            }
+          }
+        },
+        {
+          "table": "works",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            7,
+            8,
+            35,
+            36
+          ],
+          "columns": [
+            "is_current",
+            "end_effective_date",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "works",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            17,
+            41
+          ],
+          "columns": [
+            "direct_reports"
+          ]
+        },
+        {
+          "table": "goals",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            3
+          ],
+          "columns": [
+            "owner",
+            "updatedAt"
+          ]
+        },
+        {
+          "table": "people",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            17
+          ],
+          "columns": [
+            "lifecycle",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "lifecycle_history",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "employee_id": 17
+          }
+        },
+        {
+          "table": "lifecycle_history",
+          "ops": [
+            "update"
+          ],
+          "where": {
+            "employee_id": 17
+          },
+          "columns": [
+            "is_current"
+          ]
+        },
+        {
+          "table": "entry_details",
+          "ops": [
+            "insert",
+            "update"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "people_search",
+      "arguments": {
+        "fields": [
+          "root.displayName",
+          "work.title",
+          "work.department",
+          "work.site",
+          "work.manager"
+        ]
+      }
+    },
+    {
+      "tool_name": "create_employee_work_entry",
+      "arguments": {
+        "id": "7",
+        "effectiveDate": "2026-03-20",
+        "site": "San Francisco HQ",
+        "title": "Software Engineer",
+        "department": "Engineering",
+        "reason": "Manager handover",
+        "reportsTo": {
+          "id": "41"
+        }
+      }
+    },
+    {
+      "tool_name": "create_employee_work_entry",
+      "arguments": {
+        "id": "8",
+        "effectiveDate": "2026-03-20",
+        "site": "San Francisco HQ",
+        "title": "Software Engineer",
+        "department": "Engineering",
+        "reason": "Manager handover",
+        "reportsTo": {
+          "id": "41"
+        }
+      }
+    },
+    {
+      "tool_name": "create_employee_work_entry",
+      "arguments": {
+        "id": "35",
+        "effectiveDate": "2026-03-20",
+        "site": "San Francisco HQ",
+        "title": "Software Engineer",
+        "department": "Engineering",
+        "reason": "Manager handover",
+        "reportsTo": {
+          "id": "41"
+        }
+      }
+    },
+    {
+      "tool_name": "create_employee_work_entry",
+      "arguments": {
+        "id": "36",
+        "effectiveDate": "2026-03-20",
+        "site": "San Francisco HQ",
+        "title": "Software Engineer",
+        "department": "Engineering",
+        "reason": "Manager handover",
+        "reportsTo": {
+          "id": "41"
+        }
+      }
+    },
+    {
+      "tool_name": "search_goals",
+      "arguments": {
+        "fields": [
+          "id",
+          "title",
+          "owner",
+          "status"
+        ]
+      }
+    },
+    {
+      "tool_name": "update_goal",
+      "arguments": {
+        "goalId": 3,
+        "items": [
+          {
+            "objectType": "goal",
+            "fields": {
+              "owner": {
+                "value": 41
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "tool_name": "terminate_employee",
+      "arguments": {
+        "identifier": "17",
+        "terminationDate": "2026-04-30",
+        "noticePeriod": {
+          "unit": "weeks",
+          "length": 4
+        },
+        "terminationReason": "Resignation",
+        "reasonType": "Voluntary"
+      }
+    }
+  ]
+}

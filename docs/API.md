@@ -366,6 +366,36 @@ seed database or snapshot, episode seed and configuration; pass `initial_state` 
 The episode object carries `initial_state`: what it was started from, with `gym_default` already replaced
 by the seed database that was the default at that moment.
 
+## Context: who the agent acts as
+
+Every episode acts as one user of the gym's database. In some gyms that user decides which records the
+tools can reach (ITSM: the user's organisation). A context is
+`{"user_ref": "<table>:<primary key>", "role": null, "context": {"<field>": <value>}}`; `role` and
+`context` are optional. `context` replaces fields of the user's row for the tools, for example
+`{"org_id": "62ea…"}` to act as the same user inside another organisation.
+
+| Method and path | Role | What it does |
+|---|---|---|
+| `GET /api/gyms/{gym}/context?seed_id=` | viewer | What the tools take from the acting user (`scope`, `fields` with every value, its label, users and reachable records, `roles`), and the `default` of the seed database with its `source` (`configured`, `seed`, `gym`, `fallback`) and `visibility`. |
+| `GET /api/gyms/{gym}/context/users?seed_id=&q=&field=&value=&limit=&offset=` | viewer | Users one can act as: `user_ref`, `name`, `email`, `role`, `context`. Never a secret column. |
+| `POST /api/gyms/{gym}/context/preview` | viewer | Body `{seed_id, principal}` (`principal: null` = the default). Answers `{ok, principal, permissions, replaced, visibility}` or `{ok: false, error}`. Stores nothing. |
+| `PUT /api/gyms/{gym}/context/default` | admin | Body `{seed_id, principal}`; `principal: null` clears it. Audited as `gym.context_default_changed`. Answers the new description plus `tasks_queued_for_validation`. |
+
+`visibility` is `{tables: [{table, total, visible, restricted}], restricted_tables, total, visible}` for
+gyms with a declared record scope and `null` for the others.
+
+Where a context is given:
+
+- a task: `acting_principal_override` of the task definition;
+- a chat session or an SFT trajectory: `acting_principal_override` of its settings;
+- an environment instance: `POST /envs` with `episode_config: {"acting_principal_override": {...}}`; the
+  episode's `principal` then carries `context`, the value of every context field;
+- a tool test run: `POST /api/gyms/{gym}/tool-tests` with `principal` (one database only; the report is
+  marked `filtered` and carries `context`, and is not stored as the database's last complete run).
+
+A context that names a user who is not in the database, a role the gym does not define or a field that is
+not a column of the user's table is refused with 422 before anything starts.
+
 ## Platform
 
 | | |

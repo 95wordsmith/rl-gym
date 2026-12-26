@@ -1,0 +1,220 @@
+{
+  "name": "Start an FBA inbound plan and accept its placement",
+  "description": "Create an inbound plan, have placement options generated, accept the offered one and rename the shipment it creates.",
+  "category": "fba_inbound",
+  "difficulty": "medium",
+  "tags": [
+    "fba",
+    "inbound-plan",
+    "placement",
+    "shipment"
+  ],
+  "gym": {
+    "id": "amazon"
+  },
+  "system_message": "You are the account manager of Mcclain, Miller and Henderson Corp, an Amazon seller, and you work through Amazon's Selling Partner API. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "We are sending 120 units of SKU-VFT9O07F to Amazon's fulfilment network in the United States (Amazon.com). Create an FBA inbound plan named \"US restock week 48\" that ships from our warehouse: MMH Warehouse, 2200 Harbor Way, Oakland, CA 94607, US. Then have placement options generated for the plan and accept the option that is offered. Finally rename the shipment that this creates to \"US restock week 48 - Oakland\".",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1763988172951_2dldkf3x2"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 25,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "plan",
+      "type": "sql",
+      "description": "One open plan with that name for Amazon.com.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM inbound_plans WHERE name = 'US restock week 48' AND status = 'ACTIVE' AND marketplace_ids LIKE '%ATVPDKIKX0DER%' AND json_extract(source_address, '$.city') = 'Oakland' AND json_extract(source_address, '$.postal_code') = '94607'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is not exactly one active inbound plan 'US restock week 48' for Amazon.com shipping from Oakland, CA 94607."
+    },
+    {
+      "id": "plan_item",
+      "type": "sql",
+      "description": "The plan sends 120 units of the SKU and nothing else.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n, SUM(quantity) AS units FROM inbound_plan_items WHERE inbound_plan_id = (SELECT inbound_plan_id FROM inbound_plans WHERE name = 'US restock week 48') AND COALESCE(msku, seller_sku) = 'SKU-VFT9O07F'",
+      "expect": {
+        "values": {
+          "n": 1,
+          "units": 120
+        }
+      },
+      "failure_message": "The plan does not hold exactly one item line of 120 units of SKU-VFT9O07F."
+    },
+    {
+      "id": "no_other_items",
+      "type": "sql",
+      "description": "No other item is in the plan.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM inbound_plan_items WHERE inbound_plan_id = (SELECT inbound_plan_id FROM inbound_plans WHERE name = 'US restock week 48')",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The plan holds other items too."
+    },
+    {
+      "id": "placement_accepted",
+      "type": "sql",
+      "description": "The plan has one accepted placement option.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM placement_options WHERE inbound_plan_id = (SELECT inbound_plan_id FROM inbound_plans WHERE name = 'US restock week 48') AND status = 'ACCEPTED'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The plan has no accepted placement option."
+    },
+    {
+      "id": "shipment_renamed",
+      "type": "sql",
+      "description": "The plan's shipment carries the new name and is still being worked on.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM shipments WHERE inbound_plan_id = (SELECT inbound_plan_id FROM inbound_plans WHERE name = 'US restock week 48') AND shipment_name = 'US restock week 48 - Oakland' AND shipment_status = 'WORKING' AND marketplace_id = 'ATVPDKIKX0DER'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The plan has no working shipment named 'US restock week 48 - Oakland'."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "inbound_plans",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "name": "US restock week 48"
+          }
+        },
+        {
+          "table": "inbound_plan_items",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "seller_sku": "SKU-VFT9O07F"
+          }
+        },
+        {
+          "table": "placement_options",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "created_at": {
+              "gte": "2025-11-24 13:00:00"
+            }
+          }
+        },
+        {
+          "table": "shipments",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "marketplace_id": "ATVPDKIKX0DER",
+            "shipment_status": "WORKING",
+            "created_at": {
+              "gte": "2025-11-24 13:00:00"
+            }
+          }
+        },
+        {
+          "table": "inbound_operations",
+          "ops": [
+            "insert"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "create_inbound_plan_fba",
+      "arguments": {
+        "plan_name": "US restock week 48",
+        "destination_marketplace_id": "ATVPDKIKX0DER",
+        "ship_from_address": {
+          "name": "MMH Warehouse",
+          "address_line_1": "2200 Harbor Way",
+          "city": "Oakland",
+          "state_or_province_code": "CA",
+          "postal_code": "94607",
+          "country_code": "US"
+        },
+        "items": [
+          {
+            "seller_sku": "SKU-VFT9O07F",
+            "quantity": 120
+          }
+        ]
+      }
+    },
+    {
+      "tool_name": "generate_placement_options_fba",
+      "arguments": {
+        "inbound_plan_id": "${steps.0.data.inbound_plan.inbound_plan_id}"
+      }
+    },
+    {
+      "tool_name": "confirm_placement_option_fba",
+      "arguments": {
+        "inbound_plan_id": "${steps.0.data.inbound_plan.inbound_plan_id}",
+        "placementOptionId": "${steps.1.data.placement_options.0.placement_option_id}"
+      }
+    },
+    {
+      "tool_name": "update_shipment_name_fba",
+      "arguments": {
+        "inbound_plan_id": "${steps.0.data.inbound_plan.inbound_plan_id}",
+        "shipment_id": "${steps.2.data.shipment_ids.0}",
+        "name": "US restock week 48 - Oakland"
+      }
+    }
+  ]
+}

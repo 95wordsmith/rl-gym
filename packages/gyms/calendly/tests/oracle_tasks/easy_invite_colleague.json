@@ -1,0 +1,119 @@
+{
+  "name": "Invite a new colleague to the organization",
+  "description": "Send one organization invitation to a new colleague's address.",
+  "category": "organization",
+  "difficulty": "easy",
+  "tags": [
+    "invitation",
+    "organization"
+  ],
+  "gym": {
+    "id": "calendly"
+  },
+  "system_message": "You are Larry Marino, the owner of the organization Vertex on Calendly. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "We have hired a new account manager, Priya Raman. Invite her to our Calendly organization; her address is priya.raman@vertex-team.example.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1772551734150_9tf0dkpha"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "invited",
+      "type": "sql",
+      "description": "A pending invitation of Vertex exists for the new colleague.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM organization_invitations WHERE lower(email) = 'priya.raman@vertex-team.example' AND organization_uri = 'https://api.calendly.com/organizations/f52eb397-4c24-4f25-ab30-9ad015aa8a13' AND status = 'pending'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no pending invitation of Vertex for Priya Raman's address."
+    },
+    {
+      "id": "one_new_invitation",
+      "type": "sql",
+      "description": "Vertex has exactly one invitation more than before.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM organization_invitations WHERE organization_uri = 'https://api.calendly.com/organizations/f52eb397-4c24-4f25-ab30-9ad015aa8a13'",
+      "expect": {
+        "values": {
+          "n": 14
+        }
+      },
+      "failure_message": "Vertex should have 14 invitations: the 13 earlier ones and the new one."
+    },
+    {
+      "id": "other_pending_kept",
+      "type": "sql",
+      "description": "The three earlier pending invitations are still pending.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM organization_invitations WHERE organization_uri = 'https://api.calendly.com/organizations/f52eb397-4c24-4f25-ab30-9ad015aa8a13' AND status = 'pending' AND lower(email) != 'priya.raman@vertex-team.example'",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "An earlier pending invitation was changed or withdrawn."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "organization_invitations",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "organization_uri": "https://api.calendly.com/organizations/f52eb397-4c24-4f25-ab30-9ad015aa8a13",
+            "email": {
+              "icontains": "priya.raman@vertex-team.example"
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_current_user",
+      "arguments": {}
+    },
+    {
+      "tool_name": "invite_user_to_organization",
+      "arguments": {
+        "org_uuid": "f52eb397-4c24-4f25-ab30-9ad015aa8a13",
+        "email": "priya.raman@vertex-team.example"
+      }
+    }
+  ]
+}

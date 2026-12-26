@@ -1,0 +1,405 @@
+{
+  "name": "Take a new hire through onboarding",
+  "description": "Create an employee under the right manager, invite her with a named welcome wizard, add employment and salary from her start date, file a document and fill a custom table.",
+  "category": "onboarding",
+  "difficulty": "hard",
+  "tags": [
+    "new-hire",
+    "invite",
+    "employment",
+    "salary",
+    "documents",
+    "custom-table",
+    "multi-step"
+  ],
+  "gym": {
+    "id": "hibob"
+  },
+  "system_message": "You are the HiBob Admin Service, a service user with full administrator rights in NovaTech's HiBob account. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "NovaTech has hired Nora Field as a Data Analyst in the Finance department at the New York office. She starts on 13 April 2026 and reports to Nina Patel; her e-mail address is nora.field@novatech.io. Please set her up:\n1. Create her as an employee.\n2. Invite her with the \"General Onboarding\" welcome wizard.\n3. Add her employment entry from her start date: Full-Time, Permanent, salaried (pay type Salaries), Exempt, 40 hours a week, FTE 1.\n4. Add her salary from her start date: 82,000 USD a year, paid monthly.\n5. File her signed offer letter in her shared documents under the name \"Signed offer letter\" with the tag \"offer\"; the file is at https://files.novatech.io/hr/offer-letter-nora-field.pdf.\n6. Record her emergency contact in the Emergency Contacts table: Daniel Field, her spouse (relationship \"Spouse\"), phone +1 212 555 0147.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1774019950537_38xksj42f"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "employee_created",
+      "type": "sql",
+      "description": "Nora Field exists with her name and e-mail address.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM people WHERE email = 'nora.field@novatech.io' AND first_name = 'Nora' AND surname = 'Field'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no employee Nora Field with the e-mail address nora.field@novatech.io."
+    },
+    {
+      "id": "work_entry",
+      "type": "sql",
+      "description": "Her work entry has title, department, site, start date and manager.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM works WHERE person_id = (SELECT id FROM people WHERE email = 'nora.field@novatech.io') AND is_current = 1 AND title = 'Data Analyst' AND department = 'Finance' AND site_id = 2 AND start_date = '2026-04-13' AND reports_to_id_in_company = 9",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Nora Field's work entry is not: Data Analyst, Finance, New York Office, start 2026-04-13, reporting to Nina Patel."
+    },
+    {
+      "id": "manager_count",
+      "type": "sql",
+      "description": "Nina Patel now has two direct reports.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT direct_reports AS n FROM works WHERE person_id = 9 AND is_current = 1",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "Nina Patel's number of direct reports is not 2."
+    },
+    {
+      "id": "invited",
+      "type": "sql",
+      "description": "She is invited with the General Onboarding wizard.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM people WHERE id = (SELECT id FROM people WHERE email = 'nora.field@novatech.io') AND json_extract(lifecycle, '$.status') = 'invited' AND json_extract(lifecycle, '$.welcomeWizardId') = 2",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Nora Field was not invited with the General Onboarding wizard."
+    },
+    {
+      "id": "wizard_used_once",
+      "type": "sql",
+      "description": "The wizard was used exactly once more.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT usage_count FROM onboarding_wizards WHERE id = 2) AS general, (SELECT usage_count FROM onboarding_wizards WHERE id = 1) AS engineering",
+      "expect": {
+        "values": {
+          "general": 29,
+          "engineering": 12
+        }
+      },
+      "failure_message": "The General Onboarding wizard was not used exactly once (or the Engineering wizard was used)."
+    },
+    {
+      "id": "employment_entry",
+      "type": "sql",
+      "description": "Her employment entry is there.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM employment_history WHERE employee_id = (SELECT id FROM people WHERE email = 'nora.field@novatech.io') AND soft_delete = 0 AND effective_date = '2026-04-13' AND contract = 'Full-Time' AND contract_type = 'Permanent' AND salary_pay_type = 'Salaries' AND flsa_code = 'Exempt' AND weekly_hours = 40 AND fte = 1",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Nora Field has no employment entry effective 2026-04-13 that is Full-Time, Permanent, Salaries, Exempt, 40 hours, FTE 1."
+    },
+    {
+      "id": "salary_entry",
+      "type": "sql",
+      "description": "Her salary entry is there.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM salary_history WHERE employee_id = (SELECT id FROM people WHERE email = 'nora.field@novatech.io') AND soft_delete = 0 AND effective_date = '2026-04-13' AND base_salary = 82000 AND currency = 'USD' AND pay_period = 'Annual' AND pay_frequency = 'Monthly'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Nora Field has no salary entry of 82,000 USD per year, paid monthly, effective 2026-04-13."
+    },
+    {
+      "id": "offer_letter_filed",
+      "type": "sql",
+      "description": "The offer letter is in her shared folder.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM documents d JOIN folders f ON f.id = d.folderId WHERE d.employeeId = CAST((SELECT id FROM people WHERE email = 'nora.field@novatech.io') AS TEXT) AND f.folderType = 'shared' AND d.documentName = 'Signed offer letter' AND d.storageUrl = 'https://files.novatech.io/hr/offer-letter-nora-field.pdf' AND d.tags LIKE '%offer%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The signed offer letter is not filed in Nora Field's shared folder with the name, the address and the tag asked for."
+    },
+    {
+      "id": "emergency_contact",
+      "type": "sql",
+      "description": "Her emergency contact is recorded.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM custom_table_entries WHERE employee_id = (SELECT id FROM people WHERE email = 'nora.field@novatech.io') AND table_id = 1 AND soft_delete = 0 AND json_extract(column_data, '$.column_1') = 'Daniel Field' AND json_extract(column_data, '$.column_2') = 'Spouse' AND json_extract(column_data, '$.column_3') = '+1 212 555 0147'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The Emergency Contacts table has no entry for Nora Field with Daniel Field, Spouse, +1 212 555 0147."
+    },
+    {
+      "id": "one_new_employee",
+      "type": "sql",
+      "description": "Exactly one employee was added.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM people",
+      "expect": {
+        "values": {
+          "n": 42
+        }
+      },
+      "failure_message": "More than one employee was created, or none."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "people",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "email": "nora.field@novatech.io"
+          }
+        },
+        {
+          "table": "roots",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "abouts",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "personal",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "works",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "title": "Data Analyst"
+          }
+        },
+        {
+          "table": "works",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            9
+          ],
+          "columns": [
+            "direct_reports"
+          ]
+        },
+        {
+          "table": "lifecycle_history",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "onboarding_wizards",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            2
+          ],
+          "columns": [
+            "usage_count",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "employment_history",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "salary_history",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "folders",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "folderType": "shared"
+          }
+        },
+        {
+          "table": "documents",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "documentName": "Signed offer letter"
+          }
+        },
+        {
+          "table": "custom_table_entries",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "table_id": 1
+          }
+        },
+        {
+          "table": "entry_details",
+          "ops": [
+            "insert",
+            "update"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "people_search",
+      "arguments": {
+        "fields": [
+          "root.displayName",
+          "work.title",
+          "work.isManager"
+        ]
+      }
+    },
+    {
+      "tool_name": "get_onboarding_wizards",
+      "arguments": {
+        "active_only": true
+      }
+    },
+    {
+      "tool_name": "create_person",
+      "arguments": {
+        "email": "nora.field@novatech.io",
+        "firstName": "Nora",
+        "surname": "Field",
+        "work": {
+          "site": "New York Office",
+          "startDate": "2026-04-13",
+          "title": "Data Analyst",
+          "department": "Finance",
+          "manager": "9"
+        }
+      }
+    },
+    {
+      "tool_name": "invite_employee",
+      "arguments": {
+        "employeeId": 42,
+        "welcomeWizardId": 2
+      }
+    },
+    {
+      "tool_name": "create_employee_employment_entry",
+      "arguments": {
+        "id": "${steps.2.data.id}",
+        "effectiveDate": "2026-04-13",
+        "contract": "Full-Time",
+        "type": "Permanent",
+        "salaryPayType": "Salaries",
+        "flsaCode": "Exempt",
+        "weeklyHours": 40,
+        "fte": 1
+      }
+    },
+    {
+      "tool_name": "create_employee_salary_entry",
+      "arguments": {
+        "id": "${steps.2.data.id}",
+        "base": {
+          "value": 82000,
+          "currency": "USD"
+        },
+        "payPeriod": "Annual",
+        "effectiveDate": "2026-04-13",
+        "payFrequency": "Monthly"
+      }
+    },
+    {
+      "tool_name": "upload_shared_document",
+      "arguments": {
+        "id": "${steps.2.data.id}",
+        "documentName": "Signed offer letter",
+        "documentUrl": "https://files.novatech.io/hr/offer-letter-nora-field.pdf",
+        "tags": [
+          "offer"
+        ]
+      }
+    },
+    {
+      "tool_name": "get_custom_tables_metadata",
+      "arguments": {}
+    },
+    {
+      "tool_name": "create_custom_table_entry",
+      "arguments": {
+        "employee_id": "${steps.2.data.id}",
+        "custom_table_id": "1",
+        "column_data": {
+          "column_1": "Daniel Field",
+          "column_2": "Spouse",
+          "column_3": "+1 212 555 0147"
+        }
+      }
+    }
+  ]
+}

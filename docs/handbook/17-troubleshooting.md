@@ -241,6 +241,21 @@ sessions and runs keep their own copies. Reset the session itself in the Tool Ex
 **The SQL console rejects my query.** It accepts a single read-only statement (`SELECT` or `WITH`). It is
 for looking, not changing. To change data, use tools in the Tool Explorer.
 
+### A tool says a record does not exist, but I can see it in the database
+
+The tools act as one user, and in some gyms that user's organisation decides which records the tools can
+reach. In IT Service Management the database holds five organisations and a context reaches one of them.
+Open **Gyms → the gym → Context** to see which organisation the default context belongs to and how many
+records it reaches, then either choose a record of that organisation or change the context where you are
+working (the task, the chat, the tool session). See
+[the context](04-databases.md#the-context-who-the-agent-acts-as).
+
+### After changing a default context, tasks show "not validated"
+
+That is intended. A task without a context of its own was proven with the old default; it is validated
+again with the new one. A task whose golden solution uses records of the old organisation fails that
+validation. Either give the task its own context (section G) or clear the saved default.
+
 ## Gyms
 
 **A gym appears under "Gyms that could not be loaded".** Its files are damaged or inconsistent; the reason

@@ -1,0 +1,609 @@
+{
+  "tables": {
+    "service_users": {
+      "label": "service user",
+      "hide": [
+        "token"
+      ],
+      "display": "name"
+    },
+    "permission_groups": {
+      "label": "permission group",
+      "display": "name"
+    },
+    "permissions": {
+      "label": "permission"
+    },
+    "group_permissions": {
+      "label": "permission of a group"
+    },
+    "group_service_users": {
+      "label": "group membership of a service user"
+    },
+    "access_names": {
+      "label": "group membership of an employee"
+    },
+    "sites": {
+      "label": "site",
+      "display": "name"
+    },
+    "people": {
+      "label": "employee",
+      "plural": "employees",
+      "display": "display_name",
+      "search": [
+        "display_name",
+        "email"
+      ]
+    },
+    "roots": {
+      "label": "basic information of an employee"
+    },
+    "abouts": {
+      "label": "About section of an employee"
+    },
+    "personal": {
+      "label": "personal details of an employee"
+    },
+    "cost_centers": {
+      "label": "cost center",
+      "display": "name"
+    },
+    "job_family_groups": {
+      "label": "job family group",
+      "display": "name"
+    },
+    "job_families": {
+      "label": "job family",
+      "plural": "job families",
+      "display": "name"
+    },
+    "job_roles": {
+      "label": "job role",
+      "display": "name"
+    },
+    "job_profiles": {
+      "label": "job profile",
+      "display": "title"
+    },
+    "jobs": {
+      "label": "job",
+      "display": "name"
+    },
+    "works": {
+      "label": "work entry",
+      "plural": "work entries"
+    },
+    "positions": {
+      "label": "position",
+      "display": "name"
+    },
+    "position_openings": {
+      "label": "position opening",
+      "display": "positionOpeningName"
+    },
+    "position_budgets": {
+      "label": "position budget"
+    },
+    "employment_history": {
+      "label": "employment entry",
+      "plural": "employment entries"
+    },
+    "lifecycle_history": {
+      "label": "lifecycle entry",
+      "plural": "lifecycle entries"
+    },
+    "salary_history": {
+      "label": "salary entry",
+      "plural": "salary entries"
+    },
+    "bank_accounts": {
+      "label": "bank account",
+      "hide": [
+        "account_number",
+        "routing_number"
+      ]
+    },
+    "bank_account_details": {
+      "label": "further details of a bank account",
+      "hide": [
+        "iban"
+      ]
+    },
+    "actual_payments": {
+      "label": "actual payment"
+    },
+    "policy_types": {
+      "label": "time-off policy type",
+      "display": "name"
+    },
+    "policies": {
+      "label": "time-off policy",
+      "plural": "time-off policies",
+      "display": "name"
+    },
+    "reason_codes": {
+      "label": "time-off reason code",
+      "display": "code"
+    },
+    "timeoff_requests": {
+      "label": "time-off request"
+    },
+    "timeoff_balances": {
+      "label": "time-off balance"
+    },
+    "timeoff_adjustments": {
+      "label": "time-off balance adjustment"
+    },
+    "attendance_entries": {
+      "label": "attendance entry",
+      "plural": "attendance entries"
+    },
+    "training_records": {
+      "label": "training record",
+      "display": "training_name"
+    },
+    "goal_types": {
+      "label": "goal type",
+      "display": "name"
+    },
+    "goals": {
+      "label": "goal",
+      "display": "title"
+    },
+    "goal_key_results": {
+      "label": "key result",
+      "display": "title"
+    },
+    "onboarding_wizards": {
+      "label": "onboarding wizard",
+      "display": "name"
+    },
+    "employee_tasks": {
+      "label": "employee task",
+      "display": "task_name"
+    },
+    "categories": {
+      "label": "field category",
+      "plural": "field categories",
+      "display": "display_name"
+    },
+    "field_metadata": {
+      "label": "employee field",
+      "display": "name"
+    },
+    "named_lists": {
+      "label": "company list",
+      "display": "name"
+    },
+    "named_list_items": {
+      "label": "list item",
+      "display": "value"
+    },
+    "folders": {
+      "label": "document folder",
+      "display": "name"
+    },
+    "documents": {
+      "label": "document",
+      "display": "documentName"
+    },
+    "custom_tables": {
+      "label": "custom table",
+      "display": "name"
+    },
+    "custom_table_columns": {
+      "label": "custom table column",
+      "display": "name"
+    },
+    "custom_table_entries": {
+      "label": "custom table entry",
+      "plural": "custom table entries"
+    },
+    "workspace_types": {
+      "label": "workspace type",
+      "display": "name"
+    },
+    "report_runs": {
+      "label": "report run"
+    },
+    "equity_grants": {
+      "label": "equity grant"
+    },
+    "variable_payments": {
+      "label": "variable payment"
+    },
+    "entry_details": {
+      "label": "further details of an entry"
+    }
+  },
+  "tools": {
+    "get_policy_type_names": {
+      "op": "handler"
+    },
+    "get_policy_type_details": {
+      "op": "handler"
+    },
+    "get_reason_codes": {
+      "op": "handler"
+    },
+    "add_reason_codes": {
+      "op": "handler"
+    },
+    "get_policies": {
+      "op": "handler"
+    },
+    "get_policy_names": {
+      "op": "handler"
+    },
+    "submit_timeoff_request": {
+      "op": "handler"
+    },
+    "get_timeoff_request": {
+      "op": "handler"
+    },
+    "cancel_timeoff_request": {
+      "op": "handler"
+    },
+    "get_request_changes": {
+      "op": "handler"
+    },
+    "get_whosout": {
+      "op": "handler"
+    },
+    "get_out_today": {
+      "op": "handler"
+    },
+    "get_balance": {
+      "op": "handler"
+    },
+    "create_balance_adjustment": {
+      "op": "handler"
+    },
+    "import_attendance_data": {
+      "op": "handler"
+    },
+    "read_company_reports": {
+      "op": "handler"
+    },
+    "download_report_by_id": {
+      "op": "handler"
+    },
+    "generate_company_report_async": {
+      "op": "handler"
+    },
+    "download_report_by_name": {
+      "op": "handler"
+    },
+    "read_all_active_job_ads": {
+      "op": "handler"
+    },
+    "read_job_ads_by_id": {
+      "op": "handler"
+    },
+    "read_company_job_profiles": {
+      "op": "handler"
+    },
+    "get_all_job_roles": {
+      "op": "handler"
+    },
+    "get_all_job_families": {
+      "op": "handler"
+    },
+    "get_all_job_family_groups": {
+      "op": "handler"
+    },
+    "get_job_profiles_metadata": {
+      "op": "handler"
+    },
+    "get_job_roles_metadata": {
+      "op": "handler"
+    },
+    "get_job_families_metadata": {
+      "op": "handler"
+    },
+    "get_job_family_groups_metadata": {
+      "op": "handler"
+    },
+    "get_goal_type_metadata": {
+      "op": "handler"
+    },
+    "get_goals_metadata": {
+      "op": "handler"
+    },
+    "get_key_results_metadata": {
+      "op": "handler"
+    },
+    "search_goal_types": {
+      "op": "handler"
+    },
+    "search_goals": {
+      "op": "handler"
+    },
+    "search_key_results": {
+      "op": "handler"
+    },
+    "create_goals": {
+      "op": "handler"
+    },
+    "update_goal_status": {
+      "op": "handler"
+    },
+    "update_goal": {
+      "op": "handler"
+    },
+    "delete_goal": {
+      "op": "handler"
+    },
+    "create_key_results": {
+      "op": "handler"
+    },
+    "update_key_results_progress": {
+      "op": "handler"
+    },
+    "update_key_results_details": {
+      "op": "handler"
+    },
+    "delete_key_result": {
+      "op": "handler"
+    },
+    "people_search": {
+      "op": "handler"
+    },
+    "read_by_identifier": {
+      "op": "handler"
+    },
+    "update_by_identifier": {
+      "op": "handler"
+    },
+    "get_profiles": {
+      "op": "handler"
+    },
+    "create_person": {
+      "op": "handler"
+    },
+    "invite_employee": {
+      "op": "handler"
+    },
+    "uninvite_employee": {
+      "op": "handler"
+    },
+    "terminate_employee": {
+      "op": "handler"
+    },
+    "set_start_date": {
+      "op": "handler"
+    },
+    "get_avatar_by_email": {
+      "op": "handler"
+    },
+    "get_avatar_by_id": {
+      "op": "handler"
+    },
+    "upload_avatar_by_url": {
+      "op": "handler"
+    },
+    "update_employee_email": {
+      "op": "handler"
+    },
+    "get_all_positions_fields": {
+      "op": "handler"
+    },
+    "get_all_position_openings_fields": {
+      "op": "handler"
+    },
+    "get_all_position_budget_fields": {
+      "op": "handler"
+    },
+    "read_company_positions": {
+      "op": "handler"
+    },
+    "read_position_openings": {
+      "op": "handler"
+    },
+    "read_position_budgets": {
+      "op": "handler"
+    },
+    "create_positions": {
+      "op": "handler"
+    },
+    "create_position_openings": {
+      "op": "handler"
+    },
+    "update_position": {
+      "op": "handler"
+    },
+    "update_position_opening": {
+      "op": "handler"
+    },
+    "delete_position_opening": {
+      "op": "handler"
+    },
+    "create_position_budget": {
+      "op": "handler"
+    },
+    "update_position_budget": {
+      "op": "handler"
+    },
+    "cancel_position": {
+      "op": "handler"
+    },
+    "get_onboarding_wizards": {
+      "op": "handler"
+    },
+    "get_bulk_people_work": {
+      "op": "handler"
+    },
+    "get_bulk_lifecycle_history": {
+      "op": "handler"
+    },
+    "get_bulk_employment_history": {
+      "op": "handler"
+    },
+    "get_bulk_payroll_history": {
+      "op": "handler"
+    },
+    "search_actual_payments": {
+      "op": "handler"
+    },
+    "get_employee_work_history": {
+      "op": "handler"
+    },
+    "create_employee_work_entry": {
+      "op": "handler"
+    },
+    "update_employee_work_entry": {
+      "op": "handler"
+    },
+    "delete_employee_work_entry": {
+      "op": "handler"
+    },
+    "get_employee_employment_history": {
+      "op": "handler"
+    },
+    "create_employee_employment_entry": {
+      "op": "handler"
+    },
+    "update_employee_employment_entry": {
+      "op": "handler"
+    },
+    "delete_employee_employment_entry": {
+      "op": "handler"
+    },
+    "get_employee_lifecycle_history": {
+      "op": "handler"
+    },
+    "get_employee_payroll_history": {
+      "op": "handler"
+    },
+    "create_employee_salary_entry": {
+      "op": "handler"
+    },
+    "delete_employee_salary_entry": {
+      "op": "handler"
+    },
+    "get_payroll_history": {
+      "op": "handler"
+    },
+    "get_employee_equity_grants": {
+      "op": "handler"
+    },
+    "create_employee_equity_grant": {
+      "op": "handler"
+    },
+    "update_employee_equity_grant": {
+      "op": "handler"
+    },
+    "delete_employee_equity_grant": {
+      "op": "handler"
+    },
+    "get_employee_variable_payments": {
+      "op": "handler"
+    },
+    "create_employee_variable_payment": {
+      "op": "handler"
+    },
+    "delete_employee_variable_payment": {
+      "op": "handler"
+    },
+    "get_employee_training_records": {
+      "op": "handler"
+    },
+    "create_employee_training_record": {
+      "op": "handler"
+    },
+    "delete_employee_training_record": {
+      "op": "handler"
+    },
+    "get_employee_bank_accounts": {
+      "op": "handler"
+    },
+    "create_employee_bank_account": {
+      "op": "handler"
+    },
+    "update_employee_bank_account": {
+      "op": "handler"
+    },
+    "delete_employee_bank_account": {
+      "op": "handler"
+    },
+    "get_docs_folders_metadata": {
+      "op": "handler"
+    },
+    "get_docs_for_employee": {
+      "op": "handler"
+    },
+    "upload_shared_document": {
+      "op": "handler"
+    },
+    "upload_confidential_document": {
+      "op": "handler"
+    },
+    "upload_custom_document": {
+      "op": "handler"
+    },
+    "delete_shared_document": {
+      "op": "handler"
+    },
+    "delete_confidential_document": {
+      "op": "handler"
+    },
+    "delete_custom_document": {
+      "op": "handler"
+    },
+    "get_all_company_fields": {
+      "op": "handler"
+    },
+    "create_new_field": {
+      "op": "handler"
+    },
+    "update_existing_field": {
+      "op": "handler"
+    },
+    "delete_existing_field": {
+      "op": "handler"
+    },
+    "get_all_company_lists": {
+      "op": "handler"
+    },
+    "get_company_list_by_name": {
+      "op": "handler"
+    },
+    "add_item_to_list": {
+      "op": "handler"
+    },
+    "update_list_item": {
+      "op": "handler"
+    },
+    "delete_list_item": {
+      "op": "handler"
+    },
+    "read_all_open_tasks": {
+      "op": "handler"
+    },
+    "read_tasks_for_employee": {
+      "op": "handler"
+    },
+    "complete_task": {
+      "op": "handler"
+    },
+    "get_custom_tables_metadata": {
+      "op": "handler"
+    },
+    "get_custom_table_metadata": {
+      "op": "handler"
+    },
+    "get_employee_custom_table_entries": {
+      "op": "handler"
+    },
+    "create_custom_table_entry": {
+      "op": "handler"
+    },
+    "update_custom_table_entry": {
+      "op": "handler"
+    },
+    "delete_custom_table_entry": {
+      "op": "handler"
+    }
+  }
+}

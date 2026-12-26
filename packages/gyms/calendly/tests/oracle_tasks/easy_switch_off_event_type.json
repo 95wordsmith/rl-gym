@@ -1,0 +1,137 @@
+{
+  "name": "Switch off a colleague's event type",
+  "description": "Find one member's event type by name and make it inactive without changing anything else.",
+  "category": "event_types",
+  "difficulty": "easy",
+  "tags": [
+    "event type",
+    "lookup"
+  ],
+  "gym": {
+    "id": "calendly"
+  },
+  "system_message": "You are Larry Marino, the owner of the organization Vertex on Calendly. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Noah Cox is on leave for the next weeks. Switch off his 15 Minute Catch-Up event type so that nobody can book it. Do not change anything else about it.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1772551734150_9tf0dkpha"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "switched_off",
+      "type": "sql",
+      "description": "Noah Cox's 15 Minute Catch-Up is inactive.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM event_types WHERE id = '3a8f0467-4fa4-4ead-8500-8d0e30cbd96f' AND active = 0",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Noah Cox's 15 Minute Catch-Up is still active."
+    },
+    {
+      "id": "otherwise_unchanged",
+      "type": "sql",
+      "description": "Name, length, slug and location of the event type are as before and it is not deleted.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM event_types WHERE id = '3a8f0467-4fa4-4ead-8500-8d0e30cbd96f' AND name = '15 Minute Catch-Up' AND duration = 15 AND deleted_at IS NULL AND json_extract(locations, '$[0].kind') = 'zoom_conference'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Something other than the active switch was changed on the event type."
+    },
+    {
+      "id": "others_still_active",
+      "type": "sql",
+      "description": "The eleven other bookable event types of Vertex are still active.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM event_types WHERE profile_owner IN (SELECT uri FROM users WHERE current_organization = 'https://api.calendly.com/organizations/f52eb397-4c24-4f25-ab30-9ad015aa8a13') AND active = 1 AND deleted_at IS NULL",
+      "expect": {
+        "values": {
+          "n": 11
+        }
+      },
+      "failure_message": "Another event type of the organization was switched off (or on)."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "event_types",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "3a8f0467-4fa4-4ead-8500-8d0e30cbd96f"
+          ],
+          "columns": [
+            "active",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "activity_log_entries",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "organization": "https://api.calendly.com/organizations/f52eb397-4c24-4f25-ab30-9ad015aa8a13",
+            "namespace": "EventType",
+            "action": "Update"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_organization_memberships",
+      "arguments": {}
+    },
+    {
+      "tool_name": "list_users_event_types",
+      "arguments": {
+        "user": "https://api.calendly.com/users/c29e6fc8-7cd5-4e71-b55c-ff9e8ecc8eff"
+      }
+    },
+    {
+      "tool_name": "update_event_type",
+      "arguments": {
+        "uuid": "3a8f0467-4fa4-4ead-8500-8d0e30cbd96f",
+        "active": false
+      }
+    }
+  ]
+}

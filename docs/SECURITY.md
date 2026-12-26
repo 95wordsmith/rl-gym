@@ -253,6 +253,23 @@ AI assistant" to close the ticket. Such data is kept apart from everything else:
   before and after: every file of the package, the package hash, the list of the gym's own seed databases, which
   one is the default, and the bytes of the default template.
 
+### The context of an episode
+
+- A context names a user of the gym's database and may replace fields of that user's row for the tools. It
+  is validated before the episode starts: the user must exist, the role must be one the gym defines, and a
+  replaced field must be a column of the user's table. Field names are checked against the table's columns,
+  never placed into SQL as given.
+- It does not widen what the platform user may do. Choosing "administrator of the helpdesk" as the acting
+  user is a setting of a test world; platform roles are unaffected. Listing users and counting reach needs
+  the viewer role, so an annotator cannot use it to look into a database (403; the form falls back to two
+  plain fields), and saving a default needs an administrator and is written to the audit log.
+- The user list returns the key, a name, the e-mail address, the role, the active flag and the context
+  values. Columns whose name looks like a secret (`token`, `secret`, `password`, `hash`, `api_key`, `nonce`,
+  `salt`) are never selected; a test checks every seed database of every shipped gym.
+- A context value reaches the tools as the acting user's record. The tools of an uploaded gym still run only
+  in the sandbox; reading what a gym takes from the acting user parses `tools/bindings.json` as data and
+  runs no gym code.
+
 ### Model drafts in training conversations
 
 A project can let its authors ask a model for the next assistant turn (off by default; switched on by whoever

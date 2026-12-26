@@ -45,8 +45,8 @@ passwords and API keys.
 docker compose up --build
 ```
 
-The first start downloads and builds the parts, creates the platform's own storage, registers the twelve
-gyms, builds their databases and checks all 106 ready-made tasks against their reference solutions. Allow
+The first start downloads and builds the parts, creates the platform's own storage, registers the nineteen
+gyms, builds their databases and checks all 162 ready-made tasks against their reference solutions. Allow
 several minutes. Tasks show **Validating…** until their check is finished; you can already look around.
 
 **4. Open the application.** In your browser go to **http://localhost:3000** and sign in with the email and

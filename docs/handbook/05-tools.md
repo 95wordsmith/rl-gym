@@ -22,7 +22,7 @@ Every tool has:
 | **Permission** | What the acting user must be allowed to do. | `tickets:write` |
 | **Output** | What comes back. | The ticket as it is after the change. |
 
-Between them the twelve gyms have 726 tools. The [gym reference](gyms/README.md) lists every one.
+Between them the nineteen gyms have 1,862 tools. The [gym reference](gyms/README.md) lists every one.
 
 ## What comes back from a tool
 
@@ -117,8 +117,10 @@ Nothing you do in it affects anyone else or any run.
 | **Purpose** | **Explore tools** for looking around. **Record an oracle solution** when you intend to turn what you do into a task's golden solution. (The shorter way is to solve the task [in the task form itself](08-tasks.md#section-h--golden-solution).) |
 | **Start from** | **The gym's default database**, **Another seed database of this gym**, or **A saved snapshot**. |
 | **Seed** | A number that fixes the identifiers the gym invents for new records. The same number gives the same identifiers every time. Leave it empty unless you need to reproduce something exactly. |
+| **Context: who the agent acts as** | The user you act as in this session, the role, and the values the tools take from that user. If a tool does not find a record you can see in the database, look here first: in some gyms the tools only reach the records of the acting user's organisation. See [the context](04-databases.md#the-context-who-the-agent-acts-as). |
 
-Press **Create**. The header then shows who you are *acting as* and what the session started from.
+Press **Create**. The header then shows who you are *acting as*, the context values, and what the session
+started from.
 
 ### 2. Run a tool
 
@@ -180,7 +182,7 @@ this period).
 
 ## Testing the tools against a database
 
-Every gym ships **test cases** for its tools — 2,449 in total across the twelve gyms. A test case is a
+Every gym ships **test cases** for its tools — 6,691 in total across the nineteen gyms. A test case is a
 recipe: *call this tool with these inputs; expect this answer; expect exactly this change in the data*.
 Running them answers the question "do this gym's tools really work on this data?" without involving any AI
 model.

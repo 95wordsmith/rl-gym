@@ -114,7 +114,7 @@ export function SftSettingsForm({
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <PrincipalFields gym={gym.data} value={value.acting_principal_override} onChange={(acting_principal_override) => set({ acting_principal_override })} />
+            <PrincipalFields gymId={gymId} initialState={value.initial_state} value={value.acting_principal_override} onChange={(acting_principal_override) => set({ acting_principal_override })} />
           </div>
         </CardBody>
       </Card>

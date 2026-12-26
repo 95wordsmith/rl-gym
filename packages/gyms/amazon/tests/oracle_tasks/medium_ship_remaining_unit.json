@@ -1,0 +1,184 @@
+{
+  "name": "Confirm the shipment of the last open unit of an item",
+  "description": "Find the open quantity of one item of a partly shipped order and confirm its shipment with carrier and tracking number.",
+  "category": "orders",
+  "difficulty": "medium",
+  "tags": [
+    "orders",
+    "shipment",
+    "tracking"
+  ],
+  "gym": {
+    "id": "amazon"
+  },
+  "system_message": "You are the account manager of Mcclain, Miller and Henderson Corp, an Amazon seller, and you work through Amazon's Selling Partner API. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Order 734-8482476-7510977 on Amazon.com is only partly shipped. Of our SKU-VFT9O07F on that order, everything that is still open left our warehouse today, 24 November 2025 at 12:00 UTC, with UPS under the tracking number 1Z999AA10123456784. Confirm that shipment with the package reference MMH-7510977-2, for exactly the open quantity of that item. Do not touch the other items of the order.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1763988172951_2dldkf3x2"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 25,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "item_shipped",
+      "type": "sql",
+      "description": "The item is completely shipped.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM order_items WHERE order_item_id = 'OI62829192285' AND quantity_shipped = 2",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The item SKU-VFT9O07F of the order is not completely shipped (2 of 2)."
+    },
+    {
+      "id": "shipment_recorded",
+      "type": "sql",
+      "description": "One shipment with carrier, tracking number, date and reference.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM order_shipments WHERE amazon_order_id = '734-8482476-7510977' AND tracking_number = '1Z999AA10123456784' AND package_reference_id = 'MMH-7510977-2' AND (UPPER(carrier_code) = 'UPS' OR UPPER(carrier_name) = 'UPS') AND ship_date = '2025-11-24 12:00:00'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no shipment of the order with UPS, tracking number 1Z999AA10123456784, reference MMH-7510977-2 and ship date 2025-11-24 12:00 UTC."
+    },
+    {
+      "id": "one_unit_in_package",
+      "type": "sql",
+      "description": "The package holds one unit of that item and nothing else.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n, SUM(CASE WHEN i.order_item_id = 'OI62829192285' THEN i.quantity_shipped ELSE 0 END) AS units FROM order_shipment_items i JOIN order_shipments s ON s.id = i.shipment_id WHERE s.tracking_number = '1Z999AA10123456784'",
+      "expect": {
+        "values": {
+          "n": 1,
+          "units": 1
+        }
+      },
+      "failure_message": "The package does not hold exactly one unit of the item."
+    },
+    {
+      "id": "other_items_untouched",
+      "type": "sql",
+      "description": "The other items of the order are as before.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT SUM(quantity_shipped) AS shipped FROM order_items WHERE amazon_order_id = '734-8482476-7510977' AND order_item_id <> 'OI62829192285'",
+      "expect": {
+        "values": {
+          "shipped": 10
+        }
+      },
+      "failure_message": "Other items of the order were shipped as well."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "order_items",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "OI62829192285"
+          ],
+          "columns": [
+            "quantity_shipped",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "order_shipments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "amazon_order_id": "734-8482476-7510977"
+          }
+        },
+        {
+          "table": "order_shipment_items",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "order_item_id": "OI62829192285"
+          }
+        },
+        {
+          "table": "orders",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "734-8482476-7510977"
+          ],
+          "columns": [
+            "order_status",
+            "number_of_items_shipped",
+            "number_of_items_unshipped",
+            "last_update_date",
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_order_items",
+      "arguments": {
+        "order_id": "734-8482476-7510977"
+      }
+    },
+    {
+      "tool_name": "confirm_shipment",
+      "arguments": {
+        "order_id": "734-8482476-7510977",
+        "marketplaceId": "ATVPDKIKX0DER",
+        "packageDetail": {
+          "packageReferenceId": "MMH-7510977-2",
+          "carrierCode": "UPS",
+          "trackingNumber": "1Z999AA10123456784",
+          "shipDate": "2025-11-24T12:00:00Z",
+          "orderItems": [
+            {
+              "orderItemId": "OI62829192285",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

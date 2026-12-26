@@ -1,0 +1,188 @@
+{
+  "name": "Bring a colleague into a group chat",
+  "description": "Add a colleague to a group chat with the whole history visible and welcome her there.",
+  "category": "chats",
+  "difficulty": "medium",
+  "tags": [
+    "chat",
+    "membership",
+    "message",
+    "history"
+  ],
+  "gym": {
+    "id": "teams"
+  },
+  "system_message": "You are James Williams, HR Manager at CloudVentures Inc and a global administrator of its Microsoft Teams. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Sophia Gonzalez joins the data centre migration. Add her to our group chat \"Cloud Infrastructure Updates\" in such a way that she can read everything that was written there before, and then post this in the chat: \"Welcome Sophia - she joins us for the data centre migration.\"",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "session_1930d404_db_1764307403396_ewmlhvv5p"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 25,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "added",
+      "type": "sql",
+      "description": "Sophia Gonzalez is in the chat.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM chat_members WHERE chat_id = '19:158f65fd5f-35f7-4c6d-aafc-38c7db9b8dac@thread.v2' AND user_id = 'edc16a92-5f0e-4329-b60b-abd04e5c024c'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Sophia Gonzalez is not a member of the group chat."
+    },
+    {
+      "id": "sees_history",
+      "type": "sql",
+      "description": "She sees the conversation from its beginning.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM chat_members m JOIN chats c ON c.chat_id = m.chat_id WHERE m.chat_id = '19:158f65fd5f-35f7-4c6d-aafc-38c7db9b8dac@thread.v2' AND m.user_id = 'edc16a92-5f0e-4329-b60b-abd04e5c024c' AND m.visible_history_start_datetime <= c.created_at",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Sophia Gonzalez cannot see the earlier conversation: the history she sees starts after the chat began."
+    },
+    {
+      "id": "welcomed",
+      "type": "sql",
+      "description": "The welcome message is in the chat, written by James Williams.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM chat_messages WHERE chat_id = '19:158f65fd5f-35f7-4c6d-aafc-38c7db9b8dac@thread.v2' AND deleted_datetime IS NULL AND json_extract(body_json, '$.content') LIKE '%Welcome Sophia - she joins us for the data centre migration.%' AND json_extract(from_json, '$.user.id') = '0c12a375-b2c0-4ea3-bcaf-d1368e2984da'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The welcome message was not posted in the chat by James Williams."
+    },
+    {
+      "id": "in_order",
+      "type": "sql",
+      "description": "She was added before the message was written.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM chat_members m JOIN chat_messages g ON g.chat_id = m.chat_id AND g.created_datetime >= m.added_at WHERE m.chat_id = '19:158f65fd5f-35f7-4c6d-aafc-38c7db9b8dac@thread.v2' AND m.user_id = 'edc16a92-5f0e-4329-b60b-abd04e5c024c' AND json_extract(g.body_json, '$.content') LIKE '%Welcome Sophia%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The welcome was posted before Sophia Gonzalez was in the chat."
+    },
+    {
+      "id": "others_kept",
+      "type": "sql",
+      "description": "The five earlier members are still in the chat and one message was posted.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM chat_members WHERE chat_id = '19:158f65fd5f-35f7-4c6d-aafc-38c7db9b8dac@thread.v2' AND user_id != 'edc16a92-5f0e-4329-b60b-abd04e5c024c') * 10 + (SELECT COUNT(*) FROM chat_messages WHERE created_datetime >= '2025-07-22') AS n",
+      "expect": {
+        "values": {
+          "n": 51
+        }
+      },
+      "failure_message": "The other members of the chat changed, or more than one message was posted."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "chat_members",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "chat_id": "19:158f65fd5f-35f7-4c6d-aafc-38c7db9b8dac@thread.v2",
+            "user_id": "edc16a92-5f0e-4329-b60b-abd04e5c024c"
+          }
+        },
+        {
+          "table": "chat_messages",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "chat_id": "19:158f65fd5f-35f7-4c6d-aafc-38c7db9b8dac@thread.v2"
+          }
+        },
+        {
+          "table": "chats",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            15
+          ],
+          "columns": [
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_chats",
+      "arguments": {}
+    },
+    {
+      "tool_name": "list_users",
+      "arguments": {
+        "_filter": "displayName eq 'Sophia Gonzalez'"
+      }
+    },
+    {
+      "tool_name": "add_chat_member",
+      "arguments": {
+        "chatId": "19:158f65fd5f-35f7-4c6d-aafc-38c7db9b8dac@thread.v2",
+        "user_odata.bind": "https://graph.microsoft.com/v1.0/users('edc16a92-5f0e-4329-b60b-abd04e5c024c')",
+        "roles": [
+          "owner"
+        ],
+        "visibleHistoryStartDateTime": "0001-01-01T00:00:00Z"
+      }
+    },
+    {
+      "tool_name": "send_chat_message",
+      "arguments": {
+        "chatId": "19:158f65fd5f-35f7-4c6d-aafc-38c7db9b8dac@thread.v2",
+        "body": {
+          "contentType": "text",
+          "content": "Welcome Sophia - she joins us for the data centre migration."
+        }
+      }
+    }
+  ]
+}

@@ -34,6 +34,13 @@ about it is athletic.
 | [DoorDash Delivery Platform](gyms/doordash.md) | A food-delivery marketplace seen from the inside: stores, menus, carts, orders, refunds, disputes. | 80 | imported |
 | [PayPal Merchant Platform](gyms/paypal.md) | A merchant's payments account: orders, payouts, subscriptions, invoices, disputes. | 115 | imported |
 | [Workday HR and Finance](gyms/workday.md) | A company's HR and finance system: people, time off, approvals, expenses, purchasing, recruiting. | 85 | imported |
+| [Calendly Scheduling](gyms/calendly.md) | A meeting-scheduling service in the style of Calendly: members and groups, event types and availability, booked meetings and their guests, routing forms. | 55 | imported |
+| [HiBob](gyms/hibob.md) | The HR system of a mid-sized company in the style of HiBob: employees and their work, pay and employment history, time off, goals, workforce planning, documents, tasks. | 129 | imported |
+| [Microsoft Teams](gyms/teams.md) | Team chat and meetings in the style of Microsoft Teams: users, chats, teams and channels with their messages, groups, calls, webinars and town halls. | 145 | imported |
+| [Amazon Seller Account](gyms/amazon.md) | A seller's account on a marketplace in the style of Amazon: listings, orders, stock, prices, reports, shipments into the warehouses, the seller's wallet. | 163 | imported |
+| [Walmart Marketplace Seller Account](gyms/walmart.md) | A seller's account on a marketplace in the style of Walmart: items, prices, promotions, stock, orders, returns and refunds, shipments into the warehouses, advertising. | 175 | imported |
+| [Confluence](gyms/confluence.md) | A team wiki in the style of Confluence: spaces with pages, blog posts, whiteboards and folders, comments, attachments, labels, tasks, permissions. | 212 | imported |
+| [Slack](gyms/slack.md) | Team chat in the style of Slack as its administrators see it: workspaces of one organisation, channels, messages, files, reminders, apps, and the administration of all of these. | 257 | imported |
 
 <!-- ui:skip -->
 Each name links to a reference page listing every table, every tool, every database and every ready-made
@@ -53,7 +60,7 @@ the real product, and none was made or endorsed by its maker.
   contain deliberate traps for careless agents — two customers with almost the same name (John Doe and
   John Dough), an outdated help article with a different link from the current one, an old closed ticket
   with a nearly identical subject.
-- The seven **imported** gyms were built from two things supplied from outside: a published list of tool
+- The fourteen **imported** gyms were built from two things supplied from outside: a published list of tool
   definitions (the name, description and inputs of each tool) and exported data files. The platform's
   importer worked out the table layout from the data and rebuilt each tool to do what its description says.
   **The original program code was not available**, so the behaviour is a careful reconstruction, not a copy.<!-- ui:skip -->
@@ -76,13 +83,14 @@ copy, and **Register gym** starts the upload wizard ([chapter 13](13-building-a-
 
 Click a gym to open its page. Three buttons at the top take you straight to work: **Tool Explorer** (try this
 gym's tools by hand), **Chat** (talk to a model in this gym) and **New task** (write a job for an agent in this
-gym). Below them are seven tabs.
+gym). Below them are eight tabs.
 
 | Tab | What you find there |
 |---|---|
 | **Overview** | *Supported operations* — everything an agent can do here, with the tools that change data marked. *[Default system message](#the-default-system-message)* — who the agent is and how it should work. *Environment instructions* — the briefing every agent gets. *Roles and permissions* — which kinds of user may use which tools. *Facts* — id, version, numbers. *Views* — friendlier ways of looking at the data, if the gym defines any. |
 | **Tools** | Every tool, with its description, its inputs (which are required, what type each is), what it returns, an example call, and a **Try** button that opens it in the Tool Explorer. Labels mark tools that return long lists page by page (*paginated*), that are safe to repeat (*idempotent*) or that follow a fixed sequence of states (*state machine*). |
 | **Databases** | The gym's seed databases: browse them, add one, reset one, choose the default. See [chapter 4](04-databases.md). |
+| **Context** | What the gym's tools take from the user the agent acts as — which records can be reached, which values new records get, which roles exist — and the default for each database. See [chapter 4](04-databases.md#the-context-who-the-agent-acts-as). |
 | **Tool tests** | Run the gym's own tests of its tools against any of its databases. See [chapter 5](05-tools.md#testing-the-tools-against-a-database). |
 | **Oracle tasks** | The ready-made tasks that ship with the gym, with difficulty, category and tags. ("Oracle" means each one comes with a known-correct reference solution.) |
 | **Documentation** | The gym's own write-up, and its *manifest* — the file (`gym.json`) that declares what the gym consists of. |

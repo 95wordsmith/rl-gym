@@ -1,0 +1,181 @@
+{
+  "name": "Open a private project channel",
+  "description": "Create a private channel, bring a colleague in, give it a purpose and post the first message.",
+  "category": "conversations",
+  "difficulty": "medium",
+  "tags": [
+    "channel",
+    "private",
+    "membership",
+    "message"
+  ],
+  "gym": {
+    "id": "slack"
+  },
+  "system_message": "You are John Smith, DevOps Engineer and primary owner of the Slack organization TechVault Electronics LLC. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "We need a private channel for the launch. Create launch-war-room in the Engineering workspace as a private channel, invite Olivia Moore, set its purpose to \"Coordination for the Q1 launch\" and post this there: \"Kick-off is on Thursday at 10:00.\"",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1768305520001_q802uacn2"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 25,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "channel",
+      "type": "sql",
+      "description": "The private channel exists in Engineering.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_channels WHERE name = 'launch-war-room' AND is_private = 1 AND team_id = 'TWHGQ1YAFE1I' AND COALESCE(is_archived, 0) = 0 AND deleted_at IS NULL",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no private channel launch-war-room in the Engineering workspace."
+    },
+    {
+      "id": "members",
+      "type": "sql",
+      "description": "John Smith and Olivia Moore are its members, and nobody else.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT SUM(CASE WHEN user_id IN ('U78WIO9ZAOE9', 'UORNC4X3VT1R') THEN 1 ELSE 0 END) AS wanted, COUNT(*) AS n FROM slack_channel_membership WHERE channel_id = (SELECT id FROM slack_channels WHERE name = 'launch-war-room')",
+      "expect": {
+        "values": {
+          "wanted": 2,
+          "n": 2
+        }
+      },
+      "failure_message": "The members of launch-war-room are not exactly John Smith and Olivia Moore."
+    },
+    {
+      "id": "purpose",
+      "type": "sql",
+      "description": "The purpose is set.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_channels WHERE name = 'launch-war-room' AND json_extract(purpose, '$.value') = 'Coordination for the Q1 launch'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The purpose of launch-war-room is not the text that was asked for."
+    },
+    {
+      "id": "message",
+      "type": "sql",
+      "description": "The kick-off message is in the channel, written by John Smith.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_messages WHERE channel = (SELECT id FROM slack_channels WHERE name = 'launch-war-room') AND user = 'U78WIO9ZAOE9' AND text = 'Kick-off is on Thursday at 10:00.'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The kick-off message was not posted in launch-war-room."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "slack_channels",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "name": "launch-war-room"
+          }
+        },
+        {
+          "table": "slack_channel_members",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "user_id": {
+              "in": [
+                "U78WIO9ZAOE9",
+                "UORNC4X3VT1R"
+              ]
+            }
+          }
+        },
+        {
+          "table": "slack_messages",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "user": "U78WIO9ZAOE9"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_users_list",
+      "arguments": {
+        "limit": 200
+      }
+    },
+    {
+      "tool_name": "conversations_create",
+      "arguments": {
+        "name": "launch-war-room",
+        "is_private": true
+      }
+    },
+    {
+      "tool_name": "conversations_invite",
+      "arguments": {
+        "channel": "${steps.1.data.channel.id}",
+        "users": "UORNC4X3VT1R"
+      }
+    },
+    {
+      "tool_name": "conversations_set_purpose",
+      "arguments": {
+        "channel": "${steps.1.data.channel.id}",
+        "purpose": "Coordination for the Q1 launch"
+      }
+    },
+    {
+      "tool_name": "chat_post_message",
+      "arguments": {
+        "channel": "${steps.1.data.channel.id}",
+        "text": "Kick-off is on Thursday at 10:00."
+      }
+    }
+  ]
+}

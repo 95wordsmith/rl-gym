@@ -49,7 +49,8 @@ Fold out **More settings** for the rest. All of it has sensible values already.
 | **Limits for the answer to one message** | How far the model may go before it has to stop and ask you: 20 steps, 40 tool calls, 15 minutes and 1,000,000 tokens unless you change them. They start anew with every message. |
 | **Temperature**, **Max output tokens** | Override the model's own settings for this session. |
 | **Context window** | How much the model can read at once. For a model on your own computer, smaller means less memory. Left empty, the model's own value is used; an Ollama model that has none gets 16,384. |
-| **Seed**, **Frozen start time**, **Acting principal**, **Role override** | As in a [task](08-tasks.md#section-g--execution). |
+| **Seed**, **Frozen start time** | As in a [task](08-tasks.md#section-g--execution). |
+| **Context: who the agent acts as** | The user, role and context values of this conversation. See [the context](04-databases.md#the-context-who-the-agent-acts-as). |
 | **Allow tools that change the database** | Switch it off for a conversation that only looks. |
 | **Allowed tools** | Offer only some of the gym's tools. |
 

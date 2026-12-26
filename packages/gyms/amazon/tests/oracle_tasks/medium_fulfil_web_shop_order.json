@@ -1,0 +1,180 @@
+{
+  "name": "Have Amazon ship an order from our own web shop",
+  "description": "Check with a preview that stock covers the order, then create a multi-channel fulfilment order with the given ids, address and comment.",
+  "category": "multi_channel_fulfilment",
+  "difficulty": "medium",
+  "tags": [
+    "fulfilment",
+    "preview",
+    "create"
+  ],
+  "gym": {
+    "id": "amazon"
+  },
+  "system_message": "You are the account manager of Mcclain, Miller and Henderson Corp, an Amazon seller, and you work through Amazon's Selling Partner API. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "A customer ordered three units of ITEM-N8Z79NK3 in our own web shop (shop order 10482, placed on 24 November 2025 at 09:30 UTC). Have Amazon ship them from our stock in France (Amazon.fr) with standard shipping to: Claire Dubois, 14 Rue de la Charité, 69002 Lyon, Auvergne-Rhône-Alpes, France. First check with a fulfilment preview that the order can be filled. Then create the fulfilment order with the id WEB-10482, the item id WEB-10482-1, the shop order number 10482 as the order id the customer sees, and the packing slip comment \"Thank you for your order\". It should ship right away, not be put on hold.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1763988172951_2dldkf3x2"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 25,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "order_created",
+      "type": "sql",
+      "description": "The fulfilment order exists as described.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM fulfillment_orders WHERE seller_fulfillment_order_id = 'WEB-10482' AND marketplace_id = 'A13V1IB3VIYZZH' AND displayable_order_id = '10482' AND displayable_order_comment = 'Thank you for your order' AND shipping_speed_category = 'Standard' AND fulfillment_action = 'Ship' AND fulfillment_order_status = 'RECEIVED' AND displayable_order_date = '2025-11-24 09:30:00'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no fulfilment order WEB-10482 in Amazon.fr with standard shipping, action Ship, order id 10482, the order date and the comment."
+    },
+    {
+      "id": "address",
+      "type": "sql",
+      "description": "The order goes to the customer's address.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM fulfillment_orders WHERE seller_fulfillment_order_id = 'WEB-10482' AND json_extract(destination_address, '$.name') = 'Claire Dubois' AND json_extract(destination_address, '$.address_line1') = '14 Rue de la Charité' AND json_extract(destination_address, '$.city') = 'Lyon' AND json_extract(destination_address, '$.postal_code') = '69002' AND json_extract(destination_address, '$.country_code') = 'FR'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The destination address of WEB-10482 is not Claire Dubois, 14 Rue de la Charité, 69002 Lyon, FR."
+    },
+    {
+      "id": "item",
+      "type": "sql",
+      "description": "One item line: three units of the SKU.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n, SUM(quantity) AS units FROM fulfillment_order_items WHERE seller_fulfillment_order_id = 'WEB-10482' AND seller_sku = 'ITEM-N8Z79NK3' AND seller_fulfillment_order_item_id = 'WEB-10482-1'",
+      "expect": {
+        "values": {
+          "n": 1,
+          "units": 3
+        }
+      },
+      "failure_message": "WEB-10482 does not have exactly one line WEB-10482-1 with three units of ITEM-N8Z79NK3."
+    },
+    {
+      "id": "preview_first",
+      "type": "tool_output",
+      "description": "A fulfilment preview for the SKU in Amazon.fr was requested.",
+      "required": true,
+      "weight": 1.0,
+      "tool_name": "get_fulfillment_preview",
+      "called": true,
+      "arguments_match": {
+        "marketplace_id": "A13V1IB3VIYZZH"
+      },
+      "failure_message": "No fulfilment preview was requested for Amazon.fr before the order was created."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "fulfillment_orders",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "seller_fulfillment_order_id": "WEB-10482"
+          }
+        },
+        {
+          "table": "fulfillment_order_items",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "seller_fulfillment_order_id": "WEB-10482"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_fulfillment_preview",
+      "arguments": {
+        "marketplace_id": "A13V1IB3VIYZZH",
+        "address": {
+          "name": "Claire Dubois",
+          "addressLine1": "14 Rue de la Charité",
+          "city": "Lyon",
+          "stateOrRegion": "Auvergne-Rhône-Alpes",
+          "postalCode": "69002",
+          "countryCode": "FR"
+        },
+        "items": [
+          {
+            "sellerSku": "ITEM-N8Z79NK3",
+            "quantity": 3,
+            "sellerFulfillmentOrderItemId": "WEB-10482-1"
+          }
+        ],
+        "shippingSpeedCategories": [
+          "Standard"
+        ]
+      }
+    },
+    {
+      "tool_name": "create_fulfillment_order",
+      "arguments": {
+        "marketplace_id": "A13V1IB3VIYZZH",
+        "seller_fulfillment_order_id": "WEB-10482",
+        "displayable_order_id": "10482",
+        "displayable_order_date": "2025-11-24T09:30:00Z",
+        "displayable_order_comment": "Thank you for your order",
+        "shipping_speed_category": "Standard",
+        "fulfillment_action": "Ship",
+        "destination_address": {
+          "name": "Claire Dubois",
+          "address_line1": "14 Rue de la Charité",
+          "city": "Lyon",
+          "state_or_region": "Auvergne-Rhône-Alpes",
+          "postal_code": "69002",
+          "country_code": "FR"
+        },
+        "items": [
+          {
+            "seller_sku": "ITEM-N8Z79NK3",
+            "seller_fulfillment_order_item_id": "WEB-10482-1",
+            "quantity": 3
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -61,7 +61,15 @@ def main() -> None:
     remove_leftovers()
     workdir = Path(tempfile.mkdtemp(prefix="rlgym-e2e-"))
     shutil.copytree(golden / "data", workdir / "data")
-    settings = fixtures.make_settings(workdir / "data", golden / "gyms", cors_origins=web_origin, log_level="WARNING")
+    gyms_dir = golden / "gyms"
+    extra = [name.strip() for name in os.environ.get("E2E_EXTRA_GYMS", "").split(",") if name.strip()]
+    if extra:
+        # Opt-in: built-in gyms next to Helpdesk (for example ITSM, whose tools only show one organisation).
+        gyms_dir = workdir / "gyms"
+        shutil.copytree(golden / "gyms", gyms_dir)
+        for name in extra:
+            shutil.copytree(ROOT / "packages" / "gyms" / name, gyms_dir / name, ignore=shutil.ignore_patterns("__pycache__"))
+    settings = fixtures.make_settings(workdir / "data", gyms_dir, cors_origins=web_origin, log_level="WARNING")
 
     accounts = {role: {"email": email, "password": password} for role, (email, password) in fixtures.ACCOUNTS.items()}
     target = ROOT / "apps" / "web" / "e2e" / ".accounts.json"

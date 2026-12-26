@@ -1,0 +1,1787 @@
+[
+  {
+    "name": "get_user",
+    "description": "Get user information from Calendly API. Returns information about a specified User including their profile, scheduling URL, timezone, and other user details. Security: OAuth 2.0 (Bearer token required). Supports user UUID or 'me' for current user.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "description": "User unique identifier, or the constant 'me' to reference the caller"
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    }
+  },
+  {
+    "name": "get_current_user",
+    "description": "Get current user information from Calendly API. Returns basic information about your user account including profile, scheduling URL, timezone, and other user details. Security: OAuth 2.0 (Bearer token required). This is equivalent to calling get_user with uuid='me'.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "name": "create_user",
+    "description": "Create a new user in Calendly API. Creates a new user with the specified information. Security: OAuth 2.0 (Bearer token required).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uri": {
+          "type": "string",
+          "description": "The user's URI"
+        },
+        "name": {
+          "type": "string",
+          "description": "The user's name"
+        },
+        "slug": {
+          "type": "string",
+          "description": "The user's slug"
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address"
+        },
+        "scheduling_url": {
+          "type": "string",
+          "description": "The user's scheduling URL"
+        },
+        "timezone": {
+          "type": "string",
+          "description": "The user's timezone"
+        },
+        "time_notation": {
+          "type": "string",
+          "default": "12h",
+          "description": "The user's time notation"
+        },
+        "avatar_url": {
+          "type": "string",
+          "description": "The user's avatar URL"
+        },
+        "current_organization": {
+          "type": "string",
+          "description": "The user's current organization"
+        },
+        "resource_type": {
+          "type": "string",
+          "description": "The user's resource type"
+        },
+        "locale": {
+          "type": "string",
+          "description": "The user's locale"
+        }
+      },
+      "required": [
+        "uri",
+        "name",
+        "slug",
+        "email",
+        "scheduling_url",
+        "timezone",
+        "avatar_url",
+        "current_organization",
+        "resource_type",
+        "locale"
+      ]
+    }
+  },
+  {
+    "name": "export_user",
+    "description": "Export user information from Calendly API in various formats (JSON, CSV, formatted text). Retrieves user data and formats it for export, analysis, or reporting purposes. Supports multiple output formats for different use cases.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "description": "User unique identifier, or the constant 'me' to reference the caller"
+        },
+        "access_token": {
+          "type": "string",
+          "description": "OAuth 2.0 Bearer access token for Calendly API authentication"
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "json",
+            "csv",
+            "formatted"
+          ],
+          "default": "json",
+          "description": "Export format: 'json' for structured data, 'csv' for spreadsheet import, 'formatted' for human-readable text"
+        }
+      },
+      "required": [
+        "uuid",
+        "access_token"
+      ]
+    }
+  },
+  {
+    "name": "list_events",
+    "description": "Retrieve a list of scheduled events with optional filters, sorting, and pagination.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20,
+          "description": "Number of events to return (max 100)."
+        },
+        "invitee_email": {
+          "type": "string",
+          "format": "email",
+          "description": "Filter events that include an invitee with this email."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "canceled"
+          ],
+          "description": "Filter events by status."
+        },
+        "organization": {
+          "type": "string",
+          "description": "Filter events for a specific organization (URI)."
+        },
+        "user": {
+          "type": "string",
+          "description": "Filter events for a specific user (URI)."
+        },
+        "group": {
+          "type": "string",
+          "description": "Filter events for a specific group (URI)."
+        },
+        "min_start_time": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Return events starting after this UTC datetime."
+        },
+        "max_start_time": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Return events starting before this UTC datetime."
+        },
+        "sort": {
+          "type": "string",
+          "description": "Sort order in the form 'start_time:asc' or 'start_time:desc'."
+        },
+        "page_token": {
+          "type": "string",
+          "description": "Base64-encoded token for pagination."
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "get_event",
+    "description": "Get details of a specific event",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "description": "Unique event identifier"
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    }
+  },
+  {
+    "name": "cancel_event",
+    "description": "Cancel a scheduled event",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    }
+  },
+  {
+    "name": "list_event_invitees",
+    "description": "List invitees for a specific scheduled event",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "event_uuid": {
+          "type": "string",
+          "description": "UUID of the scheduled event."
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        },
+        "email": {
+          "type": "string",
+          "description": "Filter by email address."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "canceled"
+          ],
+          "description": "Invitee status filter."
+        },
+        "sort": {
+          "type": "string",
+          "description": "Sort order, e.g. 'created_at:asc' or 'created_at:desc'."
+        },
+        "page_token": {
+          "type": "string",
+          "description": "Token for paginated results."
+        }
+      },
+      "required": [
+        "event_uuid"
+      ]
+    }
+  },
+  {
+    "name": "get_event_invitee",
+    "description": "Get details of an invitee for an event",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "event_uuid": {
+          "type": "string"
+        },
+        "invitee_uuid": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "event_uuid",
+        "invitee_uuid"
+      ]
+    }
+  },
+  {
+    "name": "list_activity_log_entries",
+    "description": "List activity log entries",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "organization": {
+          "type": "string",
+          "description": "The organization's URI"
+        },
+        "action": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The action to get activity log entries for"
+        },
+        "actor": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The actor to get activity log entries for"
+        },
+        "namespace": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The namespace to get activity log entries for"
+        },
+        "count": {
+          "type": "integer",
+          "default": 20,
+          "ge": 1,
+          "le": 1000,
+          "description": "The number of activity log entries to get"
+        },
+        "search_term": {
+          "type": "string",
+          "description": "The search term to get activity log entries for"
+        },
+        "min_occurred_at": {
+          "type": "string",
+          "description": "The minimum occurred at to get activity log entries for"
+        },
+        "max_occurred_at": {
+          "type": "string",
+          "description": "The maximum occurred at to get activity log entries for"
+        },
+        "sort": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "occurred_at:desc"
+          ],
+          "description": "The sort to get activity log entries for"
+        },
+        "page_token": {
+          "type": "string",
+          "description": "The page token to get activity log entries for"
+        }
+      },
+      "required": [
+        "organization"
+      ]
+    }
+  },
+  {
+    "name": "list_user_busy_times",
+    "description": "List user busy times",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "end_time": {
+          "type": "string",
+          "description": "The end time of the user's busy times"
+        },
+        "start_time": {
+          "type": "string",
+          "description": "The start time of the user's busy times"
+        },
+        "user": {
+          "type": "string",
+          "description": "The user's URI"
+        }
+      },
+      "required": [
+        "end_time",
+        "start_time",
+        "user"
+      ]
+    }
+  },
+  {
+    "name": "get_invitee_no_show",
+    "description": "Retrieve details of an invitee no-show record by its UUID",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "description": "Unique identifier (URI or UUID) of the no-show record"
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    }
+  },
+  {
+    "name": "delete_invitee_no_show",
+    "description": "Delete an invitee no-show record (undo marking a no-show)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "description": "UUID of the invitee no-show record to delete"
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    }
+  },
+  {
+    "name": "create_invitee_no_show",
+    "description": "Mark an invitee as a No Show for a scheduled event",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "invitee": {
+          "type": "string",
+          "description": "Canonical URI of the Invitee to mark as No Show"
+        }
+      },
+      "required": [
+        "invitee"
+      ]
+    }
+  },
+  {
+    "name": "create_user_busy_time",
+    "description": "Create user busy time",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "The user busy time's type"
+        },
+        "start_time": {
+          "type": "string",
+          "description": "The user busy time's start time"
+        },
+        "end_time": {
+          "type": "string",
+          "description": "The user busy time's end time"
+        },
+        "buffered_start_time": {
+          "type": "string",
+          "description": "The user busy time's buffered start time"
+        },
+        "buffered_end_time": {
+          "type": "string",
+          "description": "The user busy time's buffered end time"
+        },
+        "event": {
+          "type": "string",
+          "description": "The user busy time's event"
+        },
+        "user_uri": {
+          "type": "string",
+          "description": "The user's URI"
+        }
+      },
+      "required": [
+        "type",
+        "start_time",
+        "end_time",
+        "event",
+        "user_uri"
+      ]
+    }
+  },
+  {
+    "name": "list_user_availability_schedules",
+    "description": "List user availability schedules",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "user": {
+          "type": "string",
+          "description": "The user's URI"
+        }
+      },
+      "required": [
+        "user"
+      ]
+    }
+  },
+  {
+    "name": "list_user_meeting_locations",
+    "description": "List user meeting locations",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "user": {
+          "type": "string",
+          "description": "The user's URI"
+        }
+      },
+      "required": [
+        "user"
+      ]
+    }
+  },
+  {
+    "name": "get_user_availability_schedule",
+    "description": "Get user availability schedule",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "description": "The user availability schedule's unique identifier"
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    }
+  },
+  {
+    "name": "create_user_availability_schedule",
+    "description": "Create user availability schedule",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uri": {
+          "type": "string",
+          "description": "The availability schedule's URI"
+        },
+        "name": {
+          "type": "string",
+          "description": "The user availability schedule's name"
+        },
+        "user": {
+          "type": "string",
+          "description": "The user's URI"
+        },
+        "timezone": {
+          "type": "string",
+          "description": "The availability schedule's timezone"
+        },
+        "default": {
+          "type": "boolean",
+          "description": "The availability schedule's default"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "The availability schedule's rules"
+        }
+      },
+      "required": [
+        "uri",
+        "name",
+        "user",
+        "timezone",
+        "default",
+        "rules"
+      ]
+    }
+  },
+  {
+    "name": "create_availability_rule",
+    "description": "Create availability rule",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "schedule_id": {
+          "type": "string",
+          "description": "The availability schedule's unique identifier"
+        },
+        "type": {
+          "type": "string",
+          "description": "The availability rule's type"
+        },
+        "wday": {
+          "type": "string",
+          "description": "The availability rule's wday"
+        },
+        "date": {
+          "type": "string",
+          "description": "The availability rule's date"
+        },
+        "intervals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "description": "The availability rule's start time"
+              },
+              "to": {
+                "type": "string",
+                "description": "The availability rule's end time"
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ]
+          },
+          "description": "The availability rule's intervals"
+        }
+      },
+      "required": [
+        "schedule_id",
+        "type",
+        "wday",
+        "date",
+        "intervals"
+      ]
+    }
+  },
+  {
+    "name": "create_single_use_scheduling_link",
+    "description": "Create a single-use scheduling link for an existing Calendly Event Type (POST /scheduling_links). Requires OAuth 2.0 Bearer token.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string",
+          "description": "URI of the Event Type owning this link (e.g. https://api.calendly.com/event_types/ABC123)"
+        },
+        "owner_type": {
+          "type": "string",
+          "description": "Type of the owner resource. Must be 'EventType'.",
+          "default": "EventType"
+        },
+        "max_event_count": {
+          "type": "integer",
+          "description": "The maximum number of events that can be scheduled using this link (always 1 for single-use).",
+          "default": 1
+        }
+      },
+      "required": [
+        "owner",
+        "max_event_count",
+        "owner_type"
+      ]
+    }
+  },
+  {
+    "name": "create_share",
+    "description": "Create a share for customizing an existing event type's properties to generate a unique, customized scheduling link. Security: OAuth 2.0 (Bearer token required).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "event_type": {
+          "type": "string",
+          "description": "Event type URI (e.g., https://api.calendly.com/event_types/evt123)"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 55,
+          "description": "Custom name for this shared event (e.g., '15 Minute Meeting')"
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 720,
+          "description": "Duration in minutes (must be one of allowed duration options)"
+        },
+        "duration_options": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 720
+          },
+          "maxItems": 4,
+          "description": "Optional array of alternate durations (e.g., [15, 30, 45, 60])"
+        },
+        "period_type": {
+          "type": "string",
+          "enum": [
+            "available_moving",
+            "moving",
+            "fixed",
+            "unlimited"
+          ],
+          "description": "Availability period type"
+        },
+        "start_date": {
+          "type": "string",
+          "format": "date",
+          "description": "Start date (required if period_type='fixed')"
+        },
+        "end_date": {
+          "type": "string",
+          "format": "date",
+          "description": "End date (required if period_type='fixed')"
+        },
+        "max_booking_time": {
+          "type": "integer",
+          "description": "Max booking time (required if period_type='moving' or 'available_moving')"
+        },
+        "hide_location": {
+          "type": "boolean",
+          "description": "Whether to hide the meeting location until booking"
+        },
+        "location_configurations": {
+          "type": "array",
+          "description": "Location configuration options (e.g., physical or online)",
+          "items": {
+            "type": "object",
+            "properties": {
+              "location": {
+                "type": "string",
+                "maxLength": 255,
+                "description": "Location address or meeting link"
+              },
+              "additional_info": {
+                "type": "string",
+                "maxLength": 255,
+                "description": "Extra information (e.g., room number, parking, etc.)"
+              },
+              "phone_number": {
+                "type": "string",
+                "description": "Phone number (required if kind='inbound_call')"
+              },
+              "position": {
+                "type": "integer",
+                "description": "Order position for multiple locations"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "physical",
+                  "ask_invitee",
+                  "custom",
+                  "outbound_call",
+                  "inbound_call",
+                  "google_conference",
+                  "gotomeeting_conference",
+                  "microsoft_teams_conference",
+                  "webex_conference",
+                  "zoom_conference"
+                ],
+                "description": "Type of location"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        },
+        "availability_rule": {
+          "type": "object",
+          "description": "Optional availability rule for this shared event",
+          "properties": {
+            "timezone": {
+              "type": "string",
+              "description": "Timezone for availability rule (e.g., 'America/New_York')"
+            },
+            "rules": {
+              "type": "array",
+              "description": "List of specific day or date rules",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "wday",
+                      "date"
+                    ],
+                    "description": "Rule type: weekday or specific date"
+                  },
+                  "wday": {
+                    "type": "string",
+                    "enum": [
+                      "sunday",
+                      "monday",
+                      "tuesday",
+                      "wednesday",
+                      "thursday",
+                      "friday",
+                      "saturday"
+                    ],
+                    "description": "Day of week (required if type='wday')"
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Specific date (required if type='date')"
+                  },
+                  "intervals": {
+                    "type": "array",
+                    "description": "Time intervals of availability (start/end)",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "string",
+                          "description": "Start time (HH:MM)"
+                        },
+                        "to": {
+                          "type": "string",
+                          "description": "End time (HH:MM)"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "to"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "type"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "event_type"
+      ]
+    }
+  },
+  {
+    "name": "get_webhook_subscription",
+    "description": "Retrieve details of a webhook subscription by UUID",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "webhook_uuid": {
+          "type": "string",
+          "description": "UUID of the webhook subscription"
+        }
+      },
+      "required": [
+        "webhook_uuid"
+      ]
+    }
+  },
+  {
+    "name": "list_webhook_subscriptions",
+    "description": "List webhook subscriptions for a given organization or user",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "organization": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "organization",
+            "user",
+            "group"
+          ]
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        },
+        "group": {
+          "type": "string"
+        },
+        "user": {
+          "type": "string"
+        },
+        "page_token": {
+          "type": "string"
+        },
+        "sort": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "organization",
+        "scope"
+      ]
+    }
+  },
+  {
+    "name": "delete_webhook_subscription",
+    "description": "Delete a specific Webhook Subscription",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "webhook_uuid": {
+          "type": "string",
+          "description": "UUID of the webhook subscription to delete"
+        }
+      },
+      "required": [
+        "webhook_uuid"
+      ]
+    }
+  },
+  {
+    "name": "create_webhook_subscription",
+    "description": "Create a new Calendly Webhook Subscription for an organization, user, or group.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "The callback URL to receive webhook events"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "List of event types to subscribe to (e.g., invitee.created, invitee.canceled)"
+        },
+        "organization": {
+          "type": "string",
+          "description": "Organization URI associated with the webhook"
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "organization",
+            "user",
+            "group"
+          ],
+          "description": "Scope of webhook subscription"
+        },
+        "user": {
+          "type": "string",
+          "description": "User URI (required if scope='user')"
+        },
+        "group": {
+          "type": "string",
+          "description": "Group URI (required if scope='group')"
+        },
+        "signing_key": {
+          "type": "string",
+          "description": "Optional secret key shared between your app and Calendly"
+        }
+      },
+      "required": [
+        "url",
+        "events",
+        "organization",
+        "scope"
+      ]
+    }
+  },
+  {
+    "name": "get_sample_webhook_data",
+    "description": "Retrieve sample webhook payloads from Calendly for testing webhook subscriptions.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "type": "string",
+          "description": "Webhook event type. Allowed: invitee.created, invitee.canceled, invitee_no_show.created, invitee_no_show.deleted, routing_form_submission.created"
+        },
+        "organization": {
+          "type": "string",
+          "description": "Organization URI associated with the webhook"
+        },
+        "scope": {
+          "type": "string",
+          "description": "Webhook scope (user, organization, or group)"
+        },
+        "user": {
+          "type": "string",
+          "description": "User URI (required if scope=user)"
+        },
+        "group": {
+          "type": "string",
+          "description": "Group URI (required if scope=group)"
+        }
+      },
+      "required": [
+        "event",
+        "organization",
+        "scope"
+      ]
+    }
+  },
+  {
+    "name": "list_users_event_types",
+    "description": "List user's event types with filters and pagination (GET /event_types)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "admin_managed": {
+          "type": "boolean"
+        },
+        "organization": {
+          "type": "string"
+        },
+        "user": {
+          "type": "string"
+        },
+        "user_availability_schedule": {
+          "type": "string"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        },
+        "page_token": {
+          "type": "string"
+        },
+        "sort": {
+          "type": "string",
+          "default": "name:asc"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "create_event_type",
+    "description": "Create a new event type for a user (POST /event_types)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "active": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether event type is active"
+        },
+        "owner": {
+          "type": "string",
+          "description": "Owner user URI"
+        },
+        "name": {
+          "type": "string",
+          "description": "Event type name"
+        },
+        "description": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 720,
+          "description": "Duration in minutes (1-720)"
+        },
+        "duration_options": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Up to 4 unique options (1-720)"
+        },
+        "locations": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "Location configurations"
+        },
+        "color": {
+          "type": "string",
+          "description": "Hex color like #fff200"
+        },
+        "locale": {
+          "type": "string",
+          "description": "Locale code (de,en,es,fr,it,nl,pt,uk)"
+        }
+      },
+      "required": [
+        "owner",
+        "name"
+      ]
+    }
+  },
+  {
+    "name": "get_event_type",
+    "description": "Get details of a specific event type by UUID (GET /event_types/{uuid})",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "description": "Event type UUID"
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    }
+  },
+  {
+    "name": "update_event_type",
+    "description": "Update a specific event type by UUID (PATCH /event_types/{uuid})",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "description": "Event type UUID"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 720,
+          "default": 1
+        },
+        "duration_options": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 0,
+          "default": []
+        },
+        "locations": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "color": {
+          "type": "string"
+        },
+        "locale": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    }
+  },
+  {
+    "name": "list_event_type_available_times",
+    "description": "List available times for an event type (GET /event_types/available_times)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "event_type": {
+          "type": "string",
+          "description": "Event type URI"
+        },
+        "start_time": {
+          "type": "string",
+          "description": "Start time (UTC ISO-8601)"
+        },
+        "end_time": {
+          "type": "string",
+          "description": "End time (UTC ISO-8601)"
+        }
+      },
+      "required": [
+        "event_type",
+        "start_time",
+        "end_time"
+      ]
+    }
+  },
+  {
+    "name": "list_event_type_hosts",
+    "description": "List hosts for a given event type (GET /event_types/hosts)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "event_type": {
+          "type": "string",
+          "description": "Event type URI"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        },
+        "page_token": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "event_type"
+      ]
+    }
+  },
+  {
+    "name": "create_one_off_event_type",
+    "description": "Create a one-off event type (POST /one_off_event_types). Only host, name, and duration are required. Other objects are validated only if provided and non-empty.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "host": {
+          "type": "string",
+          "description": "Host user URI (e.g., https://api.calendly.com/users/USR123)"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 55,
+          "description": "Event type name (<= 55 chars)"
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 720,
+          "description": "Duration of meeting in minutes (<= 720)"
+        },
+        "timezone": {
+          "type": "string",
+          "description": "Timezone for the meeting (defaults to host’s timezone)"
+        },
+        "co_hosts": {
+          "type": "array",
+          "maxItems": 9,
+          "items": {
+            "type": "string"
+          },
+          "description": "Optional array of co-host URIs"
+        },
+        "date_setting": {
+          "type": "object",
+          "description": "Optional date restriction rule (only validated if non-empty)",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "date_range"
+              ],
+              "description": "Type of restriction (always 'date_range')"
+            },
+            "start_date": {
+              "type": "string",
+              "format": "date",
+              "description": "Start date (YYYY-MM-DD)"
+            },
+            "end_date": {
+              "type": "string",
+              "format": "date",
+              "description": "End date (YYYY-MM-DD)"
+            }
+          },
+          "required": [
+            "type",
+            "start_date",
+            "end_date"
+          ]
+        },
+        "location": {
+          "type": "object",
+          "description": "Optional location details (validated only if non-empty)",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "custom",
+                "google_conference",
+                "gotomeeting_conference",
+                "microsoft_teams_conference",
+                "webex_conference",
+                "zoom_conference",
+                "physical",
+                "ask_invitee",
+                "outbound_call",
+                "inbound_call"
+              ],
+              "description": "Type of location (e.g., custom, zoom_conference)"
+            },
+            "location": {
+              "type": "string",
+              "description": "Meeting location or URL (optional)"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        }
+      },
+      "required": [
+        "host",
+        "name",
+        "duration",
+        "date_setting"
+      ]
+    }
+  },
+  {
+    "name": "delete_invitee_data",
+    "description": "Delete invitee personal data by email (Data Compliance). Simulated using seed data; no external API calls.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "emails": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Array of invitee emails to delete"
+        }
+      },
+      "required": [
+        "emails"
+      ]
+    }
+  },
+  {
+    "name": "delete_scheduled_event_data",
+    "description": "Delete scheduled event data in a time range (start_time to end_time). Returns 202 on success.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "start_time": {
+          "type": "string",
+          "description": "Start time (ISO-8601)"
+        },
+        "end_time": {
+          "type": "string",
+          "description": "End time (ISO-8601)"
+        }
+      },
+      "required": [
+        "start_time",
+        "end_time"
+      ]
+    }
+  },
+  {
+    "name": "get_group",
+    "description": "Retrieve details of a Calendly Group by UUID",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "group_uuid": {
+          "type": "string",
+          "description": "UUID of the Calendly Group"
+        }
+      },
+      "required": [
+        "group_uuid"
+      ]
+    }
+  },
+  {
+    "name": "list_groups",
+    "description": "Retrieve a list of Calendly Groups for a given organization URI",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "organization": {
+          "type": "string",
+          "description": "URI of the organization"
+        },
+        "count": {
+          "type": "integer",
+          "description": "Number of groups to return (1–100)",
+          "default": 20
+        },
+        "page_token": {
+          "type": "string",
+          "description": "Pagination token for next or previous page"
+        }
+      },
+      "required": [
+        "organization"
+      ]
+    }
+  },
+  {
+    "name": "get_organization",
+    "description": "Retrieve details of a Calendly Organization by UUID",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "description": "UUID of the Calendly Organization"
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    }
+  },
+  {
+    "name": "get_group_relationship",
+    "description": "Retrieve details of a Calendly Group Relationship by UUID",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "description": "UUID of the Calendly Group Relationship"
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    }
+  },
+  {
+    "name": "list_group_relationships",
+    "description": "Retrieve a list of Calendly group relationship records for a given organization, group, or owner.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "organization": {
+          "type": "string",
+          "description": "Filter by organization URI"
+        },
+        "group": {
+          "type": "string",
+          "description": "Filter by group URI"
+        },
+        "owner": {
+          "type": "string",
+          "description": "Filter by owner URI"
+        },
+        "count": {
+          "type": "integer",
+          "description": "Number of records per page (1-100)",
+          "default": 20
+        },
+        "page_token": {
+          "type": "string",
+          "description": "Token for pagination"
+        }
+      }
+    }
+  },
+  {
+    "name": "get_organization_invitation",
+    "description": "Retrieve details about a specific Calendly Organization Invitation using org_uuid and invitation uuid.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "org_uuid": {
+          "type": "string",
+          "description": "Unique identifier of the organization"
+        },
+        "uuid": {
+          "type": "string",
+          "description": "Unique identifier of the organization invitation"
+        }
+      },
+      "required": [
+        "org_uuid",
+        "uuid"
+      ]
+    }
+  },
+  {
+    "name": "list_organization_invitations",
+    "description": "Retrieve a paginated list of Calendly Organization Invitations for a given organization UUID, with optional filters.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "description": "Unique identifier of the organization"
+        },
+        "count": {
+          "type": "integer",
+          "description": "Number of rows to return (1–100)",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "email": {
+          "type": "string",
+          "description": "Filter invitations by email address"
+        },
+        "page_token": {
+          "type": "string",
+          "description": "Pagination token for next/previous results"
+        },
+        "sort": {
+          "type": "string",
+          "description": "Sorting order (e.g., created_at:asc or created_at:desc)"
+        },
+        "status": {
+          "type": "string",
+          "description": "Filter invitations by status: pending, accepted, declined"
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    }
+  },
+  {
+    "name": "invite_user_to_organization",
+    "description": "Invite a user to an organization. Security: OAuth 2.0 (Bearer token required).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "org_uuid": {
+          "type": "string",
+          "description": "The organization's unique identifier"
+        },
+        "email": {
+          "type": "string",
+          "description": "The email of the user being invited"
+        }
+      },
+      "required": [
+        "org_uuid",
+        "email"
+      ]
+    }
+  },
+  {
+    "name": "revoke_organization_invitation",
+    "description": "Revoke a user's organization invitation. Security: OAuth 2.0 (Bearer token required).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "org_uuid": {
+          "type": "string",
+          "description": "The organization's unique identifier"
+        },
+        "uuid": {
+          "type": "string",
+          "description": "The organization invitation's unique identifier"
+        }
+      },
+      "required": [
+        "org_uuid",
+        "uuid"
+      ]
+    }
+  },
+  {
+    "name": "get_organization_membership",
+    "description": "Get a specific organization membership. Security: OAuth 2.0 (Bearer token required).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "description": "The organization membership's unique identifier"
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    }
+  },
+  {
+    "name": "list_organization_memberships",
+    "description": "List organization memberships with optional filtering. Security: OAuth 2.0 (Bearer token required).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 20,
+          "description": "The number of rows to return"
+        },
+        "email": {
+          "type": "string",
+          "description": "Indicates if the results should be filtered by email address"
+        },
+        "organization": {
+          "type": "string",
+          "description": "Indicates if the results should be filtered by organization"
+        },
+        "page_token": {
+          "type": "string",
+          "description": "The token to pass to get the next or previous portion of the collection"
+        },
+        "user": {
+          "type": "string",
+          "description": "Indicates if the results should be filtered by user"
+        },
+        "role": {
+          "type": "string",
+          "description": "Indicates if the results should be filtered by role"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "remove_user_from_organization",
+    "description": "Remove a user from an organization. Security: OAuth 2.0 (Bearer token required).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "description": "The organization membership's unique identifier"
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    }
+  },
+  {
+    "name": "list_routing_forms",
+    "description": "List Routing Forms for a specified organization (GET /routing_forms)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "organization": {
+          "type": "string",
+          "description": "Organization URI to list routing forms for (e.g., https://api.calendly.com/organizations/ORG_ID)"
+        },
+        "count": {
+          "type": "integer",
+          "description": "Number of records to return (1–100)",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "page_token": {
+          "type": "string",
+          "description": "Pagination token to fetch next/previous page"
+        },
+        "sort": {
+          "type": "string",
+          "description": "Sort order (e.g., created_at:asc or created_at:desc)"
+        }
+      },
+      "required": [
+        "organization"
+      ]
+    }
+  },
+  {
+    "name": "get_routing_form",
+    "description": "Retrieve a specific Routing Form by UUID (GET /routing_forms/{uuid})",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "description": "UUID of the Routing Form to retrieve"
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    }
+  },
+  {
+    "name": "list_routing_form_submissions",
+    "description": "List Routing Form Submissions for a specified Routing Form (GET /routing_form_submissions)",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "form": {
+          "type": "string",
+          "description": "Routing Form URI to fetch submissions for (e.g., https://api.calendly.com/routing_forms/FORM_ID)"
+        },
+        "count": {
+          "type": "integer",
+          "description": "Number of submissions to return (1–100)",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "page_token": {
+          "type": "string",
+          "description": "Pagination token to get next/previous page"
+        },
+        "sort": {
+          "type": "string",
+          "description": "Sort order (created_at:asc or created_at:desc)"
+        }
+      },
+      "required": [
+        "form"
+      ]
+    }
+  },
+  {
+    "name": "get_routing_form_submission",
+    "description": "Retrieve a specific Routing Form Submission by UUID (GET /routing_form_submissions/{uuid})",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string",
+          "description": "UUID of the Routing Form Submission to retrieve"
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    }
+  },
+  {
+    "name": "list_outgoing_communications",
+    "description": "List outgoing SMS and Email communications for an organization (GET /outgoing_communications). Requires an Enterprise subscription.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "organization": {
+          "type": "string",
+          "description": "Organization URI (e.g., https://api.calendly.com/organizations/ORG_ID)"
+        },
+        "count": {
+          "type": "integer",
+          "description": "Number of records to return (1–100).",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "min_created_at": {
+          "type": "string",
+          "description": "Include records created after this UTC datetime (ISO-8601)."
+        },
+        "max_created_at": {
+          "type": "string",
+          "description": "Include records created before this UTC datetime (ISO-8601)."
+        },
+        "page_token": {
+          "type": "string",
+          "description": "Pagination token for next or previous page of results."
+        }
+      },
+      "required": [
+        "organization"
+      ]
+    }
+  },
+  {
+    "name": "list_event_type_availability_schedules",
+    "description": "List availability schedules for a given event type (GET /event_type_availability_schedules). Supports pagination and sorting.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "event_type": {
+          "type": "string",
+          "description": "The URI of the event type whose availability schedules to list."
+        },
+        "count": {
+          "type": "integer",
+          "description": "Number of rows to return (1–100). Default is 20."
+        },
+        "page_token": {
+          "type": "string",
+          "description": "Base64 pagination token for fetching the next or previous page."
+        },
+        "sort": {
+          "type": "string",
+          "description": "Sorting order in 'field:direction' format (e.g., 'created_at:asc')."
+        }
+      },
+      "required": [
+        "event_type"
+      ]
+    }
+  },
+  {
+    "name": "update_event_type_availability_schedule",
+    "description": "Update an Event Type's Availability Schedule configuration. Mirrors Calendly's PATCH /event_type_availability_schedules.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "event_type": {
+          "type": "string",
+          "description": "Event type URI to update the schedule for"
+        },
+        "availability_rule": {
+          "type": "object",
+          "description": "Object containing timezone and rule definitions"
+        },
+        "availability_setting": {
+          "type": "string",
+          "enum": [
+            "host",
+            "all"
+          ],
+          "description": "Whether all hosts share a schedule or have unique schedules"
+        }
+      },
+      "required": [
+        "event_type",
+        "availability_rule"
+      ]
+    }
+  }
+]

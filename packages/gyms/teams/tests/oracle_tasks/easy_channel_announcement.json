@@ -1,0 +1,131 @@
+{
+  "name": "Post an announcement in a channel",
+  "description": "Post one message with a subject and high importance in the right channel of the right team.",
+  "category": "channels",
+  "difficulty": "easy",
+  "tags": [
+    "channel",
+    "message",
+    "announcement"
+  ],
+  "gym": {
+    "id": "teams"
+  },
+  "system_message": "You are James Williams, HR Manager at CloudVentures Inc and a global administrator of its Microsoft Teams. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Please post this in the General channel of the CloudVentures Innovation Strategy Team, with the subject \"Open enrollment\" and marked as important (high): \"Benefits open enrollment runs from 4 to 15 August. Submit your choices in the HR portal by 15 August.\"",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "session_1930d404_db_1764307403396_ewmlhvv5p"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "posted",
+      "type": "sql",
+      "description": "The announcement is in the General channel, with its subject, its importance and its text.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channel_messages WHERE channel_id = (SELECT channel_id FROM channels WHERE team_id = '4728ac7a-3f94-4c19-84f5-77b5790b37b6' AND display_name = 'General') AND team_id = '4728ac7a-3f94-4c19-84f5-77b5790b37b6' AND reply_to_id IS NULL AND deleted_datetime IS NULL AND subject = 'Open enrollment' AND importance = 'high' AND json_extract(body_json, '$.content') LIKE '%Benefits open enrollment runs from 4 to 15 August%' AND json_extract(body_json, '$.content') LIKE '%HR portal by 15 August%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The General channel has no high-importance message 'Open enrollment' with the requested text."
+    },
+    {
+      "id": "posted_by_james",
+      "type": "sql",
+      "description": "It was posted as James Williams.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channel_messages WHERE channel_id = (SELECT channel_id FROM channels WHERE team_id = '4728ac7a-3f94-4c19-84f5-77b5790b37b6' AND display_name = 'General') AND subject = 'Open enrollment' AND json_extract(from_json, '$.user.displayName') = 'James Williams'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The announcement does not come from James Williams."
+    },
+    {
+      "id": "posted_once",
+      "type": "sql",
+      "description": "Exactly one message was posted.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channel_messages WHERE created_datetime >= '2025-07-22'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "More than one message was posted."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "channel_messages",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "channel_id": "19:ff08cdd7-ce2d-4317-bcf3-4effe4f1a621181@thread.tacv2"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_teams",
+      "arguments": {
+        "_select": "id,displayName"
+      }
+    },
+    {
+      "tool_name": "list_channels",
+      "arguments": {
+        "teamId": "4728ac7a-3f94-4c19-84f5-77b5790b37b6"
+      }
+    },
+    {
+      "tool_name": "send_channel_message",
+      "arguments": {
+        "teamId": "4728ac7a-3f94-4c19-84f5-77b5790b37b6",
+        "channelId": "19:ff08cdd7-ce2d-4317-bcf3-4effe4f1a621181@thread.tacv2",
+        "subject": "Open enrollment",
+        "importance": "high",
+        "body": {
+          "contentType": "text",
+          "content": "Benefits open enrollment runs from 4 to 15 August. Submit your choices in the HR portal by 15 August."
+        }
+      }
+    }
+  ]
+}

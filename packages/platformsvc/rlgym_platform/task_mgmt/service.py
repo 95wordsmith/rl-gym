@@ -8,17 +8,17 @@ from typing import Any
 
 from pydantic import ValidationError
 from rlgym_agent import assemble_system_message, episode_config_for
-from rlgym_core import InitialStateRef, TaskDefinition, parse_iso, to_iso
+from rlgym_core import InitialStateRef, TaskDefinition, content_hash, parse_iso, to_iso
 from rlgym_envruntime import (
     SUBMIT_TOOL_SPEC,
     EpisodeConfigError,
     GymPackage,
     GymPackageError,
     SeedNotFound,
+    context_values,
     open_sqlite,
     principal_summary,
     read_seed_info,
-    resolve_principal,
 )
 from rlgym_envruntime.sqlguard import SqlGuardError, assert_read_only_sql
 from rlgym_evaluation import evaluate_snapshots
@@ -372,7 +372,10 @@ def seed_identity(platform: PlatformContext, package: GymPackage, ref: InitialSt
         seed = platform.envs.seeds.get(package, wanted)
     except SeedNotFound:
         return f"{wanted}:missing"
-    return f"{seed.id}:{seed.fingerprint or 'package'}"
+    # A context configured for the database decides what its tools can reach: for a task it is other data.
+    configured = platform.envs.seeds.context_default(package, seed.id)
+    marker = "@" + content_hash(configured.model_dump(mode="json", exclude={"fallback_query"}))[:12] if configured else ""
+    return f"{seed.id}:{seed.fingerprint or 'package'}{marker}"
 
 
 def validated_on(report: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -453,9 +456,8 @@ def _preview(platform: PlatformContext, definition: TaskDefinition, package: Gym
     try:
         # A database built from a seed knows its own start time and acting user (as Environment.reset does).
         seed_info = read_seed_info(handle.db)
-        principal = principal_summary(
-            resolve_principal(handle.db, manifest, definition.acting_principal_override, seed_default=seed_info.get("acting_principal"))
-        )
+        acting = platform.envs.principal_of(handle.db, package, definition.acting_principal_override)
+        principal = {**principal_summary(acting), "context": context_values(package, acting.record)}
     except EpisodeConfigError as exc:
         raise Invalid(str(exc), details={"field": "acting_principal_override"}) from exc
     finally:
@@ -532,9 +534,7 @@ def dry_run(
             if definition.episode.initial_time is None and seed_info.get("initial_time"):
                 params["episode_start"] = params["episode_end"] = to_iso(parse_iso(seed_info["initial_time"]))
             try:
-                params["principal_id"] = resolve_principal(
-                    initial.db, package.manifest, definition.acting_principal_override, seed_default=seed_info.get("acting_principal")
-                ).user_id
+                params["principal_id"] = platform.envs.principal_of(initial.db, package, definition.acting_principal_override).user_id
             except EpisodeConfigError as exc:
                 raise Invalid(str(exc)) from exc
         final = store.open(final_hash)

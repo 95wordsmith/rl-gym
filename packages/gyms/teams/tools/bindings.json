@@ -1,0 +1,705 @@
+{
+  "tables": {
+    "teams_orgs": {
+      "label": "organization"
+    },
+    "teams_users": {
+      "label": "user",
+      "hide": [
+        "static_token"
+      ]
+    },
+    "teams_user_roles": {
+      "label": "directory role assignment"
+    },
+    "user_permissions": {
+      "label": "granted permission"
+    },
+    "permissions_catalog": {
+      "label": "permission"
+    },
+    "chats": {
+      "label": "chat"
+    },
+    "chat_members": {
+      "label": "chat member"
+    },
+    "chat_messages": {
+      "label": "chat message"
+    },
+    "pinned_chat_messages": {
+      "label": "pinned chat message"
+    },
+    "chat_app_installations": {
+      "label": "chat app installation"
+    },
+    "teams_chat_tabs": {
+      "label": "chat tab"
+    },
+    "teams_apps": {
+      "label": "app"
+    },
+    "teams": {
+      "label": "team"
+    },
+    "installed_apps": {
+      "label": "team app installation"
+    },
+    "channels": {
+      "label": "channel"
+    },
+    "channel_members": {
+      "label": "channel member"
+    },
+    "channel_messages": {
+      "label": "channel message"
+    },
+    "teams_channel_tabs": {
+      "label": "channel tab"
+    },
+    "shared_with_channel_teams": {
+      "label": "shared-with team"
+    },
+    "channel_files_folders": {
+      "label": "channel files folder"
+    },
+    "teamwork_tags": {
+      "label": "tag"
+    },
+    "teamwork_tag_members": {
+      "label": "tag member"
+    },
+    "groups": {
+      "label": "group"
+    },
+    "calls": {
+      "label": "call"
+    },
+    "online_meetings": {
+      "label": "online meeting",
+      "hide": [
+        "join_meeting_id_settings"
+      ]
+    },
+    "teamwork": {
+      "label": "teamwork setting",
+      "plural": "teamwork"
+    },
+    "virtual_event_webinars": {
+      "label": "webinar"
+    },
+    "virtual_event_webinar_coorganizers": {
+      "label": "webinar co-organizer"
+    },
+    "virtual_event_townhalls": {
+      "label": "town hall"
+    },
+    "virtual_event_townhall_coorganizers": {
+      "label": "town hall co-organizer"
+    },
+    "virtual_event_townhall_invited_attendees": {
+      "label": "town hall invited attendee"
+    },
+    "subscriptions": {
+      "label": "subscription",
+      "hide": [
+        "client_state"
+      ]
+    },
+    "call_operations": {
+      "label": "call operation"
+    },
+    "audio_routing_groups": {
+      "label": "audio routing group"
+    },
+    "teleconference_device_quality": {
+      "label": "device quality log",
+      "plural": "teleconference_device_quality"
+    },
+    "user_status_messages": {
+      "label": "status message"
+    }
+  },
+  "tools": {
+    "list_users": {
+      "op": "handler",
+      "area": "Users"
+    },
+    "create_user": {
+      "op": "handler",
+      "area": "Users"
+    },
+    "get_user": {
+      "op": "handler",
+      "area": "Users"
+    },
+    "update_user": {
+      "op": "handler",
+      "area": "Users"
+    },
+    "delete_user": {
+      "op": "handler",
+      "area": "Users"
+    },
+    "restore_user": {
+      "op": "handler",
+      "area": "Users"
+    },
+    "create_chat": {
+      "op": "handler",
+      "area": "Chats"
+    },
+    "get_chat": {
+      "op": "handler",
+      "area": "Chats"
+    },
+    "update_chat": {
+      "op": "handler",
+      "area": "Chats"
+    },
+    "list_chats": {
+      "op": "handler",
+      "area": "Chats"
+    },
+    "list_chat_messages": {
+      "op": "handler",
+      "area": "Chat messages"
+    },
+    "get_chat_message": {
+      "op": "handler",
+      "area": "Chat messages"
+    },
+    "get_all_retained_messages": {
+      "op": "handler",
+      "area": "Chat messages"
+    },
+    "get_all_messages": {
+      "op": "handler",
+      "area": "Chat messages"
+    },
+    "get_all_messages_delta": {
+      "op": "handler",
+      "area": "Chat messages"
+    },
+    "add_tab_to_chat": {
+      "op": "handler",
+      "area": "Chat tabs"
+    },
+    "get_chat_tab": {
+      "op": "handler",
+      "area": "Chat tabs"
+    },
+    "list_chat_tabs": {
+      "op": "handler",
+      "area": "Chat tabs"
+    },
+    "update_chat_tab": {
+      "op": "handler",
+      "area": "Chat tabs"
+    },
+    "remove_tab_from_chat": {
+      "op": "handler",
+      "area": "Chat tabs"
+    },
+    "add_chat_member": {
+      "op": "handler",
+      "area": "Chat members"
+    },
+    "get_chat_member": {
+      "op": "handler",
+      "area": "Chat members"
+    },
+    "remove_chat_member": {
+      "op": "handler",
+      "area": "Chat members"
+    },
+    "send_chat_message": {
+      "op": "handler",
+      "area": "Chat messages"
+    },
+    "soft_delete_chat_message": {
+      "op": "handler",
+      "area": "Chat messages"
+    },
+    "undo_soft_delete_chat_message": {
+      "op": "handler",
+      "area": "Chat messages"
+    },
+    "update_chat_message": {
+      "op": "handler",
+      "area": "Chat messages"
+    },
+    "set_chat_message_reaction": {
+      "op": "handler",
+      "area": "Chat messages"
+    },
+    "unset_chat_message_reaction": {
+      "op": "handler",
+      "area": "Chat messages"
+    },
+    "list_pinned_chat_messages": {
+      "op": "handler",
+      "area": "Chat messages"
+    },
+    "pin_chat_message": {
+      "op": "handler",
+      "area": "Chat messages"
+    },
+    "unpin_chat_message": {
+      "op": "handler",
+      "area": "Chat messages"
+    },
+    "get_chat_message_hosted_content": {
+      "op": "handler",
+      "area": "Chat messages"
+    },
+    "get_chat_between_user_app": {
+      "op": "handler",
+      "area": "Chat apps"
+    },
+    "list_chat_installed_apps": {
+      "op": "handler",
+      "area": "Chat apps"
+    },
+    "install_app_in_chat": {
+      "op": "handler",
+      "area": "Chat apps"
+    },
+    "upgrade_chat_installed_app": {
+      "op": "handler",
+      "area": "Chat apps"
+    },
+    "get_specific_chat_installed_app": {
+      "op": "handler",
+      "area": "Chat apps"
+    },
+    "uninstall_app_from_chat": {
+      "op": "handler",
+      "area": "Chat apps"
+    },
+    "list_chat_permission_grants": {
+      "op": "handler",
+      "area": "Chat apps"
+    },
+    "delete_chat": {
+      "op": "handler",
+      "area": "Chats"
+    },
+    "get_deleted_chat": {
+      "op": "handler",
+      "area": "Chats"
+    },
+    "undo_delete_chat": {
+      "op": "handler",
+      "area": "Chats"
+    },
+    "create_channel": {
+      "op": "handler",
+      "area": "Channels"
+    },
+    "update_channel": {
+      "op": "handler",
+      "area": "Channels"
+    },
+    "delete_channel": {
+      "op": "handler",
+      "area": "Channels"
+    },
+    "list_channels": {
+      "op": "handler",
+      "area": "Channels"
+    },
+    "list_all_channels": {
+      "op": "handler",
+      "area": "Channels"
+    },
+    "get_primary_channel": {
+      "op": "handler",
+      "area": "Channels"
+    },
+    "list_channel_members": {
+      "op": "handler",
+      "area": "Channel members"
+    },
+    "list_all_channel_members": {
+      "op": "handler",
+      "area": "Channel members"
+    },
+    "add_channel_member": {
+      "op": "handler",
+      "area": "Channel members"
+    },
+    "get_channel_member": {
+      "op": "handler",
+      "area": "Channel members"
+    },
+    "update_channel_member": {
+      "op": "handler",
+      "area": "Channel members"
+    },
+    "remove_channel_member": {
+      "op": "handler",
+      "area": "Channel members"
+    },
+    "archive_channel": {
+      "op": "handler",
+      "area": "Channels"
+    },
+    "unarchive_channel": {
+      "op": "handler",
+      "area": "Channels"
+    },
+    "list_channel_messages": {
+      "op": "handler",
+      "area": "Channel messages"
+    },
+    "get_all_channel_messages": {
+      "op": "handler",
+      "area": "Channel messages"
+    },
+    "get_channel_message": {
+      "op": "handler",
+      "area": "Channel messages"
+    },
+    "send_channel_message": {
+      "op": "handler",
+      "area": "Channel messages"
+    },
+    "soft_delete_channel_message": {
+      "op": "handler",
+      "area": "Channel messages"
+    },
+    "undo_soft_delete_channel_message": {
+      "op": "handler",
+      "area": "Channel messages"
+    },
+    "update_channel_message": {
+      "op": "handler",
+      "area": "Channel messages"
+    },
+    "set_channel_message_reaction": {
+      "op": "handler",
+      "area": "Channel messages"
+    },
+    "unset_channel_message_reaction": {
+      "op": "handler",
+      "area": "Channel messages"
+    },
+    "create_channel_subscription": {
+      "op": "handler",
+      "area": "Change notifications"
+    },
+    "list_channel_message_replies": {
+      "op": "handler",
+      "area": "Channel messages"
+    },
+    "list_incoming_channels": {
+      "op": "handler",
+      "area": "Channels"
+    },
+    "get_files_folder": {
+      "op": "handler",
+      "area": "Channels"
+    },
+    "list_tabs_in_channel": {
+      "op": "handler",
+      "area": "Channel tabs"
+    },
+    "add_tabs_to_channels": {
+      "op": "handler",
+      "area": "Channel tabs"
+    },
+    "complete_channel_migration": {
+      "op": "handler",
+      "area": "Channels"
+    },
+    "provision_channel_email": {
+      "op": "handler",
+      "area": "Channels"
+    },
+    "remove_channel_email": {
+      "op": "handler",
+      "area": "Channels"
+    },
+    "get_channel_tab": {
+      "op": "handler",
+      "area": "Channel tabs"
+    },
+    "update_channel_tab": {
+      "op": "handler",
+      "area": "Channel tabs"
+    },
+    "delete_channel_tab": {
+      "op": "handler",
+      "area": "Channel tabs"
+    },
+    "list_shared_with_teams": {
+      "op": "handler",
+      "area": "Shared channels"
+    },
+    "get_shared_with_team": {
+      "op": "handler",
+      "area": "Shared channels"
+    },
+    "delete_shared_with_team": {
+      "op": "handler",
+      "area": "Shared channels"
+    },
+    "create_team": {
+      "op": "handler",
+      "area": "Teams"
+    },
+    "list_teams": {
+      "op": "handler",
+      "area": "Teams"
+    },
+    "get_team": {
+      "op": "handler",
+      "area": "Teams"
+    },
+    "update_team": {
+      "op": "handler",
+      "area": "Teams"
+    },
+    "delete_team": {
+      "op": "handler",
+      "area": "Teams"
+    },
+    "list_team_members": {
+      "op": "handler",
+      "area": "Team members"
+    },
+    "add_team_member": {
+      "op": "handler",
+      "area": "Team members"
+    },
+    "add_team_members_in_bulk": {
+      "op": "handler",
+      "area": "Team members"
+    },
+    "get_team_member": {
+      "op": "handler",
+      "area": "Team members"
+    },
+    "update_team_member": {
+      "op": "handler",
+      "area": "Team members"
+    },
+    "remove_team_member": {
+      "op": "handler",
+      "area": "Team members"
+    },
+    "remove_team_members_in_bulk": {
+      "op": "handler",
+      "area": "Team members"
+    },
+    "archive_team": {
+      "op": "handler",
+      "area": "Teams"
+    },
+    "unarchive_team": {
+      "op": "handler",
+      "area": "Teams"
+    },
+    "create_teamwork_tag": {
+      "op": "handler",
+      "area": "Tags"
+    },
+    "list_teamwork_tags": {
+      "op": "handler",
+      "area": "Tags"
+    },
+    "update_teamwork_tag": {
+      "op": "handler",
+      "area": "Tags"
+    },
+    "create_teamwork_tag_member": {
+      "op": "handler",
+      "area": "Tags"
+    },
+    "create_group": {
+      "op": "handler",
+      "area": "Groups"
+    },
+    "get_group": {
+      "op": "handler",
+      "area": "Groups"
+    },
+    "list_groups": {
+      "op": "handler",
+      "area": "Groups"
+    },
+    "update_group": {
+      "op": "handler",
+      "area": "Groups"
+    },
+    "delete_group": {
+      "op": "handler",
+      "area": "Groups"
+    },
+    "get_groups_delta": {
+      "op": "handler",
+      "area": "Groups"
+    },
+    "list_group_members": {
+      "op": "handler",
+      "area": "Groups"
+    },
+    "add_group_member": {
+      "op": "handler",
+      "area": "Groups"
+    },
+    "remove_group_member": {
+      "op": "handler",
+      "area": "Groups"
+    },
+    "list_group_owners": {
+      "op": "handler",
+      "area": "Groups"
+    },
+    "add_group_owner": {
+      "op": "handler",
+      "area": "Groups"
+    },
+    "remove_group_owner": {
+      "op": "handler",
+      "area": "Groups"
+    },
+    "list_call_records": {
+      "op": "handler",
+      "area": "Call records"
+    },
+    "get_call_record": {
+      "op": "handler",
+      "area": "Call records"
+    },
+    "get_pstn_calls": {
+      "op": "handler",
+      "area": "Call records"
+    },
+    "list_call_participants_v2": {
+      "op": "handler",
+      "area": "Call records"
+    },
+    "list_call_sessions": {
+      "op": "handler",
+      "area": "Call records"
+    },
+    "create_call": {
+      "op": "handler",
+      "area": "Calls"
+    },
+    "update_recording_status": {
+      "op": "handler",
+      "area": "Calls"
+    },
+    "log_teleconference_device_quality": {
+      "op": "handler",
+      "area": "Calls"
+    },
+    "get_content_sharing_session": {
+      "op": "handler",
+      "area": "Calls"
+    },
+    "create_audio_routing_group": {
+      "op": "handler",
+      "area": "Calls"
+    },
+    "list_content_sharing_sessions": {
+      "op": "handler",
+      "area": "Calls"
+    },
+    "delete_audio_routing_group": {
+      "op": "handler",
+      "area": "Calls"
+    },
+    "mute_participant": {
+      "op": "handler",
+      "area": "Calls"
+    },
+    "reject_call": {
+      "op": "handler",
+      "area": "Calls"
+    },
+    "keep_alive_call": {
+      "op": "handler",
+      "area": "Calls"
+    },
+    "start_hold_music": {
+      "op": "handler",
+      "area": "Calls"
+    },
+    "stop_hold_music": {
+      "op": "handler",
+      "area": "Calls"
+    },
+    "set_user_status_message": {
+      "op": "handler",
+      "area": "Presence"
+    },
+    "create_virtual_event_webinar": {
+      "op": "handler",
+      "area": "Webinars"
+    },
+    "get_virtual_event_webinar": {
+      "op": "handler",
+      "area": "Webinars"
+    },
+    "list_virtual_event_webinars": {
+      "op": "handler",
+      "area": "Webinars"
+    },
+    "update_virtual_event_webinar": {
+      "op": "handler",
+      "area": "Webinars"
+    },
+    "publish_virtual_event_webinar": {
+      "op": "handler",
+      "area": "Webinars"
+    },
+    "cancel_virtual_event_webinar": {
+      "op": "handler",
+      "area": "Webinars"
+    },
+    "get_webinars_by_user_role": {
+      "op": "handler",
+      "area": "Webinars"
+    },
+    "get_webinars_by_user_id_and_role": {
+      "op": "handler",
+      "area": "Webinars"
+    },
+    "create_virtual_event_townhall": {
+      "op": "handler",
+      "area": "Town halls"
+    },
+    "update_virtual_event_townhall": {
+      "op": "handler",
+      "area": "Town halls"
+    },
+    "get_virtual_event_townhall": {
+      "op": "handler",
+      "area": "Town halls"
+    },
+    "list_virtual_event_townhalls": {
+      "op": "handler",
+      "area": "Town halls"
+    },
+    "publish_virtual_event_townhall": {
+      "op": "handler",
+      "area": "Town halls"
+    },
+    "cancel_virtual_event_townhall": {
+      "op": "handler",
+      "area": "Town halls"
+    },
+    "get_townhalls_by_user_role": {
+      "op": "handler",
+      "area": "Town halls"
+    },
+    "get_townhalls_by_user_id_and_role": {
+      "op": "handler",
+      "area": "Town halls"
+    }
+  }
+}

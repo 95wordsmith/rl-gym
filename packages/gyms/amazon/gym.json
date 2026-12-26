@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "id": "amazon",
+  "name": "Amazon Seller Account",
+  "version": "1.0.0",
+  "description": "An Amazon seller account seen through the Selling Partner API: listings, orders, inventory, pricing, fees, reports, feeds, notifications, the Seller Wallet, FBA inbound shipments, multi-channel fulfilment, invoices and warehousing.",
+  "domain": "marketplace_selling",
+  "author": "Imported with gymctl import-mcp",
+  "license": "",
+  "runtime": {
+    "language": "python",
+    "python_version": "3.11",
+    "entrypoint": "tools/__init__.py",
+    "dependencies": []
+  },
+  "database": {
+    "engine": "sqlite",
+    "schema": "database/schema.sql",
+    "seeds": [
+      {
+        "id": "db_1763988172951_2dldkf3x2",
+        "name": "amazon_v4_11_24_2025",
+        "description": "",
+        "file": "database/seeds/db_1763988172951_2dldkf3x2.sql",
+        "default": true,
+        "initial_time": "2025-11-24T13:00:00Z",
+        "source": {
+          "database_id": "db_1763988172951_2dldkf3x2",
+          "server": "amazon_v4",
+          "exported": "2025-11-24T12:43:32Z",
+          "file": "db_1763988172951_2dldkf3x2_seed.sql"
+        }
+      }
+    ],
+    "required_tables": []
+  },
+  "environment": {
+    "initial_time": "2025-11-24T13:00:00Z",
+    "time_advance_per_step_seconds": 1,
+    "acting_principal": {
+      "user_ref": "sellers:SELLER_AD1IOR56FAO7",
+      "role": "seller",
+      "fallback_query": "SELECT s.seller_id FROM sellers s ORDER BY (SELECT COUNT(*) FROM listings_items l WHERE l.seller_id = s.seller_id) DESC, s.seller_id LIMIT 1"
+    },
+    "instructions": "environment/instructions.md",
+    "roles": {
+      "seller": [
+        "*"
+      ]
+    }
+  },
+  "tools": "tools/tools.json",
+  "oracle_tasks": "tests/oracle_tasks/",
+  "docs": "README.md",
+  "limits": {
+    "max_tool_output_chars": 60000,
+    "default_page_size": 20,
+    "max_page_size": 200
+  }
+}

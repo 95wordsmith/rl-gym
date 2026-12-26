@@ -478,7 +478,7 @@ export function TaskForm({ initial, taskId, initialModelId }: { initial: any; ta
               <option value="none">None</option>
             </Select>
           </Field>
-          <PrincipalFields gym={gym.data} value={definition.acting_principal_override} onChange={(acting_principal_override) => set({ acting_principal_override })} />
+          <PrincipalFields gymId={gymId} initialState={definition.initial_state} value={definition.acting_principal_override} onChange={(acting_principal_override) => set({ acting_principal_override })} />
         </div>
         <div className="flex flex-wrap gap-x-8 gap-y-2">
           <Switch id="allow-writes" label="Allow state-changing tools" checked={definition.tool_policy.allow_writes} onCheckedChange={(allow_writes) => setIn("tool_policy", { allow_writes })} />

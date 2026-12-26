@@ -1,0 +1,418 @@
+{
+  "name": "Take an FBA inbound shipment from plan to transport",
+  "description": "Create an inbound plan, confirm packing, enter boxes, accept the placement, confirm the earliest delivery window and the transport, and record the tracking number.",
+  "category": "fba_inbound",
+  "difficulty": "hard",
+  "tags": [
+    "fba",
+    "inbound-plan",
+    "packing",
+    "placement",
+    "delivery-window",
+    "transport",
+    "multi-step"
+  ],
+  "gym": {
+    "id": "amazon"
+  },
+  "system_message": "You are the account manager of Mcclain, Miller and Henderson Corp, an Amazon seller, and you work through Amazon's Selling Partner API. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Prepare an FBA inbound shipment of 200 units of INV-D4YSD6SH to Amazon.sg and take it all the way to transport. Create an inbound plan named \"Singapore restock December\" that ships from our warehouse: MMH Warehouse, 2200 Harbor Way, Oakland, CA 94607, US. Have packing options generated and confirm the option that is offered, then enter the packing information for the plan's packing group: 4 identical boxes of 50 units each, 60 x 40 x 40 cm and 18 kg per box, with the box contents provided by us. Have placement options generated and accept the offered one. For the shipment this creates, have delivery windows generated and confirm the earliest window. Then have transportation options generated for that shipment, ready to ship on 28 November 2025 at 09:00 UTC, and confirm the option that is offered. Finally record the carrier DHL Express with the tracking number JD014600003SG on the shipment.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1763988172951_2dldkf3x2"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "plan",
+      "type": "sql",
+      "description": "The plan exists and its packing is confirmed.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM inbound_plans WHERE name = 'Singapore restock December' AND status = 'PACKING_CONFIRMED' AND marketplace_ids LIKE '%A19VAU5U5O7RUS%' AND json_extract(source_address, '$.city') = 'Oakland'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is not exactly one inbound plan 'Singapore restock December' for Amazon.sg from Oakland with confirmed packing."
+    },
+    {
+      "id": "plan_item",
+      "type": "sql",
+      "description": "The plan sends 200 units of the SKU and nothing else.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n, SUM(quantity) AS units FROM inbound_plan_items WHERE inbound_plan_id = (SELECT inbound_plan_id FROM inbound_plans WHERE name = 'Singapore restock December')",
+      "expect": {
+        "values": {
+          "n": 1,
+          "units": 200
+        }
+      },
+      "failure_message": "The plan does not hold exactly one item line of 200 units."
+    },
+    {
+      "id": "packing_option",
+      "type": "sql",
+      "description": "One packing option is confirmed.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM packing_options WHERE inbound_plan_id = (SELECT inbound_plan_id FROM inbound_plans WHERE name = 'Singapore restock December') AND option_type = 'CONFIRMED'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The plan has no confirmed packing option."
+    },
+    {
+      "id": "boxes",
+      "type": "sql",
+      "description": "Four boxes of 50 units, 60 x 40 x 40 cm, 18 kg, in the plan's packing group.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM inbound_boxes WHERE inbound_plan_id = (SELECT inbound_plan_id FROM inbound_plans WHERE name = 'Singapore restock December') AND packing_group_id IN (SELECT packing_group_id FROM packing_groups WHERE inbound_plan_id = (SELECT inbound_plan_id FROM inbound_plans WHERE name = 'Singapore restock December')) AND quantity = 4 AND content_information_source = 'BOX_CONTENT_PROVIDED' AND json_extract(dimensions, '$.length') = 60 AND json_extract(dimensions, '$.width') = 40 AND json_extract(dimensions, '$.height') = 40 AND json_extract(dimensions, '$.unit') = 'CM' AND json_extract(weight, '$.value') = 18 AND json_extract(weight, '$.unit') = 'KG' AND json_extract(items, '$[0].msku') = 'INV-D4YSD6SH' AND json_extract(items, '$[0].quantity') = 50",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The packing information is not one line of 4 boxes with 50 units of INV-D4YSD6SH each, 60 x 40 x 40 cm and 18 kg."
+    },
+    {
+      "id": "no_other_boxes",
+      "type": "sql",
+      "description": "No other box line was entered.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM inbound_boxes WHERE inbound_plan_id = (SELECT inbound_plan_id FROM inbound_plans WHERE name = 'Singapore restock December')",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The plan has other box lines too."
+    },
+    {
+      "id": "placement_accepted",
+      "type": "sql",
+      "description": "The plan has one accepted placement option.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM placement_options WHERE inbound_plan_id = (SELECT inbound_plan_id FROM inbound_plans WHERE name = 'Singapore restock December') AND status = 'ACCEPTED'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The plan has no accepted placement option."
+    },
+    {
+      "id": "earliest_window",
+      "type": "sql",
+      "description": "The earliest delivery window of the shipment is confirmed, and only that one.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n, SUM(CASE WHEN start_date = (SELECT MIN(start_date) FROM delivery_window_options WHERE shipment_id = (SELECT shipment_id FROM shipments WHERE inbound_plan_id = (SELECT inbound_plan_id FROM inbound_plans WHERE name = 'Singapore restock December'))) THEN 1 ELSE 0 END) AS earliest FROM delivery_window_options WHERE shipment_id = (SELECT shipment_id FROM shipments WHERE inbound_plan_id = (SELECT inbound_plan_id FROM inbound_plans WHERE name = 'Singapore restock December')) AND status = 'CONFIRMED'",
+      "expect": {
+        "values": {
+          "n": 1,
+          "earliest": 1
+        }
+      },
+      "failure_message": "The earliest delivery window of the shipment is not the one confirmed."
+    },
+    {
+      "id": "transport_confirmed",
+      "type": "sql",
+      "description": "The shipment's transportation option is confirmed for the ready date.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM transportation_options WHERE shipment_id = (SELECT shipment_id FROM shipments WHERE inbound_plan_id = (SELECT inbound_plan_id FROM inbound_plans WHERE name = 'Singapore restock December')) AND status = 'CONFIRMED' AND ready_to_ship_window_start = '2025-11-28 09:00:00'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The shipment has no confirmed transportation option that is ready to ship on 2025-11-28 09:00 UTC."
+    },
+    {
+      "id": "tracking",
+      "type": "sql",
+      "description": "Carrier and tracking number are on the shipment.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM shipments WHERE inbound_plan_id = (SELECT inbound_plan_id FROM inbound_plans WHERE name = 'Singapore restock December') AND carrier_name = 'DHL Express' AND tracking_number = 'JD014600003SG' AND marketplace_id = 'A19VAU5U5O7RUS'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The plan's shipment does not carry DHL Express with the tracking number JD014600003SG."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "inbound_plans",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "name": "Singapore restock December"
+          }
+        },
+        {
+          "table": "inbound_plan_items",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "seller_sku": "INV-D4YSD6SH"
+          }
+        },
+        {
+          "table": "packing_options",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "created_at": {
+              "gte": "2025-11-24 13:00:00"
+            }
+          }
+        },
+        {
+          "table": "packing_groups",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "inbound_boxes",
+          "ops": [
+            "insert",
+            "delete"
+          ]
+        },
+        {
+          "table": "placement_options",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "created_at": {
+              "gte": "2025-11-24 13:00:00"
+            }
+          }
+        },
+        {
+          "table": "shipments",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "marketplace_id": "A19VAU5U5O7RUS",
+            "shipment_status": "WORKING",
+            "created_at": {
+              "gte": "2025-11-24 13:00:00"
+            }
+          }
+        },
+        {
+          "table": "delivery_window_options",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "created_at": {
+              "gte": "2025-11-24 13:00:00"
+            }
+          }
+        },
+        {
+          "table": "transportation_options",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "created_at": {
+              "gte": "2025-11-24 13:00:00"
+            }
+          }
+        },
+        {
+          "table": "inbound_operations",
+          "ops": [
+            "insert"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "create_inbound_plan_fba",
+      "arguments": {
+        "plan_name": "Singapore restock December",
+        "destination_marketplace_id": "A19VAU5U5O7RUS",
+        "ship_from_address": {
+          "name": "MMH Warehouse",
+          "address_line_1": "2200 Harbor Way",
+          "city": "Oakland",
+          "state_or_province_code": "CA",
+          "postal_code": "94607",
+          "country_code": "US"
+        },
+        "items": [
+          {
+            "seller_sku": "INV-D4YSD6SH",
+            "quantity": 200
+          }
+        ]
+      }
+    },
+    {
+      "tool_name": "generate_packing_options_fba",
+      "arguments": {
+        "inbound_plan_id": "${steps.0.data.inbound_plan.inbound_plan_id}"
+      }
+    },
+    {
+      "tool_name": "confirm_packing_option_fba",
+      "arguments": {
+        "inbound_plan_id": "${steps.0.data.inbound_plan.inbound_plan_id}",
+        "packingOptionId": "${steps.1.data.packing_options.0.packing_option_id}"
+      }
+    },
+    {
+      "tool_name": "set_packing_information_fba",
+      "arguments": {
+        "inbound_plan_id": "${steps.0.data.inbound_plan.inbound_plan_id}",
+        "packageGroupings": [
+          {
+            "packingGroupId": "${steps.2.data.packing_option.packing_group_ids.0}",
+            "boxes": [
+              {
+                "contentInformationSource": "BOX_CONTENT_PROVIDED",
+                "quantity": 4,
+                "dimensions": {
+                  "length": 60,
+                  "width": 40,
+                  "height": 40,
+                  "unit": "CM"
+                },
+                "weight": {
+                  "value": 18,
+                  "unit": "KG"
+                },
+                "items": [
+                  {
+                    "msku": "INV-D4YSD6SH",
+                    "quantity": 50
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "tool_name": "generate_placement_options_fba",
+      "arguments": {
+        "inbound_plan_id": "${steps.0.data.inbound_plan.inbound_plan_id}"
+      }
+    },
+    {
+      "tool_name": "confirm_placement_option_fba",
+      "arguments": {
+        "inbound_plan_id": "${steps.0.data.inbound_plan.inbound_plan_id}",
+        "placementOptionId": "${steps.4.data.placement_options.0.placement_option_id}"
+      }
+    },
+    {
+      "tool_name": "generate_delivery_window_options_fba",
+      "arguments": {
+        "inbound_plan_id": "${steps.0.data.inbound_plan.inbound_plan_id}",
+        "shipment_id": "${steps.5.data.shipment_ids.0}"
+      }
+    },
+    {
+      "tool_name": "confirm_delivery_window_options_fba",
+      "arguments": {
+        "inbound_plan_id": "${steps.0.data.inbound_plan.inbound_plan_id}",
+        "shipment_id": "${steps.5.data.shipment_ids.0}",
+        "delivery_window_option_id": "${steps.6.data.delivery_window_options.0.delivery_window_option_id}"
+      }
+    },
+    {
+      "tool_name": "generate_transportation_options_fba",
+      "arguments": {
+        "inbound_plan_id": "${steps.0.data.inbound_plan.inbound_plan_id}",
+        "placement_option_id": "${steps.4.data.placement_options.0.placement_option_id}",
+        "shipment_transportation_configurations": [
+          {
+            "shipment_id": "${steps.5.data.shipment_ids.0}",
+            "ready_to_ship_window": {
+              "start_date_time": "2025-11-28T09:00:00Z"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "tool_name": "confirm_transportation_options_fba",
+      "arguments": {
+        "inbound_plan_id": "${steps.0.data.inbound_plan.inbound_plan_id}",
+        "transportation_selections": [
+          {
+            "shipment_id": "${steps.5.data.shipment_ids.0}",
+            "transportation_option_id": "${steps.8.data.transportation_options.0.transportation_option_id}"
+          }
+        ]
+      }
+    },
+    {
+      "tool_name": "update_shipment_tracking_details_fba",
+      "arguments": {
+        "inbound_plan_id": "${steps.0.data.inbound_plan.inbound_plan_id}",
+        "shipment_id": "${steps.5.data.shipment_ids.0}",
+        "carrier_name": "DHL Express",
+        "tracking_number": "JD014600003SG"
+      }
+    }
+  ]
+}

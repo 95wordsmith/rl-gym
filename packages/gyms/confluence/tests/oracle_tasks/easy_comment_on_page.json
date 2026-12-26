@@ -1,0 +1,138 @@
+{
+  "name": "Leave a comment below a page",
+  "description": "Find a page by space and title and add one footer comment with a given text.",
+  "category": "comments",
+  "difficulty": "easy",
+  "tags": [
+    "comment",
+    "page"
+  ],
+  "gym": {
+    "id": "confluence"
+  },
+  "system_message": "You are Kate Johnson and you work in your organisation's Confluence site, where you administer several spaces. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Please leave a comment below the page \"API Retrospective\" in the Container Orchestration space: \"Action items from the retrospective are due on 5 June.\"",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1779717632460_f9h20rwyy"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "comment_written",
+      "type": "sql",
+      "description": "The page carries the comment, written by Kate Johnson.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM footer_comments c JOIN footer_comment_versions v ON v.comment_id = c.comment_id AND v.version_number = c.current_version WHERE c.page_id = 248 AND c.status = 'current' AND c.parent_comment_id IS NULL AND c.created_by = 'dc13c32aafdbc8e1cf88ad22ae6b5ca6' AND (COALESCE(v.body_storage, '') || COALESCE(v.body_atlas_doc_format, '')) LIKE '%Action items from the retrospective are due on 5 June.%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The page 'API Retrospective' does not carry the comment with the given text."
+    },
+    {
+      "id": "one_comment",
+      "type": "sql",
+      "description": "Exactly one comment was added.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM footer_comments WHERE comment_id > 100",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Exactly one comment should have been added."
+    },
+    {
+      "id": "page_untouched",
+      "type": "sql",
+      "description": "The page itself is unchanged.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM content_pages WHERE content_id = 248 AND status = 'current' AND current_version = 1 AND title = 'API Retrospective'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The page itself should not have been changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "footer_comments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "page_id": 248,
+            "created_by": "dc13c32aafdbc8e1cf88ad22ae6b5ca6"
+          }
+        },
+        {
+          "table": "footer_comment_versions",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "author_id": "dc13c32aafdbc8e1cf88ad22ae6b5ca6"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_spaces",
+      "arguments": {
+        "limit": 250
+      }
+    },
+    {
+      "tool_name": "get_pages_in_space",
+      "arguments": {
+        "id": 45,
+        "title": "API Retrospective"
+      }
+    },
+    {
+      "tool_name": "create_footer_comment",
+      "arguments": {
+        "pageId": "${steps.1.data.results.0.id}",
+        "body": {
+          "representation": "storage",
+          "value": "<p>Action items from the retrospective are due on 5 June.</p>"
+        }
+      }
+    }
+  ]
+}

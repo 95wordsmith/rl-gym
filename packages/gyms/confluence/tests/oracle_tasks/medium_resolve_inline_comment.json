@@ -1,0 +1,187 @@
+{
+  "name": "Answer and resolve an inline comment",
+  "description": "Find the open inline comment on a phrase of a page, answer it and resolve it without changing its text.",
+  "category": "comments",
+  "difficulty": "medium",
+  "tags": [
+    "inline comment",
+    "resolve",
+    "reply"
+  ],
+  "gym": {
+    "id": "confluence"
+  },
+  "system_message": "You are Kate Johnson and you work in your organisation's Confluence site, where you administer several spaces. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "On the page \"Architecture Specification Q1 2025\" in the Alerting space somebody commented inline on the words \"important milestone\", and the comment is still open. Reply to that comment with \"Confirmed with the release team: the milestone is 30 June.\" and then resolve it. The text of the comment itself must stay as it is.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1779717632460_f9h20rwyy"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 25,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "reply_written",
+      "type": "sql",
+      "description": "The comment has the reply, written by Kate Johnson.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM inline_comments c JOIN inline_comment_versions v ON v.comment_id = c.comment_id AND v.version_number = c.current_version WHERE c.parent_comment_id = 139 AND c.status = 'current' AND c.created_by = 'dc13c32aafdbc8e1cf88ad22ae6b5ca6' AND (COALESCE(v.body_storage, '') || COALESCE(v.body_atlas_doc_format, '')) LIKE '%Confirmed with the release team: the milestone is 30 June.%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The inline comment on 'important milestone' has no reply with the given text."
+    },
+    {
+      "id": "comment_resolved",
+      "type": "sql",
+      "description": "The comment is resolved.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM inline_comments WHERE comment_id = 139 AND resolution_status = 'RESOLVED' AND status = 'current'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The inline comment on 'important milestone' is not resolved."
+    },
+    {
+      "id": "text_kept",
+      "type": "sql",
+      "description": "The text of the comment is unchanged.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM inline_comments c JOIN inline_comment_versions v ON v.comment_id = c.comment_id AND v.version_number = c.current_version WHERE c.comment_id = 139 AND (COALESCE(v.body_storage, '') || COALESCE(v.body_atlas_doc_format, '')) LIKE '%The proposed timeline looks reasonable for Q4 delivery.%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The text of the resolved comment should not have been changed."
+    },
+    {
+      "id": "one_reply",
+      "type": "sql",
+      "description": "Exactly one inline comment was added.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM inline_comments WHERE comment_id > 200",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Exactly one reply should have been added."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "inline_comments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "parent_comment_id": 139,
+            "created_by": "dc13c32aafdbc8e1cf88ad22ae6b5ca6"
+          }
+        },
+        {
+          "table": "inline_comments",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            139
+          ]
+        },
+        {
+          "table": "inline_comment_versions",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "author_id": "dc13c32aafdbc8e1cf88ad22ae6b5ca6"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_spaces",
+      "arguments": {
+        "limit": 250
+      }
+    },
+    {
+      "tool_name": "get_pages_in_space",
+      "arguments": {
+        "id": 28,
+        "title": "Architecture Specification Q1 2025"
+      }
+    },
+    {
+      "tool_name": "get_inline_comments_for_page",
+      "arguments": {
+        "id": 1079,
+        "body-format": "storage"
+      }
+    },
+    {
+      "tool_name": "create_inline_comment",
+      "arguments": {
+        "parentCommentId": "139",
+        "body": {
+          "representation": "storage",
+          "value": "<p>Confirmed with the release team: the milestone is 30 June.</p>"
+        },
+        "inlineCommentProperties": {
+          "textSelection": "important milestone"
+        }
+      }
+    },
+    {
+      "tool_name": "update_inline_comment",
+      "arguments": {
+        "comment_id": 139,
+        "version": {
+          "number": 5,
+          "message": "Resolved after the check with the release team"
+        },
+        "body": {
+          "representation": "storage",
+          "value": "The proposed timeline looks reasonable for Q4 delivery."
+        },
+        "resolved": true
+      }
+    }
+  ]
+}

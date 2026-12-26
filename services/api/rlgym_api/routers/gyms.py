@@ -15,6 +15,7 @@ from rlgym_platform.context import PlatformContext
 from rlgym_platform.db_mgmt import browse, snapshots
 from rlgym_platform.db_mgmt import seeds as seed_service
 from rlgym_platform.errors import Forbidden, NotFound, Unavailable
+from rlgym_platform.gym_mgmt import context as context_service
 from rlgym_platform.gym_mgmt import service, system_messages, tooltests, upload, validation
 from rlgym_platform.models import Gym, User
 from rlgym_platform.platform_mgmt import settings as platform_settings
@@ -54,8 +55,32 @@ class SystemMessageBody(BaseModel):
     content: str | None = Field(None, max_length=system_messages.MAX_CHARS)
 
 
+class PrincipalBody(BaseModel):
+    """Who the agent acts as: a user of the gym's database, optionally with other context values."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    #: ``<table>:<primary key>`` of the user.
+    user_ref: str = Field(max_length=200)
+    #: Role to act in (default: the user's own role).
+    role: str | None = Field(None, max_length=80)
+    #: Fields of the user's row that the tools see with another value, e.g. ``{"org_id": "…"}``.
+    context: dict[str, str | int | float | bool | None] | None = None
+
+
+class ContextPreviewBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    seed_id: str | None = Field(None, max_length=80)
+    #: ``null`` = the default of the database.
+    principal: PrincipalBody | None = None
+
+
 class ToolTestBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+    #: Run the cases as this user / with these context values instead of the database's default.
+    principal: PrincipalBody | None = None
 
     #: Test against this seed database (default: the gym's default one).
     seed_id: str | None = Field(None, max_length=80)
@@ -410,6 +435,65 @@ async def delete_seed(gym_id: str, seed_id: str, request: Request, actor: User =
 
 
 # --------------------------------------------------------------------------- tool tests
+# --------------------------------------------------------------------------- context: who the agent acts as
+@router.get("/gyms/{gym_id}/context", tags=["context"], summary="What the gym's tools take from the acting user, the values that exist, and the default of a seed database")
+async def gym_context(
+    gym_id: str,
+    version: str | None = None,
+    seed_id: str | None = Query(None, max_length=80),
+    _: User = Depends(viewer),
+    platform: PlatformContext = Depends(get_platform),
+) -> dict[str, Any]:
+    async with platform.session() as session:
+        return await context_service.describe(platform, session, gym_id, version, seed_id)
+
+
+@router.get("/gyms/{gym_id}/context/users", tags=["context"], summary="Users of a seed database the agent can act as")
+async def gym_context_users(
+    gym_id: str,
+    version: str | None = None,
+    seed_id: str | None = Query(None, max_length=80),
+    q: str = Query("", max_length=120, description="Part of a name, e-mail address or id"),
+    field: str | None = Query(None, max_length=64, description="Only users with this value in a context field …"),
+    value: str | None = Query(None, max_length=500, description="… namely this one"),
+    limit: int = Query(25, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    _: User = Depends(viewer),
+    platform: PlatformContext = Depends(get_platform),
+) -> dict[str, Any]:
+    async with platform.session() as session:
+        return await context_service.users(platform, session, gym_id, version=version, seed_id=seed_id, q=q, field=field, value=value, limit=limit, offset=offset)
+
+
+@router.post("/gyms/{gym_id}/context/preview", tags=["context"], summary="Who a context resolves to and how many records its tools can reach (nothing is stored)")
+async def gym_context_preview(
+    gym_id: str,
+    body: ContextPreviewBody,
+    version: str | None = None,
+    _: User = Depends(viewer),
+    platform: PlatformContext = Depends(get_platform),
+) -> dict[str, Any]:
+    async with platform.session() as session:
+        return await context_service.preview(
+            platform, session, gym_id, version=version, seed_id=body.seed_id, principal=body.principal.model_dump() if body.principal else None
+        )
+
+
+@router.put("/gyms/{gym_id}/context/default", tags=["context"], summary="Choose who episodes on a seed database act as by default, or clear the choice (admin)")
+async def set_context_default(
+    gym_id: str, body: ContextPreviewBody, request: Request, actor: User = Depends(admin), platform: PlatformContext = Depends(get_platform)
+) -> dict[str, Any]:
+    async with platform.session() as session:
+        result = await context_service.set_default(platform, session, gym_id, seed_id=body.seed_id, principal=body.principal.model_dump() if body.principal else None)
+        await log_action(
+            session, request, "gym.context_default_changed", actor=actor, target_type="gym", target_id=gym_id,
+            detail={"seed_id": result["seed_id"], "context": result["configured"]},
+        )
+    # Tasks that start from this database without naming a user were proven with the other context.
+    result["tasks_queued_for_validation"] = await _revalidate_default_tasks(platform, gym_id)
+    return result
+
+
 @router.get("/gyms/{gym_id}/tool-tests", tags=["tool tests"], summary="Test cases per tool and the last test result of every seed database")
 async def tool_test_overview(gym_id: str, version: str | None = None, _: User = Depends(viewer), platform: PlatformContext = Depends(get_platform)) -> dict[str, Any]:
     async with platform.session() as session:
@@ -439,7 +523,8 @@ async def run_tool_tests(
 ) -> dict[str, Any]:
     async with platform.session() as session:
         result = await tooltests.run(
-            platform, session, actor, gym_id, version, seed_id=body.seed_id, all_seeds=body.all_seeds, tools=body.tools, case_ids=body.case_ids
+            platform, session, actor, gym_id, version, seed_id=body.seed_id, all_seeds=body.all_seeds, tools=body.tools, case_ids=body.case_ids,
+            principal=body.principal.model_dump() if body.principal else None,
         )
         await log_action(
             session, request, "gym.tools_tested", actor=actor, target_type="gym", target_id=gym_id,

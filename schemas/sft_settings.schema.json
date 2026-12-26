@@ -4,6 +4,37 @@
       "additionalProperties": false,
       "description": "``user_ref`` is ``<table>:<primary key>`` of a seeded user row.",
       "properties": {
+        "context": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Context"
+        },
         "fallback_query": {
           "anyOf": [
             {

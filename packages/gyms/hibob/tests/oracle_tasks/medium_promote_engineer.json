@@ -1,0 +1,225 @@
+{
+  "name": "Record a promotion with a raise",
+  "description": "Add a new current work entry that keeps site, department and manager, and a new salary entry from the same date.",
+  "category": "employee_records",
+  "difficulty": "medium",
+  "tags": [
+    "work-history",
+    "salary",
+    "promotion"
+  ],
+  "gym": {
+    "id": "hibob"
+  },
+  "system_message": "You are the HiBob Admin Service, a service user with full administrator rights in NovaTech's HiBob account. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Beth Johnson, a software engineer in Austin, is promoted to Senior Software Engineer with effect from 16 March 2026. Record this as a new work entry with the reason \"Promotion\"; her site, department and manager stay as they are. Her base salary goes up to 150,000 USD a year from the same date, paid monthly; give the salary entry the change type \"Promotion\".",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1774019950537_38xksj42f"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "new_work_entry",
+      "type": "sql",
+      "description": "The new work entry is current and keeps site, department and manager.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM works WHERE person_id = 20 AND is_current = 1 AND soft_delete = 0 AND title = 'Senior Software Engineer' AND effective_date = '2026-03-16' AND department = 'Engineering' AND site_id = 3 AND reports_to_id_in_company = 18",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Beth Johnson has no current work entry 'Senior Software Engineer' effective 2026-03-16 in Engineering at the Austin office reporting to Robert Chen."
+    },
+    {
+      "id": "old_work_entry_closed",
+      "type": "sql",
+      "description": "The earlier entry is history now, not changed otherwise.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM works WHERE id = 20 AND is_current = 0 AND title = 'Software Engineer' AND soft_delete = 0",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The previous work entry was not closed, or it was edited or deleted instead of a new entry being added."
+    },
+    {
+      "id": "work_reason",
+      "type": "sql",
+      "description": "The reason is kept with the new entry.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM entry_details d JOIN works w ON CAST(w.id AS TEXT) = d.entry_id WHERE d.table_name = 'works' AND w.person_id = 20 AND w.is_current = 1 AND d.details LIKE '%\"reason\": \"Promotion\"%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The new work entry does not carry the reason 'Promotion'."
+    },
+    {
+      "id": "new_salary",
+      "type": "sql",
+      "description": "The new salary is current.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM salary_history WHERE employee_id = 20 AND is_current = 1 AND soft_delete = 0 AND base_salary = 150000 AND currency = 'USD' AND pay_period = 'Annual' AND pay_frequency = 'Monthly' AND effective_date = '2026-03-16'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Beth Johnson has no current salary entry of 150,000 USD per year, paid monthly, effective 2026-03-16."
+    },
+    {
+      "id": "salary_change_type",
+      "type": "sql",
+      "description": "The salary entry carries the change type.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM entry_details d JOIN salary_history s ON CAST(s.id AS TEXT) = d.entry_id WHERE d.table_name = 'salary_history' AND s.employee_id = 20 AND s.is_current = 1 AND d.details LIKE '%\"workChangeType\": \"Promotion\"%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The new salary entry does not carry the change type 'Promotion'."
+    },
+    {
+      "id": "old_salary_kept",
+      "type": "sql",
+      "description": "The earlier salary is history.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM salary_history WHERE id = 20 AND is_current = 0 AND base_salary = 142000 AND soft_delete = 0",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The previous salary entry was not kept as history."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "works",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "person_id": 20
+          }
+        },
+        {
+          "table": "works",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            20
+          ],
+          "columns": [
+            "is_current",
+            "end_effective_date",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "salary_history",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "employee_id": 20
+          }
+        },
+        {
+          "table": "salary_history",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            20
+          ],
+          "columns": [
+            "is_current",
+            "can_be_deleted"
+          ]
+        },
+        {
+          "table": "entry_details",
+          "ops": [
+            "insert",
+            "update"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "read_by_identifier",
+      "arguments": {
+        "identifier": "beth.johnson@novatech.io"
+      }
+    },
+    {
+      "tool_name": "create_employee_work_entry",
+      "arguments": {
+        "id": "20",
+        "effectiveDate": "2026-03-16",
+        "site": "Austin Office",
+        "title": "Senior Software Engineer",
+        "department": "Engineering",
+        "reason": "Promotion",
+        "reportsTo": {
+          "id": "18"
+        }
+      }
+    },
+    {
+      "tool_name": "create_employee_salary_entry",
+      "arguments": {
+        "id": "20",
+        "base": {
+          "value": 150000,
+          "currency": "USD"
+        },
+        "payPeriod": "Annual",
+        "effectiveDate": "2026-03-16",
+        "payFrequency": "Monthly",
+        "workChangeType": "Promotion"
+      }
+    }
+  ]
+}

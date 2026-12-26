@@ -1,0 +1,130 @@
+{
+  "name": "Approve an invite request",
+  "description": "Find the pending invite request of one workspace among those of the organization and approve it.",
+  "category": "administration",
+  "difficulty": "easy",
+  "tags": [
+    "admin",
+    "invite request"
+  ],
+  "gym": {
+    "id": "slack"
+  },
+  "system_message": "You are John Smith, DevOps Engineer and primary owner of the Slack organization TechVault Electronics LLC. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Somebody asked to be invited to our Engineering workspace and the request is still waiting for a decision. Approve it. Leave the requests of the other workspaces alone.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1768305520001_q802uacn2"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "approved",
+      "type": "sql",
+      "description": "The request of the Engineering workspace is approved by John Smith.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_invite_requests WHERE id = 'IGBJV4N9EXGG' AND status = 'approved' AND processed_by = 'U78WIO9ZAOE9'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The invite request of the Engineering workspace was not approved."
+    },
+    {
+      "id": "invitation",
+      "type": "sql",
+      "description": "An invitation is on record for it.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_invites WHERE invite_request_id = 'IGBJV4N9EXGG' AND inviter_id = 'U78WIO9ZAOE9' AND team_id = 'TWHGQ1YAFE1I'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "No invitation was recorded for the approved request."
+    },
+    {
+      "id": "others_wait",
+      "type": "sql",
+      "description": "The request of the Ops workspace still waits.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_invite_requests WHERE id = 'IUJUKVNUPUQP' AND status = 'pending'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The invite request of another workspace was decided as well."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "slack_invite_requests",
+          "ops": [
+            "update"
+          ],
+          "where": {
+            "id": "IGBJV4N9EXGG"
+          }
+        },
+        {
+          "table": "slack_invites",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "invite_request_id": "IGBJV4N9EXGG"
+          }
+        },
+        {
+          "table": "slack_invite_channels",
+          "ops": [
+            "insert"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "admin_invite_requests_list",
+      "arguments": {}
+    },
+    {
+      "tool_name": "admin_invite_requests_approve",
+      "arguments": {
+        "invite_request_id": "IGBJV4N9EXGG"
+      }
+    }
+  ]
+}

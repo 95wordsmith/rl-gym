@@ -186,15 +186,26 @@ class EnvManager:
                 )
             env = self.sandbox_env_factory(self, package, instance_id)
             env.set_evaluator(evaluator)
-            return env
-        return Environment(
-            package=package,
-            db_path=self.db_path(instance_id),
-            store=self.store,
-            resolve_source=self.resolve_source,
-            evaluator=evaluator,
-            instance_id=instance_id,
-        )
+        else:
+            env = Environment(
+                package=package,
+                db_path=self.db_path(instance_id),
+                store=self.store,
+                resolve_source=self.resolve_source,
+                evaluator=evaluator,
+                instance_id=instance_id,
+            )
+        env.configured_principal = lambda seed_id: self.seeds.context_default(package, seed_id)
+        return env
+
+    def principal_of(self, db: Any, package: GymPackage, override: Any = None) -> Any:
+        """The user an episode on ``db`` acts as — exactly what :meth:`Environment.reset` works out."""
+        from .environment import resolve_principal
+        from .sqlite_backend import read_seed_info
+
+        info = read_seed_info(db)
+        configured = self.seeds.context_default(package, info["seed_id"]) if info.get("seed_id") else None
+        return resolve_principal(db, package.manifest, override, seed_default=info.get("acting_principal"), configured=configured)
 
     def info(self, instance_id: str) -> InstanceInfo:
         file = self.instance_dir(instance_id) / INSTANCE_FILE

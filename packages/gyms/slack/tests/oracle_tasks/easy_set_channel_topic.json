@@ -1,0 +1,104 @@
+{
+  "name": "Set the topic of a channel",
+  "description": "Change the topic of a channel the acting user is a member of, and nothing else about it.",
+  "category": "conversations",
+  "difficulty": "easy",
+  "tags": [
+    "channel",
+    "topic"
+  ],
+  "gym": {
+    "id": "slack"
+  },
+  "system_message": "You are John Smith, DevOps Engineer and primary owner of the Slack organization TechVault Electronics LLC. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Please set the topic of the channel #support-078 to \"West coast handoff - reply in threads\". Leave its purpose as it is.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1768305520001_q802uacn2"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "topic_set",
+      "type": "sql",
+      "description": "The channel has the new topic.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_channels WHERE id = 'COEYR8EUPOAT' AND json_extract(topic, '$.value') = 'West coast handoff - reply in threads'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The topic of #support-078 is not the text that was asked for."
+    },
+    {
+      "id": "purpose_kept",
+      "type": "sql",
+      "description": "The purpose is unchanged.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_channels WHERE id = 'COEYR8EUPOAT' AND json_extract(purpose, '$.value') = 'Coordinate partner launches and validate integrations - FYI'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The purpose of #support-078 was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "slack_channels",
+          "ops": [
+            "update"
+          ],
+          "where": {
+            "id": "COEYR8EUPOAT"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "users_conversations",
+      "arguments": {
+        "types": "public_channel,private_channel"
+      }
+    },
+    {
+      "tool_name": "conversations_set_topic",
+      "arguments": {
+        "channel": "COEYR8EUPOAT",
+        "topic": "West coast handoff - reply in threads"
+      }
+    }
+  ]
+}

@@ -11,6 +11,7 @@ import { CopyButton, Empty, ErrorState, JsonPanel, Loading, Notice, PageHeader }
 import { DbBrowser, DiffView, type DbSource } from "@/components/db-browser";
 import { ToolRunner } from "@/components/tool-runner";
 import { ToolBadges, ToolSchema } from "@/components/tool-schema";
+import { ContextPicker, ContextValues, type ContextChoice } from "@/components/context-picker";
 import { ConfirmDialog, Dialog, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/overlay";
 import { Badge, Button, Card, CardHeader, Field, Input, Mono, Select } from "@/components/ui/primitives";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
@@ -27,7 +28,7 @@ function Explorer() {
   const [picked, setPicked] = React.useState<string | null>(search.get("instance"));
   const [createOpen, setCreateOpen] = React.useState(false);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
-  const [draft, setDraft] = React.useState({ label: "", kind: search.get("kind") === "recording" ? "recording" : "explorer", source: "default", snapshot_id: "", seed_id: "", seed: "" });
+  const [draft, setDraft] = React.useState({ label: "", kind: search.get("kind") === "recording" ? "recording" : "explorer", source: "default", snapshot_id: "", seed_id: "", seed: "", principal: null as ContextChoice | null });
   const [revision, setRevision] = React.useState(0);
 
   const gyms = useQuery({ queryKey: ["gyms"], queryFn: () => api("/gyms") });
@@ -64,6 +65,7 @@ function Explorer() {
               : draft.source === "seed" && draft.seed_id
                 ? { type: "seed_database", seed_id: draft.seed_id }
                 : undefined,
+          episode_config: draft.principal ? { acting_principal_override: draft.principal } : undefined,
         },
       }),
     onSuccess: (created) => {
@@ -162,6 +164,7 @@ function Explorer() {
             <Badge tone={ended ? "neutral" : "success"}>{episode.status}</Badge>
             <span>
               acting as <span className="text-foreground">{episode.principal?.name ?? episode.principal?.user_id}</span> ({episode.principal?.role})
+              <ContextValues context={episode.principal?.context} />
             </span>
             <span>environment time {episode.current_time}</span>
             <span>step {episode.step_index}</span>
@@ -294,7 +297,7 @@ function Explorer() {
             </Select>
           </Field>
           <Field label="Start from">
-            <Select value={draft.source} onChange={(event) => setDraft({ ...draft, source: event.target.value })}>
+            <Select value={draft.source} onChange={(event) => setDraft({ ...draft, source: event.target.value, principal: null })}>
               <option value="default">The gym&apos;s default database</option>
               {(gym.data?.database?.seeds ?? []).length > 1 && <option value="seed">Another seed database of this gym</option>}
               <option value="snapshot">A saved snapshot</option>
@@ -302,7 +305,7 @@ function Explorer() {
           </Field>
           {draft.source === "seed" && (
             <Field label="Seed database" required hint="Every seed database has the gym's tables; the data differs.">
-              <Select value={draft.seed_id} onChange={(event) => setDraft({ ...draft, seed_id: event.target.value })}>
+              <Select value={draft.seed_id} onChange={(event) => setDraft({ ...draft, seed_id: event.target.value, principal: null })}>
                 <option value="">Choose…</option>
                 {(gym.data?.database?.seeds ?? []).map((item: any) => (
                   <option key={item.id} value={item.id}>
@@ -328,6 +331,13 @@ function Explorer() {
           <Field label="Seed" hint="Empty = 0. The same seed gives the same generated ids.">
             <Input type="number" value={draft.seed} onChange={(event) => setDraft({ ...draft, seed: event.target.value })} />
           </Field>
+          <ContextPicker
+            gymId={gymId || undefined}
+            seedId={draft.source === "seed" ? draft.seed_id || null : null}
+            seedBased={draft.source === "default" || (draft.source === "seed" && !!draft.seed_id)}
+            value={draft.principal}
+            onChange={(principal) => setDraft({ ...draft, principal })}
+          />
         </div>
       </Dialog>
       <ConfirmDialog open={deleteOpen} onOpenChange={setDeleteOpen} title="Delete this instance?" description="Its database copy and recorded calls are removed. Snapshots saved from it are kept." confirmLabel="Delete instance" danger loading={remove.isPending} onConfirm={() => remove.mutate()} />

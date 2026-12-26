@@ -1,0 +1,187 @@
+{
+  "name": "Cancel a meeting that did not take place",
+  "description": "Find a meeting by name and date and cancel it with the given reason; its invitees are canceled with it.",
+  "category": "scheduled_events",
+  "difficulty": "medium",
+  "tags": [
+    "cancellation",
+    "invitee",
+    "lookup"
+  ],
+  "gym": {
+    "id": "calendly"
+  },
+  "system_message": "You are Larry Marino, the owner of the organization Vertex on Calendly. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "The Product Demo of 8 November 2025 never took place because the host was ill, but it is still on record as active. Cancel it and give this reason: \"Host was ill - the demo did not take place\". Leave our other meetings as they are.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1772551734150_9tf0dkpha"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 25,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "event_canceled",
+      "type": "sql",
+      "description": "The Product Demo of 8 November 2025 is canceled with the given reason.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM scheduled_events WHERE id = '441a58b9-6b14-441b-9107-af3a104c379c' AND status = 'canceled' AND json_extract(cancellation, '$.reason') = 'Host was ill - the demo did not take place'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The Product Demo is not canceled with the reason that was asked for."
+    },
+    {
+      "id": "invitees_canceled",
+      "type": "sql",
+      "description": "None of its three invitees is active any more.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM invitees WHERE event = 'https://api.calendly.com/scheduled_events/441a58b9-6b14-441b-9107-af3a104c379c' AND status = 'canceled'",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "Not all three invitees of the Product Demo are canceled."
+    },
+    {
+      "id": "counter_recounted",
+      "type": "sql",
+      "description": "The invitee counter of the meeting shows no active invitee.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM scheduled_events WHERE id = '441a58b9-6b14-441b-9107-af3a104c379c' AND json_extract(invitees_counter, '$.active') = 0 AND json_extract(invitees_counter, '$.total') = 3",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The invitee counter of the Product Demo was not recounted."
+    },
+    {
+      "id": "cancellation_on_file",
+      "type": "sql",
+      "description": "One cancellation record with the reason was added.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM cancellations WHERE reason = 'Host was ill - the demo did not take place'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is not exactly one cancellation record with the given reason."
+    },
+    {
+      "id": "other_meetings_kept",
+      "type": "sql",
+      "description": "The nine other active meetings of Vertex are still active.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM scheduled_events WHERE event_type IN (SELECT uri FROM event_types WHERE profile_owner IN (SELECT uri FROM users WHERE current_organization = 'https://api.calendly.com/organizations/f52eb397-4c24-4f25-ab30-9ad015aa8a13')) AND status = 'active'",
+      "expect": {
+        "values": {
+          "n": 9
+        }
+      },
+      "failure_message": "Another meeting of the organization was canceled."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "scheduled_events",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "441a58b9-6b14-441b-9107-af3a104c379c"
+          ],
+          "columns": [
+            "status",
+            "cancellation",
+            "invitees_counter",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "invitees",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "6b642201-4ca3-47fd-a930-b2be21e290aa",
+            "8529f45e-3cc9-4654-86d2-5fd194398ea2"
+          ],
+          "columns": [
+            "status",
+            "cancellation",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "cancellations",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "reason": "Host was ill - the demo did not take place"
+          }
+        },
+        {
+          "table": "outgoing_communications",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "event_uri": "https://api.calendly.com/scheduled_events/441a58b9-6b14-441b-9107-af3a104c379c"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_events",
+      "arguments": {
+        "min_start_time": "2025-11-08T00:00:00Z",
+        "max_start_time": "2025-11-09T00:00:00Z"
+      }
+    },
+    {
+      "tool_name": "cancel_event",
+      "arguments": {
+        "uuid": "441a58b9-6b14-441b-9107-af3a104c379c",
+        "reason": "Host was ill - the demo did not take place"
+      }
+    }
+  ]
+}

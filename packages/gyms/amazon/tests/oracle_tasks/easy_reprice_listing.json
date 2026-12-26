@@ -1,0 +1,109 @@
+{
+  "name": "Lower the price of a listing",
+  "description": "Change the price of one listing and nothing else.",
+  "category": "listings",
+  "difficulty": "easy",
+  "tags": [
+    "listings",
+    "price"
+  ],
+  "gym": {
+    "id": "amazon"
+  },
+  "system_message": "You are the account manager of Mcclain, Miller and Henderson Corp, an Amazon seller, and you work through Amazon's Selling Partner API. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Our listing SKU-VFT9O07F on Amazon.com is priced too high against the competition. Lower its price to 349.99 USD. Leave everything else about the listing as it is.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1763988172951_2dldkf3x2"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "new_price",
+      "type": "sql",
+      "description": "The listing has the new price.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM listings_items WHERE sku = 'SKU-VFT9O07F' AND seller_id = 'SELLER_AD1IOR56FAO7' AND price = 349.99",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "SKU-VFT9O07F does not cost 349.99."
+    },
+    {
+      "id": "rest_unchanged",
+      "type": "sql",
+      "description": "Quantity, status and regular price are as before.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM listings_items WHERE id = 130 AND quantity = 43 AND status = 'ACTIVE' AND regular_price = 473.08 AND fulfillment_channel = 'AFN'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Something other than the price of the listing was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "listings_items",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            130
+          ],
+          "columns": [
+            "price",
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_listing_item",
+      "arguments": {
+        "sku": "SKU-VFT9O07F",
+        "marketplace_id": "ATVPDKIKX0DER"
+      }
+    },
+    {
+      "tool_name": "update_listing_partial",
+      "arguments": {
+        "sku": "SKU-VFT9O07F",
+        "price": 349.99
+      }
+    }
+  ]
+}

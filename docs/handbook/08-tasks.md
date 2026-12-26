@@ -33,8 +33,8 @@ This task ships with the helpdesk gym:
 Check 3 is what makes the difference between "the ticket ended up urgent" and "the job was done properly".
 An agent that sets the right ticket to urgent *and* closes three others fails.
 
-The platform comes with 106 ready-made tasks: ten for each of the five gyms written for the platform, and
-eight for each of the seven imported gyms. Every gym's tasks span three levels — easy, medium, hard.
+The platform comes with 162 ready-made tasks: ten for each of the five gyms written for the platform, and
+eight for each of the fourteen imported gyms. Every gym's tasks span three levels — easy, medium, hard.
 
 ## The task list
 
@@ -190,8 +190,7 @@ network and service errors only — a wrong answer from the model is never retri
 
 | Field | Meaning |
 |---|---|
-| **Acting principal (user reference)** | The user in the gym's data whose identity the agent takes, written `table:id` — e.g. `users:user_id`. Empty means the gym's (or the seed database's) normal choice. |
-| **Role override** | Gives the agent a different role from the one that user has. Empty means the user's own role. Use it to test what happens when an agent lacks a permission. |
+| **Context: who the agent acts as** | The user in the gym's data whose identity the agent takes, the role, and the values the tools take from that user — in some gyms this decides which records the tools can reach at all. The box shows the default of the starting database; **Change…** chooses another user, role or organisation for this task. See [the context](04-databases.md#the-context-who-the-agent-acts-as). |
 
 **What the agent may do.**
 

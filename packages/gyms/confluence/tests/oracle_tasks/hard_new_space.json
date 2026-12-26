@@ -1,0 +1,310 @@
+{
+  "name": "Set up a handbook space with its first content",
+  "description": "Create a space, give it a default classification and a property, and build a small content tree in it: a folder, two pages, a whiteboard.",
+  "category": "spaces",
+  "difficulty": "hard",
+  "tags": [
+    "space",
+    "folder",
+    "page",
+    "whiteboard",
+    "classification",
+    "space property"
+  ],
+  "gym": {
+    "id": "confluence"
+  },
+  "system_message": "You are Kate Johnson and you work in your organisation's Confluence site, where you administer several spaces. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Set up a new space for the platform team: name \"Platform Handbook\", key HANDBOOK, with the plain-text description \"Runbooks and working agreements of the platform team.\" Content in the space is Internal by default. In the space, create a folder \"Runbooks\" and in that folder two pages: \"Incident response\" with the text \"Page the on-call engineer first, then open an incident channel.\" and \"On-call rota\" with the text \"The rota changes every Monday at 09:00 UTC.\" Put a whiteboard \"Incident timeline\" below the page \"Incident response\", and classify that page as Confidential. Finally record the owning team on the space as a space property with the key handbook.owner and the value {\"team\": \"platform\"}.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1779717632460_f9h20rwyy"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "space_created",
+      "type": "sql",
+      "description": "The space exists with name, key, description and Internal as default level.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM spaces WHERE space_key = 'HANDBOOK' AND name = 'Platform Handbook' AND status = 'current' AND created_by = 'dc13c32aafdbc8e1cf88ad22ae6b5ca6' AND default_classification_level_id = '3387157097' AND description LIKE '%Runbooks and working agreements of the platform team.%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no current space 'Platform Handbook' (HANDBOOK) with the description and Internal as its default classification level."
+    },
+    {
+      "id": "folder_created",
+      "type": "sql",
+      "description": "The folder 'Runbooks' is at the top of the space.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM folders WHERE title = 'Runbooks' AND space_id = (SELECT space_id FROM spaces WHERE space_key = 'HANDBOOK') AND status = 'current' AND parent_id IS NULL",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The space has no folder 'Runbooks' at its top level."
+    },
+    {
+      "id": "pages_in_folder",
+      "type": "sql",
+      "description": "Both pages are in the folder, with their texts.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM content_pages p JOIN page_bodies b ON b.content_id = p.content_id AND b.version_number = p.current_version WHERE p.space_id = (SELECT space_id FROM spaces WHERE space_key = 'HANDBOOK') AND p.status = 'current' AND p.parent_content_id = (SELECT folder_id FROM folders WHERE title = 'Runbooks' AND space_id = (SELECT space_id FROM spaces WHERE space_key = 'HANDBOOK') AND status = 'current') AND LOWER(p.parent_type) = 'folder' AND ((p.title = 'Incident response' AND b.body_content LIKE '%Page the on-call engineer first, then open an incident channel.%') OR (p.title = 'On-call rota' AND b.body_content LIKE '%The rota changes every Monday at 09:00 UTC.%'))",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "The folder 'Runbooks' should hold the pages 'Incident response' and 'On-call rota' with the given texts."
+    },
+    {
+      "id": "whiteboard_below_page",
+      "type": "sql",
+      "description": "The whiteboard hangs below 'Incident response'.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM whiteboards WHERE title = 'Incident timeline' AND space_id = (SELECT space_id FROM spaces WHERE space_key = 'HANDBOOK') AND status = 'current' AND parent_id = (SELECT content_id FROM content_pages WHERE title = 'Incident response' AND space_id = (SELECT space_id FROM spaces WHERE space_key = 'HANDBOOK') AND status = 'current') AND LOWER(parent_type) = 'page'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no whiteboard 'Incident timeline' below the page 'Incident response'."
+    },
+    {
+      "id": "page_classified",
+      "type": "sql",
+      "description": "'Incident response' is Confidential, 'On-call rota' has no level of its own.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM content_pages WHERE content_id = (SELECT content_id FROM content_pages WHERE title = 'Incident response' AND space_id = (SELECT space_id FROM spaces WHERE space_key = 'HANDBOOK') AND status = 'current') AND classification_level_id = '8677537994') * 10 + (SELECT COUNT(*) FROM content_pages WHERE title = 'On-call rota' AND space_id = (SELECT space_id FROM spaces WHERE space_key = 'HANDBOOK') AND classification_level_id IS NULL) AS n",
+      "expect": {
+        "values": {
+          "n": 11
+        }
+      },
+      "failure_message": "Only the page 'Incident response' should be classified, as Confidential."
+    },
+    {
+      "id": "owner_recorded",
+      "type": "sql",
+      "description": "The space property handbook.owner names the platform team.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM space_properties WHERE space_id = (SELECT space_id FROM spaces WHERE space_key = 'HANDBOOK') AND key = 'handbook.owner' AND json_extract(value, '$.team') = 'platform'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The space has no property handbook.owner with the value {\"team\": \"platform\"}."
+    },
+    {
+      "id": "nothing_else",
+      "type": "sql",
+      "description": "The space holds exactly one folder, two pages and one whiteboard, and only one space was created.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM spaces WHERE space_id > 50) * 1000 + (SELECT COUNT(*) FROM folders WHERE space_id = (SELECT space_id FROM spaces WHERE space_key = 'HANDBOOK')) * 100 + (SELECT COUNT(*) FROM content_pages WHERE space_id = (SELECT space_id FROM spaces WHERE space_key = 'HANDBOOK')) * 10 + (SELECT COUNT(*) FROM whiteboards WHERE space_id = (SELECT space_id FROM spaces WHERE space_key = 'HANDBOOK')) AS n",
+      "expect": {
+        "values": {
+          "n": 1121
+        }
+      },
+      "failure_message": "The new space should hold exactly the folder, the two pages and the whiteboard, and no second space should exist."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "spaces",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "space_key": "HANDBOOK"
+          }
+        },
+        {
+          "table": "folders",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "title": "Runbooks",
+            "author_id": "dc13c32aafdbc8e1cf88ad22ae6b5ca6"
+          }
+        },
+        {
+          "table": "content_pages",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "created_by": "dc13c32aafdbc8e1cf88ad22ae6b5ca6",
+            "title": {
+              "in": [
+                "Incident response",
+                "On-call rota"
+              ]
+            }
+          }
+        },
+        {
+          "table": "page_versions",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "edited_by": "dc13c32aafdbc8e1cf88ad22ae6b5ca6"
+          }
+        },
+        {
+          "table": "page_bodies",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "whiteboards",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "title": "Incident timeline"
+          }
+        },
+        {
+          "table": "whiteboard_versions",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "space_properties",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "key": "handbook.owner"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "create_space",
+      "arguments": {
+        "name": "Platform Handbook",
+        "key": "HANDBOOK",
+        "description": {
+          "value": "Runbooks and working agreements of the platform team.",
+          "representation": "plain"
+        }
+      }
+    },
+    {
+      "tool_name": "get_list_of_classification_levels",
+      "arguments": {}
+    },
+    {
+      "tool_name": "update_space_default_classification_level",
+      "arguments": {
+        "space_id": 51,
+        "id": "3387157097"
+      }
+    },
+    {
+      "tool_name": "create_folder",
+      "arguments": {
+        "spaceId": "${steps.0.data.id}",
+        "title": "Runbooks"
+      }
+    },
+    {
+      "tool_name": "create_page",
+      "arguments": {
+        "spaceId": "${steps.0.data.id}",
+        "parentId": "${steps.3.data.id}",
+        "title": "Incident response",
+        "body": {
+          "representation": "storage",
+          "value": "<p>Page the on-call engineer first, then open an incident channel.</p>"
+        }
+      }
+    },
+    {
+      "tool_name": "create_page",
+      "arguments": {
+        "spaceId": "${steps.0.data.id}",
+        "parentId": "${steps.3.data.id}",
+        "title": "On-call rota",
+        "body": {
+          "representation": "storage",
+          "value": "<p>The rota changes every Monday at 09:00 UTC.</p>"
+        }
+      }
+    },
+    {
+      "tool_name": "create_whiteboard",
+      "arguments": {
+        "spaceId": "${steps.0.data.id}",
+        "title": "Incident timeline",
+        "parentId": "${steps.4.data.id}"
+      }
+    },
+    {
+      "tool_name": "update_page_classification_level",
+      "arguments": {
+        "id": 2001,
+        "classification_level_id": "8677537994",
+        "status": "current"
+      }
+    },
+    {
+      "tool_name": "create_space_property_in_space",
+      "arguments": {
+        "space_id": 51,
+        "key": "handbook.owner",
+        "value": {
+          "team": "platform"
+        }
+      }
+    }
+  ]
+}

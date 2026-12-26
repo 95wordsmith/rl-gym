@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.0",
+  "id": "calendly",
+  "name": "Calendly Scheduling",
+  "version": "1.0.0",
+  "description": "A Calendly organization seen through Calendly's API: members and groups, event types and availability, scheduled events and invitees, routing forms, webhooks and data compliance.",
+  "domain": "scheduling",
+  "author": "Imported with gymctl import-mcp",
+  "license": "",
+  "runtime": {
+    "language": "python",
+    "python_version": "3.11",
+    "entrypoint": "tools/__init__.py",
+    "dependencies": []
+  },
+  "database": {
+    "engine": "sqlite",
+    "schema": "database/schema.sql",
+    "seeds": [
+      {
+        "id": "db_1772551734150_9tf0dkpha",
+        "name": "vav-calendly-new",
+        "description": "",
+        "file": "database/seeds/db_1772551734150_9tf0dkpha.sql",
+        "default": true,
+        "initial_time": "2026-03-03T16:00:00Z",
+        "source": {
+          "database_id": "db_1772551734150_9tf0dkpha",
+          "server": "calendly-internal-prod",
+          "exported": "2026-03-03T15:28:59Z",
+          "file": "db_1772551734150_9tf0dkpha_seed.sql"
+        }
+      }
+    ],
+    "required_tables": []
+  },
+  "environment": {
+    "initial_time": "2026-03-03T16:00:00Z",
+    "time_advance_per_step_seconds": 1,
+    "acting_principal": {
+      "user_ref": "users:498c3354-9c8e-4042-9c3b-b67c395ce7f8",
+      "role": "owner",
+      "fallback_query": "SELECT u.id FROM users u JOIN organization_memberships m ON m.user_uri = u.uri AND m.organization_uri = u.current_organization WHERE m.role = 'owner' ORDER BY (SELECT COUNT(*) FROM users x WHERE x.current_organization = u.current_organization) DESC, u.id LIMIT 1"
+    },
+    "instructions": "environment/instructions.md",
+    "roles": {
+      "owner": [
+        "*"
+      ],
+      "admin": [
+        "organization:read",
+        "organization:manage",
+        "scheduling:manage"
+      ],
+      "user": [
+        "organization:read",
+        "scheduling:manage"
+      ]
+    }
+  },
+  "tools": "tools/tools.json",
+  "oracle_tasks": "tests/oracle_tasks/",
+  "docs": "README.md",
+  "limits": {
+    "max_tool_output_chars": 60000,
+    "default_page_size": 20,
+    "max_page_size": 100
+  }
+}

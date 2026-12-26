@@ -1,0 +1,366 @@
+{
+  "name": "Fulfil a web shop order from WFS stock and reduce it afterwards",
+  "description": "Check stock and the delivery promise, place a multichannel fulfilment order with two lines and cancel part of one line.",
+  "category": "multichannel",
+  "difficulty": "hard",
+  "tags": [
+    "wfs",
+    "multichannel",
+    "orders",
+    "multi-step"
+  ],
+  "gym": {
+    "id": "walmart"
+  },
+  "system_message": "You are the account manager of TechSeller Pro, a Walmart Marketplace seller, and you work through the Walmart Marketplace API. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "A customer of our own web shop ordered 3 units of MULTI-CHAN-001 and 2 units of MULTI-CHAN-002, to be fulfilled by Walmart from our WFS stock with standard shipping. Customer and recipient: Dana Whitfield, phone 4155550137, e-mail dana.whitfield@example.com, 88 Juniper Street, Portland, OR 97205, USA. Check first that WFS has enough of both items available and ask for the delivery promise for that address. Then place the order through our sales channel (our multichannel partner id is PARTNER-001, logged-in user ops@techseller.example) with the customer order number ORD2025-1126 and our order id WEB-ORD-1126; MULTI-CHAN-001 is line 1 and MULTI-CHAN-002 is line 2. Right after that the customer called: one unit of MULTI-CHAN-002 is enough. Cancel one unit of that line and leave the rest of the order as it is.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1769595177761_tkiekf7ux"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "promise_checked",
+      "type": "tool_output",
+      "description": "The delivery promise was asked for and WFS can fulfil the request.",
+      "required": true,
+      "weight": 1.0,
+      "tool_name": "fetch_delivery_promise_details",
+      "called": true,
+      "result_match": {
+        "data.all_can_be_fulfilled": true
+      },
+      "failure_message": "The delivery promise was not asked for before the order was placed."
+    },
+    {
+      "id": "order_placed",
+      "type": "sql",
+      "description": "The order exists on the web shop channel for the customer.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM customer_fulfillment_order WHERE seller_id = '0009671427A6C9A4E0531810007F681F' AND customer_order_no = 'ORD2025-1126' AND seller_order_id = 'WEB-ORD-1126' AND order_channel_id = 'WMT-CHANNEL-001' AND customer_first_name = 'Dana' AND customer_last_name = 'Whitfield' AND customer_phone = '4155550137' AND customer_email = 'dana.whitfield@example.com' AND order_status <> 'CANCELLED'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no open fulfilment order ORD2025-1126 / WEB-ORD-1126 for Dana Whitfield on the seller's sales channel."
+    },
+    {
+      "id": "two_lines",
+      "type": "sql",
+      "description": "Line 1 is 3 x MULTI-CHAN-001 and line 2 is 2 x MULTI-CHAN-002, standard shipping, neither cancelled.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n, SUM(CASE WHEN (l.seller_line_id = '1' AND l.sku = 'MULTI-CHAN-001' AND l.quantity = 3) OR (l.seller_line_id = '2' AND l.sku = 'MULTI-CHAN-002' AND l.quantity = 2) THEN 1 ELSE 0 END) AS right_lines, SUM(CASE WHEN l.shipping_method = 'STANDARD' AND l.line_status <> 'CANCELLED' THEN 1 ELSE 0 END) AS standard FROM customer_fulfillment_order_line l JOIN customer_fulfillment_order o ON o.fulfillment_order_id = l.fulfillment_order_id WHERE o.customer_order_no = 'ORD2025-1126' AND o.seller_id = '0009671427A6C9A4E0531810007F681F'",
+      "expect": {
+        "values": {
+          "n": 2,
+          "right_lines": 2,
+          "standard": 2
+        }
+      },
+      "failure_message": "The order does not have exactly the two lines that were asked for (3 x MULTI-CHAN-001 as line 1, 2 x MULTI-CHAN-002 as line 2, standard shipping)."
+    },
+    {
+      "id": "shipped_to_customer",
+      "type": "sql",
+      "description": "Both lines go to Dana Whitfield in Portland.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM customer_fulfillment_order_line l JOIN customer_fulfillment_order o ON o.fulfillment_order_id = l.fulfillment_order_id JOIN address a ON a.address_id = l.ship_to_address_id WHERE o.customer_order_no = 'ORD2025-1126' AND o.seller_id = '0009671427A6C9A4E0531810007F681F' AND a.address_line_1 = '88 Juniper Street' AND a.city = 'Portland' AND a.region_code = 'OR' AND a.postal_code = '97205' AND l.ship_to_first_name = 'Dana' AND l.ship_to_last_name = 'Whitfield'",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "The lines are not shipped to Dana Whitfield, 88 Juniper Street, Portland, OR 97205."
+    },
+    {
+      "id": "one_unit_cancelled",
+      "type": "sql",
+      "description": "One unit of line 2 is cancelled and nothing of line 1.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COALESCE(SUM(CASE WHEN l.seller_line_id = '2' THEN q.status_quantity ELSE 0 END), 0) AS line_2, COALESCE(SUM(CASE WHEN l.seller_line_id = '1' THEN q.status_quantity ELSE 0 END), 0) AS line_1 FROM order_line_quantity_info q JOIN customer_fulfillment_order_line l ON l.line_id = q.line_id JOIN customer_fulfillment_order o ON o.fulfillment_order_id = l.fulfillment_order_id WHERE o.customer_order_no = 'ORD2025-1126' AND o.seller_id = '0009671427A6C9A4E0531810007F681F' AND q.status = 'CANCELLED'",
+      "expect": {
+        "values": {
+          "line_2": 1,
+          "line_1": 0
+        }
+      },
+      "failure_message": "Not exactly one unit of line 2 (and none of line 1) is cancelled."
+    },
+    {
+      "id": "stock_reserved",
+      "type": "sql",
+      "description": "WFS stock is reserved for what remains: 3 and 1 units.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT SUM(CASE WHEN sku = 'MULTI-CHAN-001' THEN available_units ELSE 0 END) AS first, SUM(CASE WHEN sku = 'MULTI-CHAN-002' THEN available_units ELSE 0 END) AS second FROM wfs_inventory WHERE seller_id = '0009671427A6C9A4E0531810007F681F' AND sku IN ('MULTI-CHAN-001', 'MULTI-CHAN-002')",
+      "expect": {
+        "values": {
+          "first": 197,
+          "second": 149
+        }
+      },
+      "failure_message": "The available WFS units are not 197 (MULTI-CHAN-001) and 149 (MULTI-CHAN-002), i.e. 3 and 1 units reserved."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "address",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "address_line_1": "88 Juniper Street"
+          }
+        },
+        {
+          "table": "customer_fulfillment_order",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "customer_order_no": "ORD2025-1126"
+          }
+        },
+        {
+          "table": "customer_fulfillment_order_line",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "sku": {
+              "in": [
+                "MULTI-CHAN-001",
+                "MULTI-CHAN-002"
+              ]
+            },
+            "line_id": {
+              "regex": "^line-1[0-9]{2}$"
+            }
+          }
+        },
+        {
+          "table": "order_line_quantity_info",
+          "ops": [
+            "insert",
+            "update",
+            "delete"
+          ],
+          "where": {
+            "info_id": {
+              "regex": "^ORD-QTY-1[0-9]{2}$"
+            }
+          }
+        },
+        {
+          "table": "wfs_inventory",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "wfs-inv-007",
+            "wfs-inv-008"
+          ],
+          "columns": [
+            "available_units",
+            "modified_date",
+            "updated_at",
+            "raw_json"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_mcs_sales_channel_details",
+      "arguments": {
+        "partnerId": "PARTNER-001",
+        "loggedInUser": "ops@techseller.example"
+      }
+    },
+    {
+      "tool_name": "wfs_inventory_new",
+      "arguments": {
+        "sku": "MULTI-CHAN-001"
+      }
+    },
+    {
+      "tool_name": "wfs_inventory_new",
+      "arguments": {
+        "sku": "MULTI-CHAN-002"
+      }
+    },
+    {
+      "tool_name": "fetch_delivery_promise_details",
+      "arguments": {
+        "payload": {
+          "destinations": [
+            {
+              "address": {
+                "line1": "88 Juniper Street",
+                "city": "Portland",
+                "state": "OR",
+                "country": "USA",
+                "zip": "97205"
+              },
+              "fulfillmentType": "DELIVERY"
+            }
+          ],
+          "offerSelections": [
+            {
+              "offers": [
+                {
+                  "sku": "MULTI-CHAN-001",
+                  "lineId": "1",
+                  "salesUnit": "EACH",
+                  "requestedQuantity": {
+                    "unitOfMeasure": "EACH",
+                    "measurementValue": 3
+                  }
+                },
+                {
+                  "sku": "MULTI-CHAN-002",
+                  "lineId": "2",
+                  "salesUnit": "EACH",
+                  "requestedQuantity": {
+                    "unitOfMeasure": "EACH",
+                    "measurementValue": 2
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool_name": "create_customer_order",
+      "arguments": {
+        "payload": {
+          "orderChannelId": "${steps.0.data.sales_channels.0.channel_id}",
+          "sellerOrderId": "WEB-ORD-1126",
+          "customerOrderNo": "ORD2025-1126",
+          "customer": {
+            "contact": {
+              "name": {
+                "firstName": "Dana",
+                "lastName": "Whitfield"
+              },
+              "phone": "4155550137",
+              "email": "dana.whitfield@example.com"
+            }
+          },
+          "orderItems": [
+            {
+              "sellerLineId": "1",
+              "itemDetail": {
+                "sku": "MULTI-CHAN-001"
+              },
+              "qty": {
+                "unitOfMeasure": "EACH",
+                "measurementValue": 3
+              },
+              "shippingMethod": "STANDARD",
+              "shippingTo": {
+                "contact": {
+                  "name": {
+                    "firstName": "Dana",
+                    "lastName": "Whitfield"
+                  },
+                  "phone": "4155550137",
+                  "email": "dana.whitfield@example.com"
+                },
+                "address": {
+                  "line1": "88 Juniper Street",
+                  "city": "Portland",
+                  "state": "OR",
+                  "country": "USA",
+                  "zip": "97205"
+                }
+              }
+            },
+            {
+              "sellerLineId": "2",
+              "itemDetail": {
+                "sku": "MULTI-CHAN-002"
+              },
+              "qty": {
+                "unitOfMeasure": "EACH",
+                "measurementValue": 2
+              },
+              "shippingMethod": "STANDARD",
+              "shippingTo": {
+                "contact": {
+                  "name": {
+                    "firstName": "Dana",
+                    "lastName": "Whitfield"
+                  },
+                  "phone": "4155550137",
+                  "email": "dana.whitfield@example.com"
+                },
+                "address": {
+                  "line1": "88 Juniper Street",
+                  "city": "Portland",
+                  "state": "OR",
+                  "country": "USA",
+                  "zip": "97205"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool_name": "cancel_customer_order",
+      "arguments": {
+        "payload": {
+          "customerOrderNo": "ORD2025-1126",
+          "orderItems": [
+            {
+              "sellerLineId": "2",
+              "qty": {
+                "unitOfMeasure": "EACH",
+                "measurementValue": 1
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,188 @@
+{
+  "name": "Schedule a percentage-off promotion for an item",
+  "description": "Work out a promotional price from the item's regular price and schedule it for a given week.",
+  "category": "promotions",
+  "difficulty": "medium",
+  "tags": [
+    "pricing",
+    "promotions"
+  ],
+  "gym": {
+    "id": "walmart"
+  },
+  "system_message": "You are the account manager of TechSeller Pro, a Walmart Marketplace seller, and you work through the Walmart Marketplace API. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Schedule a promotion for our MacBook Air, SKU TECH-MBA-M2-256: from 8 December 2025, 00:00 UTC, to 14 December 2025, 23:59:59 UTC, it sells at a reduced price that is exactly 10 % below its regular price of today, shown against that regular price. Use the promo id mba-december-2025. The regular price itself does not change.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1769595177761_tkiekf7ux"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 25,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "promotion_scheduled",
+      "type": "sql",
+      "description": "The promotion runs 8 to 14 December 2025 at 989.10 USD against 1099.00 USD.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM promotional_price_lookup WHERE seller_id = '0009671427A6C9A4E0531810007F681F' AND sku = 'TECH-MBA-M2-256' AND promo_id = 'mba-december-2025' AND ROUND(current_price_amount, 2) = 989.1 AND ROUND(comparison_price_amount, 2) = 1099.0 AND current_price_type = 'REDUCED' AND effective_date = '2025-12-08 00:00:00' AND expiration_date = '2025-12-14 23:59:59'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no promotion mba-december-2025 for TECH-MBA-M2-256 at 989.10 USD (10 % below 1099.00) from 2025-12-08 00:00:00 to 2025-12-14 23:59:59 UTC."
+    },
+    {
+      "id": "only_this_promotion",
+      "type": "sql",
+      "description": "The item has this promotion and no other.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM promotional_price_lookup WHERE seller_id = '0009671427A6C9A4E0531810007F681F' AND sku = 'TECH-MBA-M2-256'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The item carries more than the one promotion."
+    },
+    {
+      "id": "regular_price_kept",
+      "type": "sql",
+      "description": "The regular price is still 1099.00 USD.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM item WHERE sku = 'TECH-MBA-M2-256' AND ROUND(price_amount, 2) = 1099.0",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The regular price of the item was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "promotional_price_lookup",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "sku": "TECH-MBA-M2-256",
+            "promo_id": "mba-december-2025"
+          }
+        },
+        {
+          "table": "promotional_price",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "sku": "TECH-MBA-M2-256"
+          }
+        },
+        {
+          "table": "promotional_price_entry",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "promo_id": "mba-december-2025"
+          }
+        },
+        {
+          "table": "feed",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "items_received": 1
+          }
+        },
+        {
+          "table": "bulk_promotional_price_feed",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "bulk_promotional_price_item",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "sku": "TECH-MBA-M2-256"
+          }
+        },
+        {
+          "table": "item_ingestion_status",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "sku": "TECH-MBA-M2-256"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "promotional_prices",
+      "arguments": {
+        "sku": "TECH-MBA-M2-256"
+      }
+    },
+    {
+      "tool_name": "update_a_promotional_price",
+      "arguments": {
+        "promo": true,
+        "sku": "TECH-MBA-M2-256",
+        "pricing": [
+          {
+            "effectiveDate": "2025-12-08T00:00:00Z",
+            "expirationDate": "2025-12-14T23:59:59Z",
+            "promoId": "mba-december-2025",
+            "processMode": "UPSERT",
+            "currentPriceType": "REDUCED",
+            "currentPrice": {
+              "currency": "USD",
+              "amount": 989.1
+            },
+            "comparisonPriceType": "BASE",
+            "comparisonPrice": {
+              "currency": "USD",
+              "amount": 1099.0
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -18,7 +18,7 @@ runs: many tasks, and each task several times. This chapter covers the tools for
 
 A benchmark is nothing more than tasks that share a **Benchmark / project** name
 ([task form, section A](08-tasks.md#section-a--task-info)). Every gym's ready-made tasks form one, named
-after the gym: `helpdesk-v1`, `jibble-v1`, `paypal-v1` and so on — twelve in all.
+after the gym: `helpdesk-v1`, `jibble-v1`, `paypal-v1` and so on — nineteen in all.
 
 **Rollouts & Benchmarks** lists them under **Benchmarks**, each with its gyms, number of tasks, mix of
 difficulties, and whether all its tasks are validated. **Run** starts a rollout over that benchmark.

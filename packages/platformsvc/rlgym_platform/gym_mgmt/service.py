@@ -18,7 +18,6 @@ from rlgym_envruntime import (
     open_sqlite,
     principal_summary,
     read_seed_info,
-    resolve_principal,
     tool_samples,
 )
 from sqlalchemy import func, select
@@ -188,7 +187,7 @@ async def seed_tool_samples(platform: PlatformContext, package: GymPackage, tool
             raise Conflict(f"The gym's database is not available yet: {exc}") from exc
         handle = open_sqlite(path, read_only=True)
         try:
-            principal = resolve_principal(handle.db, package.manifest, seed_default=read_seed_info(handle.db).get("acting_principal"))
+            principal = platform.envs.principal_of(handle.db, package)
             return {**tool_samples(package, tool_name, DatabaseSource(handle.db, principal)), "seed_id": seed.id}
         except KeyError:
             raise NotFound(f"Gym {package.id!r} has no tool {tool_name!r}.") from None
@@ -220,7 +219,7 @@ def _template_facts(platform: PlatformContext, package: GymPackage, seed_id: str
         schema: SchemaInfo = describe_schema(handle.db, with_counts=True)
         info = read_seed_info(handle.db)
         try:
-            principal = principal_summary(resolve_principal(handle.db, package.manifest, seed_default=info.get("acting_principal")))
+            principal = principal_summary(platform.envs.principal_of(handle.db, package))
         except EpisodeConfigError as exc:
             principal = {"error": str(exc)}
         return {

@@ -6,7 +6,8 @@ import * as React from "react";
 import { api } from "@/lib/api";
 import { cn, dateTime } from "@/lib/utils";
 
-import { Checkbox, Field, Input, Select } from "./ui/primitives";
+import { ContextPicker } from "./context-picker";
+import { Checkbox, Field, Select } from "./ui/primitives";
 
 /** What an environment is made from. Tasks and chat sessions use the same fields. */
 export interface InitialState {
@@ -20,6 +21,8 @@ export interface InitialState {
 export interface Principal {
   user_ref: string;
   role?: string | null;
+  /** Fields of the user's row that the tools see with another value (see ContextPicker). */
+  context?: Record<string, string | number | boolean | null> | null;
 }
 
 export interface ToolPolicy {
@@ -128,22 +131,31 @@ export function InitialStatePicker({
   );
 }
 
-/** The user the agent acts as. Two grid cells: the user and their role. */
-export function PrincipalFields({ gym, value, onChange }: { gym: any; value: Principal | null | undefined; onChange: (value: Principal | null) => void }) {
+/**
+ * The context of the episode: the user the agent acts as, the role, and the values the tools see.
+ * Takes a full row of the surrounding grid. `initialState` tells which database the users come from.
+ */
+export function PrincipalFields({
+  gymId,
+  initialState,
+  value,
+  onChange,
+}: {
+  gym?: any;
+  gymId: string | undefined;
+  initialState?: InitialState | null;
+  value: Principal | null | undefined;
+  onChange: (value: Principal | null) => void;
+}) {
+  const type = initialState?.type ?? "gym_default";
   return (
-    <>
-      <Field label="Acting principal (user reference)" hint={gym ? `Empty = ${gym.environment.acting_principal?.user_ref}` : "table:id"}>
-        <Input className="font-mono" value={value?.user_ref ?? ""} onChange={(event) => onChange(event.target.value ? { user_ref: event.target.value, role: value?.role ?? null } : null)} placeholder="users:user_id" />
-      </Field>
-      <Field label="Role override" hint="Empty = the user's own role">
-        <Select value={value?.role ?? ""} disabled={!value} onChange={(event) => value && onChange({ ...value, role: event.target.value || null })}>
-          <option value="">Default</option>
-          {Object.keys(gym?.environment?.roles ?? {}).map((role) => (
-            <option key={role}>{role}</option>
-          ))}
-        </Select>
-      </Field>
-    </>
+    <ContextPicker
+      gymId={gymId}
+      seedId={type === "seed_database" ? (initialState?.seed_id ?? null) : null}
+      seedBased={type === "gym_default" || (type === "seed_database" && !!initialState?.seed_id)}
+      value={value}
+      onChange={onChange}
+    />
   );
 }
 

@@ -1,0 +1,215 @@
+{
+  "name": "Add a child page with a property and a classification",
+  "description": "Create a page below a named page, attach a content property to it and classify it.",
+  "category": "pages",
+  "difficulty": "medium",
+  "tags": [
+    "page",
+    "content property",
+    "classification"
+  ],
+  "gym": {
+    "id": "confluence"
+  },
+  "system_message": "You are Kate Johnson and you work in your organisation's Confluence site, where you administer several spaces. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "In the Container Orchestration space, add a page titled \"Rate limits\" directly below the page \"API Planning\". Its text is one paragraph: \"Rate limits per client are agreed in the API guild on 2 June.\" Then give the new page a content property with the key review.state and the value {\"status\": \"pending\"}, and classify the page as Internal.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1779717632460_f9h20rwyy"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 25,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "page_created",
+      "type": "sql",
+      "description": "The page exists below 'API Planning', published by Kate Johnson.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM content_pages WHERE title = 'Rate limits' AND space_id = 45 AND status = 'current' AND parent_content_id = 801 AND LOWER(parent_type) = 'page' AND created_by = 'dc13c32aafdbc8e1cf88ad22ae6b5ca6'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no current page 'Rate limits' directly below 'API Planning' in the Container Orchestration space."
+    },
+    {
+      "id": "page_text",
+      "type": "sql",
+      "description": "The page holds the paragraph.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM page_bodies b JOIN content_pages p ON p.content_id = b.content_id AND p.current_version = b.version_number WHERE b.content_id = (SELECT content_id FROM content_pages WHERE title = 'Rate limits' AND space_id = 45 AND status = 'current') AND b.body_content LIKE '%Rate limits per client are agreed in the API guild on 2 June.%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The new page does not hold the given text."
+    },
+    {
+      "id": "property_set",
+      "type": "sql",
+      "description": "The page has the property review.state with status pending.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM content_properties WHERE content_type = 'page' AND content_id = (SELECT content_id FROM content_pages WHERE title = 'Rate limits' AND space_id = 45 AND status = 'current') AND key = 'review.state' AND json_extract(value, '$.status') = 'pending'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The new page has no content property review.state with the value {\"status\": \"pending\"}."
+    },
+    {
+      "id": "page_classified",
+      "type": "sql",
+      "description": "The page is classified as Internal.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM content_pages WHERE content_id = (SELECT content_id FROM content_pages WHERE title = 'Rate limits' AND space_id = 45 AND status = 'current') AND classification_level_id = '3387157097'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The new page is not classified as Internal."
+    },
+    {
+      "id": "one_page",
+      "type": "sql",
+      "description": "Exactly one page was created and the parent is unchanged.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM content_pages WHERE content_id > 2000) * 10 + (SELECT COUNT(*) FROM content_pages WHERE content_id = 801 AND current_version = 3 AND title = 'API Planning') AS n",
+      "expect": {
+        "values": {
+          "n": 11
+        }
+      },
+      "failure_message": "Exactly one page should have been created, and 'API Planning' itself should be unchanged."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "content_pages",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "space_id": 45,
+            "title": "Rate limits",
+            "created_by": "dc13c32aafdbc8e1cf88ad22ae6b5ca6"
+          }
+        },
+        {
+          "table": "page_versions",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "edited_by": "dc13c32aafdbc8e1cf88ad22ae6b5ca6"
+          }
+        },
+        {
+          "table": "page_bodies",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "content_properties",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "content_type": "page",
+            "key": "review.state"
+          }
+        },
+        {
+          "table": "content_property_versions",
+          "ops": [
+            "insert"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_spaces",
+      "arguments": {
+        "limit": 250
+      }
+    },
+    {
+      "tool_name": "get_pages_in_space",
+      "arguments": {
+        "id": 45,
+        "title": "API Planning"
+      }
+    },
+    {
+      "tool_name": "create_page",
+      "arguments": {
+        "spaceId": "45",
+        "parentId": "${steps.1.data.results.0.id}",
+        "title": "Rate limits",
+        "body": {
+          "representation": "storage",
+          "value": "<p>Rate limits per client are agreed in the API guild on 2 June.</p>"
+        }
+      }
+    },
+    {
+      "tool_name": "create_content_property_for_page",
+      "arguments": {
+        "page_id": 2001,
+        "key": "review.state",
+        "value": {
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "tool_name": "get_list_of_classification_levels",
+      "arguments": {}
+    },
+    {
+      "tool_name": "update_page_classification_level",
+      "arguments": {
+        "id": 2001,
+        "classification_level_id": "3387157097",
+        "status": "current"
+      }
+    }
+  ]
+}

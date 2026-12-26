@@ -1,0 +1,209 @@
+{
+  "name": "Clean up app requests and restrictions",
+  "description": "Work through the open app requests of the organization and one restriction, each with a different decision, without touching what is already closed.",
+  "category": "administration",
+  "difficulty": "hard",
+  "tags": [
+    "admin",
+    "apps",
+    "requests"
+  ],
+  "gym": {
+    "id": "slack"
+  },
+  "system_message": "You are John Smith, DevOps Engineer and primary owner of the Slack organization TechVault Electronics LLC. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Please clean up the app approvals of our organization. First, the Engineering workspace has one app request that is still open: approve that app for Engineering by granting the request. Second, the open app requests of our other workspaces are no longer wanted: cancel them. Third, one app is currently restricted in the Engineering workspace: lift that restriction, so that the app is neither approved nor restricted there. Do not touch requests that are already closed, or the approvals and restrictions of other workspaces.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1768305520001_q802uacn2"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 40,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "request_granted",
+      "type": "sql",
+      "description": "The open request of Engineering is approved.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_app_requests WHERE id = 'R-JL72W1X4M7Y' AND status = 'approved'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The open app request of the Engineering workspace was not granted."
+    },
+    {
+      "id": "app_approved",
+      "type": "sql",
+      "description": "Its app is approved in Engineering.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_approved_apps WHERE app_id = 'I8Q8BFRHPUB4' AND team_id = 'TWHGQ1YAFE1I'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The requested app is not approved in the Engineering workspace (exactly once)."
+    },
+    {
+      "id": "others_cancelled",
+      "type": "sql",
+      "description": "The open requests of the other workspaces are cancelled.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_app_requests WHERE id IN ('R-30AV7E5RP8I', 'R-FKSIQIQ69EA') AND status = 'cancelled'",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "The open app requests of the other workspaces were not both cancelled."
+    },
+    {
+      "id": "closed_untouched",
+      "type": "sql",
+      "description": "Closed requests are as they were.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_app_requests WHERE (id = 'R-GZ2BUIXCLIP' AND status = 'inactive') OR (id = 'R-EFIQD39DHTR' AND status = 'disabled')",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "A request that was closed already was changed."
+    },
+    {
+      "id": "restriction_lifted",
+      "type": "sql",
+      "description": "The app that was restricted in Engineering is neither restricted nor approved there.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM slack_restricted_apps WHERE app_id = 'IY939PP37F3D' AND team_id = 'TWHGQ1YAFE1I') + (SELECT COUNT(*) FROM slack_approved_apps WHERE app_id = 'IY939PP37F3D' AND (team_id = 'TWHGQ1YAFE1I' OR team_id IS NULL)) AS n",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "The restriction of the app in the Engineering workspace was not lifted, or the app was approved instead."
+    },
+    {
+      "id": "other_workspaces",
+      "type": "sql",
+      "description": "Restrictions and approvals of the other workspaces are as they were.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM slack_restricted_apps WHERE team_id IN ('TJM9LASF7RUZ', 'TY05VMRW24JX')) AS restricted, (SELECT COUNT(*) FROM slack_approved_apps WHERE team_id IN ('TJM9LASF7RUZ', 'TY05VMRW24JX')) AS approved",
+      "expect": {
+        "values": {
+          "restricted": 4,
+          "approved": 3
+        }
+      },
+      "failure_message": "Approvals or restrictions of the other workspaces changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "slack_app_requests",
+          "ops": [
+            "update"
+          ],
+          "where": {
+            "id": {
+              "in": [
+                "R-JL72W1X4M7Y",
+                "R-30AV7E5RP8I",
+                "R-FKSIQIQ69EA"
+              ]
+            }
+          }
+        },
+        {
+          "table": "slack_approved_apps",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "app_id": "I8Q8BFRHPUB4"
+          }
+        },
+        {
+          "table": "slack_restricted_apps",
+          "ops": [
+            "delete"
+          ],
+          "where": {
+            "app_id": "IY939PP37F3D"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "admin_apps_requests_list",
+      "arguments": {}
+    },
+    {
+      "tool_name": "admin_apps_restricted_list",
+      "arguments": {
+        "team_id": "TWHGQ1YAFE1I"
+      }
+    },
+    {
+      "tool_name": "admin_apps_approve",
+      "arguments": {
+        "app_id": "I8Q8BFRHPUB4",
+        "request_id": "R-JL72W1X4M7Y"
+      }
+    },
+    {
+      "tool_name": "admin_apps_requests_cancel",
+      "arguments": {
+        "request_id": "R-30AV7E5RP8I"
+      }
+    },
+    {
+      "tool_name": "admin_apps_requests_cancel",
+      "arguments": {
+        "request_id": "R-FKSIQIQ69EA"
+      }
+    },
+    {
+      "tool_name": "admin_apps_clear_resolution",
+      "arguments": {
+        "app_id": "IY939PP37F3D",
+        "team_id": "TWHGQ1YAFE1I"
+      }
+    }
+  ]
+}

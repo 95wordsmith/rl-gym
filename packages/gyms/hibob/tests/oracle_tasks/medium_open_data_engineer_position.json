@@ -1,0 +1,225 @@
+{
+  "name": "Open a new position with opening and budget",
+  "description": "Look up the job profile and the site, then create a position together with its opening and its budget in one go.",
+  "category": "workforce_planning",
+  "difficulty": "medium",
+  "tags": [
+    "positions",
+    "budget",
+    "opening"
+  ],
+  "gym": {
+    "id": "hibob"
+  },
+  "system_message": "You are the HiBob Admin Service, a service user with full administrator rights in NovaTech's HiBob account. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Workforce planning has approved a new position. Create the position \"Data Engineer\" in the Engineering department at the Austin office, with the job profile \"Software Engineer\". It gets one opening called \"Data Engineer - Austin\" with an expected start date of 1 June 2026, and a budget: an expected base salary of 125,000 USD per year (pay period Annual) and a total position cost of 160,000.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1774019950537_38xksj42f"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 30,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "position_created",
+      "type": "sql",
+      "description": "The position exists, vacant, with profile, site and department.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM positions p JOIN works w ON w.id = p.department WHERE p.name = 'Data Engineer' AND p.status = 'vacant' AND p.jobProfile = 1 AND p.site = 3 AND w.department = 'Engineering'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no vacant position 'Data Engineer' with the job profile Software Engineer at the Austin office in the Engineering department."
+    },
+    {
+      "id": "one_position_only",
+      "type": "sql",
+      "description": "Exactly one position was added.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM positions",
+      "expect": {
+        "values": {
+          "n": 11
+        }
+      },
+      "failure_message": "More than one position was created, or none."
+    },
+    {
+      "id": "opening_created",
+      "type": "sql",
+      "description": "The position has its one opening.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM position_openings o JOIN positions p ON p.id = o.positionId WHERE p.name = 'Data Engineer' AND o.positionOpeningName = 'Data Engineer - Austin' AND o.expectedStartDate = '2026-06-01' AND o.status = 'vacant'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The position has no opening 'Data Engineer - Austin' with the expected start date 2026-06-01."
+    },
+    {
+      "id": "one_opening_only",
+      "type": "sql",
+      "description": "Exactly one opening was added.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM position_openings",
+      "expect": {
+        "values": {
+          "n": 6
+        }
+      },
+      "failure_message": "More than one opening was created, or none."
+    },
+    {
+      "id": "budget_created",
+      "type": "sql",
+      "description": "The position has its budget.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM position_budgets b JOIN positions p ON p.budget = b.id WHERE p.name = 'Data Engineer' AND b.expectedBaseSalaryCurrencyValue = 125000 AND b.totalPositionCostCurrencyValue = 160000 AND b.salaryPayPeriod = 'Annual' AND b.currency = 'USD'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The position has no budget of 125,000 USD base salary per year and 160,000 total cost."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "positions",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "position_openings",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "position_budgets",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "positions",
+          "ops": [
+            "update"
+          ],
+          "where": {
+            "name": "Data Engineer"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "read_company_job_profiles",
+      "arguments": {
+        "fields": [
+          "/jobProfile/id",
+          "/jobProfile/title"
+        ],
+        "filters": []
+      }
+    },
+    {
+      "tool_name": "read_company_positions",
+      "arguments": {
+        "fields": [
+          "/position/id",
+          "/position/name",
+          "/position/site",
+          "/position/department"
+        ],
+        "filters": [],
+        "includeHumanReadable": true
+      }
+    },
+    {
+      "tool_name": "create_positions",
+      "arguments": {
+        "items": [
+          {
+            "objectType": "position",
+            "fields": {
+              "/position/name": {
+                "value": "Data Engineer"
+              },
+              "/position/jobProfile": {
+                "value": 1
+              },
+              "/position/site": {
+                "value": 3
+              },
+              "/position/department": {
+                "value": "Engineering"
+              },
+              "/position/positionOpening": {
+                "fields": {
+                  "/positionOpening/positionOpeningName": {
+                    "value": "Data Engineer - Austin"
+                  },
+                  "/positionOpening/expectedStartDate": {
+                    "value": "2026-06-01"
+                  }
+                }
+              },
+              "/position/positionBudget": {
+                "fields": {
+                  "/positionBudget/expectedBaseSalaryCurrencyValue": {
+                    "value": 125000
+                  },
+                  "/positionBudget/totalPositionCostCurrencyValue": {
+                    "value": 160000
+                  },
+                  "/positionBudget/salaryPayPeriod": {
+                    "value": "Annual"
+                  },
+                  "/positionBudget/currency": {
+                    "value": "USD"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

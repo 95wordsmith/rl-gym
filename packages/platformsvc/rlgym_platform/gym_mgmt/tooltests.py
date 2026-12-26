@@ -84,7 +84,9 @@ async def last_report(platform: PlatformContext, session: AsyncSession, gym_id: 
     return {"gym_id": package.id, "version": package.version, "seed_id": seed.id, "report": report}
 
 
-def _run_one(platform: PlatformContext, package: GymPackage, seed: SeedSource, tools: set[str] | None, only: set[str] | None) -> dict[str, Any]:
+def _run_one(
+    platform: PlatformContext, package: GymPackage, seed: SeedSource, tools: set[str] | None, only: set[str] | None, principal: Any = None
+) -> dict[str, Any]:
     """Run the cases against one seed database. Blocking."""
     try:
         seed_service.template_path(platform, package, seed)
@@ -109,6 +111,7 @@ def _run_one(platform: PlatformContext, package: GymPackage, seed: SeedSource, t
         cleanup=cleanup,
         tools=tools,
         only=only,
+        principal=principal,
     )
     return report.to_dict()
 
@@ -124,12 +127,19 @@ async def run(
     all_seeds: bool = False,
     tools: list[str] | None = None,
     case_ids: list[str] | None = None,
+    principal: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Run the gym's tool test cases against one seed database (default: the gym's default) or all of them.
 
-    ``tools`` / ``case_ids`` narrow the run. Returns one report per database, each with totals, a
-    per-tool summary and every case with the problems found.
+    ``tools`` / ``case_ids`` narrow the run. ``principal`` runs the cases as another user or with other
+    context values than the database's default (for one database only). Returns one report per
+    database, each with totals, a per-tool summary and every case with the problems found.
     """
+    from . import context as context_service
+
+    chosen_principal = context_service._principal(principal)
+    if chosen_principal is not None and all_seeds:
+        raise Invalid("A context belongs to one database: choose the database, not all of them.", details={"field": "principal"})
     package = await explorable_package(platform, session, gym_id, version)
     if not package.trusted:
         require_sandbox(platform)
@@ -148,12 +158,19 @@ async def run(
     lock = locks.setdefault(f"{package.id}@{package.version}", asyncio.Lock())
     if lock.locked():
         raise Conflict(f"Tool tests are already running for {package.ref}. Wait for them to finish.")
-    filtered = bool(tools or case_ids)
+    if chosen_principal is not None:
+        checked = await context_service.preview(platform, session, gym_id, version=version, seed_id=chosen[0].id, principal=principal)
+        if not checked["ok"]:
+            raise Invalid(checked["error"], details={"field": "principal"})
+    # A run under another context is, like a narrowed run, not "the last full test" of the database.
+    filtered = bool(tools or case_ids or chosen_principal)
     stamp = {"ran_at": to_iso(utcnow()), "ran_by": actor.email if actor else None, "filtered": filtered}
+    if chosen_principal is not None:
+        stamp["context"] = chosen_principal.model_dump(mode="json", exclude={"fallback_query"})
     reports: list[dict[str, Any]] = []
     async with lock:
         for seed in chosen:
-            report = await asyncio.to_thread(_run_one, platform, package, seed, set(tools) if tools else None, set(case_ids) if case_ids else None)
+            report = await asyncio.to_thread(_run_one, platform, package, seed, set(tools) if tools else None, set(case_ids) if case_ids else None, chosen_principal)
             report.update(seed_name=seed.name, **stamp)
             if not filtered:
                 # Only a full run replaces the stored report: "last tested" always means every case.

@@ -8,6 +8,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { CodeBlock, DifficultyBadge, Empty, ErrorState, JsonPanel, KeyValue, Loading, PageHeader, ValidationBadge } from "@/components/common";
+import { GymContext } from "@/components/gym-context";
 import { GymDatabases, ToolTests } from "@/components/gym-databases";
 import { Markdown } from "@/components/markdown";
 import { GymSystemMessageCard } from "@/components/system-message";
@@ -95,6 +96,7 @@ export default function GymPage() {
           <TabsTrigger value="database">
             Databases <Badge tone="neutral">{seeds.length}</Badge>
           </TabsTrigger>
+          <TabsTrigger value="context">Context</TabsTrigger>
           <TabsTrigger value="tests">Tool tests</TabsTrigger>
           <TabsTrigger value="tasks">
             Oracle tasks <Badge tone="neutral">{gym.oracle_tasks.length}</Badge>
@@ -269,6 +271,10 @@ export default function GymPage() {
 
         <TabsContent value="database">
           <GymDatabases gymId={id} gym={gym} />
+        </TabsContent>
+
+        <TabsContent value="context">
+          <GymContext gymId={id} gym={gym} />
         </TabsContent>
 
         <TabsContent value="tests">

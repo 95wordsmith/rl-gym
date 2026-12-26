@@ -1,0 +1,215 @@
+{
+  "name": "Set up a repricer strategy and move one item to it",
+  "description": "Create a repricer strategy and reassign one SKU to it with price limits, leaving the other assignments alone.",
+  "category": "repricer",
+  "difficulty": "medium",
+  "tags": [
+    "pricing",
+    "repricer",
+    "feeds"
+  ],
+  "gym": {
+    "id": "walmart"
+  },
+  "system_message": "You are the account manager of TechSeller Pro, a Walmart Marketplace seller, and you work through the Walmart Marketplace API. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Set up a new repricer strategy called \"Holiday Undercut\" that is switched on and prices 1.00 USD below the Buy Box price. Then move our MacBook Air, SKU TECH-MBA-M2-256, from the strategy it is on to the new one, with a minimum price of 950.00 and a maximum price of 1120.00. Our other items stay on their strategy, and the old strategy is kept.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1769595177761_tkiekf7ux"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 25,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "strategy_created",
+      "type": "sql",
+      "description": "The strategy exists, is switched on and holds one item.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM repricer_strategy WHERE seller_id = '0009671427A6C9A4E0531810007F681F' AND repricer_strategy_name = 'Holiday Undercut' AND enabled = 1 AND assigned_count = 1",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no enabled repricer strategy \"Holiday Undercut\" with exactly one assigned item."
+    },
+    {
+      "id": "strategy_rule",
+      "type": "sql",
+      "description": "Its only rule is the Buy Box price minus 1.00 USD.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n, SUM(CASE WHEN r.strategy_type = 'Buy Box Price' AND r.adjustment_type = 'UNIT' AND ROUND(r.adjustment_value, 2) = -1.0 THEN 1 ELSE 0 END) AS right_rule FROM repricer_strategy_rule r JOIN repricer_strategy s ON s.id = r.strategy_id WHERE s.seller_id = '0009671427A6C9A4E0531810007F681F' AND s.repricer_strategy_name = 'Holiday Undercut'",
+      "expect": {
+        "values": {
+          "n": 1,
+          "right_rule": 1
+        }
+      },
+      "failure_message": "The strategy does not have exactly one rule: Buy Box Price, adjusted by -1.00 (UNIT)."
+    },
+    {
+      "id": "item_moved",
+      "type": "sql",
+      "description": "The MacBook Air is on the new strategy only, between 950.00 and 1120.00.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n, SUM(CASE WHEN s.repricer_strategy_name = 'Holiday Undercut' AND ROUND(a.minimum_seller_allowed_price, 2) = 950.0 AND ROUND(a.maximum_seller_allowed_price, 2) = 1120.0 THEN 1 ELSE 0 END) AS moved FROM repricer_item_assignment a JOIN repricer_strategy s ON s.id = a.strategy_id WHERE a.seller_id = '0009671427A6C9A4E0531810007F681F' AND a.sku = 'TECH-MBA-M2-256'",
+      "expect": {
+        "values": {
+          "n": 1,
+          "moved": 1
+        }
+      },
+      "failure_message": "TECH-MBA-M2-256 is not assigned to \"Holiday Undercut\" alone with the limits 950.00 and 1120.00."
+    },
+    {
+      "id": "other_item_stays",
+      "type": "sql",
+      "description": "The iPhone stays on the old strategy, which now holds one item.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM repricer_item_assignment a JOIN repricer_strategy s ON s.id = a.strategy_id WHERE a.seller_id = '0009671427A6C9A4E0531810007F681F' AND a.sku = 'TECH-IPH15-128-BLK' AND s.repricer_strategy_name = 'Buy Box Strategy' AND s.assigned_count = 1 AND ROUND(a.minimum_seller_allowed_price, 2) = 750.0 AND ROUND(a.maximum_seller_allowed_price, 2) = 850.0",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The other item is no longer on \"Buy Box Strategy\" as before, or that strategy's item count is wrong."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "repricer_strategy",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "repricer_strategy_name": "Holiday Undercut"
+          }
+        },
+        {
+          "table": "repricer_strategy",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            1
+          ],
+          "columns": [
+            "assigned_count",
+            "updated_at",
+            "raw_json"
+          ]
+        },
+        {
+          "table": "repricer_strategy_rule",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "strategy_id": {
+              "gte": 4
+            }
+          }
+        },
+        {
+          "table": "repricer_item_assignment",
+          "ops": [
+            "insert",
+            "delete",
+            "update"
+          ],
+          "where": {
+            "sku": "TECH-MBA-M2-256"
+          }
+        },
+        {
+          "table": "feed",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "feed_type": "REPRICER"
+          }
+        },
+        {
+          "table": "item_ingestion_status",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "sku": "TECH-MBA-M2-256"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "an_item",
+      "arguments": {
+        "id": "TECH-MBA-M2-256"
+      }
+    },
+    {
+      "tool_name": "retrieve_repricer_strategy_details",
+      "arguments": {}
+    },
+    {
+      "tool_name": "create_repricer_strategy",
+      "arguments": {
+        "repricerStrategy": "Holiday Undercut",
+        "enabled": true,
+        "strategies": [
+          {
+            "strategyType": "Buy Box Price",
+            "adjustmentType": "UNIT",
+            "adjustmentValue": -1.0
+          }
+        ]
+      }
+    },
+    {
+      "tool_name": "assign_unassign_items_to_from_repricer_strategy",
+      "arguments": {
+        "Item": [
+          {
+            "Strategy": {
+              "sku": "TECH-MBA-M2-256",
+              "repricerStrategy": "Holiday Undercut",
+              "minimumSellerAllowedPrice": 950.0,
+              "maximumSellerAllowedPrice": 1120.0
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

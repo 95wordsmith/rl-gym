@@ -28,11 +28,11 @@ from rlgym_envruntime import (
     SeedRejected,
     SeedSource,
     UntrustedPackageError,
+    context_values,
     describe_schema,
     open_sqlite,
     principal_summary,
     read_seed_info,
-    resolve_principal,
     template_file,
 )
 from sqlalchemy import select
@@ -88,7 +88,8 @@ def _facts(platform: PlatformContext, package: GymPackage, seed: SeedSource, *, 
         schema = describe_schema(handle.db, with_counts=True)
         info = read_seed_info(handle.db)
         try:
-            principal: dict[str, Any] = principal_summary(resolve_principal(handle.db, package.manifest, seed_default=info.get("acting_principal")))
+            acting = platform.envs.principal_of(handle.db, package)
+            principal: dict[str, Any] = {**principal_summary(acting), "context": context_values(package, acting.record)}
         except EpisodeConfigError as exc:
             principal = {"error": str(exc)}
         facts: dict[str, Any] = {

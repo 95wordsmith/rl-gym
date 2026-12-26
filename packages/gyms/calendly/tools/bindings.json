@@ -1,0 +1,314 @@
+{
+  "tables": {
+    "users": {
+      "label": "user",
+      "hide": [
+        "token"
+      ]
+    },
+    "organizations": {
+      "label": "organization"
+    },
+    "organization_memberships": {
+      "label": "organization membership"
+    },
+    "organization_invitations": {
+      "label": "organization invitation"
+    },
+    "groups": {
+      "label": "group"
+    },
+    "group_relationships": {
+      "label": "group relationship"
+    },
+    "event_types": {
+      "label": "event type"
+    },
+    "one_off_event_types": {
+      "label": "one-off event type setting"
+    },
+    "event_type_availability_schedules": {
+      "label": "event type availability"
+    },
+    "user_availability_schedules": {
+      "label": "availability schedule"
+    },
+    "availability_rules": {
+      "label": "availability rule"
+    },
+    "user_busy_times": {
+      "label": "busy time"
+    },
+    "meeting_locations": {
+      "label": "meeting location"
+    },
+    "scheduled_events": {
+      "label": "scheduled event"
+    },
+    "invitees": {
+      "label": "invitee"
+    },
+    "invitee_no_shows": {
+      "label": "no-show record"
+    },
+    "cancellations": {
+      "label": "cancellation"
+    },
+    "guests": {
+      "label": "guest"
+    },
+    "calendar_events": {
+      "label": "calendar event"
+    },
+    "scheduling_links": {
+      "label": "scheduling link"
+    },
+    "shares": {
+      "label": "share"
+    },
+    "routing_forms": {
+      "label": "routing form"
+    },
+    "routing_form_questions": {
+      "label": "routing form question"
+    },
+    "routing_form_submissions": {
+      "label": "routing form submission"
+    },
+    "routing_form_submission_answers": {
+      "label": "routing form answer"
+    },
+    "webhook_subscriptions": {
+      "label": "webhook subscription"
+    },
+    "activity_log_entries": {
+      "label": "activity log entry",
+      "plural": "activity_log_entries"
+    },
+    "outgoing_communications": {
+      "label": "outgoing communication"
+    }
+  },
+  "tools": {
+    "get_user": {
+      "op": "handler",
+      "area": "Users"
+    },
+    "get_current_user": {
+      "op": "handler",
+      "area": "Users"
+    },
+    "create_user": {
+      "op": "handler",
+      "area": "Users"
+    },
+    "export_user": {
+      "op": "handler",
+      "area": "Users"
+    },
+    "list_events": {
+      "op": "handler",
+      "area": "Scheduled events"
+    },
+    "get_event": {
+      "op": "handler",
+      "area": "Scheduled events"
+    },
+    "cancel_event": {
+      "op": "handler",
+      "area": "Scheduled events"
+    },
+    "list_event_invitees": {
+      "op": "handler",
+      "area": "Scheduled events"
+    },
+    "get_event_invitee": {
+      "op": "handler",
+      "area": "Scheduled events"
+    },
+    "list_activity_log_entries": {
+      "op": "handler",
+      "area": "Organization"
+    },
+    "list_user_busy_times": {
+      "op": "handler",
+      "area": "Availability"
+    },
+    "get_invitee_no_show": {
+      "op": "handler",
+      "area": "Scheduled events"
+    },
+    "delete_invitee_no_show": {
+      "op": "handler",
+      "area": "Scheduled events"
+    },
+    "create_invitee_no_show": {
+      "op": "handler",
+      "area": "Scheduled events"
+    },
+    "create_user_busy_time": {
+      "op": "handler",
+      "area": "Availability"
+    },
+    "list_user_availability_schedules": {
+      "op": "handler",
+      "area": "Availability"
+    },
+    "list_user_meeting_locations": {
+      "op": "handler",
+      "area": "Availability"
+    },
+    "get_user_availability_schedule": {
+      "op": "handler",
+      "area": "Availability"
+    },
+    "create_user_availability_schedule": {
+      "op": "handler",
+      "area": "Availability"
+    },
+    "create_availability_rule": {
+      "op": "handler",
+      "area": "Availability"
+    },
+    "create_single_use_scheduling_link": {
+      "op": "handler",
+      "area": "Sharing"
+    },
+    "create_share": {
+      "op": "handler",
+      "area": "Sharing"
+    },
+    "get_webhook_subscription": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "list_webhook_subscriptions": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "delete_webhook_subscription": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "create_webhook_subscription": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "get_sample_webhook_data": {
+      "op": "handler",
+      "area": "Webhooks"
+    },
+    "list_users_event_types": {
+      "op": "handler",
+      "area": "Event types"
+    },
+    "create_event_type": {
+      "op": "handler",
+      "area": "Event types"
+    },
+    "get_event_type": {
+      "op": "handler",
+      "area": "Event types"
+    },
+    "update_event_type": {
+      "op": "handler",
+      "area": "Event types"
+    },
+    "list_event_type_available_times": {
+      "op": "handler",
+      "area": "Event types"
+    },
+    "list_event_type_hosts": {
+      "op": "handler",
+      "area": "Event types"
+    },
+    "create_one_off_event_type": {
+      "op": "handler",
+      "area": "Event types"
+    },
+    "delete_invitee_data": {
+      "op": "handler",
+      "area": "Communications and data compliance"
+    },
+    "delete_scheduled_event_data": {
+      "op": "handler",
+      "area": "Communications and data compliance"
+    },
+    "get_group": {
+      "op": "handler",
+      "area": "Organization"
+    },
+    "list_groups": {
+      "op": "handler",
+      "area": "Organization"
+    },
+    "get_organization": {
+      "op": "handler",
+      "area": "Organization"
+    },
+    "get_group_relationship": {
+      "op": "handler",
+      "area": "Organization"
+    },
+    "list_group_relationships": {
+      "op": "handler",
+      "area": "Organization"
+    },
+    "get_organization_invitation": {
+      "op": "handler",
+      "area": "Organization"
+    },
+    "list_organization_invitations": {
+      "op": "handler",
+      "area": "Organization"
+    },
+    "invite_user_to_organization": {
+      "op": "handler",
+      "area": "Organization"
+    },
+    "revoke_organization_invitation": {
+      "op": "handler",
+      "area": "Organization"
+    },
+    "get_organization_membership": {
+      "op": "handler",
+      "area": "Organization"
+    },
+    "list_organization_memberships": {
+      "op": "handler",
+      "area": "Organization"
+    },
+    "remove_user_from_organization": {
+      "op": "handler",
+      "area": "Organization"
+    },
+    "list_routing_forms": {
+      "op": "handler",
+      "area": "Routing forms"
+    },
+    "get_routing_form": {
+      "op": "handler",
+      "area": "Routing forms"
+    },
+    "list_routing_form_submissions": {
+      "op": "handler",
+      "area": "Routing forms"
+    },
+    "get_routing_form_submission": {
+      "op": "handler",
+      "area": "Routing forms"
+    },
+    "list_outgoing_communications": {
+      "op": "handler",
+      "area": "Communications and data compliance"
+    },
+    "list_event_type_availability_schedules": {
+      "op": "handler",
+      "area": "Event types"
+    },
+    "update_event_type_availability_schedule": {
+      "op": "handler",
+      "area": "Event types"
+    }
+  }
+}

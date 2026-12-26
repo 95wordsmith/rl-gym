@@ -1,0 +1,152 @@
+{
+  "name": "Retire a channel with a notice",
+  "description": "Join a public channel, leave a notice for its members and archive it.",
+  "category": "conversations",
+  "difficulty": "medium",
+  "tags": [
+    "channel",
+    "archive",
+    "message"
+  ],
+  "gym": {
+    "id": "slack"
+  },
+  "system_message": "You are John Smith, DevOps Engineer and primary owner of the Slack organization TechVault Electronics LLC. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "The channel #random-066 in Engineering is being retired. Post this notice there: \"This channel is retired - please use #support-018 from now on.\" and then archive the channel.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1768305520001_q802uacn2"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 25,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "notice",
+      "type": "sql",
+      "description": "The notice is in the channel, written by John Smith.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_messages WHERE channel = 'CGZH46ATF4S4' AND user = 'U78WIO9ZAOE9' AND text = 'This channel is retired - please use #support-018 from now on.'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The notice was not posted in #random-066."
+    },
+    {
+      "id": "archived",
+      "type": "sql",
+      "description": "The channel is archived.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_channels WHERE id = 'CGZH46ATF4S4' AND is_archived = 1 AND deleted_at IS NULL",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "#random-066 is not archived (or was deleted instead)."
+    },
+    {
+      "id": "other_open",
+      "type": "sql",
+      "description": "#support-018 is still open.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM slack_channels WHERE id = 'CB2QM2697RMJ' AND COALESCE(is_archived, 0) = 0",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "#support-018 was archived as well."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "slack_channel_members",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "channel_id": "CGZH46ATF4S4",
+            "user_id": "U78WIO9ZAOE9"
+          }
+        },
+        {
+          "table": "slack_messages",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "channel": "CGZH46ATF4S4"
+          }
+        },
+        {
+          "table": "slack_channels",
+          "ops": [
+            "update"
+          ],
+          "where": {
+            "id": "CGZH46ATF4S4"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_channels_list",
+      "arguments": {
+        "types": "public_channel",
+        "limit": 200
+      }
+    },
+    {
+      "tool_name": "conversations_join",
+      "arguments": {
+        "channel": "CGZH46ATF4S4"
+      }
+    },
+    {
+      "tool_name": "chat_post_message",
+      "arguments": {
+        "channel": "CGZH46ATF4S4",
+        "text": "This channel is retired - please use #support-018 from now on."
+      }
+    },
+    {
+      "tool_name": "conversations_archive",
+      "arguments": {
+        "channel": "CGZH46ATF4S4"
+      }
+    }
+  ]
+}

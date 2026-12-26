@@ -1,0 +1,105 @@
+{
+  "name": "Close a finished onboarding task",
+  "description": "Find one employee's open onboarding task by its name and mark it complete, leaving the same task of another new hire open.",
+  "category": "tasks",
+  "difficulty": "easy",
+  "tags": [
+    "onboarding",
+    "tasks"
+  ],
+  "gym": {
+    "id": "hibob"
+  },
+  "system_message": "You are the HiBob Admin Service, a service user with full administrator rights in NovaTech's HiBob account. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Priya Sharma has handed in her documents, so her onboarding task \"Complete I-9 Verification\" is done. Please mark it as complete.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1774019950537_38xksj42f"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "task_closed",
+      "type": "sql",
+      "description": "Priya Sharma's I-9 task is closed.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM employee_tasks WHERE employee_id = 35 AND task_name = 'Complete I-9 Verification' AND status = 'closed'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Priya Sharma's task 'Complete I-9 Verification' is not closed."
+    },
+    {
+      "id": "others_still_open",
+      "type": "sql",
+      "description": "The nine other onboarding tasks are still open.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM employee_tasks WHERE status = 'open'",
+      "expect": {
+        "values": {
+          "n": 9
+        }
+      },
+      "failure_message": "Another task was closed (Alan Cooper has a task of the same name), or the task is still open."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "employee_tasks",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            1
+          ],
+          "columns": [
+            "status",
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "read_all_open_tasks",
+      "arguments": {}
+    },
+    {
+      "tool_name": "complete_task",
+      "arguments": {
+        "taskId": "1"
+      }
+    }
+  ]
+}

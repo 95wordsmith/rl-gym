@@ -1,0 +1,185 @@
+{
+  "name": "Set up a private channel",
+  "description": "Create a private channel in the right team with exactly the people named.",
+  "category": "channels",
+  "difficulty": "medium",
+  "tags": [
+    "channel",
+    "private",
+    "membership"
+  ],
+  "gym": {
+    "id": "teams"
+  },
+  "system_message": "You are James Williams, HR Manager at CloudVentures Inc and a global administrator of its Microsoft Teams. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "I need a private channel for this year's pay review in the CloudVentures Technology Leadership Council team. Name it \"Compensation Review\", with the description \"Annual compensation review, HR and finance leads only\". I own it; Sarah Johnson and Emily Davis are its members, and nobody else.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "session_1930d404_db_1764307403396_ewmlhvv5p"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 20,
+    "max_tool_calls": 25,
+    "max_seconds": 600,
+    "max_tokens": 250000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "channel_created",
+      "type": "sql",
+      "description": "The private channel exists in the Technology Leadership Council with its description.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channels WHERE team_id = '447296a9-dd3e-4a0a-923a-86629d146626' AND display_name = 'Compensation Review' AND membership_type = 'private' AND description = 'Annual compensation review, HR and finance leads only' AND COALESCE(soft_delete, 0) = 0 AND COALESCE(is_archived, 0) = 0",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no private channel Compensation Review with the requested description in the Technology Leadership Council."
+    },
+    {
+      "id": "owner",
+      "type": "sql",
+      "description": "James Williams is its only owner.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channel_members WHERE channel_id = (SELECT channel_id FROM channels WHERE team_id = '447296a9-dd3e-4a0a-923a-86629d146626' AND display_name = 'Compensation Review' AND COALESCE(soft_delete, 0) = 0) AND roles LIKE '%owner%' AND display_name = 'James Williams'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "James Williams is not the owner of the channel."
+    },
+    {
+      "id": "members",
+      "type": "sql",
+      "description": "Sarah Johnson and Emily Davis are members, not owners.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channel_members WHERE channel_id = (SELECT channel_id FROM channels WHERE team_id = '447296a9-dd3e-4a0a-923a-86629d146626' AND display_name = 'Compensation Review' AND COALESCE(soft_delete, 0) = 0) AND roles NOT LIKE '%owner%' AND display_name IN ('Sarah Johnson', 'Emily Davis')",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "Sarah Johnson and Emily Davis should both be plain members of the channel."
+    },
+    {
+      "id": "nobody_else",
+      "type": "sql",
+      "description": "The channel has three people.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM channel_members WHERE channel_id = (SELECT channel_id FROM channels WHERE team_id = '447296a9-dd3e-4a0a-923a-86629d146626' AND display_name = 'Compensation Review' AND COALESCE(soft_delete, 0) = 0)",
+      "expect": {
+        "values": {
+          "n": 3
+        }
+      },
+      "failure_message": "The channel should have exactly three people."
+    },
+    {
+      "id": "one_channel",
+      "type": "sql",
+      "description": "One channel was created, and no other channel gained a member.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM channels WHERE id > 300) + (SELECT COUNT(*) FROM channel_members WHERE id > 1603 AND channel_id NOT IN (SELECT channel_id FROM channels WHERE team_id = '447296a9-dd3e-4a0a-923a-86629d146626' AND display_name = 'Compensation Review' AND COALESCE(soft_delete, 0) = 0)) AS n",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "More than the one channel was created, or people were added to other channels."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "channels",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "team_id": "447296a9-dd3e-4a0a-923a-86629d146626",
+            "display_name": "Compensation Review"
+          }
+        },
+        {
+          "table": "channel_members",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "display_name": {
+              "in": [
+                "James Williams",
+                "Sarah Johnson",
+                "Emily Davis"
+              ]
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_teams",
+      "arguments": {
+        "_select": "id,displayName"
+      }
+    },
+    {
+      "tool_name": "list_team_members",
+      "arguments": {
+        "teamId": "447296a9-dd3e-4a0a-923a-86629d146626"
+      }
+    },
+    {
+      "tool_name": "create_channel",
+      "arguments": {
+        "teamId": "447296a9-dd3e-4a0a-923a-86629d146626",
+        "displayName": "Compensation Review",
+        "description": "Annual compensation review, HR and finance leads only",
+        "membershipType": "private",
+        "members": [
+          {
+            "user_odata_bind": "https://graph.microsoft.com/v1.0/users('8e023edf-68fe-426f-a09d-f0af7cc6b938')",
+            "roles": [
+              "member"
+            ]
+          },
+          {
+            "user_odata_bind": "https://graph.microsoft.com/v1.0/users('37dabe34-284f-461f-ac7b-9791fedb6dd7')",
+            "roles": [
+              "member"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

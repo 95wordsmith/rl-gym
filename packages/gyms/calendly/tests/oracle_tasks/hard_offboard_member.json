@@ -1,0 +1,292 @@
+{
+  "name": "Offboard a member who has left",
+  "description": "Switch off the member's bookable event types, remove him from the organization and invite his successor.",
+  "category": "organization",
+  "difficulty": "hard",
+  "tags": [
+    "offboarding",
+    "membership",
+    "event type",
+    "invitation"
+  ],
+  "gym": {
+    "id": "calendly"
+  },
+  "system_message": "You are Larry Marino, the owner of the organization Vertex on Calendly. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Harold Kelly has left Vertex. Switch off every event type of his that can still be booked, then remove him from the organization, and invite his successor Nina Okafor (nina.okafor@vertex-team.example) to join us. Do not delete anything else: his past meetings stay on record.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1772551734150_9tf0dkpha"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "event_type_off",
+      "type": "sql",
+      "description": "His one bookable event type, Client Onboarding Session, is inactive.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM event_types WHERE profile_owner = 'https://api.calendly.com/users/083ddc4b-40db-41ff-b57e-ef762ff09cab' AND deleted_at IS NULL AND active = 1",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "Harold Kelly still has an event type that can be booked."
+    },
+    {
+      "id": "event_type_kept",
+      "type": "sql",
+      "description": "The event type itself is kept, with its name and length.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM event_types WHERE id = '2d5371e7-8b11-49d9-a7bb-cbb147636296' AND name = 'Client Onboarding Session' AND duration = 90 AND deleted_at IS NULL",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The Client Onboarding Session was changed beyond being switched off."
+    },
+    {
+      "id": "deleted_type_untouched",
+      "type": "sql",
+      "description": "His event type that was deleted earlier is untouched.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM event_types WHERE id = '2e206832-d5e7-4a9d-a244-357800be5ad1' AND updated_at = '2025-09-30T07:20:49.441951'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Harold Kelly's deleted event type was changed."
+    },
+    {
+      "id": "membership_removed",
+      "type": "sql",
+      "description": "He is no longer a member of Vertex.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM organization_memberships WHERE user_uri = 'https://api.calendly.com/users/083ddc4b-40db-41ff-b57e-ef762ff09cab'",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "Harold Kelly is still a member of the organization."
+    },
+    {
+      "id": "account_kept",
+      "type": "sql",
+      "description": "His account exists and belongs to no organization.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM users WHERE id = '083ddc4b-40db-41ff-b57e-ef762ff09cab' AND current_organization IS NULL",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Harold Kelly's account should remain, without an organization."
+    },
+    {
+      "id": "left_group",
+      "type": "sql",
+      "description": "He left the Vertex Finance Group, which now counts two members.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM groups g WHERE g.id = '1f6a8ad4-e59e-4c7d-bb39-0b4d0c49a873' AND g.member_count = 2 AND (SELECT COUNT(*) FROM group_relationships r WHERE r.groups = g.uri) = 2",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The Vertex Finance Group should have two members left."
+    },
+    {
+      "id": "members_left",
+      "type": "sql",
+      "description": "The eight other members are still members.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM organization_memberships WHERE organization_uri = 'https://api.calendly.com/organizations/f52eb397-4c24-4f25-ab30-9ad015aa8a13'",
+      "expect": {
+        "values": {
+          "n": 8
+        }
+      },
+      "failure_message": "Vertex should have eight members left."
+    },
+    {
+      "id": "successor_invited",
+      "type": "sql",
+      "description": "His successor has a pending invitation.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM organization_invitations WHERE lower(email) = 'nina.okafor@vertex-team.example' AND organization_uri = 'https://api.calendly.com/organizations/f52eb397-4c24-4f25-ab30-9ad015aa8a13' AND status = 'pending'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no pending invitation for Nina Okafor."
+    },
+    {
+      "id": "meetings_on_record",
+      "type": "sql",
+      "description": "The meetings he hosted are on record.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM scheduled_events WHERE event_memberships LIKE '%083ddc4b-40db-41ff-b57e-ef762ff09cab%'",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "A meeting that Harold Kelly hosted was removed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "event_types",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "2d5371e7-8b11-49d9-a7bb-cbb147636296"
+          ],
+          "columns": [
+            "active",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "activity_log_entries",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "organization": "https://api.calendly.com/organizations/f52eb397-4c24-4f25-ab30-9ad015aa8a13",
+            "namespace": "EventType",
+            "action": "Update"
+          }
+        },
+        {
+          "table": "organization_memberships",
+          "ops": [
+            "delete"
+          ],
+          "pk": [
+            "e3ba7f0d-ad71-47d3-888e-d595b94fd4de"
+          ]
+        },
+        {
+          "table": "group_relationships",
+          "ops": [
+            "delete"
+          ],
+          "pk": [
+            "3d43b962-3c06-4f3d-b546-4d496fb98b93"
+          ]
+        },
+        {
+          "table": "groups",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "1f6a8ad4-e59e-4c7d-bb39-0b4d0c49a873"
+          ],
+          "columns": [
+            "member_count",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "users",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "083ddc4b-40db-41ff-b57e-ef762ff09cab"
+          ],
+          "columns": [
+            "current_organization",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "organization_invitations",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "organization_uri": "https://api.calendly.com/organizations/f52eb397-4c24-4f25-ab30-9ad015aa8a13",
+            "email": {
+              "icontains": "nina.okafor@vertex-team.example"
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_organization_memberships",
+      "arguments": {}
+    },
+    {
+      "tool_name": "list_users_event_types",
+      "arguments": {
+        "user": "https://api.calendly.com/users/083ddc4b-40db-41ff-b57e-ef762ff09cab"
+      }
+    },
+    {
+      "tool_name": "update_event_type",
+      "arguments": {
+        "uuid": "2d5371e7-8b11-49d9-a7bb-cbb147636296",
+        "active": false
+      }
+    },
+    {
+      "tool_name": "remove_user_from_organization",
+      "arguments": {
+        "uuid": "e3ba7f0d-ad71-47d3-888e-d595b94fd4de"
+      }
+    },
+    {
+      "tool_name": "invite_user_to_organization",
+      "arguments": {
+        "org_uuid": "f52eb397-4c24-4f25-ab30-9ad015aa8a13",
+        "email": "nina.okafor@vertex-team.example"
+      }
+    }
+  ]
+}

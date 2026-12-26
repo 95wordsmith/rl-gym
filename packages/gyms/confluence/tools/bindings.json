@@ -1,0 +1,1076 @@
+{
+  "tables": {
+    "confluence_users": {
+      "label": "user"
+    },
+    "confluence_groups": {
+      "label": "group"
+    },
+    "confluence_group_members": {
+      "label": "group member"
+    },
+    "oauth_access_tokens": {
+      "label": "API token",
+      "hide": [
+        "encoded_token",
+        "api_token"
+      ]
+    },
+    "admin_keys": {
+      "label": "admin key",
+      "hide": [
+        "key"
+      ]
+    },
+    "spaces": {
+      "label": "space"
+    },
+    "space_properties": {
+      "label": "space property",
+      "plural": "space properties"
+    },
+    "space_permissions": {
+      "label": "space permission"
+    },
+    "space_permission_assignments": {
+      "label": "space permission assignment"
+    },
+    "space_permission_catalog": {
+      "label": "available space permission"
+    },
+    "space_roles": {
+      "label": "space role"
+    },
+    "space_role_assignments": {
+      "label": "space role assignment"
+    },
+    "space_role_configurations": {
+      "label": "space role mode"
+    },
+    "space_labels": {
+      "label": "space label"
+    },
+    "space_data_policies": {
+      "label": "space data policy",
+      "plural": "space data policies"
+    },
+    "content_data_policies": {
+      "label": "content data policy",
+      "plural": "content data policies"
+    },
+    "data_policy_metadata": {
+      "label": "data policy metadata",
+      "plural": "data policy metadata"
+    },
+    "classification_levels": {
+      "label": "classification level"
+    },
+    "content_pages": {
+      "label": "page"
+    },
+    "page_versions": {
+      "label": "page version"
+    },
+    "page_bodies": {
+      "label": "page body",
+      "plural": "page bodies"
+    },
+    "page_labels": {
+      "label": "page label"
+    },
+    "page_links": {
+      "label": "page link"
+    },
+    "content_restrictions": {
+      "label": "page restriction"
+    },
+    "content_blogposts": {
+      "label": "blog post"
+    },
+    "blogpost_versions": {
+      "label": "blog post version"
+    },
+    "blogpost_bodies": {
+      "label": "blog post body",
+      "plural": "blog post bodies"
+    },
+    "blogpost_labels": {
+      "label": "blog post label"
+    },
+    "footer_comments": {
+      "label": "footer comment"
+    },
+    "footer_comment_versions": {
+      "label": "footer comment version"
+    },
+    "inline_comments": {
+      "label": "inline comment"
+    },
+    "inline_comment_versions": {
+      "label": "inline comment version"
+    },
+    "attachments": {
+      "label": "attachment"
+    },
+    "attachment_versions": {
+      "label": "attachment version"
+    },
+    "attachment_bodies": {
+      "label": "attachment body",
+      "plural": "attachment bodies"
+    },
+    "attachment_labels": {
+      "label": "attachment label"
+    },
+    "attachment_properties": {
+      "label": "attachment property",
+      "plural": "attachment properties"
+    },
+    "custom_content": {
+      "label": "custom content",
+      "plural": "custom content"
+    },
+    "custom_content_versions": {
+      "label": "custom content version"
+    },
+    "custom_content_bodies": {
+      "label": "custom content body",
+      "plural": "custom content bodies"
+    },
+    "custom_content_labels": {
+      "label": "custom content label"
+    },
+    "content_properties": {
+      "label": "content property",
+      "plural": "content properties"
+    },
+    "content_property_versions": {
+      "label": "content property version"
+    },
+    "whiteboards": {
+      "label": "whiteboard"
+    },
+    "whiteboard_versions": {
+      "label": "whiteboard version"
+    },
+    "whiteboard_properties": {
+      "label": "whiteboard property",
+      "plural": "whiteboard properties"
+    },
+    "whiteboard_restrictions": {
+      "label": "whiteboard restriction"
+    },
+    "databases": {
+      "label": "database"
+    },
+    "folders": {
+      "label": "folder"
+    },
+    "smart_links": {
+      "label": "Smart Link"
+    },
+    "labels": {
+      "label": "label"
+    },
+    "likes": {
+      "label": "like"
+    },
+    "reactions": {
+      "label": "reaction"
+    },
+    "mentions": {
+      "label": "mention"
+    },
+    "favorites": {
+      "label": "favorite"
+    },
+    "watches": {
+      "label": "watch",
+      "plural": "watches"
+    },
+    "tasks": {
+      "label": "task"
+    },
+    "permitted_operations": {
+      "label": "permitted operation"
+    },
+    "app_properties": {
+      "label": "Forge app property",
+      "plural": "Forge app properties"
+    },
+    "redactions": {
+      "label": "redaction",
+      "hide": [
+        "original_text"
+      ]
+    },
+    "redaction_sessions": {
+      "label": "redaction session"
+    },
+    "redaction_history": {
+      "label": "redaction history entry",
+      "plural": "redaction history"
+    },
+    "operation_logs": {
+      "label": "operation log entry",
+      "plural": "operation log",
+      "hide": [
+        "ip_address",
+        "user_agent"
+      ]
+    },
+    "site_invitations": {
+      "label": "site invitation"
+    }
+  },
+  "tools": {
+    "get_tasks": {
+      "op": "handler",
+      "area": "Tasks"
+    },
+    "get_task_by_id": {
+      "op": "handler",
+      "area": "Tasks"
+    },
+    "update_task": {
+      "op": "handler",
+      "area": "Tasks"
+    },
+    "get_spaces": {
+      "op": "handler",
+      "area": "Spaces"
+    },
+    "create_space": {
+      "op": "handler",
+      "area": "Spaces"
+    },
+    "get_space_by_id": {
+      "op": "handler",
+      "area": "Spaces"
+    },
+    "get_space_properties_in_space": {
+      "op": "handler",
+      "area": "Space properties"
+    },
+    "create_space_property_in_space": {
+      "op": "handler",
+      "area": "Space properties"
+    },
+    "delete_space_property_by_id": {
+      "op": "handler",
+      "area": "Space properties"
+    },
+    "get_space_property_by_id": {
+      "op": "handler",
+      "area": "Space properties"
+    },
+    "update_space_property_by_id": {
+      "op": "handler",
+      "area": "Space properties"
+    },
+    "get_space_permissions": {
+      "op": "handler",
+      "area": "Space permissions and roles"
+    },
+    "get_labels_for_space_content": {
+      "op": "handler",
+      "area": "Labels"
+    },
+    "get_labels_for_space": {
+      "op": "handler",
+      "area": "Labels"
+    },
+    "check_site_access_for_a_list_of_emails": {
+      "op": "handler",
+      "area": "Users and site access"
+    },
+    "invite_a_list_of_emails_to_the_site": {
+      "op": "handler",
+      "area": "Users and site access"
+    },
+    "create_bulk_user_lookup_using_ids": {
+      "op": "handler",
+      "area": "Users and site access"
+    },
+    "get_pages": {
+      "op": "handler",
+      "area": "Pages"
+    },
+    "create_page": {
+      "op": "handler",
+      "area": "Pages"
+    },
+    "get_page_by_id": {
+      "op": "handler",
+      "area": "Pages"
+    },
+    "delete_page": {
+      "op": "handler",
+      "area": "Pages"
+    },
+    "update_page": {
+      "op": "handler",
+      "area": "Pages"
+    },
+    "update_page_title": {
+      "op": "handler",
+      "area": "Pages"
+    },
+    "get_pages_in_space": {
+      "op": "handler",
+      "area": "Pages"
+    },
+    "get_pages_for_label": {
+      "op": "handler",
+      "area": "Pages"
+    },
+    "get_descendants_of_page": {
+      "op": "handler",
+      "area": "Content tree"
+    },
+    "get_direct_children_of_a_page": {
+      "op": "handler",
+      "area": "Content tree"
+    },
+    "get_page_versions": {
+      "op": "handler",
+      "area": "Pages"
+    },
+    "get_version_details_for_page_version": {
+      "op": "handler",
+      "area": "Pages"
+    },
+    "get_blog_posts": {
+      "op": "handler",
+      "area": "Blog posts"
+    },
+    "create_blog_post": {
+      "op": "handler",
+      "area": "Blog posts"
+    },
+    "get_blog_post_by_id": {
+      "op": "handler",
+      "area": "Blog posts"
+    },
+    "update_blog_post": {
+      "op": "handler",
+      "area": "Blog posts"
+    },
+    "delete_blog_post": {
+      "op": "handler",
+      "area": "Blog posts"
+    },
+    "get_blog_posts_in_space": {
+      "op": "handler",
+      "area": "Blog posts"
+    },
+    "get_blogposts_for_label": {
+      "op": "handler",
+      "area": "Blog posts"
+    },
+    "get_version_details_for_blog_post_version": {
+      "op": "handler",
+      "area": "Blog posts"
+    },
+    "get_blog_post_versions": {
+      "op": "handler",
+      "area": "Blog posts"
+    },
+    "get_blog_posts_for_label": {
+      "op": "handler",
+      "area": "Blog posts"
+    },
+    "get_footer_comments_for_page": {
+      "op": "handler",
+      "area": "Comments"
+    },
+    "get_inline_comments_for_page": {
+      "op": "handler",
+      "area": "Comments"
+    },
+    "get_footer_comments_for_blog_post": {
+      "op": "handler",
+      "area": "Comments"
+    },
+    "get_inline_comments_for_blog_post": {
+      "op": "handler",
+      "area": "Comments"
+    },
+    "get_attachment_comments": {
+      "op": "handler",
+      "area": "Comments"
+    },
+    "get_custom_content_comments": {
+      "op": "handler",
+      "area": "Custom content"
+    },
+    "get_footer_comments": {
+      "op": "handler",
+      "area": "Comments"
+    },
+    "get_inline_comments": {
+      "op": "handler",
+      "area": "Comments"
+    },
+    "get_footer_comment_by_id": {
+      "op": "handler",
+      "area": "Comments"
+    },
+    "get_inline_comment_by_id": {
+      "op": "handler",
+      "area": "Comments"
+    },
+    "create_footer_comment": {
+      "op": "handler",
+      "area": "Comments"
+    },
+    "create_inline_comment": {
+      "op": "handler",
+      "area": "Comments"
+    },
+    "update_footer_comment": {
+      "op": "handler",
+      "area": "Comments"
+    },
+    "update_inline_comment": {
+      "op": "handler",
+      "area": "Comments"
+    },
+    "delete_footer_comment": {
+      "op": "handler",
+      "area": "Comments"
+    },
+    "delete_inline_comment": {
+      "op": "handler",
+      "area": "Comments"
+    },
+    "get_children_footer_comments": {
+      "op": "handler",
+      "area": "Comments"
+    },
+    "get_children_inline_comments": {
+      "op": "handler",
+      "area": "Comments"
+    },
+    "get_footer_comment_versions": {
+      "op": "handler",
+      "area": "Comments"
+    },
+    "get_version_details_for_footer_comment_version": {
+      "op": "handler",
+      "area": "Comments"
+    },
+    "get_inline_comment_versions": {
+      "op": "handler",
+      "area": "Comments"
+    },
+    "get_version_details_for_inline_comment_version": {
+      "op": "handler",
+      "area": "Comments"
+    },
+    "get_space_role_mode": {
+      "op": "handler",
+      "area": "Space permissions and roles"
+    },
+    "get_available_space_roles": {
+      "op": "handler",
+      "area": "Space permissions and roles"
+    },
+    "get_space_role_by_id": {
+      "op": "handler",
+      "area": "Space permissions and roles"
+    },
+    "create_a_space_role": {
+      "op": "handler",
+      "area": "Space permissions and roles"
+    },
+    "update_a_space_role": {
+      "op": "handler",
+      "area": "Space permissions and roles"
+    },
+    "delete_a_space_role": {
+      "op": "handler",
+      "area": "Space permissions and roles"
+    },
+    "get_space_role_assignments": {
+      "op": "handler",
+      "area": "Space permissions and roles"
+    },
+    "set_space_role_assignments": {
+      "op": "handler",
+      "area": "Space permissions and roles"
+    },
+    "get_attachments": {
+      "op": "handler",
+      "area": "Attachments"
+    },
+    "get_attachment_by_id": {
+      "op": "handler",
+      "area": "Attachments"
+    },
+    "delete_attachment": {
+      "op": "handler",
+      "area": "Attachments"
+    },
+    "get_attachments_for_blog_post": {
+      "op": "handler",
+      "area": "Attachments"
+    },
+    "get_attachments_for_custom_content": {
+      "op": "handler",
+      "area": "Custom content"
+    },
+    "get_attachments_for_label": {
+      "op": "handler",
+      "area": "Attachments"
+    },
+    "get_attachments_for_page": {
+      "op": "handler",
+      "area": "Attachments"
+    },
+    "get_labels_for_attachment": {
+      "op": "handler",
+      "area": "Labels"
+    },
+    "get_version_details_for_attachment_version": {
+      "op": "handler",
+      "area": "Attachments"
+    },
+    "get_attachment_versions": {
+      "op": "handler",
+      "area": "Attachments"
+    },
+    "create_whiteboard": {
+      "op": "handler",
+      "area": "Whiteboards"
+    },
+    "get_whiteboard_by_id": {
+      "op": "handler",
+      "area": "Whiteboards"
+    },
+    "delete_whiteboard": {
+      "op": "handler",
+      "area": "Whiteboards"
+    },
+    "get_descendants_of_a_whiteboard": {
+      "op": "handler",
+      "area": "Content tree"
+    },
+    "get_direct_children_of_a_whiteboard": {
+      "op": "handler",
+      "area": "Content tree"
+    },
+    "get_permitted_operations_for_attachment": {
+      "op": "handler",
+      "area": "Permitted operations"
+    },
+    "get_permitted_operations_for_blog_post": {
+      "op": "handler",
+      "area": "Permitted operations"
+    },
+    "get_permitted_operations_for_custom_content": {
+      "op": "handler",
+      "area": "Permitted operations"
+    },
+    "get_permitted_operations_for_page": {
+      "op": "handler",
+      "area": "Permitted operations"
+    },
+    "get_permitted_operations_for_a_whiteboard": {
+      "op": "handler",
+      "area": "Permitted operations"
+    },
+    "get_permitted_operations_for_a_database": {
+      "op": "handler",
+      "area": "Permitted operations"
+    },
+    "get_permitted_operations_for_a_smart_link_in_the_content_tree": {
+      "op": "handler",
+      "area": "Permitted operations"
+    },
+    "get_permitted_operations_for_a_folder": {
+      "op": "handler",
+      "area": "Permitted operations"
+    },
+    "get_permitted_operations_for_footer_comment": {
+      "op": "handler",
+      "area": "Permitted operations"
+    },
+    "get_permitted_operations_for_inline_comment": {
+      "op": "handler",
+      "area": "Permitted operations"
+    },
+    "get_permitted_operations_for_space": {
+      "op": "handler",
+      "area": "Permitted operations"
+    },
+    "get_available_space_permissions": {
+      "op": "handler",
+      "area": "Space permissions and roles"
+    },
+    "get_space_permissions_assignments": {
+      "op": "handler",
+      "area": "Space permissions and roles"
+    },
+    "create_folder": {
+      "op": "handler",
+      "area": "Folders"
+    },
+    "delete_folder": {
+      "op": "handler",
+      "area": "Folders"
+    },
+    "get_folder_by_id": {
+      "op": "handler",
+      "area": "Folders"
+    },
+    "get_descendants_of_folder": {
+      "op": "handler",
+      "area": "Content tree"
+    },
+    "get_direct_children_of_a_folder": {
+      "op": "handler",
+      "area": "Content tree"
+    },
+    "create_database": {
+      "op": "handler",
+      "area": "Databases"
+    },
+    "get_database_by_id": {
+      "op": "handler",
+      "area": "Databases"
+    },
+    "delete_database": {
+      "op": "handler",
+      "area": "Databases"
+    },
+    "get_descendants_of_a_database": {
+      "op": "handler",
+      "area": "Content tree"
+    },
+    "get_direct_children_of_a_database": {
+      "op": "handler",
+      "area": "Content tree"
+    },
+    "create_smart_link_in_the_content_tree": {
+      "op": "handler",
+      "area": "Smart Links"
+    },
+    "delete_smart_link_in_the_content_tree": {
+      "op": "handler",
+      "area": "Smart Links"
+    },
+    "get_smart_link_in_the_content_tree_by_id": {
+      "op": "handler",
+      "area": "Smart Links"
+    },
+    "get_descendants_of_a_smart_link": {
+      "op": "handler",
+      "area": "Content tree"
+    },
+    "get_direct_children_of_a_smart_link": {
+      "op": "handler",
+      "area": "Content tree"
+    },
+    "get_admin_key": {
+      "op": "handler",
+      "area": "Admin key"
+    },
+    "enable_admin_key": {
+      "op": "handler",
+      "area": "Admin key"
+    },
+    "disable_admin_key": {
+      "op": "handler",
+      "area": "Admin key"
+    },
+    "get_forge_app_properties": {
+      "op": "handler",
+      "area": "Forge app properties"
+    },
+    "get_a_forge_app_property_by_key": {
+      "op": "handler",
+      "area": "Forge app properties"
+    },
+    "create_or_update_a_forge_app_property": {
+      "op": "handler",
+      "area": "Forge app properties"
+    },
+    "deletes_a_forge_app_property": {
+      "op": "handler",
+      "area": "Forge app properties"
+    },
+    "get_labels_for_custom_content": {
+      "op": "handler",
+      "area": "Labels"
+    },
+    "get_custom_content_by_type_in_blog_post": {
+      "op": "handler",
+      "area": "Custom content"
+    },
+    "get_custom_content_by_type": {
+      "op": "handler",
+      "area": "Custom content"
+    },
+    "create_custom_content": {
+      "op": "handler",
+      "area": "Custom content"
+    },
+    "get_custom_content_by_id": {
+      "op": "handler",
+      "area": "Custom content"
+    },
+    "update_custom_content": {
+      "op": "handler",
+      "area": "Custom content"
+    },
+    "delete_custom_content": {
+      "op": "handler",
+      "area": "Custom content"
+    },
+    "get_custom_content_by_type_in_page": {
+      "op": "handler",
+      "area": "Custom content"
+    },
+    "get_custom_content_by_type_in_space": {
+      "op": "handler",
+      "area": "Custom content"
+    },
+    "get_child_custom_content": {
+      "op": "handler",
+      "area": "Custom content"
+    },
+    "get_custom_content_versions": {
+      "op": "handler",
+      "area": "Custom content"
+    },
+    "get_version_details_for_custom_content_version": {
+      "op": "handler",
+      "area": "Custom content"
+    },
+    "get_labels": {
+      "op": "handler",
+      "area": "Labels"
+    },
+    "get_labels_for_page": {
+      "op": "handler",
+      "area": "Labels"
+    },
+    "get_like_count_for_blog_post": {
+      "op": "handler",
+      "area": "Likes"
+    },
+    "get_account_ids_of_likes_for_blog_post": {
+      "op": "handler",
+      "area": "Likes"
+    },
+    "get_like_count_for_page": {
+      "op": "handler",
+      "area": "Likes"
+    },
+    "get_account_ids_of_likes_for_page": {
+      "op": "handler",
+      "area": "Likes"
+    },
+    "get_like_count_for_footer_comment": {
+      "op": "handler",
+      "area": "Likes"
+    },
+    "get_account_ids_of_likes_for_footer_comment": {
+      "op": "handler",
+      "area": "Likes"
+    },
+    "get_like_count_for_inline_comment": {
+      "op": "handler",
+      "area": "Likes"
+    },
+    "get_account_ids_of_likes_for_inline_comment": {
+      "op": "handler",
+      "area": "Likes"
+    },
+    "get_all_ancestors_of_database": {
+      "op": "handler",
+      "area": "Content tree"
+    },
+    "get_all_ancestors_of_page": {
+      "op": "handler",
+      "area": "Content tree"
+    },
+    "get_all_ancestors_of_whiteboard": {
+      "op": "handler",
+      "area": "Content tree"
+    },
+    "get_all_ancestors_of_folder": {
+      "op": "handler",
+      "area": "Content tree"
+    },
+    "get_all_ancestors_of_smart_link_in_content_tree": {
+      "op": "handler",
+      "area": "Content tree"
+    },
+    "get_data_policy_metadata_for_the_workspace": {
+      "op": "handler",
+      "area": "Data policies"
+    },
+    "get_spaces_with_data_policies": {
+      "op": "handler",
+      "area": "Data policies"
+    },
+    "redact_content_in_a_confluence_page": {
+      "op": "handler",
+      "area": "Redaction"
+    },
+    "redact_content_in_a_confluence_blog_post": {
+      "op": "handler",
+      "area": "Redaction"
+    },
+    "get_content_properties_for_attachment": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "create_content_property_for_attachment": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "delete_content_property_for_attachment_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "get_content_property_for_blog_post_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "update_content_property_for_blog_post_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "get_content_properties_for_comment": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "create_content_property_for_comment": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "get_content_property_for_comment_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "update_content_property_for_comment_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "delete_content_property_for_comment_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "get_content_properties_for_page": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "create_content_property_for_page": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "get_content_property_for_page_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "update_content_property_for_page_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "delete_content_property_for_page_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "get_content_properties_for_whiteboard": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "create_content_property_for_whiteboard": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "get_content_property_for_whiteboard_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "update_content_property_for_whiteboard_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "delete_content_property_for_whiteboard_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "get_content_properties_for_smart_link_in_the_content_tree": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "create_content_property_for_smart_link_in_the_content_tree": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "get_content_property_for_smart_link_in_the_content_tree_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "update_content_property_for_smart_link_in_the_content_tree_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "delete_content_property_for_smart_link_in_the_content_tree_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "get_content_properties_for_folder": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "create_content_property_for_folder": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "get_content_property_for_folder_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "update_content_property_for_folder_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "delete_content_property_for_folder_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "delete_content_property_for_blogpost_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "create_content_property_for_blog_post": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "get_content_properties_for_blog_post": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "update_content_property_for_attachment_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "get_content_property_for_attachment_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "get_content_property_for_custom_content_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "delete_content_property_for_custom_content_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "create_content_property_for_custom_content": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "update_content_property_for_custom_content_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "get_content_properties_for_custom_content": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "get_content_properties_for_database": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "create_content_property_for_database": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "get_content_property_for_database_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "update_content_property_for_database_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "delete_content_property_for_database_by_id": {
+      "op": "handler",
+      "area": "Content properties"
+    },
+    "get_blog_post_classification_level": {
+      "op": "handler",
+      "area": "Classification levels"
+    },
+    "get_list_of_classification_levels": {
+      "op": "handler",
+      "area": "Classification levels"
+    },
+    "update_blog_post_classification_level": {
+      "op": "handler",
+      "area": "Classification levels"
+    },
+    "reset_blog_post_classification_level": {
+      "op": "handler",
+      "area": "Classification levels"
+    },
+    "get_database_classification_level": {
+      "op": "handler",
+      "area": "Classification levels"
+    },
+    "update_database_classification_level": {
+      "op": "handler",
+      "area": "Classification levels"
+    },
+    "reset_database_classification_level": {
+      "op": "handler",
+      "area": "Classification levels"
+    },
+    "get_page_classification_level": {
+      "op": "handler",
+      "area": "Classification levels"
+    },
+    "update_page_classification_level": {
+      "op": "handler",
+      "area": "Classification levels"
+    },
+    "reset_page_classification_level": {
+      "op": "handler",
+      "area": "Classification levels"
+    },
+    "delete_space_default_classification_level": {
+      "op": "handler",
+      "area": "Classification levels"
+    },
+    "get_space_default_classification_level": {
+      "op": "handler",
+      "area": "Classification levels"
+    },
+    "update_space_default_classification_level": {
+      "op": "handler",
+      "area": "Classification levels"
+    },
+    "get_whiteboard_classification_level": {
+      "op": "handler",
+      "area": "Classification levels"
+    },
+    "update_whiteboard_classification_level": {
+      "op": "handler",
+      "area": "Classification levels"
+    },
+    "reset_whiteboard_classification_level": {
+      "op": "handler",
+      "area": "Classification levels"
+    },
+    "convert_content_ids_to_content_types": {
+      "op": "handler",
+      "area": "Content tree"
+    }
+  }
+}

@@ -1,0 +1,933 @@
+{
+  "tables": {
+    "catalog_items": {
+      "auto": {
+        "part_number": {
+          "prefix": "PN-",
+          "width": 6,
+          "detect": true
+        }
+      },
+      "label": "catalog item"
+    },
+    "transfer_schedules": {
+      "auto": {
+        "destination_bank_account_number": {
+          "prefix": "****",
+          "width": 4,
+          "detect": true
+        }
+      },
+      "label": "transfer schedule",
+      "hide": [
+        "routing_number"
+      ]
+    },
+    "marketplaces": {
+      "label": "marketplace"
+    },
+    "sellers": {
+      "label": "seller",
+      "hide": [
+        "company_tax_identification_number"
+      ]
+    },
+    "buyers": {
+      "label": "buyer",
+      "hide": [
+        "tax_info"
+      ]
+    },
+    "product_types": {
+      "label": "product type"
+    },
+    "fee_categories": {
+      "label": "fee category"
+    },
+    "account_status_rules": {
+      "label": "account status rule"
+    },
+    "awd_prep_category_reference": {
+      "label": "prep category"
+    },
+    "awd_owner_reference": {
+      "label": "label owner"
+    },
+    "awd_destination_region_reference": {
+      "label": "AWD destination region"
+    },
+    "awd_carrier_codes": {
+      "label": "carrier code"
+    },
+    "awd_addresses": {
+      "label": "AWD address"
+    },
+    "awd_inventory_config": {
+      "label": "AWD setting"
+    },
+    "awd_inventory_items": {
+      "label": "AWD inventory item"
+    },
+    "report_documents": {
+      "label": "report document"
+    },
+    "report_schedules": {
+      "label": "report schedule"
+    },
+    "reports": {
+      "label": "report"
+    },
+    "feed_documents": {
+      "label": "feed document"
+    },
+    "feeds": {
+      "label": "feed"
+    },
+    "feed_results": {
+      "label": "feed result"
+    },
+    "notification_destinations": {
+      "label": "notification destination"
+    },
+    "notification_subscriptions": {
+      "label": "notification subscription"
+    },
+    "notification_events": {
+      "label": "notification event"
+    },
+    "businesses": {
+      "label": "business"
+    },
+    "business_contacts": {
+      "label": "business contact"
+    },
+    "seller_wallet_accounts": {
+      "label": "wallet account",
+      "hide": [
+        "routing_number"
+      ]
+    },
+    "seller_tokens": {
+      "label": "seller token",
+      "hide": [
+        "token"
+      ]
+    },
+    "marketplace_participations": {
+      "label": "marketplace participation"
+    },
+    "seller_feedback": {
+      "label": "seller feedback"
+    },
+    "competitive_pricing_defaults": {
+      "label": "competitive pricing default"
+    },
+    "offer_summary_configurations": {
+      "label": "offer summary setting"
+    },
+    "fulfillment_service_levels": {
+      "label": "fulfilment service level"
+    },
+    "fulfillment_fee_configurations": {
+      "label": "fulfilment fee configuration"
+    },
+    "invoices_attributes": {
+      "label": "invoice attribute set"
+    },
+    "currency_exchange_rates": {
+      "label": "exchange rate"
+    },
+    "wallet_fees": {
+      "label": "wallet fee"
+    },
+    "wallet_transactions": {
+      "label": "wallet transaction"
+    },
+    "transfer_schedule_failures": {
+      "label": "transfer schedule failure"
+    },
+    "browse_nodes": {
+      "label": "browse node"
+    },
+    "catalog_item_browse_nodes": {
+      "label": "catalog item browse node"
+    },
+    "listings_items": {
+      "label": "listing"
+    },
+    "listing_marketplaces": {
+      "label": "listing marketplace"
+    },
+    "inventory_summaries": {
+      "label": "inventory record"
+    },
+    "orders": {
+      "label": "order"
+    },
+    "order_items": {
+      "label": "order item"
+    },
+    "order_shipments": {
+      "label": "order shipment"
+    },
+    "order_shipment_items": {
+      "label": "order shipment item"
+    },
+    "inbound_plans": {
+      "label": "inbound plan"
+    },
+    "inbound_plan_items": {
+      "label": "inbound plan item"
+    },
+    "packing_groups": {
+      "label": "packing group"
+    },
+    "placement_options": {
+      "label": "placement option"
+    },
+    "shipments": {
+      "label": "inbound shipment"
+    },
+    "fulfillment_orders": {
+      "label": "fulfilment order"
+    },
+    "fulfillment_order_items": {
+      "label": "fulfilment order item"
+    },
+    "fulfillment_shipments": {
+      "label": "fulfilment shipment"
+    },
+    "fulfillment_packages": {
+      "label": "fulfilment package"
+    },
+    "shipping_configurations": {
+      "label": "shipping configuration"
+    },
+    "product_category_mappings": {
+      "label": "product category mapping"
+    },
+    "invoices": {
+      "label": "invoice"
+    },
+    "invoice_transactions": {
+      "label": "invoice transaction"
+    },
+    "awd_inbound_orders": {
+      "label": "AWD inbound order"
+    },
+    "awd_distribution_packages": {
+      "label": "AWD package"
+    },
+    "awd_products": {
+      "label": "AWD package product"
+    },
+    "awd_inbound_shipments": {
+      "label": "AWD inbound shipment"
+    },
+    "awd_booking": {
+      "label": "AWD booking"
+    },
+    "customer_feedback_items": {
+      "label": "customer feedback item"
+    },
+    "review_topics": {
+      "label": "review topic"
+    },
+    "packing_options": {
+      "label": "packing option"
+    },
+    "inbound_boxes": {
+      "label": "box"
+    },
+    "inbound_pallets": {
+      "label": "pallet"
+    },
+    "transportation_options": {
+      "label": "transportation option"
+    },
+    "delivery_window_options": {
+      "label": "delivery window option"
+    },
+    "self_ship_appointment_slots": {
+      "label": "self-ship appointment slot"
+    },
+    "self_ship_appointments": {
+      "label": "self-ship appointment"
+    },
+    "shipment_content_update_previews": {
+      "label": "content update preview"
+    },
+    "inbound_operations": {
+      "label": "inbound operation"
+    },
+    "msku_prep_details": {
+      "label": "prep detail"
+    },
+    "item_compliance_details": {
+      "label": "item compliance detail"
+    },
+    "invoices_exports": {
+      "label": "invoices export"
+    },
+    "fulfillment_returns": {
+      "label": "fulfilment return"
+    },
+    "awd_package_measurements": {
+      "label": "AWD package measurement"
+    }
+  },
+  "tools": {
+    "get_listing_item": {
+      "op": "handler",
+      "area": "Listings"
+    },
+    "create_or_update_listing": {
+      "op": "handler",
+      "area": "Listings"
+    },
+    "update_listing_partial": {
+      "op": "handler",
+      "area": "Listings"
+    },
+    "delete_listing_item": {
+      "op": "handler",
+      "area": "Listings"
+    },
+    "search_listings_items": {
+      "op": "handler",
+      "area": "Listings"
+    },
+    "get_orders": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "get_order": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "get_order_buyer_info": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "get_order_address": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "get_order_items": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "get_order_items_buyer_info": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "update_shipment_status": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "get_order_regulated_info": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "update_verification_status": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "confirm_shipment": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "get_inventory_summaries": {
+      "op": "handler",
+      "area": "FBA inventory"
+    },
+    "create_inventory_item": {
+      "op": "handler",
+      "area": "FBA inventory"
+    },
+    "add_inventory": {
+      "op": "handler",
+      "area": "FBA inventory"
+    },
+    "delete_inventory_item": {
+      "op": "handler",
+      "area": "FBA inventory"
+    },
+    "list_inventory": {
+      "op": "handler",
+      "area": "Amazon Warehousing and Distribution"
+    },
+    "get_pricing": {
+      "op": "handler",
+      "area": "Product pricing"
+    },
+    "get_competitive_pricing": {
+      "op": "handler",
+      "area": "Product pricing"
+    },
+    "get_listing_offers": {
+      "op": "handler",
+      "area": "Product pricing"
+    },
+    "get_item_offers": {
+      "op": "handler",
+      "area": "Product pricing"
+    },
+    "get_item_offers_batch": {
+      "op": "handler",
+      "area": "Product pricing"
+    },
+    "get_listing_offers_batch": {
+      "op": "handler",
+      "area": "Product pricing"
+    },
+    "get_featured_offer_expected_price_batch": {
+      "op": "handler",
+      "area": "Product pricing"
+    },
+    "get_competitive_summary_batch": {
+      "op": "handler",
+      "area": "Product pricing"
+    },
+    "get_catalog_item": {
+      "op": "handler",
+      "area": "Catalog and product types"
+    },
+    "search_catalog_items": {
+      "op": "handler",
+      "area": "Catalog and product types"
+    },
+    "create_report": {
+      "op": "handler",
+      "area": "Reports"
+    },
+    "get_reports": {
+      "op": "handler",
+      "area": "Reports"
+    },
+    "get_report": {
+      "op": "handler",
+      "area": "Reports"
+    },
+    "cancel_report": {
+      "op": "handler",
+      "area": "Reports"
+    },
+    "get_report_document": {
+      "op": "handler",
+      "area": "Reports"
+    },
+    "get_report_schedules": {
+      "op": "handler",
+      "area": "Reports"
+    },
+    "create_report_schedule": {
+      "op": "handler",
+      "area": "Reports"
+    },
+    "get_report_schedule": {
+      "op": "handler",
+      "area": "Reports"
+    },
+    "cancel_report_schedule": {
+      "op": "handler",
+      "area": "Reports"
+    },
+    "create_destination": {
+      "op": "handler",
+      "area": "Notifications"
+    },
+    "get_destinations": {
+      "op": "handler",
+      "area": "Notifications"
+    },
+    "get_destination": {
+      "op": "handler",
+      "area": "Notifications"
+    },
+    "delete_destination": {
+      "op": "handler",
+      "area": "Notifications"
+    },
+    "create_subscription": {
+      "op": "handler",
+      "area": "Notifications"
+    },
+    "get_subscription": {
+      "op": "handler",
+      "area": "Notifications"
+    },
+    "get_subscription_by_id": {
+      "op": "handler",
+      "area": "Notifications"
+    },
+    "delete_subscription_by_id": {
+      "op": "handler",
+      "area": "Notifications"
+    },
+    "create_feed_document": {
+      "op": "handler",
+      "area": "Feeds"
+    },
+    "create_feed": {
+      "op": "handler",
+      "area": "Feeds"
+    },
+    "get_feeds": {
+      "op": "handler",
+      "area": "Feeds"
+    },
+    "get_feed": {
+      "op": "handler",
+      "area": "Feeds"
+    },
+    "cancel_feed": {
+      "op": "handler",
+      "area": "Feeds"
+    },
+    "get_feed_document": {
+      "op": "handler",
+      "area": "Feeds"
+    },
+    "list_accounts": {
+      "op": "handler",
+      "area": "Seller Wallet"
+    },
+    "get_account": {
+      "op": "handler",
+      "area": "Seller account"
+    },
+    "get_marketplace_participations": {
+      "op": "handler",
+      "area": "Seller account"
+    },
+    "get_bill_of_lading": {
+      "op": "handler",
+      "area": "FBA inbound shipments"
+    },
+    "get_shipment_details": {
+      "op": "handler",
+      "area": "FBA inbound shipments"
+    },
+    "get_shipments_fba": {
+      "op": "handler",
+      "area": "FBA inbound shipments"
+    },
+    "get_prep_instructions_fba": {
+      "op": "handler",
+      "area": "FBA inbound shipments"
+    },
+    "get_labels_fba": {
+      "op": "handler",
+      "area": "FBA inbound shipments"
+    },
+    "get_shipment_items_fba": {
+      "op": "handler",
+      "area": "FBA inbound shipments"
+    },
+    "get_shipment_items_by_shipment_id_fba": {
+      "op": "handler",
+      "area": "FBA inbound shipments"
+    },
+    "list_inbound_plans_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "get_inbound_plan_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "list_inbound_plan_boxes_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "list_inbound_plan_items_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "list_packing_group_boxes_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "list_packing_group_items_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "list_packing_options_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "list_inbound_plan_pallets_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "list_placement_options_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "get_shipment_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "list_shipment_boxes_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "list_shipment_content_update_previews_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "get_shipment_content_update_preview_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "get_delivery_challan_document_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "list_delivery_window_options_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "get_self_ship_appointment_slots_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "schedule_self_ship_appointment_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "list_transportation_options_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "list_item_compliance_details_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "list_shipment_items_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "list_shipment_pallets_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "update_inbound_plan_name_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "cancel_inbound_plan_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "set_packing_information_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "generate_packing_options_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "confirm_packing_option_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "generate_placement_options_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "confirm_placement_option_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "generate_shipment_content_update_previews_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "confirm_shipment_content_update_preview_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "list_delivery_window_options_2024_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "generate_delivery_window_options_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "confirm_delivery_window_options_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "update_shipment_name_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "cancel_self_ship_appointment_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "update_shipment_tracking_details_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "update_shipment_source_address_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "create_inbound_plan_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "set_prep_details_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "generate_transportation_options_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "confirm_transportation_options_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "update_item_compliance_details_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "list_prep_details_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "create_marketplace_item_labels_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "generate_self_ship_appointment_slots_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "get_inbound_operation_status_fba": {
+      "op": "handler",
+      "area": "FBA inbound plans"
+    },
+    "get_my_fees_estimate_for_sku": {
+      "op": "handler",
+      "area": "Product fees"
+    },
+    "get_my_fees_estimate_for_asin": {
+      "op": "handler",
+      "area": "Product fees"
+    },
+    "get_my_fees_estimates": {
+      "op": "handler",
+      "area": "Product fees"
+    },
+    "get_seller_wallet": {
+      "op": "handler",
+      "area": "Seller Wallet"
+    },
+    "list_account_balances": {
+      "op": "handler",
+      "area": "Seller Wallet"
+    },
+    "get_transfer_preview": {
+      "op": "handler",
+      "area": "Seller Wallet"
+    },
+    "list_account_transactions": {
+      "op": "handler",
+      "area": "Seller Wallet"
+    },
+    "create_transaction": {
+      "op": "handler",
+      "area": "Seller Wallet"
+    },
+    "get_transaction": {
+      "op": "handler",
+      "area": "Seller Wallet"
+    },
+    "list_transfer_schedules": {
+      "op": "handler",
+      "area": "Seller Wallet"
+    },
+    "create_transfer_schedule": {
+      "op": "handler",
+      "area": "Seller Wallet"
+    },
+    "update_transfer_schedule": {
+      "op": "handler",
+      "area": "Seller Wallet"
+    },
+    "get_transfer_schedule": {
+      "op": "handler",
+      "area": "Seller Wallet"
+    },
+    "delete_schedule_transaction": {
+      "op": "handler",
+      "area": "Seller Wallet"
+    },
+    "cancel_fulfillment_order": {
+      "op": "handler",
+      "area": "Multi-channel fulfilment"
+    },
+    "create_fulfillment_order": {
+      "op": "handler",
+      "area": "Multi-channel fulfilment"
+    },
+    "create_fulfillment_return": {
+      "op": "handler",
+      "area": "Multi-channel fulfilment"
+    },
+    "delivery_offers": {
+      "op": "handler",
+      "area": "Multi-channel fulfilment"
+    },
+    "get_feature_inventory": {
+      "op": "handler",
+      "area": "Multi-channel fulfilment"
+    },
+    "get_features": {
+      "op": "handler",
+      "area": "Multi-channel fulfilment"
+    },
+    "get_feature_sku": {
+      "op": "handler",
+      "area": "Multi-channel fulfilment"
+    },
+    "get_fulfillment_order": {
+      "op": "handler",
+      "area": "Multi-channel fulfilment"
+    },
+    "get_fulfillment_preview": {
+      "op": "handler",
+      "area": "Multi-channel fulfilment"
+    },
+    "get_package_tracking_details": {
+      "op": "handler",
+      "area": "Multi-channel fulfilment"
+    },
+    "list_all_fulfillment_orders": {
+      "op": "handler",
+      "area": "Multi-channel fulfilment"
+    },
+    "list_return_reason_codes": {
+      "op": "handler",
+      "area": "Multi-channel fulfilment"
+    },
+    "submit_fulfillment_order_status_update": {
+      "op": "handler",
+      "area": "Multi-channel fulfilment"
+    },
+    "update_fulfillment_order": {
+      "op": "handler",
+      "area": "Multi-channel fulfilment"
+    },
+    "search_product_types": {
+      "op": "handler",
+      "area": "Catalog and product types"
+    },
+    "get_product_type_definition": {
+      "op": "handler",
+      "area": "Catalog and product types"
+    },
+    "get_invoices": {
+      "op": "handler",
+      "area": "Invoices"
+    },
+    "get_invoice": {
+      "op": "handler",
+      "area": "Invoices"
+    },
+    "create_invoices_export": {
+      "op": "handler",
+      "area": "Invoices"
+    },
+    "get_invoices_exports": {
+      "op": "handler",
+      "area": "Invoices"
+    },
+    "get_invoices_export": {
+      "op": "handler",
+      "area": "Invoices"
+    },
+    "get_invoices_attributes": {
+      "op": "handler",
+      "area": "Invoices"
+    },
+    "get_invoices_document": {
+      "op": "handler",
+      "area": "Invoices"
+    },
+    "create_inbound": {
+      "op": "handler",
+      "area": "Amazon Warehousing and Distribution"
+    },
+    "get_inbound": {
+      "op": "handler",
+      "area": "Amazon Warehousing and Distribution"
+    },
+    "update_inbound": {
+      "op": "handler",
+      "area": "Amazon Warehousing and Distribution"
+    },
+    "update_inbound_shipment_transport_details": {
+      "op": "handler",
+      "area": "Amazon Warehousing and Distribution"
+    },
+    "cancel_inbound": {
+      "op": "handler",
+      "area": "Amazon Warehousing and Distribution"
+    },
+    "confirm_inbound": {
+      "op": "handler",
+      "area": "Amazon Warehousing and Distribution"
+    },
+    "get_inbound_shipment": {
+      "op": "handler",
+      "area": "Amazon Warehousing and Distribution"
+    },
+    "get_inbound_shipment_labels": {
+      "op": "handler",
+      "area": "Amazon Warehousing and Distribution"
+    },
+    "check_inbound_eligibility": {
+      "op": "handler",
+      "area": "Amazon Warehousing and Distribution"
+    },
+    "list_inbound_shipments": {
+      "op": "handler",
+      "area": "Amazon Warehousing and Distribution"
+    },
+    "get_item_browse_node_cf": {
+      "op": "handler",
+      "area": "Customer feedback"
+    },
+    "get_item_review_topics_cf": {
+      "op": "handler",
+      "area": "Customer feedback"
+    },
+    "get_browse_node_review_topics_cf": {
+      "op": "handler",
+      "area": "Customer feedback"
+    },
+    "get_item_review_trends_cf": {
+      "op": "handler",
+      "area": "Customer feedback"
+    },
+    "get_browse_node_review_trends_cf": {
+      "op": "handler",
+      "area": "Customer feedback"
+    },
+    "get_browse_node_return_topics_cf": {
+      "op": "handler",
+      "area": "Customer feedback"
+    },
+    "get_browse_node_return_trends_cf": {
+      "op": "handler",
+      "area": "Customer feedback"
+    }
+  }
+}

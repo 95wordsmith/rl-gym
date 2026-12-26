@@ -1,0 +1,1134 @@
+{
+  "tables": {
+    "claim": {
+      "derive": {
+        "fulfillment_center_name": {
+          "via": "fulfillment_center_id",
+          "column": "center_name"
+        }
+      },
+      "label": "claim"
+    },
+    "order_channel_details": {
+      "derive": {
+        "seller_name": {
+          "via": "seller_id",
+          "column": "seller_name"
+        }
+      },
+      "label": "multichannel sales channel"
+    },
+    "recommendation_categorizations": {
+      "derive": {
+        "key_recommendation_1_name": {
+          "via": "key_recommendation_1_id",
+          "column": "item_name"
+        },
+        "key_recommendation_2_name": {
+          "via": "key_recommendation_2_id",
+          "column": "item_name"
+        }
+      },
+      "label": "recommendation categorization"
+    },
+    "account_level_settings": {
+      "label": "account level shipping settings"
+    },
+    "address": {
+      "label": "address"
+    },
+    "advertising_campaign": {
+      "label": "advertising campaign"
+    },
+    "assortment_recommendations": {
+      "label": "assortment recommendation"
+    },
+    "bulk_price_feed": {
+      "label": "bulk price feed"
+    },
+    "bulk_price_item": {
+      "label": "bulk price item"
+    },
+    "bulk_promotional_price_feed": {
+      "label": "bulk promotional price feed"
+    },
+    "bulk_promotional_price_item": {
+      "label": "bulk promotional price item"
+    },
+    "cap_program": {
+      "label": "cap program"
+    },
+    "carrier_rate_quote": {
+      "label": "carrier rate quote"
+    },
+    "category": {
+      "label": "category"
+    },
+    "category_brand_count": {
+      "label": "category brand count"
+    },
+    "claim_history": {
+      "label": "claim history"
+    },
+    "country": {
+      "label": "country"
+    },
+    "customer": {
+      "label": "customer"
+    },
+    "customer_fulfillment_order": {
+      "label": "multichannel fulfillment order"
+    },
+    "customer_fulfillment_order_line": {
+      "label": "multichannel fulfillment order line"
+    },
+    "customer_order_shipment": {
+      "label": "multichannel order shipment"
+    },
+    "customer_return_order": {
+      "label": "multichannel return order"
+    },
+    "customer_return_order_line": {
+      "label": "multichannel return order line"
+    },
+    "customer_shipment_date": {
+      "label": "multichannel shipment date"
+    },
+    "customer_shipment_line": {
+      "label": "multichannel shipment line"
+    },
+    "disputes": {
+      "label": "dispute"
+    },
+    "entity_match": {
+      "label": "entity match",
+      "hide": [
+        "business_registration_number",
+        "raw_json"
+      ]
+    },
+    "event_type": {
+      "label": "event type"
+    },
+    "feed": {
+      "label": "feed"
+    },
+    "feed_error": {
+      "label": "feed error"
+    },
+    "fulfillment_center": {
+      "label": "WFS fulfillment center"
+    },
+    "fulfillment_centers": {
+      "label": "seller fulfillment center (ship node)"
+    },
+    "gtin_exemption": {
+      "label": "gtin exemption"
+    },
+    "hazmat_item": {
+      "label": "hazmat item"
+    },
+    "inbound_order": {
+      "label": "inbound order"
+    },
+    "inbound_shipment": {
+      "label": "inbound shipment"
+    },
+    "inbound_shipment_item": {
+      "label": "inbound shipment item"
+    },
+    "incentives_enrollment": {
+      "label": "incentives enrollment"
+    },
+    "insight_content_issue": {
+      "label": "insight content issue"
+    },
+    "insight_item": {
+      "label": "insight item"
+    },
+    "insight_offer_issue": {
+      "label": "insight offer issue"
+    },
+    "inventory": {
+      "label": "legacy inventory record"
+    },
+    "inventory_history": {
+      "label": "inventory history"
+    },
+    "item": {
+      "label": "item"
+    },
+    "item_ingestion_error": {
+      "label": "item ingestion error"
+    },
+    "item_ingestion_status": {
+      "label": "item ingestion status"
+    },
+    "lag_time": {
+      "label": "lag time"
+    },
+    "legacy_taxonomy_category": {
+      "label": "legacy taxonomy category"
+    },
+    "legacy_taxonomy_subcategory": {
+      "label": "legacy taxonomy subcategory"
+    },
+    "listing_quality_score": {
+      "label": "listing quality score"
+    },
+    "mart": {
+      "label": "marketplace"
+    },
+    "notification": {
+      "label": "notification",
+      "hide": [
+        "secret_token"
+      ]
+    },
+    "oauth_access_tokens": {
+      "label": "OAuth access token",
+      "hide": [
+        "access_token"
+      ]
+    },
+    "order_line_charges": {
+      "label": "order line charge"
+    },
+    "order_line_quantity_info": {
+      "label": "order line quantity info"
+    },
+    "order_line_statuses": {
+      "label": "order line status"
+    },
+    "order_lines": {
+      "label": "order line"
+    },
+    "order_refunds": {
+      "label": "order line refund"
+    },
+    "order_tracking": {
+      "label": "order line tracking"
+    },
+    "orders": {
+      "label": "order"
+    },
+    "payment_performance": {
+      "label": "payment performance"
+    },
+    "payment_statement": {
+      "label": "payment statement"
+    },
+    "performance_metrics": {
+      "label": "performance metric"
+    },
+    "performance_order_report": {
+      "label": "performance order report"
+    },
+    "price_incentive_item": {
+      "label": "price incentive item"
+    },
+    "price_update": {
+      "label": "price update"
+    },
+    "price_update_entry": {
+      "label": "price update entry"
+    },
+    "pricing": {
+      "label": "pricing"
+    },
+    "pricing_insight": {
+      "label": "pricing insight"
+    },
+    "product_spec": {
+      "label": "product spec"
+    },
+    "promotional_price": {
+      "label": "promotional price"
+    },
+    "promotional_price_entry": {
+      "label": "promotional price entry"
+    },
+    "promotional_price_lookup": {
+      "label": "promotional price lookup"
+    },
+    "quote_shipment_package": {
+      "label": "quote shipment package"
+    },
+    "recommendation_history": {
+      "label": "recommendation history"
+    },
+    "recommendation_rejections": {
+      "label": "recommendation rejection"
+    },
+    "recommendation_request": {
+      "label": "recommendation request"
+    },
+    "recommendation_request_item": {
+      "label": "recommendation request item"
+    },
+    "recommendation_trends": {
+      "label": "recommendation trend"
+    },
+    "recommendation_variants": {
+      "label": "recommendation variant"
+    },
+    "recon_report": {
+      "label": "recon report"
+    },
+    "recon_report_date": {
+      "label": "recon report date"
+    },
+    "recon_report_transaction": {
+      "label": "recon report transaction"
+    },
+    "refund_lines": {
+      "label": "return refund line"
+    },
+    "refund_requests": {
+      "label": "return refund"
+    },
+    "report": {
+      "label": "report"
+    },
+    "report_request": {
+      "label": "report request"
+    },
+    "report_schedule": {
+      "label": "report schedule"
+    },
+    "repricer_item_assignment": {
+      "label": "repricer item assignment"
+    },
+    "repricer_strategy": {
+      "label": "repricer strategy"
+    },
+    "repricer_strategy_rule": {
+      "label": "repricer strategy rule"
+    },
+    "return_group_lines": {
+      "label": "return group line"
+    },
+    "return_item_overrides": {
+      "label": "return item override"
+    },
+    "return_line_group": {
+      "label": "return line group"
+    },
+    "return_line_quantity_info": {
+      "label": "return line quantity info"
+    },
+    "return_order_lines": {
+      "label": "return order line"
+    },
+    "return_orders": {
+      "label": "return order"
+    },
+    "return_tracking_status": {
+      "label": "return tracking status"
+    },
+    "review": {
+      "label": "review"
+    },
+    "reviews_acceleration_bulk_update_items": {
+      "label": "Reviews Accelerator bulk update item"
+    },
+    "reviews_acceleration_bulk_updates": {
+      "label": "Reviews Accelerator bulk update"
+    },
+    "reviews_acceleration_categories": {
+      "label": "Reviews Accelerator category"
+    },
+    "reviews_acceleration_category_requests": {
+      "label": "Reviews Accelerator category request"
+    },
+    "reviews_acceleration_filter_categories": {
+      "label": "Reviews Accelerator filter category"
+    },
+    "reviews_acceleration_filters": {
+      "label": "Reviews Accelerator filter"
+    },
+    "reviews_acceleration_item_categories": {
+      "label": "Reviews Accelerator item category"
+    },
+    "reviews_acceleration_items": {
+      "label": "Reviews Accelerator item"
+    },
+    "seller": {
+      "label": "seller"
+    },
+    "seller_incentive": {
+      "label": "seller incentive"
+    },
+    "ship_node_inventory": {
+      "label": "ship node inventory"
+    },
+    "shipment": {
+      "label": "shipment"
+    },
+    "shipment_quantity_recommendation": {
+      "label": "shipment quantity recommendation"
+    },
+    "shipping_info": {
+      "label": "shipping info"
+    },
+    "shipping_templates": {
+      "label": "shipping template"
+    },
+    "state_region": {
+      "label": "state region"
+    },
+    "subscription": {
+      "label": "subscription",
+      "hide": [
+        "auth_details"
+      ]
+    },
+    "subscription_history": {
+      "label": "subscription history"
+    },
+    "taxonomy_category": {
+      "label": "taxonomy category"
+    },
+    "taxonomy_department": {
+      "label": "taxonomy department"
+    },
+    "taxonomy_product_type": {
+      "label": "taxonomy product type"
+    },
+    "taxonomy_product_type_group": {
+      "label": "taxonomy product type group"
+    },
+    "test_notification": {
+      "label": "test notification",
+      "hide": [
+        "auth_details"
+      ]
+    },
+    "unpublished_item": {
+      "label": "unpublished item"
+    },
+    "unpublished_item_count": {
+      "label": "unpublished item count"
+    },
+    "walmart_catalog_item": {
+      "label": "walmart catalog item"
+    },
+    "walmart_funded_incentives_preference": {
+      "label": "walmart funded incentives preference"
+    },
+    "wfs_inventory": {
+      "label": "WFS inventory"
+    },
+    "advertising_campaign_item": {
+      "label": "campaign item"
+    },
+    "inbound_shipment_label": {
+      "label": "inbound shipment label"
+    },
+    "item_shipping_template": {
+      "label": "item shipping template assignment"
+    }
+  },
+  "tools": {
+    "get_recommendations": {
+      "op": "handler",
+      "area": "Assortment recommendations"
+    },
+    "get_variants": {
+      "op": "handler",
+      "area": "Assortment recommendations"
+    },
+    "get_recommendation_trends": {
+      "op": "handler",
+      "area": "Assortment recommendations"
+    },
+    "get_categorization": {
+      "op": "handler",
+      "area": "Assortment recommendations"
+    },
+    "reject_recommendations": {
+      "op": "handler",
+      "area": "Assortment recommendations"
+    },
+    "create_a_new_campaign": {
+      "op": "handler",
+      "area": "Advertising campaigns"
+    },
+    "get_campaign_details": {
+      "op": "handler",
+      "area": "Advertising campaigns"
+    },
+    "update_an_existing_campaign": {
+      "op": "handler",
+      "area": "Advertising campaigns"
+    },
+    "delete_an_existing_campaign": {
+      "op": "handler",
+      "area": "Advertising campaigns"
+    },
+    "stop_a_running_campaign": {
+      "op": "handler",
+      "area": "Advertising campaigns"
+    },
+    "check_eligibility_of_items": {
+      "op": "handler",
+      "area": "Advertising campaigns"
+    },
+    "get_top_recommended_items_from_your_catalog": {
+      "op": "handler",
+      "area": "Advertising campaigns"
+    },
+    "get_item_level_performance_data": {
+      "op": "handler",
+      "area": "Advertising campaigns"
+    },
+    "get_campaign_level_performance_data": {
+      "op": "handler",
+      "area": "Advertising campaigns"
+    },
+    "get_billing_history": {
+      "op": "handler",
+      "area": "Advertising campaigns"
+    },
+    "submit_a_claim": {
+      "op": "handler",
+      "area": "Claims and disputes"
+    },
+    "get_all_claims": {
+      "op": "handler",
+      "area": "Claims and disputes"
+    },
+    "get_claim_details": {
+      "op": "handler",
+      "area": "Claims and disputes"
+    },
+    "submit_additional_information": {
+      "op": "handler",
+      "area": "Claims and disputes"
+    },
+    "get_claim_history": {
+      "op": "handler",
+      "area": "Claims and disputes"
+    },
+    "download_claim_documents": {
+      "op": "handler",
+      "area": "Claims and disputes"
+    },
+    "token_api": {
+      "op": "handler",
+      "area": "Authentication"
+    },
+    "token_detail": {
+      "op": "handler",
+      "area": "Authentication"
+    },
+    "dispute_status": {
+      "op": "handler",
+      "area": "Claims and disputes"
+    },
+    "dispute_submission": {
+      "op": "handler",
+      "area": "Claims and disputes"
+    },
+    "all_feed_statuses": {
+      "op": "handler",
+      "area": "Feeds"
+    },
+    "feed_item_status": {
+      "op": "handler",
+      "area": "Feeds"
+    },
+    "get_feed_error_report": {
+      "op": "handler",
+      "area": "Feeds"
+    },
+    "update_shipment_quantities": {
+      "op": "handler",
+      "area": "WFS inbound shipments"
+    },
+    "update_shipment_tracking": {
+      "op": "handler",
+      "area": "WFS inbound shipments"
+    },
+    "create_inbound_shipment_label": {
+      "op": "handler",
+      "area": "WFS inbound shipments"
+    },
+    "create_customer_order": {
+      "op": "handler",
+      "area": "Multichannel fulfilment"
+    },
+    "fetch_delivery_promise_details": {
+      "op": "handler",
+      "area": "Multichannel fulfilment"
+    },
+    "cancel_customer_order": {
+      "op": "handler",
+      "area": "Multichannel fulfilment"
+    },
+    "get_fulfillment_orders_status": {
+      "op": "handler",
+      "area": "Multichannel fulfilment"
+    },
+    "create_customer_return_order": {
+      "op": "handler",
+      "area": "Multichannel fulfilment"
+    },
+    "get_customer_return_orders_status": {
+      "op": "handler",
+      "area": "Multichannel fulfilment"
+    },
+    "cancel_customer_return_order": {
+      "op": "handler",
+      "area": "Multichannel fulfilment"
+    },
+    "create_inbound_shipment": {
+      "op": "handler",
+      "area": "WFS inbound shipments"
+    },
+    "get_shipments": {
+      "op": "handler",
+      "area": "WFS inbound shipments"
+    },
+    "cancel_inbound_shipment": {
+      "op": "handler",
+      "area": "WFS inbound shipments"
+    },
+    "hazmat_items_on_hold": {
+      "op": "handler",
+      "area": "WFS inbound shipments"
+    },
+    "fetch_inbound_preview": {
+      "op": "handler",
+      "area": "WFS inbound shipments"
+    },
+    "get_carrier_rate_quote": {
+      "op": "handler",
+      "area": "Carrier quotes and labels"
+    },
+    "create_carrier_rate_quote": {
+      "op": "handler",
+      "area": "Carrier quotes and labels"
+    },
+    "confirm_carrier_rate_quote": {
+      "op": "handler",
+      "area": "Carrier quotes and labels"
+    },
+    "print_carrier_label": {
+      "op": "handler",
+      "area": "Carrier quotes and labels"
+    },
+    "get_carrier_rate_quote_new": {
+      "op": "handler",
+      "area": "Carrier quotes and labels"
+    },
+    "create_carrier_rate_quote_new": {
+      "op": "handler",
+      "area": "Carrier quotes and labels"
+    },
+    "create_booking_new": {
+      "op": "handler",
+      "area": "Carrier quotes and labels"
+    },
+    "cancel_booking_new": {
+      "op": "handler",
+      "area": "Carrier quotes and labels"
+    },
+    "get_booking_new": {
+      "op": "handler",
+      "area": "Carrier quotes and labels"
+    },
+    "generate_label_new": {
+      "op": "handler",
+      "area": "Carrier quotes and labels"
+    },
+    "download_label_new": {
+      "op": "handler",
+      "area": "Carrier quotes and labels"
+    },
+    "print_bill_of_lading_bol_new": {
+      "op": "handler",
+      "area": "Carrier quotes and labels"
+    },
+    "get_pickup_seller_schedule_new": {
+      "op": "handler",
+      "area": "Carrier quotes and labels"
+    },
+    "update_pickup_scheduling_new": {
+      "op": "handler",
+      "area": "Carrier quotes and labels"
+    },
+    "get_shipment_tracking_new": {
+      "op": "handler",
+      "area": "Carrier quotes and labels"
+    },
+    "get_inbound_shipment_items": {
+      "op": "handler",
+      "area": "WFS inbound shipments"
+    },
+    "get_inbound_shipment_errors": {
+      "op": "handler",
+      "area": "WFS inbound shipments"
+    },
+    "convert_items_for_wfs": {
+      "op": "handler",
+      "area": "WFS inbound shipments"
+    },
+    "cancel_carrier_rate_quote": {
+      "op": "handler",
+      "area": "Carrier quotes and labels"
+    },
+    "create_inbound_shipment_label_deprecated": {
+      "op": "handler",
+      "area": "WFS inbound shipments"
+    },
+    "get_wfs_inventory_health_report": {
+      "op": "handler",
+      "area": "WFS inventory"
+    },
+    "get_wfs_inventory_reconciliation_report": {
+      "op": "handler",
+      "area": "WFS inventory"
+    },
+    "get_inventory_log_for_a_wfs_item": {
+      "op": "handler",
+      "area": "WFS inventory"
+    },
+    "get_mcs_sales_channel_details": {
+      "op": "handler",
+      "area": "Multichannel fulfilment"
+    },
+    "create_mcs_sales_channel_details": {
+      "op": "handler",
+      "area": "Multichannel fulfilment"
+    },
+    "update_mcs_sales_channel_details": {
+      "op": "handler",
+      "area": "Multichannel fulfilment"
+    },
+    "item_listing_quality_details": {
+      "op": "handler",
+      "area": "Listing quality and insights"
+    },
+    "pro_seller_tier_and_rewards_status": {
+      "op": "handler",
+      "area": "Listing quality and insights"
+    },
+    "unpublished_items": {
+      "op": "handler",
+      "area": "Listing quality and insights"
+    },
+    "unpublished_item_counts": {
+      "op": "handler",
+      "area": "Listing quality and insights"
+    },
+    "item_count_with_listing_quality_issues": {
+      "op": "handler",
+      "area": "Listing quality and insights"
+    },
+    "seller_listing_quality_score": {
+      "op": "handler",
+      "area": "Listing quality and insights"
+    },
+    "valid_tracking_rate_performance_metrics": {
+      "op": "handler",
+      "area": "Seller performance"
+    },
+    "seller_response_rate_performance_metrics": {
+      "op": "handler",
+      "area": "Seller performance"
+    },
+    "on_time_delivery_performance_metrics": {
+      "op": "handler",
+      "area": "Seller performance"
+    },
+    "cancellations_performance_metrics": {
+      "op": "handler",
+      "area": "Seller performance"
+    },
+    "refund_performance_metrics": {
+      "op": "handler",
+      "area": "Seller performance"
+    },
+    "get_cancelled_orders_report_in_microsoft_xlsx_format": {
+      "op": "handler",
+      "area": "Seller performance"
+    },
+    "get_on_time_delivery_orders_report_in_microsoft_xlsx_format": {
+      "op": "handler",
+      "area": "Seller performance"
+    },
+    "get_refunded_orders_report_in_microsoft_xlsx_format": {
+      "op": "handler",
+      "area": "Seller performance"
+    },
+    "get_valid_tracking_orders_report_in_microsoft_xlsx_format": {
+      "op": "handler",
+      "area": "Seller performance"
+    },
+    "get_seller_response_rate_orders_in_microsoft_xlsx_format": {
+      "op": "handler",
+      "area": "Seller performance"
+    },
+    "get_ship_from_location_accuracy_report_xlsx": {
+      "op": "handler",
+      "area": "Seller performance"
+    },
+    "get_on_time_shipment_rate_report_xlsx": {
+      "op": "handler",
+      "area": "Seller performance"
+    },
+    "get_carrier_method_accuracy_report_xlsx": {
+      "op": "handler",
+      "area": "Seller performance"
+    },
+    "get_ship_from_location_accuracy_metrics": {
+      "op": "handler",
+      "area": "Seller performance"
+    },
+    "simplified_shipping_settings_metrics_on_time_shipment_rate": {
+      "op": "handler",
+      "area": "Seller performance"
+    },
+    "simplified_shipping_settings_metrics_carrier_method_accuracy": {
+      "op": "handler",
+      "area": "Seller performance"
+    },
+    "inventory": {
+      "op": "handler",
+      "area": "Inventory"
+    },
+    "update_inventory": {
+      "op": "handler",
+      "area": "Inventory"
+    },
+    "single_item_inventory_by_ship_node": {
+      "op": "handler",
+      "area": "Inventory"
+    },
+    "update_item_inventory_per_ship_node": {
+      "op": "handler",
+      "area": "Inventory"
+    },
+    "multiple_item_inventory_for_all_ship_nodes": {
+      "op": "handler",
+      "area": "Inventory"
+    },
+    "bulk_item_inventory_update": {
+      "op": "handler",
+      "area": "Inventory"
+    },
+    "wfs_inventory_legacy": {
+      "op": "handler",
+      "area": "WFS inventory"
+    },
+    "wfs_inventory_new": {
+      "op": "handler",
+      "area": "WFS inventory"
+    },
+    "all_items": {
+      "op": "handler",
+      "area": "Items"
+    },
+    "an_item": {
+      "op": "handler",
+      "area": "Items"
+    },
+    "get_item_associations": {
+      "op": "handler",
+      "area": "Items"
+    },
+    "catalog_search": {
+      "op": "handler",
+      "area": "Items"
+    },
+    "get_items_count_by_status": {
+      "op": "handler",
+      "area": "Items"
+    },
+    "get_item_count_by_groups": {
+      "op": "handler",
+      "area": "Items"
+    },
+    "gtin_exemption_status": {
+      "op": "handler",
+      "area": "Items"
+    },
+    "get_spec": {
+      "op": "handler",
+      "area": "Items"
+    },
+    "taxonomy": {
+      "op": "handler",
+      "area": "Items"
+    },
+    "item_search": {
+      "op": "handler",
+      "area": "Items"
+    },
+    "retire_an_item": {
+      "op": "handler",
+      "area": "Items"
+    },
+    "bulk_item_setup_multiple": {
+      "op": "handler",
+      "area": "Items"
+    },
+    "update_lag_time": {
+      "op": "handler",
+      "area": "Inventory"
+    },
+    "lag_time": {
+      "op": "handler",
+      "area": "Inventory"
+    },
+    "event_types": {
+      "op": "handler",
+      "area": "Notifications"
+    },
+    "all_subscriptions": {
+      "op": "handler",
+      "area": "Notifications"
+    },
+    "create_subscription": {
+      "op": "handler",
+      "area": "Notifications"
+    },
+    "update_subscription": {
+      "op": "handler",
+      "area": "Notifications"
+    },
+    "delete_subscription": {
+      "op": "handler",
+      "area": "Notifications"
+    },
+    "test_notification": {
+      "op": "handler",
+      "area": "Notifications"
+    },
+    "download_report_url": {
+      "op": "handler",
+      "area": "Reports"
+    },
+    "get_all_report_requests": {
+      "op": "handler",
+      "area": "Reports"
+    },
+    "create_report_request": {
+      "op": "handler",
+      "area": "Reports"
+    },
+    "report_request_status": {
+      "op": "handler",
+      "area": "Reports"
+    },
+    "get_all_report_schedules": {
+      "op": "handler",
+      "area": "Reports"
+    },
+    "create_report_schedule": {
+      "op": "handler",
+      "area": "Reports"
+    },
+    "delete_report_schedule": {
+      "op": "handler",
+      "area": "Reports"
+    },
+    "get_single_report_schedules": {
+      "op": "handler",
+      "area": "Reports"
+    },
+    "update_report_schedule": {
+      "op": "handler",
+      "area": "Reports"
+    },
+    "all_orders": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "all_released_orders": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "an_order": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "acknowledge_orders": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "cancel_order_lines": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "refund_order_lines": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "ship_order_lines": {
+      "op": "handler",
+      "area": "Orders"
+    },
+    "performance_report": {
+      "op": "handler",
+      "area": "Seller performance"
+    },
+    "payment_statement_report": {
+      "op": "handler",
+      "area": "Payments"
+    },
+    "available_recon_report_dates_legacy": {
+      "op": "handler",
+      "area": "Payments"
+    },
+    "available_recon_report_dates": {
+      "op": "handler",
+      "area": "Payments"
+    },
+    "recon_report_legacy": {
+      "op": "handler",
+      "area": "Payments"
+    },
+    "recon_report": {
+      "op": "handler",
+      "area": "Payments"
+    },
+    "recon_report_json": {
+      "op": "handler",
+      "area": "Payments"
+    },
+    "entity_match": {
+      "op": "handler",
+      "area": "Payments"
+    },
+    "set_up_cap_sku_all_legacy": {
+      "op": "handler",
+      "area": "Prices and incentives"
+    },
+    "update_bulk_prices_legacy": {
+      "op": "handler",
+      "area": "Prices and incentives"
+    },
+    "update_reduced_referral_fee_incentives_enrollment": {
+      "op": "handler",
+      "area": "Prices and incentives"
+    },
+    "update_pricing_for_multiple_items_in_bulk_new": {
+      "op": "handler",
+      "area": "Prices and incentives"
+    },
+    "update_walmart_funded_incentives_enrollment_for_specific_items": {
+      "op": "handler",
+      "area": "Prices and incentives"
+    },
+    "update_pricing_for_a_single_item": {
+      "op": "handler",
+      "area": "Prices and incentives"
+    },
+    "get_pricing_insights": {
+      "op": "handler",
+      "area": "Prices and incentives"
+    },
+    "retrieve_price_incentives_data": {
+      "op": "handler",
+      "area": "Prices and incentives"
+    },
+    "update_walmart_funded_incentives_enrollment_for_all_items": {
+      "op": "handler",
+      "area": "Prices and incentives"
+    },
+    "retrieve_repricer_strategy_details": {
+      "op": "handler",
+      "area": "Repricer"
+    },
+    "create_repricer_strategy": {
+      "op": "handler",
+      "area": "Repricer"
+    },
+    "delete_repricer_strategy": {
+      "op": "handler",
+      "area": "Repricer"
+    },
+    "update_repricer_strategy": {
+      "op": "handler",
+      "area": "Repricer"
+    },
+    "assign_unassign_items_to_from_repricer_strategy": {
+      "op": "handler",
+      "area": "Repricer"
+    },
+    "updates_bulk_promotional_prices": {
+      "op": "handler",
+      "area": "Promotional prices"
+    },
+    "update_bulk_promotional_price_new_flow": {
+      "op": "handler",
+      "area": "Promotional prices"
+    },
+    "update_a_promotional_price": {
+      "op": "handler",
+      "area": "Promotional prices"
+    },
+    "promotional_prices": {
+      "op": "handler",
+      "area": "Promotional prices"
+    },
+    "recommended_shipment_quantity": {
+      "op": "handler",
+      "area": "WFS inventory"
+    },
+    "get_returns": {
+      "op": "handler",
+      "area": "Returns"
+    },
+    "issue_refund": {
+      "op": "handler",
+      "area": "Returns"
+    },
+    "get_categories": {
+      "op": "handler",
+      "area": "Reviews Accelerator"
+    },
+    "get_rap_post_purchase_items": {
+      "op": "handler",
+      "area": "Reviews Accelerator"
+    },
+    "bulk_update_item_status": {
+      "op": "handler",
+      "area": "Reviews Accelerator"
+    },
+    "get_shipping_estimates": {
+      "op": "handler",
+      "area": "Shipping settings"
+    },
+    "bulk_item_migration_for_simplified_shipping_configuration": {
+      "op": "handler",
+      "area": "Shipping settings"
+    },
+    "update_fc_level_simplified_shipping_settings": {
+      "op": "handler",
+      "area": "Shipping settings"
+    },
+    "get_account_level_settings": {
+      "op": "handler",
+      "area": "Shipping settings"
+    },
+    "create_account_level_settings": {
+      "op": "handler",
+      "area": "Shipping settings"
+    },
+    "create_fulfillment_center": {
+      "op": "handler",
+      "area": "Shipping settings"
+    },
+    "create_shipping_templates": {
+      "op": "handler",
+      "area": "Shipping settings"
+    },
+    "get_shipping_template_details": {
+      "op": "handler",
+      "area": "Shipping settings"
+    }
+  }
+}

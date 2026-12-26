@@ -1,5 +1,6 @@
 """Episode runtime: gym packages, isolation, snapshots, diffs and the Environment (spec §3, §5)."""
 
+from .context import context_fields, context_spec, context_values, display_name
 from .diff import compute_diff, describe_schema, diff_dumps, dump_database, hash_dump, is_internal, state_hash
 from .environment import (
     SUBMIT_TOOL_SPEC,

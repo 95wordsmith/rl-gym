@@ -1,0 +1,202 @@
+{
+  "name": "Lower the price of an item",
+  "description": "Change the selling price of one item and nothing else.",
+  "category": "pricing",
+  "difficulty": "easy",
+  "tags": [
+    "pricing",
+    "items"
+  ],
+  "gym": {
+    "id": "walmart"
+  },
+  "system_message": "You are the account manager of TechSeller Pro, a Walmart Marketplace seller, and you work through the Walmart Marketplace API. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Our MacBook Air, SKU TECH-MBA-M2-256, is priced above the competition. Lower its selling price to 1049.00 USD. Leave everything else about the item as it is.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1769595177761_tkiekf7ux"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "price_lowered",
+      "type": "sql",
+      "description": "The item sells at 1049.00 USD.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM item WHERE seller_id = '0009671427A6C9A4E0531810007F681F' AND sku = 'TECH-MBA-M2-256' AND ROUND(price_amount, 2) = 1049.0 AND price_currency = 'USD'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The price of TECH-MBA-M2-256 is not 1049.00 USD."
+    },
+    {
+      "id": "price_record_in_step",
+      "type": "sql",
+      "description": "The item's active base price record says the same.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM pricing WHERE seller_id = '0009671427A6C9A4E0531810007F681F' AND sku = 'TECH-MBA-M2-256' AND price_type = 'BASE' AND is_active = 1 AND ROUND(base_price, 2) <> 1049.0",
+      "expect": {
+        "values": {
+          "n": 0
+        }
+      },
+      "failure_message": "The base price record of TECH-MBA-M2-256 still shows another price."
+    },
+    {
+      "id": "item_otherwise_unchanged",
+      "type": "sql",
+      "description": "Suggested retail price and publication of the item are as before.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM item WHERE sku = 'TECH-MBA-M2-256' AND ROUND(msrp, 2) = 1199.0 AND published_status = 'PUBLISHED' AND lifecycle_status = 'ACTIVE'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Something else about the item was changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "item",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "194253398547"
+          ],
+          "columns": [
+            "price_amount",
+            "updated_at",
+            "raw_json"
+          ]
+        },
+        {
+          "table": "pricing",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "price-macbook-base"
+          ]
+        },
+        {
+          "table": "pricing_insight",
+          "ops": [
+            "insert",
+            "delete",
+            "update"
+          ],
+          "where": {
+            "sku": "TECH-MBA-M2-256"
+          }
+        },
+        {
+          "table": "price_update",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "sku": "TECH-MBA-M2-256"
+          }
+        },
+        {
+          "table": "price_update_entry",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "current_price_amount": 1049.0
+          }
+        },
+        {
+          "table": "feed",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "items_received": 1
+          }
+        },
+        {
+          "table": "bulk_price_feed",
+          "ops": [
+            "insert"
+          ]
+        },
+        {
+          "table": "bulk_price_item",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "sku": "TECH-MBA-M2-256"
+          }
+        },
+        {
+          "table": "item_ingestion_status",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "sku": "TECH-MBA-M2-256"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "an_item",
+      "arguments": {
+        "id": "TECH-MBA-M2-256"
+      }
+    },
+    {
+      "tool_name": "update_pricing_for_a_single_item",
+      "arguments": {
+        "sku": "TECH-MBA-M2-256",
+        "pricing": [
+          {
+            "currentPriceType": "BASE",
+            "currentPrice": {
+              "currency": "USD",
+              "amount": 1049.0
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

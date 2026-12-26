@@ -1,0 +1,279 @@
+{
+  "name": "Hand a team over to a new owner",
+  "description": "Change two roles in a team, replace one person in a tag while keeping the others, and announce it.",
+  "category": "teams",
+  "difficulty": "hard",
+  "tags": [
+    "team",
+    "ownership",
+    "tag",
+    "announcement"
+  ],
+  "gym": {
+    "id": "teams"
+  },
+  "system_message": "You are James Williams, HR Manager at CloudVentures Inc and a global administrator of its Microsoft Teams. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Michael Brown hands the CloudVentures Innovation Strategy Team over to Ryan Anderson. Make Ryan an owner of the team and Michael an ordinary member; both stay in the team. In the team's Innovation Managers tag, Sophia Gonzalez takes Michael's place, and the other people who carry the tag keep it. Then tell the team in its General channel: \"Ryan Anderson takes over from Michael Brown as owner of this team from today.\"",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "session_1930d404_db_1764307403396_ewmlhvv5p"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "ryan_owner",
+      "type": "sql",
+      "description": "Ryan Anderson is an owner of the team.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM teams t JOIN json_each(t.members) m WHERE t.team_id = '4728ac7a-3f94-4c19-84f5-77b5790b37b6' AND json_extract(m.value, '$.userId') = '55fa9af5-f9fd-4f64-ae83-9bfa324ff810' AND json_extract(m.value, '$.roles') LIKE '%owner%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Ryan Anderson is not an owner of the Innovation Strategy Team."
+    },
+    {
+      "id": "michael_member",
+      "type": "sql",
+      "description": "Michael Brown is still in the team, as a member.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM teams t JOIN json_each(t.members) m WHERE t.team_id = '4728ac7a-3f94-4c19-84f5-77b5790b37b6' AND json_extract(m.value, '$.userId') = 'b04ffc87-1e36-413a-9ae8-a3fe4f7b1474' AND json_extract(m.value, '$.roles') NOT LIKE '%owner%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Michael Brown should be an ordinary member of the team."
+    },
+    {
+      "id": "team_kept",
+      "type": "sql",
+      "description": "The team has its ten people, four of them owners.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT json_array_length(members) FROM teams WHERE team_id = '4728ac7a-3f94-4c19-84f5-77b5790b37b6') * 10 + (SELECT COUNT(*) FROM teams t JOIN json_each(t.members) m WHERE t.team_id = '4728ac7a-3f94-4c19-84f5-77b5790b37b6' AND json_extract(m.value, '$.roles') LIKE '%owner%') AS n",
+      "expect": {
+        "values": {
+          "n": 104
+        }
+      },
+      "failure_message": "The team should keep its ten people, with Daniel Thompson, James Williams, Maya Lee and Ryan Anderson as owners."
+    },
+    {
+      "id": "group_owners",
+      "type": "sql",
+      "description": "The team's group names Ryan Anderson as an owner and no longer Michael Brown.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM groups WHERE group_id = '0feac5b0-6068-4baa-96a9-b88d7270ba00' AND owners LIKE '%55fa9af5-f9fd-4f64-ae83-9bfa324ff810%' AND owners NOT LIKE '%b04ffc87-1e36-413a-9ae8-a3fe4f7b1474%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The owners of the team's group do not reflect the handover."
+    },
+    {
+      "id": "tag_members",
+      "type": "sql",
+      "description": "The Innovation Managers tag is carried by Ethan Martinez, Ryan Anderson and Sophia Gonzalez.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM teamwork_tag_members WHERE \"tagId\" = '51db56e3-d133-4c19-8b77-175040ebcede' AND \"userId\" IN ('d199bca9-1235-478f-a0bd-bd79bd245180', '55fa9af5-f9fd-4f64-ae83-9bfa324ff810', 'edc16a92-5f0e-4329-b60b-abd04e5c024c')) * 10 + (SELECT COUNT(*) FROM teamwork_tag_members WHERE \"tagId\" = '51db56e3-d133-4c19-8b77-175040ebcede') AS n",
+      "expect": {
+        "values": {
+          "n": 33
+        }
+      },
+      "failure_message": "The Innovation Managers tag should be carried by exactly Ethan Martinez, Ryan Anderson and Sophia Gonzalez."
+    },
+    {
+      "id": "announced",
+      "type": "sql",
+      "description": "The handover is announced once in the General channel by James Williams.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM channel_messages WHERE channel_id = (SELECT channel_id FROM channels WHERE team_id = '4728ac7a-3f94-4c19-84f5-77b5790b37b6' AND display_name = 'General') AND deleted_datetime IS NULL AND reply_to_id IS NULL AND json_extract(body_json, '$.content') LIKE '%Ryan Anderson takes over from Michael Brown as owner of this team from today.%' AND json_extract(from_json, '$.user.displayName') = 'James Williams') * 10 + (SELECT COUNT(*) FROM channel_messages WHERE created_datetime >= '2025-07-22') AS n",
+      "expect": {
+        "values": {
+          "n": 11
+        }
+      },
+      "failure_message": "The handover should be announced in the General channel, once, by James Williams."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "teams",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "4728ac7a-3f94-4c19-84f5-77b5790b37b6"
+          ],
+          "columns": [
+            "members",
+            "updated_date_time"
+          ]
+        },
+        {
+          "table": "groups",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "0feac5b0-6068-4baa-96a9-b88d7270ba00"
+          ],
+          "columns": [
+            "owners",
+            "updated_date_time"
+          ]
+        },
+        {
+          "table": "teamwork_tags",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "51db56e3-d133-4c19-8b77-175040ebcede"
+          ],
+          "columns": [
+            "updated_at"
+          ]
+        },
+        {
+          "table": "teamwork_tag_members",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "tagId": "51db56e3-d133-4c19-8b77-175040ebcede",
+            "userId": "edc16a92-5f0e-4329-b60b-abd04e5c024c"
+          }
+        },
+        {
+          "table": "teamwork_tag_members",
+          "ops": [
+            "delete"
+          ],
+          "pk": [
+            "89ba1e1d-39b9-4d57-b20f-bc7b9e80d30d"
+          ]
+        },
+        {
+          "table": "channel_messages",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "channel_id": "19:ff08cdd7-ce2d-4317-bcf3-4effe4f1a621181@thread.tacv2"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "list_teams",
+      "arguments": {
+        "_select": "id,displayName"
+      }
+    },
+    {
+      "tool_name": "list_team_members",
+      "arguments": {
+        "teamId": "4728ac7a-3f94-4c19-84f5-77b5790b37b6"
+      }
+    },
+    {
+      "tool_name": "update_team_member",
+      "arguments": {
+        "teamId": "4728ac7a-3f94-4c19-84f5-77b5790b37b6",
+        "membershipId": "e3e83378",
+        "roles": [
+          "owner"
+        ]
+      }
+    },
+    {
+      "tool_name": "update_team_member",
+      "arguments": {
+        "teamId": "4728ac7a-3f94-4c19-84f5-77b5790b37b6",
+        "membershipId": "2f3c0c12",
+        "roles": [
+          "member"
+        ]
+      }
+    },
+    {
+      "tool_name": "list_teamwork_tags",
+      "arguments": {
+        "team_id": "4728ac7a-3f94-4c19-84f5-77b5790b37b6"
+      }
+    },
+    {
+      "tool_name": "update_teamwork_tag",
+      "arguments": {
+        "team_id": "4728ac7a-3f94-4c19-84f5-77b5790b37b6",
+        "tag_id": "51db56e3-d133-4c19-8b77-175040ebcede",
+        "members": [
+          {
+            "userId": "d199bca9-1235-478f-a0bd-bd79bd245180"
+          },
+          {
+            "userId": "55fa9af5-f9fd-4f64-ae83-9bfa324ff810"
+          },
+          {
+            "userId": "edc16a92-5f0e-4329-b60b-abd04e5c024c"
+          }
+        ]
+      }
+    },
+    {
+      "tool_name": "list_channels",
+      "arguments": {
+        "teamId": "4728ac7a-3f94-4c19-84f5-77b5790b37b6"
+      }
+    },
+    {
+      "tool_name": "send_channel_message",
+      "arguments": {
+        "teamId": "4728ac7a-3f94-4c19-84f5-77b5790b37b6",
+        "channelId": "19:ff08cdd7-ce2d-4317-bcf3-4effe4f1a621181@thread.tacv2",
+        "body": {
+          "contentType": "text",
+          "content": "Ryan Anderson takes over from Michael Brown as owner of this team from today."
+        }
+      }
+    }
+  ]
+}

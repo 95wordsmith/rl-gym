@@ -1,0 +1,117 @@
+{
+  "name": "Switch a paused notification subscription back on",
+  "description": "Find the seller's paused webhook subscription for one event type and activate it.",
+  "category": "notifications",
+  "difficulty": "easy",
+  "tags": [
+    "notifications",
+    "subscriptions"
+  ],
+  "gym": {
+    "id": "walmart"
+  },
+  "system_message": "You are the account manager of TechSeller Pro, a Walmart Marketplace seller, and you work through the Walmart Marketplace API. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "We paused the notification that tells us when one of our offers gets unpublished. Switch that subscription back on. Do not change where it is delivered, and leave our other subscriptions alone.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1769595177761_tkiekf7ux"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "subscription_active",
+      "type": "sql",
+      "description": "The subscription for unpublished offers is active.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM subscription WHERE partner_id = '0009671427A6C9A4E0531810007F681F' AND event_type = 'OFFER_UNPUBLISHED' AND status = 'ACTIVE'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The OFFER_UNPUBLISHED subscription is not active."
+    },
+    {
+      "id": "delivery_unchanged",
+      "type": "sql",
+      "description": "It is still delivered to the same URL, and there is still one subscription for the event.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n, SUM(CASE WHEN event_url = 'https://api.techseller.com/webhooks/items/unpublished' THEN 1 ELSE 0 END) AS same_url FROM subscription WHERE partner_id = '0009671427A6C9A4E0531810007F681F' AND event_type = 'OFFER_UNPUBLISHED'",
+      "expect": {
+        "values": {
+          "n": 1,
+          "same_url": 1
+        }
+      },
+      "failure_message": "The subscription's URL changed, or a second subscription was created instead of resuming the paused one."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "subscription",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "243ba4d0-b322-11ea-b385-0127e9b85538"
+          ],
+          "columns": [
+            "status",
+            "updated_at",
+            "raw_json"
+          ]
+        },
+        {
+          "table": "subscription_history",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "subscription_id": "243ba4d0-b322-11ea-b385-0127e9b85538"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "all_subscriptions",
+      "arguments": {}
+    },
+    {
+      "tool_name": "update_subscription",
+      "arguments": {
+        "subscriptionId": "${steps.0.data.subscriptions.0.subscription_id}",
+        "status": "ACTIVE"
+      }
+    }
+  ]
+}

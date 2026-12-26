@@ -1,0 +1,330 @@
+{
+  "name": "Send a restock shipment to Walmart Fulfillment Services",
+  "description": "Create an inbound order, book a parcel carrier for the shipment it creates and have the labels made.",
+  "category": "wfs_inbound",
+  "difficulty": "hard",
+  "tags": [
+    "wfs",
+    "inbound",
+    "carrier-quote",
+    "labels",
+    "multi-step"
+  ],
+  "gym": {
+    "id": "walmart"
+  },
+  "system_message": "You are the account manager of TechSeller Pro, a Walmart Marketplace seller, and you work through the Walmart Marketplace API. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "The blue iPhone 15 128GB, SKU TECH-IPH15-128-BLU, is running low at Walmart Fulfillment Services. Send a restock: create the inbound order INB-ORD-2025-1201 for 60 units of that item (identify the product by its GTIN, vendor pack and inner pack quantity 1, described by its product name), expected at Walmart on 10 December 2025, 00:00 UTC, with our warehouse as return address: 2150 Innovation Way, San Jose, CA 95131, US. For the shipment this creates, request a parcel carrier quote from the same address (location name \"TechSeller Warehouse CA\") for three identical boxes of 24 lb, 18 x 12 x 10 in, numbered 1 to 3, and confirm the quote you get. Then have the carrier labels printed for the ship date 28 November 2025, 00:00 UTC, and the Walmart box labels made in PDF, size 4 x 6, for 3 single-SKU boxes.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1769595177761_tkiekf7ux"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "inbound_order_created",
+      "type": "sql",
+      "description": "The inbound order exists with 60 units, due 10 December 2025, returning to the San Jose warehouse.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM inbound_order o JOIN address a ON a.address_id = o.return_address_id WHERE o.inbound_order_id = 'INB-ORD-2025-1201' AND o.seller_id = '0009671427A6C9A4E0531810007F681F' AND o.total_units = 60 AND o.expected_delivery_date LIKE '2025-12-10%' AND o.order_status NOT IN ('CANCELLED', 'ERROR') AND a.address_line_1 = '2150 Innovation Way' AND a.city = 'San Jose' AND a.region_code = 'CA' AND a.postal_code = '95131'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "Inbound order INB-ORD-2025-1201 does not exist with 60 units, expected 2025-12-10 and the return address 2150 Innovation Way, San Jose, CA 95131."
+    },
+    {
+      "id": "shipment_item",
+      "type": "sql",
+      "description": "Its shipment holds the one item: 60 blue iPhones by GTIN, packs of 1.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n, SUM(CASE WHEN i.sku = 'TECH-IPH15-128-BLU' AND i.product_id = '01942533974412' AND i.product_type = 'GTIN' AND i.item_qty = 60 AND i.vendor_pack_qty = 1 AND i.inner_pack_qty = 1 AND i.item_desc = 'iPhone 15 128GB Blue' AND i.expected_delivery_date LIKE '2025-12-10%' THEN 1 ELSE 0 END) AS right_item FROM inbound_shipment_item i JOIN inbound_shipment s ON s.shipment_id = i.shipment_id WHERE s.inbound_order_id = 'INB-ORD-2025-1201'",
+      "expect": {
+        "values": {
+          "n": 1,
+          "right_item": 1
+        }
+      },
+      "failure_message": "The shipment of INB-ORD-2025-1201 does not hold exactly one item: 60 x TECH-IPH15-128-BLU, GTIN 01942533974412, described by its product name, vendor and inner pack quantity 1."
+    },
+    {
+      "id": "quote_confirmed",
+      "type": "sql",
+      "description": "One parcel quote of the shipment is confirmed.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM carrier_rate_quote q JOIN inbound_shipment s ON s.shipment_id = q.shipment_id WHERE s.inbound_order_id = 'INB-ORD-2025-1201' AND q.quote_type = 'Parcel' AND q.quote_status = 'CONFIRMED' AND q.origin_location LIKE '%TechSeller Warehouse CA%' AND q.origin_location LIKE '%2150 Innovation Way%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The shipment does not have exactly one confirmed parcel quote from TechSeller Warehouse CA, 2150 Innovation Way."
+    },
+    {
+      "id": "three_boxes_quoted",
+      "type": "sql",
+      "description": "The confirmed quote is for the three boxes.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n, SUM(CASE WHEN p.weight = 24 AND p.weight_uom = 'LB' AND p.length = 18 AND p.width = 12 AND p.height = 10 AND p.length_uom = 'IN' THEN 1 ELSE 0 END) AS right_boxes, COUNT(DISTINCT p.package_sequence_number) AS numbers FROM quote_shipment_package p JOIN carrier_rate_quote q ON q.quote_id = p.quote_id JOIN inbound_shipment s ON s.shipment_id = q.shipment_id WHERE s.inbound_order_id = 'INB-ORD-2025-1201' AND q.quote_status = 'CONFIRMED'",
+      "expect": {
+        "values": {
+          "n": 3,
+          "right_boxes": 3,
+          "numbers": 3
+        }
+      },
+      "failure_message": "The confirmed quote is not for three boxes of 24 lb and 18 x 12 x 10 in, numbered 1 to 3."
+    },
+    {
+      "id": "carrier_label_requested",
+      "type": "sql",
+      "description": "The carrier labels were requested for 28 November 2025 on the confirmed quote.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM inbound_shipment_label l JOIN inbound_shipment s ON s.shipment_id = l.shipment_id JOIN carrier_rate_quote q ON q.quote_id = l.quote_id WHERE s.inbound_order_id = 'INB-ORD-2025-1201' AND l.label_type = 'CARRIER' AND l.ship_date = '2025-11-28' AND q.quote_status = 'CONFIRMED'",
+      "expect": {
+        "values": {
+          "n": {
+            "gte": 1
+          }
+        }
+      },
+      "failure_message": "No carrier label was requested for the shipment with ship date 2025-11-28."
+    },
+    {
+      "id": "box_labels_requested",
+      "type": "sql",
+      "description": "The Walmart box labels were requested: PDF, 4 x 6, 3 single-SKU boxes.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM inbound_shipment_label l JOIN inbound_shipment s ON s.shipment_id = l.shipment_id WHERE s.inbound_order_id = 'INB-ORD-2025-1201' AND l.label_type = 'RECEIVING' AND l.label_format = 'PDF' AND l.label_size = 'X4_6' AND json_array_length(l.load_types) = 1 AND json_extract(l.load_types, '$[0].count') = 3 AND json_extract(l.load_types, '$[0].loadType') = 'SINGLE SKU'",
+      "expect": {
+        "values": {
+          "n": {
+            "gte": 1
+          }
+        }
+      },
+      "failure_message": "No Walmart box label request in PDF, size 4 x 6, for 3 single-SKU boxes."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "address",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "address_line_1": "2150 Innovation Way"
+          }
+        },
+        {
+          "table": "inbound_order",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "pk": [
+            "INB-ORD-2025-1201"
+          ]
+        },
+        {
+          "table": "inbound_shipment",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "inbound_order_id": "INB-ORD-2025-1201"
+          }
+        },
+        {
+          "table": "inbound_shipment_item",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "sku": "TECH-IPH15-128-BLU",
+            "shipment_id": {
+              "regex": "^INB-SHIP-1[0-9]{2}$"
+            }
+          }
+        },
+        {
+          "table": "carrier_rate_quote",
+          "ops": [
+            "insert",
+            "update"
+          ],
+          "where": {
+            "shipment_id": {
+              "regex": "^INB-SHIP-1[0-9]{2}$"
+            }
+          }
+        },
+        {
+          "table": "quote_shipment_package",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "quote_id": {
+              "regex": "^QUOTE-20251126-"
+            }
+          }
+        },
+        {
+          "table": "inbound_shipment_label",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "shipment_id": {
+              "regex": "^INB-SHIP-1[0-9]{2}$"
+            }
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "an_item",
+      "arguments": {
+        "id": "TECH-IPH15-128-BLU"
+      }
+    },
+    {
+      "tool_name": "create_inbound_shipment",
+      "arguments": {
+        "inboundOrderId": "INB-ORD-2025-1201",
+        "returnAddress": {
+          "addressLine1": "2150 Innovation Way",
+          "city": "San Jose",
+          "stateCode": "CA",
+          "countryCode": "US",
+          "postalCode": "95131"
+        },
+        "orderItems": [
+          {
+            "productId": "${steps.0.data.item.gtin}",
+            "productType": "GTIN",
+            "sku": "TECH-IPH15-128-BLU",
+            "itemDesc": "${steps.0.data.item.product_name}",
+            "itemQty": 60,
+            "vendorPackQty": 1,
+            "innerPackQty": 1,
+            "expectedDeliveryDate": "2025-12-10T00:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "tool_name": "create_carrier_rate_quote",
+      "arguments": {
+        "shipmentId": "${steps.1.data.shipments.0.shipment_id}",
+        "mode": "PARCEL",
+        "originLocation": {
+          "locationName": "TechSeller Warehouse CA",
+          "address": {
+            "addressLine1": "2150 Innovation Way",
+            "city": "San Jose",
+            "stateCode": "CA",
+            "countryCode": "US",
+            "postalCode": "95131"
+          }
+        },
+        "shipmentPackages": [
+          {
+            "packageSequenceNumber": 1,
+            "weight": 24,
+            "weightUOM": "LB",
+            "length": 18,
+            "width": 12,
+            "height": 10,
+            "lengthUOM": "IN"
+          },
+          {
+            "packageSequenceNumber": 2,
+            "weight": 24,
+            "weightUOM": "LB",
+            "length": 18,
+            "width": 12,
+            "height": 10,
+            "lengthUOM": "IN"
+          },
+          {
+            "packageSequenceNumber": 3,
+            "weight": 24,
+            "weightUOM": "LB",
+            "length": 18,
+            "width": 12,
+            "height": 10,
+            "lengthUOM": "IN"
+          }
+        ]
+      }
+    },
+    {
+      "tool_name": "confirm_carrier_rate_quote",
+      "arguments": {
+        "shipmentId": "${steps.1.data.shipments.0.shipment_id}",
+        "quoteId": "${steps.2.data.quote.quote_id}",
+        "mode": "PARCEL"
+      }
+    },
+    {
+      "tool_name": "print_carrier_label",
+      "arguments": {
+        "shipmentId": "${steps.1.data.shipments.0.shipment_id}",
+        "shipDate": "2025-11-28T00:00:00Z"
+      }
+    },
+    {
+      "tool_name": "create_inbound_shipment_label",
+      "arguments": {
+        "shipmentId": "${steps.1.data.shipments.0.shipment_id}",
+        "labelSize": "X4_6",
+        "labelFormat": "PDF",
+        "loadTypes": [
+          {
+            "count": 3,
+            "loadType": "SINGLE SKU"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,326 @@
+{
+  "name": "Hand a checklist to its maintainers with a role of their own",
+  "description": "Create a space role, give it to the two people who hold the open tasks of a page, move the tasks' due dates, rename the page and announce it.",
+  "category": "permissions",
+  "difficulty": "hard",
+  "tags": [
+    "space role",
+    "role assignment",
+    "task",
+    "page title",
+    "comment"
+  ],
+  "gym": {
+    "id": "confluence"
+  },
+  "system_message": "You are Kate Johnson and you work in your organisation's Confluence site, where you administer several spaces. Complete the request using the available tools. Look up identifiers instead of guessing them, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "The checklist page \"Refactor Design Checklist\" in the Container Orchestration space gets permanent maintainers: Jane Martin and Mary Smith, the two people who hold the open tasks on that page. Create a space role \"Checklist Maintainer\" with the description \"Keeps the checklists of a space up to date.\" that allows reading, creating and updating content, and assign it to both of them in the Container Orchestration space. Move the due date of both open tasks on the page to 12 June 2026, rename the page to \"Refactor Design Checklist 2026\" and leave this comment below it: \"Jane Martin and Mary Smith maintain this checklist from now on.\"",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1779717632460_f9h20rwyy"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 30,
+    "max_tool_calls": 45,
+    "max_seconds": 900,
+    "max_tokens": 400000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "role_created",
+      "type": "sql",
+      "description": "The custom role exists with exactly the three permissions.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM space_roles r WHERE r.name = 'Checklist Maintainer' AND r.is_system = 0 AND r.description = 'Keeps the checklists of a space up to date.' AND json_array_length(r.permissions) = 3 AND (SELECT COUNT(*) FROM json_each(r.permissions) WHERE value IN ('read', 'create', 'update')) = 3",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "There is no custom space role 'Checklist Maintainer' with the description and exactly the permissions read, create and update."
+    },
+    {
+      "id": "role_assigned",
+      "type": "sql",
+      "description": "Jane Martin and Mary Smith hold the role in the space, and nobody else does.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT (SELECT COUNT(*) FROM space_role_assignments WHERE role_id = (SELECT role_id FROM space_roles WHERE name = 'Checklist Maintainer' AND is_system = 0) AND space_id = '45' AND subject_type = 'users' AND subject_id IN ('d3ace6313659c46b67ad9e7b58110e47', 'f99136dd3f121bc801b783150de921ad')) * 10 + (SELECT COUNT(*) FROM space_role_assignments WHERE role_id = (SELECT role_id FROM space_roles WHERE name = 'Checklist Maintainer' AND is_system = 0)) AS n",
+      "expect": {
+        "values": {
+          "n": 22
+        }
+      },
+      "failure_message": "Exactly Jane Martin and Mary Smith should hold the role 'Checklist Maintainer' in the Container Orchestration space."
+    },
+    {
+      "id": "other_assignment_kept",
+      "type": "sql",
+      "description": "The existing role assignment of the space is untouched.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM space_role_assignments WHERE assignment_id = 8 AND space_id = '45' AND role_id = 6",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The existing role assignment in the space should not have been changed."
+    },
+    {
+      "id": "tasks_moved",
+      "type": "sql",
+      "description": "Both tasks are due on 12 June 2026, still open and with their assignees.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM tasks WHERE status = 'incomplete' AND SUBSTR(due_date, 1, 10) = '2026-06-12' AND ((task_id = 380 AND assignee_user_id = 'd3ace6313659c46b67ad9e7b58110e47') OR (task_id = 441 AND assignee_user_id = 'f99136dd3f121bc801b783150de921ad'))",
+      "expect": {
+        "values": {
+          "n": 2
+        }
+      },
+      "failure_message": "Both open tasks of the page should be due on 12 June 2026, still open and assigned as before."
+    },
+    {
+      "id": "page_renamed",
+      "type": "sql",
+      "description": "The page has its new title.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM content_pages WHERE content_id = 239 AND title = 'Refactor Design Checklist 2026' AND status = 'current'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The page is not titled 'Refactor Design Checklist 2026'."
+    },
+    {
+      "id": "comment_written",
+      "type": "sql",
+      "description": "The page carries the comment.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM footer_comments c JOIN footer_comment_versions v ON v.comment_id = c.comment_id AND v.version_number = c.current_version WHERE c.page_id = 239 AND c.status = 'current' AND c.created_by = 'dc13c32aafdbc8e1cf88ad22ae6b5ca6' AND (COALESCE(v.body_storage, '') || COALESCE(v.body_atlas_doc_format, '')) LIKE '%Jane Martin and Mary Smith maintain this checklist from now on.%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The page does not carry the comment with the given text."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "space_roles",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "name": "Checklist Maintainer"
+          }
+        },
+        {
+          "table": "space_role_assignments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "space_id": "45",
+            "subject_id": {
+              "in": [
+                "d3ace6313659c46b67ad9e7b58110e47",
+                "f99136dd3f121bc801b783150de921ad"
+              ]
+            }
+          }
+        },
+        {
+          "table": "tasks",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            380,
+            441
+          ],
+          "columns": [
+            "due_date",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "content_pages",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            239
+          ],
+          "columns": [
+            "title",
+            "current_version",
+            "updated_at"
+          ]
+        },
+        {
+          "table": "page_versions",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "content_id": 239
+          }
+        },
+        {
+          "table": "page_bodies",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "content_id": 239
+          }
+        },
+        {
+          "table": "footer_comments",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "page_id": 239,
+            "created_by": "dc13c32aafdbc8e1cf88ad22ae6b5ca6"
+          }
+        },
+        {
+          "table": "footer_comment_versions",
+          "ops": [
+            "insert"
+          ],
+          "where": {
+            "author_id": "dc13c32aafdbc8e1cf88ad22ae6b5ca6"
+          }
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_spaces",
+      "arguments": {
+        "limit": 250
+      }
+    },
+    {
+      "tool_name": "get_pages_in_space",
+      "arguments": {
+        "id": 45,
+        "title": "Refactor Design Checklist"
+      }
+    },
+    {
+      "tool_name": "get_tasks",
+      "arguments": {
+        "page-id": [
+          239
+        ],
+        "status": "incomplete"
+      }
+    },
+    {
+      "tool_name": "create_bulk_user_lookup_using_ids",
+      "arguments": {
+        "accountIds": [
+          "d3ace6313659c46b67ad9e7b58110e47",
+          "f99136dd3f121bc801b783150de921ad"
+        ]
+      }
+    },
+    {
+      "tool_name": "get_available_space_permissions",
+      "arguments": {}
+    },
+    {
+      "tool_name": "create_a_space_role",
+      "arguments": {
+        "name": "Checklist Maintainer",
+        "description": "Keeps the checklists of a space up to date.",
+        "spacePermissions": [
+          "read",
+          "create",
+          "update"
+        ]
+      }
+    },
+    {
+      "tool_name": "set_space_role_assignments",
+      "arguments": {
+        "id": 45,
+        "principal": [
+          {
+            "principalType": "USER",
+            "principalId": "d3ace6313659c46b67ad9e7b58110e47"
+          },
+          {
+            "principalType": "USER",
+            "principalId": "f99136dd3f121bc801b783150de921ad"
+          }
+        ],
+        "roleId": "${steps.5.data.id}"
+      }
+    },
+    {
+      "tool_name": "update_task",
+      "arguments": {
+        "id": 380,
+        "dueAt": "2026-06-12T00:00:00Z"
+      }
+    },
+    {
+      "tool_name": "update_task",
+      "arguments": {
+        "id": 441,
+        "dueAt": "2026-06-12T00:00:00Z"
+      }
+    },
+    {
+      "tool_name": "update_page_title",
+      "arguments": {
+        "id": 239,
+        "status": "current",
+        "title": "Refactor Design Checklist 2026"
+      }
+    },
+    {
+      "tool_name": "create_footer_comment",
+      "arguments": {
+        "pageId": "239",
+        "body": {
+          "representation": "storage",
+          "value": "<p>Jane Martin and Mary Smith maintain this checklist from now on.</p>"
+        }
+      }
+    }
+  ]
+}

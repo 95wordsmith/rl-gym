@@ -153,10 +153,14 @@ def resolve_lookups(value: Any, env: Environment) -> Any:
     return {key: resolve_lookups(item, env) for key, item in value.items()}
 
 
-def run_tool_case(env: Environment, case: dict[str, Any], *, initial_state: InitialStateRef | None = None) -> CaseResult:
+def run_tool_case(
+    env: Environment, case: dict[str, Any], *, initial_state: InitialStateRef | None = None, principal: ActingPrincipal | None = None
+) -> CaseResult:
     """Run one case on a fresh (not yet reset) environment instance.
 
     ``initial_state`` picks the database the case runs against (default: the gym's default seed).
+    ``principal`` is who the case acts as when it does not name a user itself (default: the
+    database's default acting user).
     """
     started = time.perf_counter()
     case_id = str(case.get("id", "?"))
@@ -174,7 +178,7 @@ def run_tool_case(env: Environment, case: dict[str, Any], *, initial_state: Init
 
     try:
         config = EpisodeConfig(
-            acting_principal_override=ActingPrincipal(**case["principal"]) if case.get("principal") else None,
+            acting_principal_override=ActingPrincipal(**case["principal"]) if case.get("principal") else principal,
             tool_policy=ToolPolicy(**(case.get("policy") or {})),
             limits=Limits(max_steps=1000, max_tool_calls=1000),
             validate_outputs=True,
@@ -378,6 +382,7 @@ def run_tool_suite(
     tools: set[str] | None = None,
     only: set[str] | None = None,
     progress: Callable[[int, int, CaseResult], None] | None = None,
+    principal: ActingPrincipal | None = None,
 ) -> SuiteReport:
     """Run the gym's tool cases against one database and summarise them per tool.
 
@@ -391,7 +396,7 @@ def run_tool_suite(
     for index, case in enumerate(cases, start=1):
         env = env_factory()
         try:
-            result = run_tool_case(env, case, initial_state=initial_state)
+            result = run_tool_case(env, case, initial_state=initial_state, principal=principal)
         finally:
             try:
                 env.close()

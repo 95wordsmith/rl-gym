@@ -1,0 +1,125 @@
+{
+  "name": "Add a day off to the shipping calendar",
+  "description": "Add one additional day off to the seller's shipping calendar without touching the rest of it.",
+  "category": "shipping_settings",
+  "difficulty": "easy",
+  "tags": [
+    "shipping",
+    "calendar",
+    "settings"
+  ],
+  "gym": {
+    "id": "walmart"
+  },
+  "system_message": "You are the account manager of TechSeller Pro, a Walmart Marketplace seller, and you work through the Walmart Marketplace API. Complete the request using the available tools. Look records up instead of guessing, make only the changes that were asked for, and finish with a short summary of what you did.",
+  "user_prompt": "Our warehouses stay closed on 24 December 2025. Add that day to the additional days off of our shipping calendar. The weekend settings and the days off that are already there stay as they are.",
+  "initial_state": {
+    "type": "seed_database",
+    "seed_id": "db_1769595177761_tkiekf7ux"
+  },
+  "episode": {
+    "seed": 7
+  },
+  "limits": {
+    "max_steps": 12,
+    "max_tool_calls": 15,
+    "max_seconds": 300,
+    "max_tokens": 150000
+  },
+  "tool_policy": {
+    "allow_writes": true
+  },
+  "stop_on_completion": true,
+  "reward": {
+    "shaping": {
+      "enabled": false
+    }
+  },
+  "verifiers": [
+    {
+      "id": "day_off_added",
+      "type": "sql",
+      "description": "24 December 2025 is an additional day off.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM account_level_settings WHERE seller_id = '0009671427A6C9A4E0531810007F681F' AND additional_days_off LIKE '%2025-12-24%'",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "2025-12-24 is not among the additional days off."
+    },
+    {
+      "id": "other_days_kept",
+      "type": "sql",
+      "description": "The three days off that were there are still there, and nothing else was added.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM account_level_settings WHERE seller_id = '0009671427A6C9A4E0531810007F681F' AND additional_days_off LIKE '%2025-12-25%' AND additional_days_off LIKE '%2025-12-31%' AND additional_days_off LIKE '%2026-01-01%' AND json_array_length(additional_days_off) = 4",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The additional days off are not exactly 24, 25 and 31 December 2025 and 1 January 2026."
+    },
+    {
+      "id": "weekend_unchanged",
+      "type": "sql",
+      "description": "Saturday and Sunday are still not working days.",
+      "required": true,
+      "weight": 1.0,
+      "query": "SELECT COUNT(*) AS n FROM account_level_settings WHERE seller_id = '0009671427A6C9A4E0531810007F681F' AND saturday_working = 0 AND sunday_working = 0",
+      "expect": {
+        "values": {
+          "n": 1
+        }
+      },
+      "failure_message": "The weekend settings were changed."
+    },
+    {
+      "id": "no_collateral_damage",
+      "type": "state_diff",
+      "description": "Nothing changed outside the set of changes this task allows.",
+      "required": true,
+      "weight": 1.0,
+      "allowed_changes": [
+        {
+          "table": "account_level_settings",
+          "ops": [
+            "update"
+          ],
+          "pk": [
+            "acc-settings-001"
+          ],
+          "columns": [
+            "additional_days_off",
+            "updated_at"
+          ]
+        }
+      ],
+      "failure_message": "The agent changed records outside the allowed set (collateral damage)."
+    }
+  ],
+  "success_criteria": {
+    "mode": "all_required"
+  },
+  "oracle_solution": [
+    {
+      "tool_name": "get_account_level_settings",
+      "arguments": {}
+    },
+    {
+      "tool_name": "create_account_level_settings",
+      "arguments": {
+        "calendarDayOffOverrides": [
+          {
+            "overrideDate": "2025-12-24",
+            "actionType": "ADD"
+          }
+        ]
+      }
+    }
+  ]
+}
