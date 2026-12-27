@@ -109,6 +109,49 @@ hand-written default system message and eight tasks (3 easy, 3 medium, 2 hard) w
 - The scratch scripts that generated each `import.json` and `handlers.py` were in a temporary folder and are
   not kept; the files in the packages are the source of truth.
 
+### More tools than a provider accepts (2026-12-26, after the first report)
+
+Reported by the owner: a run of their OpenAI model on the Slack gym ended with the provider's HTTP 400,
+"Invalid 'tools': array too long. Expected an array with maximum length 128, but got an array with length 257".
+Six of the newer gyms offer more than 128 tools (HiBob 129, Teams 145, Amazon 163, Walmart 175, Confluence
+212, Slack 257), so this hit every task and chat of those gyms on an OpenAI model with all tools offered.
+
+- **First attempt, withdrawn the same evening:** a model on tool calling *auto* was switched to the ReAct text
+  protocol, and one fixed to *native* was refused. On the installed stack the owner's OpenAI model then got
+  the 257 tools in its instructions and answered, in prose, that "tool execution isn't available in this
+  chat" — it did not follow the text format. Nothing had been sent to OpenAI before the update (hosted models
+  are never used for tests), so this was found by the owner, not by a test.
+- **Built (D-106):** adapters state the limit (`native_tool_limit`, OpenAI 128). Once a run, a chat answer or
+  an SFT draft knows its tools, `fit_to_tools` wraps a native adapter that is over its limit in
+  `CatalogueAdapter` (`packages/providers/rlgym_providers/catalogue.py`): the tools are listed in the system
+  message and the provider gets one native function, `call_tool(name, arguments)`. The platform sees and
+  records ordinary calls of the named tools; the reason is recorded with the run and shown in the chat. The
+  tool picker (task form, chat and SFT settings) got a search box, "Add the shown / Remove the shown", and a
+  note when more than 128 tools are offered. Handbook chapters 6, 7, 8 and 17.
+- **Checked:** unit tests of the limit per provider, of the wrapping and unwrapping (including a tool named
+  next to its arguments, arguments sent as text, a missing name) and of the history sent back; a chat and a
+  run through the API with the stand-in model given a limit of five (one function offered, the tool executed,
+  the database changed, an ordinary tool call recorded); the picker in the browser on the Slack gym. One
+  real-model check with the local `ornith:9b-q8_0` (context 4,096, six tools, two model calls, about a minute,
+  unloaded afterwards): it called `set_ticket_priority` through the function and answered after the result.
+  Backend suite 10,811 passed, 6 skipped; browser suite 27 passed, 2 skipped (run with the Slack gym, so the picker test is included); lint, type-check, web unit tests and the build clean.
+- **Not checked by me:** nothing was sent to OpenAI by me; that the owner's model works through the function on
+  the 257 Slack tools was confirmed by the owner (2026-12-27), not by a test of mine. All tool descriptions still go into the instructions (about
+  50,000 tokens per model call for Slack); choosing the tools a task needs remains the better remedy, and the
+  ready-made tasks of these gyms still offer all tools.
+- Servers that speak OpenAI's protocol (provider "OpenAI-compatible") have limits of their own that the
+  platform does not know; there the provider's error is still what one sees.
+- **Installed stack:** the first attempt was put on it on 2026-12-26 after the owner's approval ("yes please do
+  that"): backup `backups/platform-before-toollimit-20261226b.sql` / `.dump` (restore-checked, 30 tables
+  identical), images tagged `before-20261226b`, all 162 tasks validated as before. The replacement followed the same evening after a new approval
+  ("Yes, update it"): backup `backups/platform-before-calltool-20261226c.sql` / `.dump` (restore-checked, 30
+  tables identical, copy dropped), images tagged `before-20261226c`, rebuilt, `docker compose up -d`. Checked:
+  API and worker contain `CatalogueAdapter`; migration `0007_sft_drafts (head)`; no table changed; all 162
+  tasks validated with the same hashes; API health and the sign-in page answer; no errors in the logs. A check
+  of mine inside the worker container (a file search over the whole file system) hung and was stopped by its
+  process id; the worker was not affected. No model call was made on the stack. On 2026-12-27 the owner
+  reported that their OpenAI model now works on the Slack gym with all 257 tools.
+
 ### The installed stack (updated 2026-12-26)
 
 Approved by the owner ("Update it"). No database migration was involved. The stack was stopped when the work

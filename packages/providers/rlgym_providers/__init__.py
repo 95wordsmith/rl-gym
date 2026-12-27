@@ -2,8 +2,9 @@
 
 from .anthropic import AnthropicAdapter
 from .base import FatalModelError, ModelAdapter, ModelError, TransientModelError, classify_status
+from .catalogue import CatalogueAdapter
 from .common import HttpAdapter
-from .factory import create_adapter, resolve_adapter
+from .factory import create_adapter, fit_to_tools, resolve_adapter
 from .gemini import GeminiAdapter
 from .gemini_schema import to_gemini_schema
 from .http import HttpClient, HttpResult, redact
@@ -26,6 +27,7 @@ __all__ = [
     "OllamaModelInfo",
     "OpenAIChatAdapter",
     "ParsedReply",
+    "CatalogueAdapter",
     "ReActAdapter",
     "ScriptedAdapter",
     "TransientModelError",
@@ -33,6 +35,7 @@ __all__ = [
     "create_adapter",
     "parse_reply",
     "redact",
+    "fit_to_tools",
     "resolve_adapter",
     "resolve_references",
     "rewrite_history",

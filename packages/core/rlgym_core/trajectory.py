@@ -96,6 +96,8 @@ class ModelConfigSnapshot(Record):
     extra_params: dict[str, Any] = Field(default_factory=dict)
     tool_mode: str = "auto"
     effective_tool_mode: str | None = None
+    #: Why the effective mode differs from native although the model supports it (too many tools).
+    tool_mode_note: str | None = None
     price_input_per_million: float = 0.0
     price_output_per_million: float = 0.0
     is_scripted: bool = False

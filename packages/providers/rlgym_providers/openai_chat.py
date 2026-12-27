@@ -89,6 +89,10 @@ def _content_text(content: Any) -> str | None:
     return text_or_none(content)
 
 
+#: OpenAI accepts at most this many tool definitions in one request.
+OPENAI_TOOL_LIMIT = 128
+
+
 class OpenAIChatAdapter(HttpAdapter):
     """Chat Completions over raw HTTP for OpenAI and OpenAI-compatible servers."""
 
@@ -112,6 +116,9 @@ class OpenAIChatAdapter(HttpAdapter):
         self._dropped: set[str] = set()
         self._tools_accepted: bool | None = None
         self._saw_reasoning = False
+        # OpenAI refuses a request with more ("array_above_max_length"). Other servers that speak the
+        # same protocol have limits of their own, which are not known here.
+        self.native_tool_limit = None if self._compatible else OPENAI_TOOL_LIMIT
 
     # ------------------------------------------------------------------ capabilities
     def capabilities(self) -> Capabilities:

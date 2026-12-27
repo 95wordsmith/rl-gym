@@ -321,9 +321,11 @@ class ReActAdapter:
 
     effective_tool_mode = "react"
 
-    def __init__(self, inner: ModelAdapter) -> None:
+    def __init__(self, inner: ModelAdapter, *, note: str | None = None) -> None:
         self.inner = inner
         self.config = inner.config
+        #: Why this protocol is used although the model can call tools natively (shown with the run).
+        self.tool_mode_note = note
 
     def __repr__(self) -> str:
         return f"ReActAdapter({self.inner!r})"

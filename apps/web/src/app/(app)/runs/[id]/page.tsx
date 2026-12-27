@@ -372,6 +372,7 @@ export default function RunPage() {
                     ["Model identifier", <Mono key="m">{config.model?.model_id}</Mono>],
                     ["Resolved version", <Mono key="v">{config.model?.resolved_version ?? "—"}</Mono>],
                     ["Tool calling", config.model?.effective_tool_mode ?? config.model?.tool_mode],
+                    ...(config.model?.tool_mode_note ? [["Why", config.model.tool_mode_note] as [string, React.ReactNode]] : []),
                     ["Temperature", config.task?.sampling?.temperature ?? config.model?.temperature ?? "provider default"],
                     ["Max output tokens", config.task?.sampling?.max_output_tokens ?? config.model?.max_output_tokens ?? "provider default"],
                     ["Endpoint", config.model?.endpoint ?? "provider default"],

@@ -197,7 +197,7 @@ network and service errors only — a wrong answer from the model is never retri
 | Field | Meaning |
 |---|---|
 | **Allow state-changing tools** | Untick for a look-only task. Tools that would change data then answer `WRITE_DISABLED`. |
-| **All tools of the gym** / **Allowed tools** | Either every tool, or only the ones you tick. Fewer tools make a task easier and cheaper. |
+| **All tools of the gym** / **Allowed tools** | Either every tool, or only the ones you tick. Fewer tools make a task easier and cheaper. In a large gym, type in the search box to find tools by name; *Add the shown* ticks all it found. A note appears when more than 128 tools are offered, the most an OpenAI model accepts ([chapter 6](06-models.md#gyms-with-more-tools-than-a-provider-accepts)). |
 | **Denied tools (hidden from the agent)** | Tools to take away. The agent is not told they exist. |
 | **Stop when the agent answers without a tool call** | Ticked (the default): the run ends as soon as the model replies in plain words without asking for a tool; that reply is its final answer. Unticked: the agent must end by calling a special `submit_final_answer` tool, and a plain reply only earns it a reminder. |
 

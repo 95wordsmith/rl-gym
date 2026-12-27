@@ -10,7 +10,9 @@ from pathlib import Path
 
 import jsonschema
 from platform_fixtures import EASY_TASK, MEDIUM_TASK, REPO_ROOT, drain, parse_sse
+from rlgym_platform.run_mgmt import execute as run_execute
 from rlgym_platform.run_mgmt import service as run_service
+from stub_model import StubModel, call, say, stub_model_body
 
 SCHEMAS = REPO_ROOT / "schemas"
 
@@ -322,3 +324,26 @@ async def test_stop_evaluates_the_partial_state_and_cancel_does_not(researcher, 
     # Cancelled runs are left out of statistics; the stopped run counts as a failure.
     dashboard = (await researcher.get("/api/dashboard", params={"include_scripted": True})).json()
     assert dashboard["overall"]["counted"] == 1 and dashboard["overall"]["cancelled"] == 1 and dashboard["overall"]["success_rate"] == 0.0
+
+
+async def test_a_run_with_more_tools_than_the_provider_accepts(researcher, platform, monkeypatch):
+    """OpenAI takes at most 128 tool definitions; here the stand-in is given a limit of five."""
+    real = run_execute.fit_to_tools
+
+    def limited(adapter, count):
+        adapter.native_tool_limit = 5
+        return real(adapter, count)
+
+    monkeypatch.setattr(run_execute, "fit_to_tools", limited)
+    with StubModel() as stub:
+        model_id = (await researcher.post("/api/models", json=stub_model_body(stub))).json()["id"]
+        stub.script(call("call_tool", {"name": "get_ticket", "arguments": {"ticket_id": "T-1042"}}), say("Done."))
+        run = await start_run(researcher, platform, model_id)
+        assert run["status"] in ("failed", "succeeded"), run
+        assert run["tool_calls"] == 1
+        model = run["config"]["model"]
+        assert model["effective_tool_mode"] == "native" and "at most 5 tool definitions" in model["tool_mode_note"] and "call_tool" in model["tool_mode_note"]
+        assert [tool["function"]["name"] for tool in stub.requests[0]["tools"]] == ["call_tool"]
+        assert "## Available tools" in stub.requests[0]["messages"][0]["content"]
+        events = (await researcher.get(f"/api/runs/{run['id']}/events")).json()["items"]
+        assert [event["tool_name"] for event in events if event["type"] == "tool_call"] == ["get_ticket"]

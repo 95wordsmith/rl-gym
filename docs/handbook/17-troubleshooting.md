@@ -59,6 +59,17 @@ Secrets are never written to these logs.
 | Model not found | The model name is misspelled, or not downloaded. | Use the exact name the provider lists. For Ollama: `ollama pull <name>` first. |
 | The address is not allowed | The address points at an internal service the platform refuses to contact. | Use the provider's public address. |
 
+**"Invalid 'tools': array too long. Expected an array with maximum length 128"**, or **"…accepts at most 128
+tool definitions in one request".** The gym offers more tools than OpenAI accepts in one request (Slack has
+257). The platform now handles this by itself: it lists the tools in the instructions and lets the model call
+them through one function ([chapter 6](06-models.md#gyms-with-more-tools-than-a-provider-accepts)). If you
+still see the message, the platform is running an older version. Choosing fewer tools under **Allowed tools**
+in the task or the chat settings always avoids it.
+
+**The model says tools are not available, or describes what it would do instead of doing it**, in a gym with
+more than 128 tools. Smaller models lose track among several hundred tool descriptions. Offer only the tools
+the work needs under **Allowed tools**, or use a larger model.
+
 **The model answers in text but never calls a tool.** Not every model can call tools. Set **Tool calling**
 to **ReAct** ([chapter 6](06-models.md#tool-calling-auto-native-or-react)), which asks for tool calls in
 plain text and works with any model. If it still does not use tools, the model is too small for agentic

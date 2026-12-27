@@ -12,17 +12,26 @@
     that carries a tool definition: endpoints that reject it get ReAct. OpenAI, Anthropic and Gemini
     are native without a probe.
 
+* :func:`fit_to_tools` is called once a run knows how many tools it offers. A provider can limit the
+  number of tool definitions in one request (OpenAI: 128). With more tools than that, a native adapter
+  is wrapped in :class:`~rlgym_providers.catalogue.CatalogueAdapter`: the tools are listed in the
+  instructions and the model calls them through one native function, so every tool stays available
+  and the model keeps the provider's structured tool calling. A ReAct adapter needs no change.
+
 Every adapter returned here exposes ``config``, ``effective_tool_mode`` (``"native"`` or ``"react"``),
 ``generate()``, ``capabilities()``, ``test_connection()`` and ``aclose()``.
 """
 
 from __future__ import annotations
 
+from typing import Any
+
 import httpx
 from rlgym_core import ModelConfig
 
 from .anthropic import AnthropicAdapter
 from .base import FatalModelError
+from .catalogue import CALL_TOOL, CatalogueAdapter
 from .common import HttpAdapter
 from .gemini import GeminiAdapter
 from .ollama import OllamaAdapter
@@ -68,3 +77,15 @@ async def resolve_adapter(
         await adapter.aclose()
         raise
     return adapter if native else ReActAdapter(adapter)
+
+
+def fit_to_tools(adapter: Any, tool_count: int) -> Any:
+    """The adapter to use for a run that offers ``tool_count`` tools (see module docstring)."""
+    limit = getattr(adapter, "native_tool_limit", None)
+    if limit is None or tool_count <= limit or getattr(adapter, "effective_tool_mode", "native") != "native":
+        return adapter
+    return CatalogueAdapter(
+        adapter,
+        note=f"{tool_count} tools are offered and {adapter.config.provider} accepts at most {limit} tool definitions in one request, "
+        f"so the tools are listed in the instructions and the model calls them through one native function, {CALL_TOOL}.",
+    )

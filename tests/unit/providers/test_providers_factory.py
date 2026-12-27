@@ -5,9 +5,11 @@ from __future__ import annotations
 import httpx
 import pytest
 from providers_support import API_KEY, Recorder, fixture, model_config
-from rlgym_core import ModelConfig, SamplingParams
+from rlgym_core import Message, ModelConfig, SamplingParams
+from rlgym_core.tools import ToolSpec
 from rlgym_providers import (
     AnthropicAdapter,
+    CatalogueAdapter,
     FatalModelError,
     GeminiAdapter,
     HttpAdapter,
@@ -19,6 +21,7 @@ from rlgym_providers import (
     ScriptedAdapter,
     TransientModelError,
     create_adapter,
+    fit_to_tools,
     resolve_adapter,
     scripted_model_config,
 )
@@ -247,3 +250,74 @@ async def test_auto_does_not_mistake_auth_or_rate_limit_errors_for_missing_tool_
     with pytest.raises(error_type):
         await resolve_adapter(model_config("openai_compatible", "local-model", api_key=API_KEY), transport=recorder.transport)
     assert len(recorder.requests) == 1
+
+
+# ---------------------------------------------------------------------- more tools than a provider accepts
+def test_only_openai_states_a_tool_limit() -> None:
+    limits = {provider: create_adapter(model_config(provider), transport=unused_transport()).native_tool_limit for provider in sorted(EXPECTED)}
+    assert limits == {"anthropic": None, "gemini": None, "ollama": None, "openai": 128, "openai_compatible": None}
+
+
+async def test_too_many_tools_are_called_through_one_native_function() -> None:
+    for mode in ("auto", "native"):
+        adapter = await resolve_adapter(model_config("openai", tool_mode=mode), transport=unused_transport())
+        assert fit_to_tools(adapter, 128) is adapter
+        fitted = fit_to_tools(adapter, 257)
+        assert isinstance(fitted, CatalogueAdapter) and fitted.inner is adapter and fitted.effective_tool_mode == "native"
+        assert "257 tools" in fitted.tool_mode_note and "at most 128" in fitted.tool_mode_note and "call_tool" in fitted.tool_mode_note
+        assert fit_to_tools(fitted, 257) is fitted
+        await fitted.aclose()
+    react = await resolve_adapter(model_config("openai", tool_mode="react"), transport=unused_transport())
+    assert fit_to_tools(react, 257) is react  # the text protocol has no such limit
+    await react.aclose()
+
+
+def _tools(count: int) -> list[ToolSpec]:
+    schema = {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}
+    return [ToolSpec(name=f"tool_{index}", description=f"Tool number {index}.", input_schema=schema) for index in range(count)]
+
+
+async def test_the_one_function_carries_every_tool_and_the_history_shows_the_provider_its_own_calls() -> None:
+    wrapped = '{"name": "tool_150", "arguments": {"city": "Paris"}}'
+    first_reply = {"choices": [{"message": {"role": "assistant", "content": None, "tool_calls": [
+        {"id": "call_a", "type": "function", "function": {"name": "call_tool", "arguments": wrapped}},
+        {"id": "call_b", "type": "function", "function": {"name": "call_tool", "arguments": '{"name": "tool_3", "city": "Rome"}'}},
+        {"id": "call_c", "type": "function", "function": {"name": "call_tool", "arguments": '{"arguments": {}}'}},
+        {"id": "call_d", "type": "function", "function": {"name": "call_tool", "arguments": '{"name": "tool_4", "arguments": "{\\"city\\": \\"Oslo\\"}"}'}},
+        {"id": "call_e", "type": "function", "function": {"name": "call_tool", "arguments": '{"name": "tool_5", "arguments": [1]}'}},
+    ]}, "finish_reason": "tool_calls"}]}
+    recorder = Recorder(first_reply, {"choices": [{"message": {"role": "assistant", "content": "Done."}, "finish_reason": "stop"}]})
+    tools = _tools(200)
+    adapter = fit_to_tools(await resolve_adapter(model_config("openai"), transport=recorder.transport), len(tools))
+    history = [Message(role="system", content="Be brief."), Message(role="user", content="Weather?")]
+    first = await adapter.generate(history, tools, SamplingParams())
+
+    sent = recorder.body(0)
+    assert [tool["function"]["name"] for tool in sent["tools"]] == ["call_tool"]
+    assert sent["tools"][0]["function"]["parameters"]["properties"]["name"]["enum"] == [tool.name for tool in tools]
+    system = sent["messages"][0]["content"]
+    assert system.startswith("Be brief.") and "### tool_199" in system and "`call_tool`" in system
+
+    calls = first.message.tool_calls
+    assert [(call.id, call.name, call.arguments) for call in calls[:2]] == [("call_a", "tool_150", {"city": "Paris"}), ("call_b", "tool_3", {"city": "Rome"})]
+    assert calls[2].parse_error and '"name"' in calls[2].parse_error
+    assert (calls[3].name, calls[3].arguments, calls[3].parse_error) == ("tool_4", {"city": "Oslo"}, None)
+    assert calls[4].name == "tool_5" and "one JSON object" in calls[4].parse_error
+
+    history += [first.message, *[Message(role="tool", tool_call_id=call.id, content="{}") for call in calls]]
+    second = await adapter.generate(history, tools, SamplingParams())
+    assert second.message.content == "Done." and not second.message.tool_calls
+    replayed = recorder.body(1)["messages"][2]["tool_calls"]
+    assert {call["function"]["name"] for call in replayed} == {"call_tool"}
+    assert replayed[0]["function"]["arguments"] == wrapped  # byte for byte what the provider wrote
+    await adapter.aclose()
+
+
+async def test_providers_without_a_stated_limit_are_left_alone() -> None:
+    for provider in ("anthropic", "gemini", "openai_compatible"):
+        adapter = await resolve_adapter(model_config(provider, tool_mode="native"), transport=unused_transport())
+        assert fit_to_tools(adapter, 5000) is adapter
+        await adapter.aclose()
+    scripted = ScriptedAdapter(scripted_model_config(), [])
+    assert fit_to_tools(scripted, 5000) is scripted
+

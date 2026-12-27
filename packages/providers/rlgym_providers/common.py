@@ -236,6 +236,8 @@ class HttpAdapter:
 
     #: Tool protocol spoken on the wire. Provider adapters are native; ``ReActAdapter`` reports "react".
     effective_tool_mode: str = "native"
+    #: The most tool definitions one request may carry, where the provider states a limit.
+    native_tool_limit: int | None = None
     #: Treat HTTP 500/501 as a possible "tools unsupported" answer while probing.
     _lenient_probe = False
 

@@ -22,7 +22,7 @@ from rlgym_envruntime import (
     InstanceNotFound,
     UntrustedPackageError,
 )
-from rlgym_providers import ModelAdapter, ModelError
+from rlgym_providers import ModelAdapter, ModelError, fit_to_tools
 from sqlalchemy import select, update
 
 from ..context import PlatformContext
@@ -177,18 +177,21 @@ async def _execute(platform: PlatformContext, session_id: str, turn: int) -> str
                 control=DbRunControl(platform, session_id, table=ChatSession),
             )
             prepared = await asyncio.to_thread(runner.open)
+            adapter = runner.adapter = fit_to_tools(adapter, len(prepared.tool_specs))
+            note = getattr(adapter, "tool_mode_note", None)
             await recorder.emit(
                 TrajectoryStep(
                     step=0,
                     timestamp=utcnow(),
                     type=StepType.system_event,
                     status="started",
-                    content=f"{config.display_name} is answering message {turn}.",
+                    content=f"{config.display_name} is answering message {turn}." + (f" Note: {note}" if note else ""),
                     env_time=env.clock().now(),
                     data={
                         "model": config.label,
                         "gym": package.ref,
                         "tool_mode": getattr(adapter, "effective_tool_mode", "native"),
+                        "tool_mode_note": note,
                         "context_window": config.context_window,
                         "temperature": settings.sampling.temperature if settings.sampling.temperature is not None else config.temperature,
                         "limits": settings.limits.model_dump(),

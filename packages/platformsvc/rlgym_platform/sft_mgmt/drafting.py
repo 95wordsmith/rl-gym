@@ -23,7 +23,7 @@ from rlgym_agent import conversation_system_message
 from rlgym_core import Message, SamplingParams, SftSettings, SftTurn, ToolCall, ToolSpec
 from rlgym_envruntime import Environment, EpisodeConfigError, GymPackageError, UntrustedPackageError
 from rlgym_providers import ModelAdapter, ModelError, TransientModelError
-from rlgym_providers.factory import resolve_adapter
+from rlgym_providers.factory import fit_to_tools, resolve_adapter
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -392,7 +392,7 @@ async def _draft(platform: PlatformContext, draft_id: str) -> dict[str, Any]:
     messages = [Message(role="system", content=instructions + (THINKING_NOTE if thinking_mode else "")), *messages_of(turns, thinking_mode=thinking_mode)]
     params = SamplingParams(temperature=model.temperature, max_output_tokens=model.max_output_tokens, timeout_seconds=timeout, extra=dict(model.extra_params))
     try:
-        adapter = await resolve_adapter(model)
+        adapter = fit_to_tools(await resolve_adapter(model), len(tools))
     except ModelError as exc:
         raise _Failed("model_error", f"The model cannot be used: {redact_text(str(exc), secrets)}") from exc
     try:

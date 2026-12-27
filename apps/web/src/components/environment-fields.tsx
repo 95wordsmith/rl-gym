@@ -160,6 +160,7 @@ export function PrincipalFields({
 }
 
 function ToolList({ tools, chosen, onToggle }: { tools: string[]; chosen: string[]; onToggle: (tool: string, on: boolean) => void }) {
+  if (tools.length === 0) return <p className="rounded-md border border-border p-2 text-xs text-muted">No tool has these words in its name.</p>;
   return (
     <div className="scroll-thin grid max-h-44 grid-cols-1 gap-x-3 gap-y-1 overflow-y-auto rounded-md border border-border p-2 @md:grid-cols-2">
       {tools.map((tool) => (
@@ -169,13 +170,30 @@ function ToolList({ tools, chosen, onToggle }: { tools: string[]; chosen: string
   );
 }
 
+/** The most tool definitions OpenAI accepts in one request; above it the platform cannot pass the tools natively. */
+export const NATIVE_TOOL_LIMIT = 128;
+
 /** Which tools the agent gets. `onChange` receives only what changed. */
 export function ToolPolicyPicker({ tools, value, onChange }: { tools: string[]; value: ToolPolicy; onChange: (patch: Partial<ToolPolicy>) => void }) {
+  const [search, setSearch] = React.useState("");
   if (tools.length === 0) return null;
   const denied = value.denied_tools ?? [];
   const toggled = (list: string[], tool: string, on: boolean) => (on ? [...list, tool] : list.filter((name) => name !== tool));
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = words.length ? tools.filter((tool) => words.every((word) => tool.toLowerCase().includes(word))) : tools;
+  const offered = (value.allowed_tools ?? tools).filter((tool) => !denied.includes(tool)).length;
   return (
-    <div className="@container">
+    <div className="@container" data-testid="tool-policy">
+      {tools.length > 12 && (
+        <input
+          type="search"
+          aria-label="Search tools"
+          placeholder={`Search the ${tools.length} tools, for example "channel" or "list"`}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          className="mb-2 h-8 w-full rounded-md border border-border bg-transparent px-2 text-sm outline-none focus:border-accent"
+        />
+      )}
       <div className="grid gap-3 @2xl:grid-cols-2">
         <div className="@container">
           <div className="mb-1 flex items-center justify-between">
@@ -184,11 +202,14 @@ export function ToolPolicyPicker({ tools, value, onChange }: { tools: string[]; 
           </div>
           {value.allowed_tools !== null && (
             <>
-              <ToolList tools={tools} chosen={value.allowed_tools} onToggle={(tool, on) => onChange({ allowed_tools: toggled(value.allowed_tools ?? [], tool, on) })} />
-              <p className="mt-1 flex gap-3 text-xs text-muted">
+              <ToolList tools={shown} chosen={value.allowed_tools} onToggle={(tool, on) => onChange({ allowed_tools: toggled(value.allowed_tools ?? [], tool, on) })} />
+              <p className="mt-1 flex flex-wrap gap-3 text-xs text-muted">
                 {value.allowed_tools.length} of {tools.length} chosen
-                <button type="button" className="hover:underline" onClick={() => onChange({ allowed_tools: [] })}>
-                  Clear
+                <button type="button" className="hover:underline" onClick={() => onChange({ allowed_tools: [...new Set([...(value.allowed_tools ?? []), ...shown])] })}>
+                  {words.length ? `Add the ${shown.length} shown` : "Choose all"}
+                </button>
+                <button type="button" className="hover:underline" onClick={() => onChange({ allowed_tools: words.length ? (value.allowed_tools ?? []).filter((tool) => !shown.includes(tool)) : [] })}>
+                  {words.length ? "Remove the shown" : "Clear"}
                 </button>
               </p>
             </>
@@ -196,9 +217,16 @@ export function ToolPolicyPicker({ tools, value, onChange }: { tools: string[]; 
         </div>
         <div className="@container">
           <p className="mb-1 text-xs font-medium text-muted">Denied tools (hidden from the agent)</p>
-          <ToolList tools={tools} chosen={denied} onToggle={(tool, on) => onChange({ denied_tools: toggled(denied, tool, on) })} />
+          <ToolList tools={shown} chosen={denied} onToggle={(tool, on) => onChange({ denied_tools: toggled(denied, tool, on) })} />
         </div>
       </div>
+      {offered > NATIVE_TOOL_LIMIT && (
+        <p className="mt-2 rounded-md border border-border bg-surface-2 p-2 text-xs text-muted" data-testid="tool-limit-hint">
+          {offered} tools are offered. OpenAI models accept at most {NATIVE_TOOL_LIMIT} tool definitions in one request. With more, the tools are listed
+          in the model&apos;s instructions and it calls them through one function, so all of them stay usable. Choosing the tools the work needs is
+          cheaper and more reliable.
+        </p>
+      )}
     </div>
   );
 }

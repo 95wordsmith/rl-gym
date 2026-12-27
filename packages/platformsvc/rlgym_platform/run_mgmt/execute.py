@@ -24,7 +24,7 @@ from rlgym_core import (
 from rlgym_core.trajectory import ModelConfigSnapshot, RunConfigSnapshot
 from rlgym_envruntime import EpisodeConfigError, GymPackageError, UntrustedPackageError
 from rlgym_evaluation import make_task_evaluator
-from rlgym_providers import ModelAdapter, ModelError, ScriptedAdapter
+from rlgym_providers import ModelAdapter, ModelError, ScriptedAdapter, fit_to_tools
 from sqlalchemy import update
 
 from ..context import PlatformContext
@@ -249,6 +249,8 @@ async def _execute(platform: PlatformContext, run_id: str) -> str | None:
                 )
                 # ---- 3. reset, assemble instructions, complete the frozen config
                 prepared = await runner.prepare()
+                # A provider may accept fewer tool definitions than the gym offers (OpenAI: 128).
+                adapter = runner.adapter = fit_to_tools(adapter, len(prepared.tool_specs))
                 async with platform.session() as session:
                     run = await session.get(Run, run_id)
                     assert run is not None
@@ -257,7 +259,11 @@ async def _execute(platform: PlatformContext, run_id: str) -> str | None:
                     config["tools_exposed"] = [spec.model_dump() for spec in prepared.tool_specs]
                     config["initial_state_hash"] = prepared.initial_state_hash
                     config["principal"] = prepared.principal
-                    config["model"] = {**config["model"], "effective_tool_mode": getattr(adapter, "effective_tool_mode", "native")}
+                    config["model"] = {
+                        **config["model"],
+                        "effective_tool_mode": getattr(adapter, "effective_tool_mode", "native"),
+                        "tool_mode_note": getattr(adapter, "tool_mode_note", None),
+                    }
                     run.config_snapshot = config
                     run.initial_state_hash = prepared.initial_state_hash
                     run.env_instance_id = instance_id

@@ -11,6 +11,7 @@ from typing import Any
 import httpx
 import pytest
 from platform_fixtures import drain
+from rlgym_platform.chat_mgmt import execute as chat_execute
 from rlgym_platform.chat_mgmt import service as chat
 from rlgym_platform.chat_mgmt.execute import reap_stale_chats
 from rlgym_platform.context import PlatformContext
@@ -381,3 +382,41 @@ async def test_local_models_never_load_with_an_unlimited_context(researcher: htt
     small = {**session["settings"], "context_window": 4096}
     changed = (await researcher.patch(f"/api/chat/sessions/{session['id']}", json={"settings": small})).json()
     assert changed["context_window"] == 4096
+
+
+async def test_more_tools_than_the_provider_accepts(researcher: httpx.AsyncClient, platform: PlatformContext, stub: StubModel, model_id: str, monkeypatch: pytest.MonkeyPatch):
+    """OpenAI takes at most 128 tool definitions; here the stand-in is given a limit of five (Helpdesk offers 20)."""
+    real = chat_execute.fit_to_tools
+
+    def limited(adapter: Any, count: int) -> Any:
+        adapter.native_tool_limit = 5
+        return real(adapter, count)
+
+    monkeypatch.setattr(chat_execute, "fit_to_tools", limited)
+
+    # All 20 tools: the provider is given one function, and the model reaches a tool through it.
+    session = await _create(researcher, model_id)
+    stub.script(call("call_tool", {"name": RAISE[0], "arguments": RAISE[1]}), say("T-1042 is urgent now."))
+    answered = await _send(researcher, platform, session["id"], "Raise T-1042 to urgent.")
+    assert answered["last_turn"]["status"] == "answered", answered["last_turn"]
+    first, second = stub.requests[-2], stub.requests[-1]
+    assert [tool["function"]["name"] for tool in first["tools"]] == ["call_tool"]
+    assert len(first["tools"][0]["function"]["parameters"]["properties"]["name"]["enum"]) == 20
+    assert "### get_ticket" in first["messages"][0]["content"] and "`call_tool`" in first["messages"][0]["content"]
+    assert second["messages"][-2]["tool_calls"][0]["function"]["name"] == "call_tool"  # the provider sees the call it made
+    assert json.loads(second["messages"][-1]["content"])["ok"] is True
+
+    # The platform recorded an ordinary call of the tool, and the database changed.
+    events = await _events(researcher, session["id"])
+    assert [event["tool_name"] for event in events if event["type"] == "tool_call"] == ["set_ticket_priority"]
+    assert await _changes(researcher, answered) > 0
+    started = next(event for event in events if event["type"] == "system_event" and event["status"] == "started")
+    assert started["data"]["tool_mode"] == "native" and "at most 5 tool definitions" in started["data"]["tool_mode_note"]
+    assert "Note:" in started["content"]
+
+    # With five tools chosen the same model gets them one by one, as usual.
+    five = ["get_ticket", "search_tickets", "set_ticket_priority", "add_internal_note", "get_customer"]
+    chosen = await _create(researcher, model_id, tool_policy={"allowed_tools": five})
+    stub.script(say("Hello."))
+    assert (await _send(researcher, platform, chosen["id"], "Hello"))["last_turn"]["status"] == "answered"
+    assert {tool["function"]["name"] for tool in stub.requests[-1]["tools"]} == set(five)

@@ -162,6 +162,18 @@
           "default": "auto",
           "title": "Tool Mode",
           "type": "string"
+        },
+        "tool_mode_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool Mode Note"
         }
       },
       "required": [

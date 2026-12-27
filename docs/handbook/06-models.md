@@ -126,6 +126,24 @@ There are two ways a model can ask for a tool.
 **auto**, the default, uses native calling when the model supports it and ReAct otherwise. Force one or the
 other only when you are investigating a model's behaviour.
 
+### Gyms with more tools than a provider accepts
+
+A provider can limit how many tools one request may carry. **OpenAI accepts at most 128**, and six gyms
+offer more: HiBob (129), Microsoft Teams (145), Amazon (163), Walmart (175), Confluence (212) and Slack
+(257). The platform checks this before the model is asked. With more tools than the provider accepts, it
+lists the tools in the model's instructions and gives the provider a single function, `call_tool`, through
+which the model names the tool it wants and its inputs. The model keeps its native, structured way of
+asking, every tool stays usable, and the platform records an ordinary call of the tool that was meant. The
+run's configuration shows the reason next to *Tool calling*, and a chat says so at the start of the answer.
+A model set to **ReAct** needs none of this, because its tools are always described in the instructions.
+
+The better remedy is usually to **offer fewer tools**. A task or a chat rarely needs all of a large gym:
+untick *All tools of the gym* and choose the ones the work needs — the search box above the list finds
+them by name, and *Add the shown* ticks everything it found. Fewer tools cost fewer tokens on every step
+(Slack's 257 descriptions are about 50,000 tokens each time the model is asked), and a model chooses better
+among thirty tools than among several hundred. Other providers state no limit, so the platform sets none for them; a server that
+speaks OpenAI's protocol may have one of its own, which shows up as that server's error message.
+
 Either way, a request the platform cannot understand — a tool that does not exist, inputs that do not fit —
 is not fatal. The model gets an error explaining what was wrong and can try again. Such stumbles are counted
 and shown in the results.

@@ -52,7 +52,7 @@ Fold out **More settings** for the rest. All of it has sensible values already.
 | **Seed**, **Frozen start time** | As in a [task](08-tasks.md#section-g--execution). |
 | **Context: who the agent acts as** | The user, role and context values of this conversation. See [the context](04-databases.md#the-context-who-the-agent-acts-as). |
 | **Allow tools that change the database** | Switch it off for a conversation that only looks. |
-| **Allowed tools** | Offer only some of the gym's tools. |
+| **Allowed tools** | Offer only some of the gym's tools. A search box finds them by name. More than 128 is more than an OpenAI model accepts ([chapter 6](06-models.md#gyms-with-more-tools-than-a-provider-accepts)). |
 
 > **Large gyms and small models.** A model reads the description of every tool it is offered, in every step. If
 > they take up most of its context window, the form warns you and names the numbers. Offer fewer tools, or give
