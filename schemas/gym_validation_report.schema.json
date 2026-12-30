@@ -80,6 +80,19 @@
           "title": "Duration Ms",
           "type": "number"
         },
+        "golden_run": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Golden Run"
+        },
         "gym_package_hash": {
           "anyOf": [
             {

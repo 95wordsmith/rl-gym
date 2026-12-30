@@ -152,6 +152,105 @@ Six of the newer gyms offer more than 128 tools (HiBob 129, Teams 145, Amazon 16
   process id; the worker was not affected. No model call was made on the stack. On 2026-12-27 the owner
   reported that their OpenAI model now works on the Slack gym with all 257 tools.
 
+### Proof of golden solutions, administrator self-review, a model's opinion in SFT review (2026-12-29)
+
+Asked by the owner: a task's JSON shows the golden solution's calls and arguments but not what the tools
+returned, so it proves nothing by itself; an administrator should be able to write, review and export their own
+SFT work; and the SFT review should let a model review a trajectory.
+
+- **Golden solutions (D-107).** Validation always replayed the golden solution, but kept only the verdict. It
+  now keeps the replay: each call with the arguments sent, the output the tool returned (with its SHA-256; cut
+  and marked above 20,000 characters), the final state hash, the reward and the verifiers' verdicts
+  (`ValidationReport.golden_run`). Shown on the task's Validation report tab; **Export with proof** downloads
+  `{task, proof}`. The plain export and the task definitions are unchanged. Tasks validated earlier are replayed
+  once more in the background after an update (`stale_task_ids`), keeping their verdict meanwhile.
+- **Administrator self-review (D-108).** An administrator may take and decide their own trajectory in any
+  project; it is marked `self_reviewed`. Reviewers and researchers are as before.
+- **A model's opinion (D-109).** New table `sft_model_reviews` (migration `0008_sft_model_reviews`), worker job,
+  three routes, and a section "Opinion of a model" on the Review tab. Advisory only: it never changes a
+  trajectory's state and is in no export.
+- **Checked:** API tests of all three (the administrator's whole way from writing to the downloaded dataset,
+  with a model's opinion from the stand-in model: readable, in prose, and a provider error); permissions of the
+  new routes; the migration forward and back and `alembic check`; the task page and the review panel in the
+  browser. Backend suite on the final code of the day 10,816 passed, 6 skipped; browser suite 28 passed, 3 skipped (the opt-in tests that need extra gyms); lint, type-check, 104 web unit tests and the build
+  clean.
+- **Not checked:** no real model was asked for an opinion (the stand-in only); how good a model's opinions are
+  is not measured. The opinion section was seen in the browser, but asking and reading an opinion there was
+  tested through the API only. Outputs over 20,000 characters are kept cut, with the hash of the whole.
+- **Installed stack:** updated on 2026-12-29, see "The installed stack (updated 2026-12-29)" below.
+
+### Client projects with batches of tasks (2026-12-29)
+
+Asked by the owner: "create a project and that project for a particular client and that project can have
+multiple batches … a batch just contains a set of tasks. Batches can either be an SFT batch or an evals batch."
+
+- **Built (D-110):** tables `client_projects`, `client_batches`, `client_batch_items` (migration
+  `0009_client_projects`); `project_mgmt/service.py`; eleven routes under `/api/projects`; the menu entry
+  **Projects** with a list, a project page (client, description, batches) and a batch page (the tasks it holds,
+  a picker to add them, taking them out); handbook chapter 19, glossary, API reference.
+- **Rules:** a batch is `evals` (tasks) or `sft` (SFT trajectories) and keeps its kind; items are references,
+  so a task can be in several batches and a deleted one leaves a row that says so; viewers read, researchers and
+  administrators change, annotators have no access; deleting a project or batch never deletes a task.
+- **Checked:** one API test of the whole life of a project (roles, both kinds, wrong kind refused, duplicates,
+  counts, search, a deleted trajectory, removal, deletion); permissions of every route; the migration forward
+  and back; one browser test from creating a project to deleting it, with a viewer's read-only view.
+- **Deliberately not built, because not asked:** a status or due date per batch, running a batch against a
+  model from its page, exporting a batch as one file, reordering tasks. An SFT batch's picker was opened in the
+  browser but adding a trajectory there was tested through the API only.
+
+### Downloading a gym for somebody outside (2026-12-29)
+
+Asked by the owner: "A user should be able to download the database present, the database's schema, the tool
+etc. This would be necessary when providing all the hard details to someone external."
+
+- **Built (D-111):** `gym_mgmt/handover.py`, `GET /api/gyms/{id}/handover`, and a **Download** dialog on every
+  gym's page: one ZIP with the starting database (SQLite), `schema.sql` and `schema.json`, `tools.json` and a
+  readable tool list, the gym's description and system message, a README and a manifest with a SHA-256 per
+  file. Parts can be left out; a gym with several databases offers a choice.
+- **Private columns** (the ones gyms declare hidden from tool output) are blanked in the copy by default; an
+  administrator can ask for the exact file. Researchers and administrators download; viewers do not; every
+  download is audited.
+- **Checked:** an API test that opens the ZIP, checks every fingerprint, opens the database and compares its
+  row counts with the browser's, rebuilds the tables from `schema.sql`, compares the tools with the platform's,
+  and checks roles and the audit log; a test of the blanking (UNIQUE and NOT NULL kept, a trigger neither fired
+  nor lost, the old values gone from the file's bytes, the source untouched); the blanking run once on a copy of
+  the default database of all 19 built-in gyms (14 declare private columns: every declared column blanked,
+  integrity check ok); a browser test that downloads the file.
+- **Limits:** only columns a gym declares private are blanked - a gym that declares none (the five written for
+  the platform, and uploaded gyms without a declaration) is handed out as it is. The package is built in memory
+  (the largest built-in database is about 20 MB). Registered databases and snapshots outside a gym have no
+  download. Tasks are not part of the package.
+
+### The installed stack (updated 2026-12-29)
+
+Approved by the owner ("Yes, update it", after the tests had passed). It brings the four pieces of this day onto
+the running stack: proof of golden solutions, administrator self-review and a model's opinion in SFT, client
+projects, and the gym download.
+
+1. **Before:** full backend suite 10,816 passed, 6 skipped; browser suite 28 passed, 3 skipped (one older SFT
+   test had to say which of two links named "Projects" it means; the product was right). Nothing was running on
+   the stack: 22 runs, all finished.
+2. **Backup** in `backups/` (ignored by git): `platform-before-projects-20261229.sql` (3.8 MB) and `.dump`
+   (0.6 MB). The dump was restored into a second database, the row counts of all 30 tables compared
+   (identical), and the copy dropped. Also kept: `row-counts-before-20261229.txt`,
+   `task-validation-before-20261229.txt`.
+3. **A way back:** the four images were tagged `before-20261229` before anything was built.
+4. Images rebuilt from the working tree, stack started with `docker compose up -d`. The migration container
+   reported `0009_client_projects (head)` (from `0007_sft_drafts`: two migrations, four new empty tables).
+5. **Checks:** all 162 tasks still `validated`, with the same definitions as before, and after the one-time
+   replay by the live worker (about three minutes) **all 162 carry `golden_run`**; of the tables only the four
+   new ones differ (`row-counts-after-20261229.txt`); API health 200; the new routes (`/api/projects`,
+   `/api/gyms/{id}/handover`, `/api/sft/review/models`) answer 401 without a session; the web application
+   serves the sign-in page, the Projects page and the handbook chapter; no container restarted; no error in
+   the logs of API, worker, web and sandbox runner.
+
+Not done there: nobody signed in (the administrator's password is the owner's), no model was called, and no
+project, opinion or download was made on the live data.
+
+To go back: stop the stack, tag the `before-20261229` images as `latest` again and start it. The older code
+ignores the four new tables and the extra field in the validation reports; to remove them as well, restore the
+backup above (which loses anything done since).
+
 ### The installed stack (updated 2026-12-26)
 
 Approved by the owner ("Update it"). No database migration was involved. The stack was stopped when the work

@@ -16,7 +16,7 @@ from rlgym_platform.db_mgmt import browse, snapshots
 from rlgym_platform.db_mgmt import seeds as seed_service
 from rlgym_platform.errors import Forbidden, NotFound, Unavailable
 from rlgym_platform.gym_mgmt import context as context_service
-from rlgym_platform.gym_mgmt import service, system_messages, tooltests, upload, validation
+from rlgym_platform.gym_mgmt import handover, service, system_messages, tooltests, upload, validation
 from rlgym_platform.models import Gym, User
 from rlgym_platform.platform_mgmt import settings as platform_settings
 from rlgym_platform.security import safe_filename
@@ -221,6 +221,31 @@ async def set_system_message(
 
 
 # --------------------------------------------------------------------------- template database
+@router.get("/gyms/{gym_id}/handover", tags=["gyms"], summary="Download a gym as one ZIP to hand over: starting database, schema, tools and description")
+async def gym_handover(
+    gym_id: str,
+    request: Request,
+    version: str | None = None,
+    seed_id: str | None = Query(None, max_length=80, description="Seed database to hand over (default: the gym's default one)"),
+    parts: str | None = Query(None, max_length=80, description="Comma-separated: database, schema, tools, docs (default: all)"),
+    secrets: str = Query("hidden", pattern="^(hidden|kept)$", description="hidden: columns the gym marks as private are blanked; kept: the exact file (admin)"),
+    actor: User = Depends(researcher),
+    platform: PlatformContext = Depends(get_platform),
+) -> Response:
+    """Columns a gym marks as private are blanked unless an administrator asks for the exact file (D-111)."""
+    wanted = handover.read_parts(parts)
+    if secrets == "kept" and actor.role != "admin":
+        raise Forbidden("Only an administrator can download the database with its private columns.")
+    async with platform.session() as session:
+        package = await service.explorable_package(platform, session, gym_id, version)
+        message = (await system_messages.describe(session, package))["content"]
+    filename, data, manifest = await asyncio.to_thread(handover.build, platform, package, seed_id=seed_id, parts=wanted, secrets=secrets, system_message=message)
+    async with platform.session() as session:
+        detail = {"version": package.version, "seed": (manifest.get("database") or {}).get("seed_id"), "parts": wanted, "private_columns": secrets, "bytes": len(data)}
+        await log_action(session, request, "gym.handover.download", actor=actor, target_type="gym", target_id=package.id, detail=detail)
+    return Response(data, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
 @router.get("/gyms/{gym_id}/database", tags=["gyms"], summary="Schema, row counts and acting principal of one of the gym's seed databases")
 async def gym_database(
     gym_id: str,

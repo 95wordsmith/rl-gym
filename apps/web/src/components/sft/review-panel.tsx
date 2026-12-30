@@ -26,6 +26,7 @@ import { cn, dateTime } from "@/lib/utils";
 import { InlineError, Notice } from "../common";
 import { ConfirmDialog } from "../ui/overlay";
 import { Badge, Button, Checkbox, Field, Input, Select, Textarea } from "../ui/primitives";
+import { ModelReview } from "./model-review";
 
 /** One decision that was taken: who, what, why. */
 function DecisionCard({ review, trajectory }: { review: SftReview; trajectory: SftTrajectory }) {
@@ -299,7 +300,7 @@ function DecisionForm({ trajectory, onSaved, onReport }: { trajectory: SftTrajec
 /**
  * The review of a trajectory. A reviewer takes it, writes remarks, scores it and decides; its author reads the
  * decision and the remarks and marks them as dealt with while fixing it. Nobody approves their own work, unless
- * the project is in solo mode.
+ * the project is in solo mode or they are an administrator. A model can be asked for an opinion; it decides nothing.
  */
 export function ReviewPanel({
   trajectory,
@@ -372,6 +373,8 @@ export function ReviewPanel({
           <p className="mt-1 text-[11px] text-subtle">As an administrator you can free a trajectory somebody took and left.</p>
         </div>
       )}
+
+      {state !== "draft" && <ModelReview trajectory={trajectory} />}
 
       {review.can.decide && <DecisionForm key={review.open?.id} trajectory={trajectory} onSaved={onSaved} onReport={onReport} />}
       {state === "in_review" && review.open?.mine && !review.can.decide && review.blocked && <Notice tone="warning">{review.blocked.message}</Notice>}

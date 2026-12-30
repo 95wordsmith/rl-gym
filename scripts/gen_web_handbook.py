@@ -43,6 +43,7 @@ GROUPS: list[tuple[str, list[str]]] = [
     ("Tasks", ["08-tasks", "09-verifiers", "10-task-reviews"]),
     ("Results", ["11-runs", "12-batches-and-analytics"]),
     ("Training data", ["18-training-data"]),
+    ("Client work", ["19-projects"]),
     ("Running the place", ["13-building-a-gym", "14-admin-and-settings", "15-security"]),
     ("Look it up", ["17-troubleshooting", "glossary"]),
 ]

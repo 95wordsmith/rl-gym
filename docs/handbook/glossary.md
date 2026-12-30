@@ -1,6 +1,6 @@
 # Glossary
 
-[← Training data](18-training-data.md) · [Handbook](README.md)
+[← Client projects](19-projects.md) · [Handbook](README.md)
 
 Every term used in this handbook, in plain words, with the chapter that explains it fully.
 
@@ -45,7 +45,8 @@ as a model's draft (*model-assisted*). [Training data](18-training-data.md#draft
 
 ## B
 
-**Batch** — See *Rollout*.
+**Batch** — On the page Rollouts & Benchmarks: see *Rollout*. In a client project: a named set of tasks, either
+an *evals batch* (tasks of the platform) or an *SFT batch* (trajectories). [Client projects](19-projects.md#a-batch).
 
 **Benchmark** — A fixed, named set of validated tasks used to compare models fairly. Every gym brings one,
 named after the gym and its version, such as `helpdesk-v1`. [Chapter 12](12-batches-and-analytics.md#benchmarks).
@@ -255,6 +256,9 @@ least one of *k* attempts succeeds. *pass^k*: the chance that all *k* succeed.
 [Chapter 4](04-databases.md#about-postgresql).
 
 **Principal** — See *Acting user*.
+
+**Project (client)** — The work for one client: a name, the client, and batches of tasks.
+[Client projects](19-projects.md).
 
 **Project (SFT)** — A collection of training conversations that belong together, with guidelines and settings.
 [Training data](18-training-data.md#projects).

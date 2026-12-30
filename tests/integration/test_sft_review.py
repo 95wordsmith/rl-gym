@@ -10,9 +10,10 @@ from __future__ import annotations
 from typing import Any
 
 import httpx
-from platform_fixtures import EASY_TASK
+from platform_fixtures import EASY_TASK, drain
 from rlgym_platform.models import SftComment, SftReview, SftTagEvent, SftVersion
 from sqlalchemy import func, select
+from stub_model import StubModel, call, fail, say, stub_model_body
 
 TICKET = "T-1042"
 LOOK = {"name": "get_ticket", "arguments": {"ticket_id": TICKET}}
@@ -219,11 +220,18 @@ async def test_self_approval_is_refused_outside_solo_mode_and_marked_inside_it(r
     by_reviewer = await _handed_in(reviewer, project["id"], "urgent")
     by_admin = await _handed_in(admin, project["id"], "high")
 
-    # A reviewer and an administrator: not their own work.
-    for client, own in ((reviewer, by_reviewer), (admin, by_admin)):
-        refused = await _start(client, own["id"])
-        assert refused.status_code == 403 and _code(refused) == "SELF_REVIEW"
-        assert (await client.get(f"/api/sft/trajectories/{own['id']}")).json()["review"]["blocked"]["code"] == "SELF_REVIEW"
+    # A reviewer: not their own work.
+    refused = await _start(reviewer, by_reviewer["id"])
+    assert refused.status_code == 403 and _code(refused) == "SELF_REVIEW"
+    assert (await reviewer.get(f"/api/sft/trajectories/{by_reviewer['id']}")).json()["review"]["blocked"]["code"] == "SELF_REVIEW"
+    # An administrator can do every step alone: their own work too, and it is marked as reviewed by its author.
+    own = await _handed_in(admin, project["id"], "low")
+    assert (await admin.get(f"/api/sft/trajectories/{own['id']}")).json()["review"]["blocked"] is None
+    taken = await _start(admin, own["id"])
+    assert taken.status_code == 200 and taken.json()["review"]["open"]["self_reviewed"] is True
+    decided = await _decide(admin, own["id"], "approved")
+    assert decided.status_code == 200 and decided.json()["state"] == "approved" and decided.json()["review"]["history"][0]["self_reviewed"] is True
+    assert (await admin.get(f"/api/sft/trajectories/{own['id']}/export")).json()["line"]["metadata"]["review"] == "self_reviewed"
     # A researcher reviews nobody's work outside solo mode; an annotator and a viewer never.
     refused = await _start(researcher, by_reviewer["id"])
     assert refused.status_code == 403 and _code(refused) == "SOLO_ONLY"
@@ -427,3 +435,88 @@ async def test_a_reviewer_changes_tags_and_the_checks_are_run_again_before_an_ap
     async with platform.session() as session:
         for table in (SftReview, SftComment, SftTagEvent, SftVersion):
             assert await session.scalar(select(func.count()).select_from(table).where(table.trajectory_id == trajectory_id)) == 0, table.__name__
+
+
+# --------------------------------------------------------------------------- one administrator, the whole way; and a model's opinion
+async def test_an_administrator_writes_asks_a_model_reviews_and_exports_alone(admin, researcher, annotator, viewer, platform):
+    project = await _project(admin, name="One administrator", rubric=RUBRIC, guidelines="Look at a ticket before changing it.")
+    own = await _handed_in(admin, project["id"])
+    url = f"/api/sft/trajectories/{own['id']}"
+
+    with StubModel() as stub:
+        model_id = (await admin.post("/api/models", json=stub_model_body(stub))).json()["id"]
+        assert model_id in {item["id"] for item in (await admin.get("/api/sft/review/models")).json()["items"]}
+        assert (await annotator.get("/api/sft/review/models")).status_code == 403
+
+        # Who may ask: whoever may review this trajectory. Not a researcher outside solo mode, never an annotator.
+        refused = await researcher.post(f"{url}/model-reviews", json={"model_id": model_id})
+        assert refused.status_code == 403 and _code(refused) == "SOLO_ONLY"
+        assert (await annotator.post(f"{url}/model-reviews", json={"model_id": model_id})).status_code == 403
+        listed = (await admin.get(f"{url}/model-reviews")).json()
+        assert listed["items"] == [] and listed["can_ask"] is True and "decides nothing" in listed["notice"]
+
+        # The model reads the conversation and hands in its opinion.
+        opinion = {
+            "recommendation": "approve",
+            "summary": "The assistant looked at the ticket, changed the priority and said so.",
+            "scores": [{"criterion": "correct", "score": 5, "reason": "The ticket ends urgent."}, {"criterion": "wording", "score": 9}, {"criterion": "invented", "score": 1}],
+            "findings": [{"turn": 4, "severity": "low", "text": "The answer could name the old priority."}, {"turn": 99, "severity": "odd", "text": "No such turn."}],
+        }
+        stub.script(call("submit_review", opinion))
+        asked = await admin.post(f"{url}/model-reviews", json={"model_id": model_id})
+        assert asked.status_code == 202 and asked.json()["status"] == "queued"
+        again = await admin.post(f"{url}/model-reviews", json={"model_id": model_id})
+        assert again.status_code == 409 and _code(again) == "MODEL_REVIEW_PENDING"
+        await drain(platform)
+        listed = (await admin.get(f"{url}/model-reviews")).json()
+        done = listed["items"][0]
+        assert done["status"] == "completed" and done["recommendation"] == "approve" and done["stale"] is False and listed["can_ask"] is True
+        assert done["model"]["name"] == "Stand-in model (tests)" and done["requested_by"] == "Admin" and done["summary"].startswith("The assistant looked")
+        # A score outside the rubric's range and a criterion the rubric does not have are left out; a turn that does not exist is not pointed at.
+        assert done["scores"] == [{"criterion": "correct", "score": 5, "max_score": 5, "reason": "The ticket ends urgent."}]
+        assert done["findings"] == [{"turn": 4, "severity": "low", "text": "The answer could name the old priority."}, {"turn": None, "severity": "medium", "text": "No such turn."}]
+
+        # What the model was sent: the guidelines, the rubric, the turns with the calls and what the tools returned.
+        sent = stub.requests[-1]
+        assert [tool["function"]["name"] for tool in sent["tools"]] == ["submit_review"]
+        assert "`correct`" in sent["messages"][0]["content"] and "`wording`" in sent["messages"][0]["content"]
+        material = sent["messages"][1]["content"]
+        assert "Look at a ticket before changing it." in material and "calls set_ticket_priority" in material and "result of get_ticket (ok)" in material
+        assert f"Please set the priority of ticket {TICKET} to urgent." in material
+
+        # It is an opinion: the trajectory is where it was, and nobody reviewed it yet.
+        assert (await admin.get(url)).json()["state"] == "submitted"
+        assert (await admin.get(url)).json()["review"]["history"] == []
+
+        # A model that fails or answers in prose ends as a failed opinion with the reason, and can be asked again.
+        stub.script(say("Looks fine to me."))
+        await admin.post(f"{url}/model-reviews", json={"model_id": model_id})
+        await drain(platform)
+        failed = (await admin.get(f"{url}/model-reviews")).json()["items"][0]
+        assert failed["status"] == "failed" and failed["error"]["kind"] == "unreadable" and failed["recommendation"] is None
+        stub.script(fail(400, "this model does not exist"))
+        await admin.post(f"{url}/model-reviews", json={"model_id": model_id})
+        await drain(platform)
+        failed = (await admin.get(f"{url}/model-reviews")).json()["items"][0]
+        assert failed["status"] == "failed" and failed["error"]["kind"] == "model_error" and "this model does not exist" in failed["error"]["message"]
+
+    # The administrator reviews their own trajectory and approves it; it is marked as reviewed by its author.
+    assert (await _start(admin, own["id"])).status_code == 200
+    approved = await _decide(admin, own["id"], "approved", scores={"correct": 5, "wording": 3})
+    assert approved.status_code == 200 and approved.json()["state"] == "approved" and approved.json()["review"]["history"][0]["self_reviewed"] is True
+    # A decided trajectory is not put before a model again.
+    late = await admin.post(f"{url}/model-reviews", json={"model_id": model_id})
+    assert late.status_code == 403 and _code(late) == "NOT_HANDED_IN"
+
+    # ... and makes a dataset of it and downloads it. The model's opinion is in none of it.
+    made = await admin.post("/api/sft/datasets", json={"project_id": project["id"], "name": "Made alone"})
+    assert made.status_code == 201, made.text
+    dataset = made.json()
+    assert dataset["latest"]["counts"]["total"] == 1
+    items = (await admin.get(f"/api/sft/datasets/{dataset['id']}/versions/1/items")).json()["items"]
+    assert [(item["trajectory_id"], item["review"]) for item in items] == [(own["id"], "self_reviewed")]
+    download = await admin.get(f"/api/sft/datasets/{dataset['id']}/versions/1/export")
+    assert download.status_code == 200 and len(download.content) > 200
+    line = (await admin.get(f"{url}/export")).json()["line"]
+    assert line["metadata"]["review"] == "self_reviewed" and "The assistant looked at the ticket" not in str(line)
+

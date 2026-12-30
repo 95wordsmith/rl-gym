@@ -99,6 +99,13 @@ export default function TaskPage() {
                 <Download /> Export JSON
               </a>
             </Button>
+            {task.validation_report?.golden_run && (
+              <Button asChild size="sm" title="The task together with every golden-solution call, the output each tool returned, and the validation verdict">
+                <a href={apiUrl(`/tasks/${id}/export?proof=true`)}>
+                  <Download /> Export with proof
+                </a>
+              </Button>
+            )}
             {can.write && (
               <>
                 <Button size="sm" onClick={() => duplicate.mutate()} loading={duplicate.isPending}>

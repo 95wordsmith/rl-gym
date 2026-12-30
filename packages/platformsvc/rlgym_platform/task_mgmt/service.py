@@ -449,6 +449,30 @@ def serialize(platform: PlatformContext, row: Task, *, full: bool = True, last_r
     return data
 
 
+def export_with_proof(platform: PlatformContext, row: Task) -> dict[str, Any]:
+    """The task together with what its validation saw: the golden solution's calls with the tools' outputs.
+
+    ``proof.current`` says whether the verdict still counts: it does not once the task, its gym or its starting
+    database changed after the replay. The definition under ``task`` is the same as the plain export's.
+    """
+    status, stale = effective_validation(platform, row)
+    report = row.validation_report or {}
+    return {
+        "task": definition_of(row).model_dump(mode="json"),
+        "proof": {
+            "validation_status": status,
+            "current": status == "validated" and not stale,
+            "validated_at": row.validated_at.isoformat() if row.validated_at else None,
+            "definition_hash": row.validated_definition_hash,
+            "gym": report.get("gym_ref"),
+            "gym_package_hash": row.validated_package_hash,
+            "starting_database": (report.get("validated_on") or {}).get("seed"),
+            "checks": [{"id": c.get("id"), "label": c.get("label"), "status": c.get("status"), "detail": c.get("detail")} for c in report.get("checks") or []],
+            "golden_run": report.get("golden_run"),
+        },
+    }
+
+
 # --------------------------------------------------------------------------- preview and verifier dry-run
 def _preview(platform: PlatformContext, definition: TaskDefinition, package: GymPackage, snapshot_hash: str | None) -> dict[str, Any]:
     manifest = package.manifest

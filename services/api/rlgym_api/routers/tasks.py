@@ -164,12 +164,18 @@ async def get_task(task_id: str, _: User = Depends(viewer), platform: PlatformCo
 
 
 @router.get("/tasks/{task_id}/export", summary="Download the task definition as JSON")
-async def export_task(task_id: str, _: User = Depends(viewer), platform: PlatformContext = Depends(get_platform)) -> Response:
+async def export_task(
+    task_id: str,
+    proof: bool = Query(False, description="Add what validation saw: every golden-solution call with the tool's output, and the verdict."),
+    _: User = Depends(viewer),
+    platform: PlatformContext = Depends(get_platform),
+) -> Response:
     async with platform.session() as session:
         row = await service.get_task(session, task_id)
-        definition = service.definition_of(row).model_dump(mode="json")
+        document = service.export_with_proof(platform, row) if proof else service.definition_of(row).model_dump(mode="json")
     safe = "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in row.id)[:120]
-    return Response(json.dumps(definition, indent=2), media_type="application/json", headers={"Content-Disposition": f'attachment; filename="{safe}.task.json"'})
+    name = f"{safe}.task-with-proof.json" if proof else f"{safe}.task.json"
+    return Response(json.dumps(document, indent=2), media_type="application/json", headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @router.put("/tasks/{task_id}", summary="Update a task (changing the definition makes its validation stale)")

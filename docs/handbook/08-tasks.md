@@ -64,13 +64,15 @@ Click a task. The buttons across the top:
 | **Edit** | Opens the task form. Not available for *built-in* tasks, which are read-only — duplicate one to change it. |
 | **Duplicate** | Makes a copy you can change freely. The copy is not validated and not part of any benchmark. |
 | **Export JSON** | Downloads the complete definition as a file — for keeping, sharing or putting in a gym package. |
+| **Export with proof** | The same definition together with [what validation saw](#the-proof-what-each-step-returned): every golden step with the output its tool returned, and the verdict. Shown once the task has been validated. |
 | **Delete** | Removes the task. A task that already has runs is *archived* instead: it leaves the list, but its runs stay readable with their own frozen copy of the task. Built-in tasks cannot be deleted. |
 
 And the tabs:
 
 - **Overview** — the user prompt, the system message, the settings, and the golden solution.
 - **Verifiers** — each check, marked *required* or *optional*, with its weight.
-- **Validation report** — the result of the last validation, check by check.
+- **Validation report** — the result of the last validation, check by check, and below it the golden solution
+  as it was replayed: each call, what was sent, and what the tool answered.
 - **Reviews** — every [review](10-task-reviews.md) of this task, the latest first.
 - **Runs** — every run of this task.
 - **Definition (JSON)** — the task exactly as stored.
@@ -320,6 +322,22 @@ of them and the platform no longer shows the task as validated:
 
 In the last two cases the platform validates the affected tasks again by itself. After editing, press
 **Validate**.
+
+### The proof: what each step returned
+
+A task stores its golden solution as a list of calls and their inputs, nothing more. That list alone proves
+nothing: whether it is right depends on what the tools answer and on how the database ends up. The proof is
+the replay. Validation plays the list on a private copy of the starting database, and keeps what happened:
+
+- every call with the inputs that were actually sent (references to earlier results filled in);
+- the **output each tool returned**, with a fingerprint of it (very long outputs are cut and say so);
+- the fingerprint of the database at the end, the reward, and what each verifier said.
+
+You read this on the **Validation report** tab, and **Export with proof** downloads it together with the task
+as one file. The file also says whether the proof is still current: it stops counting once the task, its gym
+or its starting database changes, exactly like the validation itself. The outputs are not written into the
+task's own definition on purpose: they would be a second copy of facts that live in the database, and would
+go stale silently when the data changes.
 
 ### Why it matters
 

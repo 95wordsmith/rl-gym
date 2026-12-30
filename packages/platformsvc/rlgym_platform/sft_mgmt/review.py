@@ -6,8 +6,8 @@ the tags, writes remarks on turns, scores it against the rubric of the project a
 freezes the trajectory as a version of its own, so what was approved, returned or rejected can be read later
 exactly as it was.
 
-Nobody approves their own work, unless the project is in solo mode; such a review is marked ``self_reviewed``
-and exported that way.
+Nobody approves their own work, unless the project is in solo mode or they are an administrator (who can do
+every step of the work alone, D-108); such a review is marked ``self_reviewed`` and exported that way.
 """
 
 from __future__ import annotations
@@ -84,10 +84,10 @@ def problem(project: SftProject, row: SftTrajectory, actor: User) -> dict[str, s
         return {"code": "NOT_A_REVIEWER", "message": permissions.refusal(permissions.REVIEW)}
     if actor.role == "researcher" and not solo(project):
         return {"code": "SOLO_ONLY", "message": "Researchers review only in a project in solo mode. Here a reviewer or an administrator has to do it."}
-    if row.author_id == actor.id and not solo(project):
+    if row.author_id == actor.id and not solo(project) and actor.role != "admin":
         return {
             "code": "SELF_REVIEW",
-            "message": "You wrote this trajectory, so somebody else has to review it. Only a project in solo mode lets authors review their own work.",
+            "message": "You wrote this trajectory, so somebody else has to review it. Only a project in solo mode, or an administrator, reviews their own work.",
         }
     return None
 

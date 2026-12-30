@@ -1,3 +1,5 @@
+import fs from "node:fs";
+
 import { expect, test } from "@playwright/test";
 
 import { callTool, chooseTool, EASY_TASK, MEDIUM_TASK, SCRIPTED_MODEL, SEED_FILE, runTask, setEditorText, signIn, snap } from "./helpers";
@@ -55,6 +57,31 @@ test.describe("gyms, tools and databases", () => {
     await snap(page, "gym-schema");
     await page.getByRole("tab", { name: /Oracle tasks/ }).click();
     await expect(page.getByRole("link", { name: EASY_TASK })).toBeVisible();
+  });
+
+  test("a gym is downloaded as one package for somebody outside: database, schema and tools", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/gyms/helpdesk");
+    await page.getByRole("button", { name: "Download" }).click();
+    const dialog = page.getByTestId("gym-handover");
+    await expect(dialog).toContainText("are blanked in the copy");
+    // A researcher is not offered the exact file with private columns.
+    await expect(dialog.getByText("Keep the private columns")).toHaveCount(0);
+    await dialog.getByRole("checkbox", { name: /^Description/ }).uncheck();
+    await expect(page.getByTestId("handover-link")).toHaveAttribute("href", /\/gyms\/helpdesk\/handover\?.*parts=database%2Cschema%2Ctools$/);
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("handover-link").click()]);
+    expect(download.suggestedFilename()).toMatch(/^helpdesk-.*-handover\.zip$/);
+    const file = await download.path();
+    expect(fs.statSync(file).size).toBeGreaterThan(10_000);
+    // A ZIP: it starts with the letters PK.
+    expect(fs.readFileSync(file).subarray(0, 2).toString()).toBe("PK");
+
+    // A viewer reads the gym but is not offered the download.
+    await page.context().clearCookies();
+    await signIn(page, "viewer");
+    await page.goto("/gyms/helpdesk");
+    await expect(page.getByRole("link", { name: "Tool Explorer" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Download" })).toHaveCount(0);
   });
 
   test("the SQL console runs read-only queries and refuses writes", async ({ page }) => {
@@ -246,6 +273,12 @@ test.describe("tasks", () => {
     await expect(page.getByText("Validated").first()).toBeVisible({ timeout: 60_000 });
     await page.getByRole("tab", { name: "Validation report" }).click();
     await expect(page.getByText(/oracle solution/i).first()).toBeVisible();
+    // What the replay did is shown with the verdict: every golden step with the output its tool returned.
+    const golden = page.getByTestId("golden-run");
+    await expect(golden.getByTestId("golden-step").first()).toContainText("ok");
+    await golden.getByTestId("golden-step").first().getByRole("button", { name: /Output/ }).click();
+    await expect(golden.getByTestId("golden-step").first()).toContainText('"ok": true');
+    await expect(page.getByRole("link", { name: "Export with proof" })).toHaveAttribute("href", /\/export\?proof=true$/);
     await snap(page, "task-validation");
   });
 });

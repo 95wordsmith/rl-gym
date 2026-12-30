@@ -36,7 +36,7 @@ def test_an_upgrade_keeps_what_was_stored(config):
     engine.dispose()
 
 
-SFT_REVISIONS = ["0003_sft_authoring", "0004_sft_safety", "0005_sft_review", "0006_sft_datasets", "0007_sft_drafts"]
+SFT_REVISIONS = ["0003_sft_authoring", "0004_sft_safety", "0005_sft_review", "0006_sft_datasets", "0007_sft_drafts", "0008_sft_model_reviews"]
 
 
 def sft_tables(engine) -> set[str]:
@@ -56,7 +56,12 @@ def test_the_training_data_migrations_go_forward_and_back_one_by_one(config):
         command.upgrade(config, revision)
         assert len(sft_tables(engine)) > seen, revision
         seen = len(sft_tables(engine))
+    # Client projects come after the training data and add three tables of their own.
+    command.upgrade(config, "head")
+    assert {"client_projects", "client_batches", "client_batch_items"} <= set(inspect(engine).get_table_names())
     command.check(config)
+    command.downgrade(config, SFT_REVISIONS[-1])
+    assert not {name for name in inspect(engine).get_table_names() if name.startswith("client_")}
     for revision in [*reversed(SFT_REVISIONS[:-1]), "0002_chat_reviews"]:
         command.downgrade(config, revision)
         assert len(sft_tables(engine)) < seen, revision

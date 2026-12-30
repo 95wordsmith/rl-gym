@@ -23,6 +23,7 @@ from rlgym_platform.sft_mgmt import (
     datasets,
     drafting,
     export,
+    model_review,
     projects,
     review,
     safety,
@@ -41,6 +42,8 @@ freezing = limited("sft-dataset", permission=MANAGE)
 downloading = limited("sft-export", permission=DATA)
 #: A draft is a model call: it costs time, and with a hosted model money.
 drafting_limit = limited("sft-draft", permission=WRITE)
+#: So is a model's opinion of a trajectory.
+model_review_limit = limited("sft-draft", permission=REVIEW)
 
 router = APIRouter(prefix="/sft", tags=["sft"])
 
@@ -81,6 +84,10 @@ class MoveBody(Payload):
 
 class RevisionBody(Payload):
     revision: int | None = None
+
+
+class ModelReviewBody(Payload):
+    model_id: str = Field(min_length=1, max_length=26)
 
 
 class AcknowledgeBody(Payload):
@@ -594,6 +601,37 @@ async def catalog_tasks(gym_id: str = Query(max_length=48), actor: User = Depend
 async def catalog_task(task_id: str, actor: User = Depends(reader), platform: PlatformContext = Depends(get_platform)) -> dict[str, Any]:
     async with platform.session() as session:
         return await catalog.task(session, task_id)
+
+
+# --------------------------------------------------------------------------- a model's opinion of a trajectory
+@router.get("/review/models", summary="The models that can be asked for an opinion of a trajectory: names only")
+async def review_models(_: User = Depends(reviewer), platform: PlatformContext = Depends(get_platform)) -> dict[str, Any]:
+    async with platform.session() as session:
+        return {"items": await model_review.models(session)}
+
+
+@router.post("/trajectories/{trajectory_id}/model-reviews", status_code=202, summary="Ask a model for its opinion of a handed-in trajectory. It decides nothing")
+async def request_model_review(
+    trajectory_id: str, body: ModelReviewBody, request: Request, actor: User = Depends(model_review_limit), platform: PlatformContext = Depends(get_platform)
+) -> dict[str, Any]:
+    async with platform.session() as session:
+        made_row = await model_review.request(session, actor, trajectory_id, body.model_id)
+        await log_action(
+            session, request, "sft.model_review.request", actor=actor, target_type="sft_trajectory", target_id=trajectory_id, detail={"model_review": made_row.id, "model": made_row.model_label}
+        )
+        made = model_review.serialize(made_row)
+    try:
+        await platform.queue.enqueue("sft_model_review", made["id"])
+    except Exception:
+        await model_review.could_not_queue(platform, made["id"])
+        raise
+    return made
+
+
+@router.get("/trajectories/{trajectory_id}/model-reviews", summary="The opinions models gave of a trajectory, the latest first")
+async def list_model_reviews(trajectory_id: str, actor: User = Depends(reader), platform: PlatformContext = Depends(get_platform)) -> dict[str, Any]:
+    async with platform.session() as session:
+        return await model_review.list_for(session, actor, trajectory_id)
 
 
 # --------------------------------------------------------------------------- review

@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { CodeBlock, DifficultyBadge, Empty, ErrorState, JsonPanel, KeyValue, Loading, PageHeader, ValidationBadge } from "@/components/common";
 import { GymContext } from "@/components/gym-context";
 import { GymDatabases, ToolTests } from "@/components/gym-databases";
+import { GymHandover } from "@/components/gym-handover";
 import { Markdown } from "@/components/markdown";
 import { GymSystemMessageCard } from "@/components/system-message";
 import { ConfirmDialog, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/overlay";
@@ -69,6 +70,7 @@ export default function GymPage() {
                 <Wrench /> Tool Explorer
               </Link>
             </Button>
+            <GymHandover gym={gym} />
             {can.write && (
               <Button asChild size="sm">
                 <Link href={`/chat?gym=${id}`}>

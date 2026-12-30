@@ -7,6 +7,7 @@ throwaway isolated database copy — the same code path a model run takes.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import re
 import time
@@ -45,6 +46,53 @@ class ScriptedRun:
     @property
     def gym_bugs(self) -> list[str]:
         return [bug for step in self.tool_results for bug in ((step.data or {}).get("gym_bugs") or [])]
+
+
+#: The most characters of one tool output kept with a validation; longer outputs are cut, and say so.
+GOLDEN_OUTPUT_LIMIT = 20_000
+
+
+def golden_run(run: ScriptedRun) -> dict[str, Any]:
+    """What the replay of an oracle solution did: each call, what was sent, what the tool returned, and the verdict.
+
+    The task stores the solution as calls and arguments only. This is the other half, taken from the replay
+    that the verdict rests on: a reader sees what every step answered and what the verifiers made of the end
+    state, without running anything. Each output carries its SHA-256 (of the canonical JSON), also when it
+    was too long to keep whole.
+    """
+    results = {step.tool_call_id: step for step in run.tool_results}
+    steps: list[dict[str, Any]] = []
+    for index, call in enumerate((s for s in run.steps if s.type == StepType.tool_call), start=1):
+        result = results.get(call.tool_call_id)
+        output: Any = result.result if result is not None and result.result is not None else (result.content if result is not None else None)
+        text = json.dumps(output, ensure_ascii=False, sort_keys=True, default=str)
+        entry: dict[str, Any] = {
+            "step": index,
+            "tool_name": call.tool_name,
+            "arguments": call.arguments or {},
+            "status": result.status if result is not None else "not_executed",
+            "output_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            "output_chars": len(text),
+            "output_truncated": len(text) > GOLDEN_OUTPUT_LIMIT,
+        }
+        if entry["output_truncated"]:
+            entry["output_text"] = text[:GOLDEN_OUTPUT_LIMIT]
+        else:
+            entry["output"] = output
+        steps.append(entry)
+    outcome = run.outcome
+    verifiers = [
+        {"id": r.get("id"), "type": r.get("type"), "description": r.get("description"), "passed": bool(r.get("passed")), "score": r.get("score"), "error": r.get("error")}
+        for r in (run.evaluation or {}).get("verifier_results", [])
+    ]
+    return {
+        "steps": steps,
+        "success": outcome.success,
+        "terminal_reward": outcome.terminal_reward,
+        "termination_reason": outcome.termination_reason.value if outcome.termination_reason else None,
+        "final_state_hash": outcome.final_state_hash,
+        "verifier_results": verifiers,
+    }
 
 
 async def run_script(
@@ -283,6 +331,8 @@ async def validate_task(
     gym_ref: str | None = None
     package_hash: str | None = None
 
+    oracle_run: ScriptedRun | None = None
+
     def done() -> ValidationReport:
         valid = not any(c.blocking and c.status in ("fail", "error", "skip") for c in checks)
         return ValidationReport(
@@ -292,6 +342,7 @@ async def validate_task(
             gym_ref=gym_ref,
             gym_package_hash=package_hash,
             duration_ms=round((time.perf_counter() - started) * 1000, 3),
+            golden_run=golden_run(oracle_run) if oracle_run is not None else None,
         )
 
     try:
@@ -355,7 +406,6 @@ async def validate_task(
             )
         )
 
-    oracle_run: ScriptedRun | None = None
     if any(c.status != "pass" for c in checks):
         why = "Skipped because an earlier check did not pass."
         checks += [_skip(*SOLVABLE, why), _skip(*NOT_TRIVIAL, why), _skip(*DETERMINISTIC, why)]

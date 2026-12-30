@@ -1,7 +1,7 @@
 # 18. Training data (SFT)
 <!-- ui:summary Example conversations written by people: projects, the workspace, thinking, safety tags, checks, review, datasets and drafts by a model -->
 
-[← Troubleshooting](17-troubleshooting.md) · [Handbook](README.md) · Next: [Glossary →](glossary.md)
+[← Troubleshooting](17-troubleshooting.md) · [Handbook](README.md) · Next: [Client projects →](19-projects.md)
 
 ## What this part is for
 
@@ -41,7 +41,7 @@ Two roles exist for this part only, beside the three of the rest of the platform
 | **reviewer** | Everything an annotator can, plus: read the platform like a viewer, review the trajectories of other people, read datasets and coverage. |
 | **viewer** | Read projects, trajectories, datasets and coverage. Change nothing. |
 | **researcher** | Create projects and datasets, write trajectories, add adversarial starting databases. Reviews only in a project in [solo mode](#solo-mode). |
-| **admin** | Everything, including changing or deleting other people's work. |
+| **admin** | Everything, including changing or deleting other people's work, and reviewing their own trajectories in any project. |
 
 A trajectory is changed only by its author or an administrator; a project only by the person who created it or
 an administrator.
@@ -335,6 +335,25 @@ Nobody approves their own work, and the server checks this, not only the page. A
 way, so a project can be put into **solo mode** (**Guidelines and settings → Review**). There an author may
 review their own trajectory. Such an approval is stored as **self-reviewed**, and the files say so, so that
 whoever uses them can tell the two kinds apart.
+
+An **administrator** needs no solo mode: they can write a trajectory, hand it in, take it for review, approve
+it, put it into a dataset and download the files, all alone and in any project. Their approval of their own
+work is marked **self-reviewed** in the same way.
+
+### The opinion of a model
+
+Before deciding, whoever may review a trajectory can ask a model to read it. On the **Review** tab, under
+**Opinion of a model**, choose a model and press **Ask this model**. The model is sent the project's
+guidelines and rubric, the instructions the assistant was given, and the conversation with every tool call and
+what it returned. It answers with a recommendation (would approve, would return, would reject), a score for
+each criterion of the rubric, remarks on turns, and a short summary.
+
+- It is an **opinion**. It changes nothing about the trajectory, and approving, returning and rejecting stay
+  with a person. A trajectory that only a model looked at is not reviewed.
+- Everything it wrote is shown under the model's name, and none of it goes into an export.
+- The conversation leaves the platform for the model's provider. With a hosted model this costs money.
+- If the conversation is changed afterwards, the opinion is marked as being about an earlier state.
+- A model that fails, or answers in a form that cannot be read, shows as failed with the reason; ask again.
 
 ### The rubric
 

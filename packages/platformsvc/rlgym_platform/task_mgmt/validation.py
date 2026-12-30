@@ -183,6 +183,10 @@ async def stale_task_ids(platform: PlatformContext, session: AsyncSession, *, gy
         # installation upgraded by an earlier version can hold such drafts together with their old report).
         if is_stale or status == "draft":
             stale.append(row.id)
+        elif status == "validated" and not (row.validation_report or {}).get("golden_run"):
+            # Validated by a version that did not keep what the tools returned: replay once more, so that the
+            # proof can be read. The verdict stays in force meanwhile.
+            stale.append(row.id)
     return stale
 
 

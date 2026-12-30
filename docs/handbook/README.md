@@ -33,6 +33,7 @@ consequence is a failed test.
 | Talk to a model and watch it work | [7. Chat](07-chat.md) |
 | Write a task and make sure that it is sound | [8. Tasks](08-tasks.md#creating-a-task) |
 | Write example conversations for training, have them reviewed and collect them into files | [18. Training data (SFT)](18-training-data.md) |
+| Keep the work for each client together, in batches of tasks | [19. Client projects](19-projects.md) |
 | Look up a word | [Glossary](glossary.md) |
 | Fix something that is not working | [17. Troubleshooting](17-troubleshooting.md) |
 
@@ -59,6 +60,7 @@ consequence is a failed test.
 | 16 | [The command line](16-command-line.md) | Every command, with examples |
 | 17 | [Troubleshooting](17-troubleshooting.md) | Common problems and their fixes |
 | 18 | [Training data (SFT)](18-training-data.md) | Example conversations written by people: projects, the workspace, thinking, safety tags, checks, review, datasets and drafts by a model |
+| 19 | [Client projects](19-projects.md) | Work for clients: a project for one client, its batches, and the tasks each batch holds |
 | | [Glossary](glossary.md) | Every term in one place |
 | | [Gym reference](gyms/README.md) | One page per gym: its tables, its tools, its databases, its tasks |
 <!-- /ui:skip -->

@@ -83,7 +83,8 @@ copy, and **Register gym** starts the upload wizard ([chapter 13](13-building-a-
 
 Click a gym to open its page. Three buttons at the top take you straight to work: **Tool Explorer** (try this
 gym's tools by hand), **Chat** (talk to a model in this gym) and **New task** (write a job for an agent in this
-gym). Below them are eight tabs.
+gym). **Download** packs the gym into one file for somebody outside
+([see below](#downloading-a-gym-for-somebody-outside)). Below them are eight tabs.
 
 | Tab | What you find there |
 |---|---|
@@ -114,6 +115,36 @@ To change the default itself, press **Edit** on the card **Default system messag
 needed). From then on new tasks and sessions start with your text; existing ones keep the text they were saved
 with. **Restore the original** brings back the text that came with the gym. A gym that brings none gets a
 general text, and says so.
+
+## Downloading a gym for somebody outside
+
+Sometimes the facts of a gym have to leave the platform: a client wants to see the data their tasks run on, or
+somebody has to build against the same tools. **Download** at the top of a gym's page packs them into one ZIP
+file that opens without this platform.
+
+| In the package | What it is |
+|---|---|
+| **Database** | The starting database as a SQLite file — what every episode of the gym begins with. Any SQLite program opens it. If the gym has several databases, you choose one. |
+| **Schema** | The statements that create the tables, indexes, views and triggers, and a list of every table with its columns, keys and number of rows. |
+| **Tools** | Every tool with its description and the exact shape of what it takes and returns, once as data and once as a readable list. |
+| **Description** | The gym's own description, the instructions for agents and the default system message. |
+
+Untick what you do not need. The package also holds a short README that says what is inside, and a manifest
+with the version of the gym and a fingerprint of every file, so that the receiver can check nothing was changed
+on the way.
+
+**Private columns.** Many gyms hold columns that look like secrets: tokens, password hashes, bank account
+numbers. The tools never return them, and in a download they are **blanked**: text reads `hidden-` and the row
+number, numbers are empty. Everything else is unchanged, and the README lists what was blanked. An
+administrator can tick **Keep the private columns (exact file)** instead, for the rare case that the other side
+must reproduce the platform's database fingerprints to the byte. The platform's own database is never changed
+by a download.
+
+Not in the package: tasks, their golden solutions and verifiers, runs and results, and the program code behind
+the tools. For a single task, use **Export with proof** on the task's page
+([Tasks](08-tasks.md#the-proof-what-each-step-returned)).
+
+Researchers and administrators can download; every download is written to the audit log.
 
 ## Versions and their status
 

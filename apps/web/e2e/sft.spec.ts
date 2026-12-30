@@ -97,7 +97,7 @@ test.describe("SFT authoring", () => {
     await expect(row).toContainText("Browser test project");
 
     // The project's thinking mode is fixed now that a trajectory exists.
-    await page.getByRole("link", { name: "Projects", exact: true }).click();
+    await page.getByRole("navigation", { name: "SFT" }).getByRole("link", { name: "Projects", exact: true }).click();
     await page.getByRole("link", { name: "Browser test project" }).click();
     await page.getByRole("tab", { name: "Guidelines and settings" }).click();
     await expect(page.getByRole("checkbox", { name: /Thinking mode/ })).toBeDisabled();
@@ -465,6 +465,11 @@ test.describe("SFT authoring", () => {
     const panel = desk.getByTestId("sft-review");
     await panel.getByRole("button", { name: "Take it for review" }).click();
     await expect(panel.getByTestId("sft-review-status")).toContainText("You are reviewing this trajectory");
+    // A model can be asked for an opinion; the page says what is sent and that it decides nothing.
+    const opinion = panel.getByTestId("sft-model-review");
+    await expect(opinion.getByRole("heading", { name: "Opinion of a model" })).toBeVisible();
+    await expect(opinion).toContainText("it decides nothing");
+    await expect(opinion.getByRole("button", { name: "Ask this model" })).toBeVisible();
     await expect(desk.getByTestId("sft-read-only")).toContainText("You are reviewing this trajectory");
     await expect(desk.getByTestId("sft-composer")).toHaveCount(0);
     await expect(desk.getByRole("button", { name: /^Edit turn/ })).toHaveCount(0);

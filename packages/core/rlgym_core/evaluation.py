@@ -67,6 +67,9 @@ class ValidationReport(Record):
     gym_ref: str | None = None
     gym_package_hash: str | None = None
     duration_ms: float = 0.0
+    #: The oracle solution as it was replayed: every call with the arguments sent and the output the tool
+    #: returned, the final state and the verifiers' verdict (``rlgym_agent.validation.golden_run``).
+    golden_run: dict[str, Any] | None = None
 
     def check(self, check_id: str) -> ValidationCheck | None:
         return next((c for c in self.checks if c.id == check_id), None)

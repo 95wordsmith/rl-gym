@@ -110,8 +110,10 @@ with `n ≥ k`. A rate with no counted run is `null`.
 | `GET /api/gyms/{id}/database` · `…/tables/{table}` · `POST …/query` · `POST …/reset` (admin) | schema, rows and read-only SQL of one seed database (`?seed_id=`, default: the gym's default one); `reset` rebuilds it from its seed (`?all_seeds=true` for every one) |
 | `POST /api/gyms/upload` → `…/versions/{v}/tools` → `…/database` (+ `/check`, `PUT`) → `POST …/validate` → `POST …/activate` (admin) | the registration flow of an uploaded package |
 | `GET /api/gyms/example-package` | the example gym as a ZIP |
+| `GET /api/gyms/{id}/handover?seed_id=&version=&parts=&secrets=hidden|kept` | researcher. One ZIP for handing a gym to somebody outside: `README.md`, `manifest.json` (gym, version, hashes, `files: [{path, bytes, sha256}]`, `database: {seed_id, total_rows, secrets, private_columns, blanked}`), `database/<seed>.sqlite`, `database/schema.sql`, `database/schema.json`, `tools/tools.json`, `tools/TOOLS.md`, `gym/…`. `parts` is a comma-separated choice of `database, schema, tools, docs` (default all). Columns the gym marks as private are blanked in the copy; `secrets=kept` (admin only, else `403`) gives the exact file. Audited as `gym.handover.download` |
 | `GET|POST /api/models`, `PATCH|DELETE /api/models/{id}`, `POST /api/models/test`, `POST /api/models/{id}/test`, `GET /api/models/ollama/local` | model registry; connection tests make one real provider call; credentials are write-only |
 | `GET|POST /api/tasks`, `GET|PUT|DELETE /api/tasks/{id}`, `POST …/duplicate`, `POST …/validate`, `POST /api/tasks/preview`, `POST /api/tasks/test-verifiers`, `GET /api/tasks/facets` | tasks (with `last_review`), oracle validation, the assembled instructions, verifier dry-run |
+| `GET /api/tasks/{id}/export` · `…/export?proof=true` | the definition as a file; with `proof=true`: `{task, proof: {validation_status, current, validated_at, definition_hash, gym, gym_package_hash, starting_database, checks, golden_run}}`, where `golden_run` holds every replayed step with `arguments`, `status`, `output` (or `output_text`), `output_sha256`, `output_truncated`, and `final_state_hash`, `terminal_reward`, `verifier_results` |
 | `POST /api/tasks/workbench` · `/verifiers` · `/suggestion` · `/check` | trying out a task that is not saved yet, see [The task workbench](#the-task-workbench) |
 | `GET|POST /api/templates`, `PUT|DELETE /api/templates/{id}` | system-message templates |
 | `GET /api/databases`, `POST /api/databases/upload|import|connect`, `GET …/{id}`, `…/tables/{t}`, `POST …/query|test|snapshot`, `GET …/compatibility?gym_id=` | registered databases |
@@ -273,7 +275,7 @@ A review is `{id, version, state, reviewer, mine, scores, reasons, note, self_re
 While reviewing, the reviewer may change the safety tags (`PUT …/safety`, `PUT …/turns/{id}/tags`; `403 NOT_YOUR_REVIEW` for anybody else)
 and run the checks (`POST …/checks`); the conversation itself cannot be changed. A tag change marks the stored report `outdated`.
 `POST …/reveal` is open to the author, to whoever may review the trajectory once it is handed in, and to administrators (`403 HIDDEN` otherwise).
-A project carries `rubric: [{id, label, description, max_score}]` and `review_policy: {solo_mode}`. In solo mode an author may review their own
+A project carries `rubric: [{id, label, description, max_score}]` and `review_policy: {solo_mode}`. An administrator may review their own trajectory in any project (`self_reviewed: true`). In solo mode an author may review their own
 work and researchers may review; such an approval has `self_reviewed: true`. The export line's `metadata.review` is `not_reviewed`,
 `peer_reviewed` or `self_reviewed`. `GET …/versions` items also carry `note`.
 
@@ -314,6 +316,16 @@ The manifest: `dataset {id, name}`, `dataset_version`, `dataset_version_id`, `cr
 same for every format), `files [{name, split, lines, bytes, sha256}]`, `files_hash` and `taxonomy_version`. The same request gives the
 same bytes. Splits are described in D-90, what a version stores in D-89.
 
+### A model's opinion of a trajectory
+
+Advisory: it never changes a trajectory's state and is in no export.
+
+| | |
+|---|---|
+| `GET /api/sft/review/models` | `sft.review`. `{items: [{id, name, label}]}`: the enabled models that can be asked (never the scripted one) |
+| `POST /api/sft/trajectories/{id}/model-reviews` | `sft.review`, whoever may review this trajectory, rate-limited. `{model_id}` → `202` with the opinion in state `queued`; a worker makes one model call. `403` with the reason reviewing is refused, `409 NOT_HANDED_IN`, `409 MODEL_REVIEW_PENDING`, `422` for an unusable model |
+| `GET /api/sft/trajectories/{id}/model-reviews` | `sft.read`. `{items, can_ask, blocked, notice}`; an item is `{id, trajectory_id, version, status: queued|running|completed|failed, model: {id, name, label}, requested_by, recommendation: approve|return|reject, summary, scores, findings, error, usage, stale, notice, created_at, finished_at}`; `stale` means the conversation was changed after the model read it |
+
 ### Model-assisted drafting
 
 Optional and off by default. A project switches it on with `PATCH /api/sft/projects/{id}` and
@@ -336,6 +348,21 @@ The trajectory carries `drafting: {enabled, model_name, usable, can_request, not
 draft, `turns` maps a turn id to `{draft_id, model_name, status}`, and `authorship` is `human` or `model_assisted`. Every turn has
 `origin`, and with thinking `thinking_origin`: `human`, `model_draft` or `model_draft_edited`. They are set by the server (D-94); a
 request that sends one is refused with `422`.
+
+## Client projects
+
+A project for a client holds batches; a batch is a set of tasks of one kind (`evals`: task ids, `sft`: SFT trajectory ids).
+Reading needs the viewer role, changing the researcher role; every change is audited.
+
+| | |
+|---|---|
+| `GET /api/projects?q=` | `{items}`: `{id, name, client, description, created_by, batch_count, task_count, kinds: {evals, sft}, created_at, updated_at}` |
+| `POST /api/projects` | `{name, client?, description?}` → `201`, the project with `batches: []` |
+| `GET|PATCH|DELETE /api/projects/{id}` | the project with its `batches`; `{name?, client?, description?}`; delete removes the project and its batches, never a task |
+| `POST /api/projects/{id}/batches` | `{name, kind: evals|sft, description?}` → `201`. `409 NAME_TAKEN` |
+| `GET|PATCH|DELETE /api/projects/{id}/batches/{batch_id}` | the batch with `project` and `tasks`: `{ref_id, exists, name, gym_id, …}` plus `difficulty, category, validation_status, validation_stale, archived` (evals) or `state, sft_project, author` (sft). `PATCH {name?, description?}`; `409 KIND_FIXED` when the kind is changed |
+| `POST /api/projects/{id}/batches/{batch_id}/tasks` | `{ids}` → `{added, already_there, batch}`. `422 UNKNOWN_TASKS` when an id names nothing of the batch's kind |
+| `POST /api/projects/{id}/batches/{batch_id}/tasks/remove` | `{ids}` → `{removed, batch}`. The tasks themselves stay |
 
 ## Seed databases and tool tests
 

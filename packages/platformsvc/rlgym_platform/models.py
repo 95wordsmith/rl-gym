@@ -613,7 +613,7 @@ class SftReview(Base):
     #: Ids of the reasons for returning or rejecting (``review.REASONS``).
     reasons: Mapped[list[Any]] = mapped_column(JsonType, default=list, nullable=False)
     note: Mapped[str] = mapped_column(Text, default="", nullable=False)
-    #: The reviewer is the author. Only possible while the project is in solo mode.
+    #: The reviewer is the author: in a project in solo mode, or an administrator anywhere.
     self_reviewed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     #: confirmed | changed: what the reviewer did with the safety tags. Set by an approval.
     tags: Mapped[str | None] = mapped_column(String(12))
@@ -706,6 +706,41 @@ class SftDatasetItem(Base):
     example: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False)
 
 
+class SftModelReview(Base):
+    """A model's opinion of a handed-in trajectory (D-109). It decides nothing and is never part of an export."""
+
+    __tablename__ = "sft_model_reviews"
+
+    id: Mapped[str] = _pk()
+    trajectory_id: Mapped[str] = mapped_column(String(26), ForeignKey("sft_trajectories.id", ondelete="CASCADE"), index=True, nullable=False)
+    project_id: Mapped[str] = mapped_column(String(26), index=True, nullable=False)
+    #: The handed-in version that was read.
+    version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    #: Hash of the conversation that was read. An opinion is about exactly that conversation.
+    basis: Mapped[str] = mapped_column(String(64), nullable=False)
+    requested_by: Mapped[str | None] = mapped_column(String(26))
+    #: Not a foreign key: the opinion keeps the name of a model that was deleted later.
+    model_id: Mapped[str | None] = mapped_column(String(26))
+    model_name: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    model_label: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+    #: queued | running | completed | failed
+    status: Mapped[str] = mapped_column(String(12), default="queued", index=True, nullable=False)
+    #: approve | return | reject
+    recommendation: Mapped[str | None] = mapped_column(String(12))
+    summary: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    #: ``[{criterion, score, max_score, reason}]`` against the rubric of the project.
+    scores: Mapped[list[Any]] = mapped_column(JsonType, default=list, nullable=False)
+    #: ``[{turn, severity, text}]``
+    findings: Mapped[list[Any]] = mapped_column(JsonType, default=list, nullable=False)
+    error: Mapped[dict[str, Any] | None] = mapped_column(JsonType)
+    usage: Mapped[dict[str, Any]] = mapped_column(JsonType, default=dict, nullable=False)
+    created_at: Mapped[datetime] = _created()
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    #: A review that is still running after this moment has lost its worker.
+    deadline_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
 class SftDraft(Base):
     """A model's proposal for the next assistant turn of a trajectory, and what the author made of it (D-93)."""
 
@@ -746,3 +781,50 @@ class SftDraft(Base):
     finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     resolved_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     resolved_by: Mapped[str | None] = mapped_column(String(26))
+
+
+class ClientProject(Base):
+    """Work for one client: a named project that holds batches (D-110). Not an SFT project."""
+
+    __tablename__ = "client_projects"
+
+    id: Mapped[str] = _pk()
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    #: Who the work is for.
+    client: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    created_by: Mapped[str | None] = mapped_column(String(26))
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+
+
+class ClientBatch(Base):
+    """A named set of tasks of one kind inside a client project. Not a rollout batch."""
+
+    __tablename__ = "client_batches"
+
+    id: Mapped[str] = _pk()
+    project_id: Mapped[str] = mapped_column(String(26), ForeignKey("client_projects.id", ondelete="CASCADE"), index=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    #: evals (tasks of the platform) | sft (trajectories of the SFT module). Never changes.
+    kind: Mapped[str] = mapped_column(String(8), nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    created_by: Mapped[str | None] = mapped_column(String(26))
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+
+
+class ClientBatchItem(Base):
+    """One task in a batch: a reference, not a copy. Not a foreign key, so a deleted task leaves a visible gap."""
+
+    __tablename__ = "client_batch_items"
+    __table_args__ = (UniqueConstraint("batch_id", "ref_id", name="uq_client_batch_items_batch_ref"),)
+
+    id: Mapped[str] = _pk()
+    batch_id: Mapped[str] = mapped_column(String(26), ForeignKey("client_batches.id", ondelete="CASCADE"), index=True, nullable=False)
+    #: A task id (evals batch) or an SFT trajectory id (sft batch).
+    ref_id: Mapped[str] = mapped_column(String(120), index=True, nullable=False)
+    position: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    added_by: Mapped[str | None] = mapped_column(String(26))
+    created_at: Mapped[datetime] = _created()
+

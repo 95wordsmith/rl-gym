@@ -56,6 +56,22 @@ async def test_create_edit_validate_and_delete_a_task(researcher, platform, scri
     assert validated["validation_status"] == "validated" and validated["validation_report"]["valid"] is True
     assert {check["id"] for check in validated["validation_report"]["checks"]} >= {"solvable", "not_trivial", "deterministic", "collateral_check"}
 
+    # What the replay did is kept with the verdict: every call of the golden solution with the output the tool returned.
+    golden = validated["validation_report"]["golden_run"]
+    assert golden["success"] is True and golden["terminal_reward"] == 1.0 and golden["final_state_hash"]
+    assert [step["tool_name"] for step in golden["steps"]] == [action["tool_name"] for action in validated["definition"]["oracle_solution"]]
+    assert all(step["status"] == "ok" and step["output"]["ok"] is True and len(step["output_sha256"]) == 64 and not step["output_truncated"] for step in golden["steps"])
+    assert golden["verifier_results"] and all(result["passed"] for result in golden["verifier_results"])
+
+    plain = (await researcher.get(f"/api/tasks/{copy['id']}/export")).json()
+    assert "proof" not in plain and "golden_run" not in plain and plain["oracle_solution"]
+    with_proof = await researcher.get(f"/api/tasks/{copy['id']}/export", params={"proof": "true"})
+    assert with_proof.headers["content-disposition"].endswith('.task-with-proof.json"')
+    document = with_proof.json()
+    assert document["task"] == plain and document["proof"]["current"] is True and document["proof"]["validation_status"] == "validated"
+    assert document["proof"]["golden_run"] == golden and document["proof"]["starting_database"]
+    assert {check["id"] for check in document["proof"]["checks"]} >= {"solvable", "deterministic"}
+
     # Editing the definition makes the validation stale; restricting tools changes the preview.
     definition = {**validated["definition"], "tool_policy": {"allow_writes": True, "allowed_tools": ["get_ticket", "set_ticket_priority"]}}
     edited = await researcher.put(f"/api/tasks/{copy['id']}", json={"definition": definition})
